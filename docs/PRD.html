@@ -15,12 +15,14 @@
             <li><a href="#section1">배경 및 문제정의</a></li>
             <li><a href="#section2">기능 요구사항 명세서</a></li>
             <li><a href="#section3">비기능 요구사항 명세서</a></li>
-            <li><a href="#section4">완료 기준</a></li>
+            <li><a href="#section4">기능 완료 기준</a></li>
+            <li><a href="#section5">비기능 완료 기준</a></li>
             <li><a href="#section5">핵심 시나리오 흐름</a></li>
             <li><a href="#section6">기능 명세 및 입출력</a></li>
             <li><a href="#section7">TODO</a></li>
         </ol>
         <hr>
+
         <div id="section1">
             <h2>1. 배경 및 문제정의</h2>
             <ul>
@@ -29,8 +31,10 @@
             </ul>
         </div>
         <hr>
+
         <div id="section2">
             <h2>2. 기능 요구사항</h2>
+
             <h3>2-1. 사용자 온보딩 및 캐릭터 생성</h3>
             <table>
                 <thead>
@@ -94,6 +98,7 @@
                     </tr>
                 </tbody>
             </table>
+
             <h3>2-2. 환경 및 상황 조건 설정</h3>
             <table>
                 <thead>
@@ -122,6 +127,7 @@
                     </tr>
                 </tbody>
             </table>
+
             <h3>2-3. 스타일 추천 및 가상 착장</h3>
             <table>
                 <thead>
@@ -170,8 +176,11 @@
                 </tbody>
             </table>
         </div>
+        <hr>
+
         <div id="section3">
             <h2>3. 비기능 요구사항</h2>
+            
             <h3>3-1. 개인정보 보호 및 보안</h3>
             <table>
                 <thead>
@@ -194,6 +203,7 @@
                     </tr>
                 </tbody>
             </table>
+
             <h3>3-2. UI/UX 및 성능</h3>
             <table>
                 <thead>
@@ -216,6 +226,165 @@
                     </tr>
                 </tbody>
             </table>
+        </div>
+        <hr>
+
+        <div id="section4">
+            <h2>4. 기능별 인수 기준</h2>
+
+            <h3>4-1. 캐릭터(아바타) 생성 모듈</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>기능명</th>
+                        <th>완료 및 검증 기준 (Pass 조건)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>FR-01</td>
+                        <td>얼굴 형태 선택<br>MVP 필수</td>
+                        <td>
+                            <ul>
+                                <li><label><input type="checkbox">최소 5종 이상의 얼굴형 샘플(계란형, 둥근형, 각진형, 긴 얼굴형, 하트형)이 UI에 정상 노출된다.</label></li>
+                                <li><label><input type="checkbox">각 샘플 클릭 시 아바타 미리보기 영역의 얼굴 윤곽이 즉시 해당 형태로 변경된다.</label></li>
+                            </ul>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>FR-02</td>
+                        <td>피부톤 밝기 설정<br>MVP 필수</td>
+                        <td>
+                            <ul>
+                                <li><label><input type="checkbox">최소 5단계 이상의 피부톤 밝기 옵션(17호~25호 대응)을 선택할 수 있다.</label></li>
+                                <li><label><input type="checkbox">선택 시 아바타의 얼굴 및 노출되는 신체 부위 피부색이 동일하게 즉시 반영된다.</label></li>
+                            </ul>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>FR-03</td>
+                        <td>퍼스널 컬러 설정<br>MVP 필수</td>
+                        <td>
+                            <ul>
+                                <li><label><input type="checkbox">4계절 기본 퍼스널 컬러(봄 웜, 여름 쿨, 가을 웜, 겨울 쿨) 선택 UI가 제공된다.</label></li>
+                                <li><label><input type="checkbox">선택한 퍼스널 컬러 값이 사용자 세션/프로필 데이터에 정상 저장되어 추천 엔진 입력값으로 전달된다.</label></li>
+                            </ul>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>FR-04</td>
+                        <td>골격 체형 선택<br>MVP 필수</td>
+                        <td>
+                            <ul>
+                                <li><label><input type="checkbox">3가지 체형(스트레이트, 내추럴, 웨이브) 각각에 대한 텍스트 가이드 및 시각적 예시가 제공된다.</label></li>
+                                <li><label><input type="checkbox">체형 선택 시 아바타 바디 실루엣이 해당 체형 비율로 변경된다.</label></li>
+                            </ul>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>FR-05</td>
+                        <td>대표 스타일 선택<br>MVP 필수</td>
+                        <td>
+                            <ul>
+                                <li><label><input type="checkbox">정의된 9개 스타일(캐주얼, 스트릿, 미니멀, 클래식, 빈티지, 스포티, 프레피, 페미닌, 시크)이 모두 노출된다.</label></li>
+                                <li><label><input type="checkbox">필수 입력 항목(FR-01~FR-05) 중 하나라도 미선택 시 다음 단계(추천 결과)로 넘어가지 않고 안내 메시지를 표시한다.</label></li>
+                            </ul>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>4-2. 환경 및 날씨 조건 모듈</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>기능명</th>
+                        <th>완료 및 검증 기준 (Pass 조건)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>FR-08</td>
+                        <td>날짜 및 계절/날씨 설정<br>MVP 필수</td>
+                        <td>
+                            <ul>
+                                <li><label><input type="checkbox">사용자가 특정 날짜(월/일)를 선택할 수 있으며, 미선택 시 오늘 날짜가 기본값으로 설정된다.</label></li>
+                                <li><label><input type="checkbox">선택한 날짜가 기상청 기후통계지침 기준의 계절(봄, 여름, 가을, 겨울 및 환절기) 및 평균 기온 구간으로 정확히 매핑된다.</label></li>
+                                <li><label><input type="checkbox">매핑된 계절과 부합하지 않는 의상(예: 한여름 날짜 선택 시 두꺼운 패딩/코트)은 추천 결과에서 100% 제외된다.</label></li>
+                            </ul>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>4-3. 스타일 추천 및 가상 착장 모듈 (출력)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>기능명</th>
+                        <th>완료 및 검증 기준 (Pass 조건)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>FR-10</td>
+                        <td>다중 스타일 추천안 생성<br>MVP 필수</td>
+                        <td>
+                            <ul>
+                                <li><label><input type="checkbox">입력된 조건(퍼스널 컬러, 체형, 스타일, 계절)에 부합하는 서로 다른 코디 세트가 최소 3개 이상 생성된다.</label></li>
+                                <li><label><input type="checkbox">각 추천안마다 선정 이유(퍼스널 컬러 매칭, 체형 보완 포인트 등)가 텍스트로 함께 출력된다.</label></li>
+                            </ul>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>FR-11</td>
+                        <td>기본값 자동 착장<br>MVP 필수</td>
+                        <td>
+                            <ul>
+                                <li><label><input type="checkbox">추천 결과 화면 최초 진입 시, 1순위 추천안(Best Match) 의상이 아바타에 이미 입혀진 상태로 렌더링된다.</label></li>
+                                <li><label><input type="checkbox">초기 진입 시 아바타가 기본 속옷/민무늬 상태로 방치되는 경우가 없어야 한다.</label></li>
+                            </ul>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>FR-12</td>
+                        <td>추천안 전환 및 파츠별 변경<br>MVP 필수</td>
+                        <td>
+                            <ul>
+                                <li><label><input type="checkbox">2순위, 3순위 추천안 탭/카드를 클릭하면 아바타의 전체 착장이 해당 세트로 일괄 교체된다.</label></li>
+                                <li><label><input type="checkbox">현재 착장 상태에서 상의, 하의, 아우터, 신발 등 개별 카테고리의 대체 아이템을 선택하면 다른 부위 착장은 유지된 채 해당 아이템만 교체된다.</label></li>
+                                <li><label><input type="checkbox">사용자가 아이템을 임의로 변경한 후에도 '원래 추천안으로 되돌리기(초기화)' 동작이 정상 작동한다.</label></li>
+                            </ul>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <hr>
+
+        <div id="section5">
+            <h2>5. 비기능 및 시스템 공통 완료 기준 (System DoD)</h2>
+
+            <h3>5-1. 성능 및 UI/UX (NFR-03, NFR-04)</h3>
+                <ul>
+                    <li><label><input type="checkbox"><strong>렌더링 속도:</strong> 아바타 외형 및 의상 아이템 교체 시 클릭 후 0.5초 이내에 화면 업데이트가 완료된다.</label></li>
+                    <li><label><input type="checkbox"><strong>레이아웃 정합성:</strong> 모든 의상 착장 시 신체 라인과 의상 레이어(상의/하의/아우터 겹침 순서)가 어긋나거나 잘리지 않는다.</label></li>
+                    <li><label><input type="checkbox"><strong>반응형 대응:</strong> 데스크톱 및 모바일 뷰포트에서 아바타 뷰어와 아이템 선택 영역이 겹치거나 스크롤 불능 상태가 발생하지 않는다.</label></li>
+                </ul>
+
+            <h3>5-2. 데이터 무결성 및 예외 처리</h3>
+                <ul>
+                    <li><label><input type="checkbox"><strong>개인정보 보호 (NFR-02):</strong> MVP 수집 데이터에 이름, 연락처, 정확한 신체 치수 등 개인식별정보가 포함되지 않음을 DB 스키마 레벨에서 확인한다.</label></li>
+                    <li><label><input type="checkbox"><strong>추천 부족(Fallback) 처리:</strong> 조건에 맞는 코디가 3개 미만일 경우 에러 대신 유사 스타일 또는 계절 적합도가 높은 대체 추천안을 채워 최소 3개 세트를 보장한다.</label></li>
+                </ul>
+
+            <h3>5-3. Post-MVP 확장 대비 (아키텍처)</h3>
+                <ul>
+                    <li><label><input type="checkbox"><strong>모듈 확장성:</strong> 향후 메이크업(쿠션·블러셔·립) 레이어 및 TPO 상황 필터 추가 시 기존 렌더링 파이프라인과 추천 API 스키마의 전면 수정 없이 확장 가능하다.</label></li>
+                </ul>
         </div>
     </body>
 </html>
