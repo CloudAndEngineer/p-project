@@ -5,22 +5,217 @@
             Team-Zero PRD
         </title>
         <meta charset="UTF-8" lang="ko">
+        <link rel="stylesheet" href="style.css">
     </head>
     <body>
-        <h1>본인 체형 기반 코디 추천 서비스 PRD</h1>
+        <h1>맞춤형 뷰티, 스타일 추천 서비스 PRD</h1>
         <hr>
         <h2>목차</h2>
         <ol>
             <li><a href="#section1">배경 및 문제정의</a></li>
-            <li><a href="#section2">목표 및 성공지표</a></li>
-            <li><a href="#section3">서비스의 이용 대상</a></li>
-            <li><a href="#section4">핵심 시나리오 흐름</a></li>
-            <li><a href="#section5">기능 명세 및 입출력</a></li>
-            <li><a href="#section6">TODO</a></li>
+            <li><a href="#section2">기능 요구사항 명세서</a></li>
+            <li><a href="#section3">비기능 요구사항 명세서</a></li>
+            <li><a href="#section4">완료 기준</a></li>
+            <li><a href="#section5">핵심 시나리오 흐름</a></li>
+            <li><a href="#section6">기능 명세 및 입출력</a></li>
+            <li><a href="#section7">TODO</a></li>
         </ol>
         <hr>
         <div id="section1">
-            <h2>배경 및 문제정의</h2>
+            <h2>1. 배경 및 문제정의</h2>
+            <ul>
+                <li>본인의 퍼스널컬러와 체형을 알아도 코디를 모르는 경우가 있음</li>
+                <li>차려입고 싶은데 도저히 본인에게 맞는 스타일을 찾을 수 없는 상황이 발생할 수 있음</li>
+            </ul>
+        </div>
+        <hr>
+        <div id="section2">
+            <h2>2. 기능 요구사항</h2>
+            <h3>2-1. 사용자 온보딩 및 캐릭터 생성</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>기능명</th>
+                        <th>상세 내용</th>
+                        <th>우선순위</th>
+                        <th>비고</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>FR-01</td>
+                        <td>얼굴 형태 선택</td>
+                        <td>제공되는 얼굴형 샘플(계란형, 둥근형, 각진형, 긴 얼굴형, 하트형 등) 중 선택하여 아바타 두상 생성</td>
+                        <td>MVP</td>
+                        <td>필수 입력</td>
+                    </tr>
+                    <tr>
+                        <td>FR-02</td>
+                        <td>피부톤 밝기 설정</td>
+                        <td>밝기 단계(예: 17호~25호 대응 슬라이더 또는 프리셋 팔레트) 선택 및 아바타 피부색 즉시 반영</td>
+                        <td>MVP</td>
+                        <td>필수 입력</td>
+                    </tr>
+                    <tr>
+                        <td>FR-03</td>
+                        <td>퍼스널 컬러 설정</td>
+                        <td>봄 웜톤, 여름 쿨톤, 가을 웜톤, 겨울 쿨톤(세부 톤 확장 가능) 중 선택</td>
+                        <td>MVP</td>
+                        <td>필수 입력</td>
+                    </tr>
+                    <tr>
+                        <td>FR-04</td>
+                        <td>골격 체형 선택</td>
+                        <td>스트레이트(Straight), 내추럴(Natural), 웨이브(Wave) 체형 타입 설명 및 일러스트를 보고 선택</td>
+                        <td>MVP</td>
+                        <td>필수 입력</td>
+                    </tr>
+                    <tr>
+                        <td>FR-05</td>
+                        <td>대표 스타일 선택</td>
+                        <td>9개 카테고리 중 1개 이상 선택: 캐주얼, 스트릿, 미니멀, 클래식, 빈티지, 스포티, 프레피, 페미닌, 시크</td>
+                        <td>MVP</td>
+                        <td>필수 입력</td>
+                    </tr>
+                    <tr>
+                        <td>FR-06</td>
+                        <td>얼굴 사진 기반 생성</td>
+                        <td>사용자 얼굴 사진 업로드 시 특징점(이목구비, 얼굴형, 피부톤)을 추출해 아바타 자동 생성</td>
+                        <td>Post-MVP</td>
+                        <td>개인정보 이용 동의 필수</td>
+                    </tr>
+                    <tr>
+                        <td>FR-07</td>
+                        <td>신체 수치(키/몸무게) 입력</td>
+                        <td>키(cm), 몸무게(kg) 입력을 통한 아바타 체형 비율 정밀화 및 기장감 시뮬레이션</td>
+                        <td>Post-MVP</td>
+                        <td>민감정보/개인정보 정책 검토 필요</td>
+                    </tr>
+                </tbody>
+            </table>
+            <h3>2-2. 환경 및 상황 조건 설정</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>기능명</th>
+                        <th>상세 내용</th>
+                        <th>우선순위</th>
+                        <th>비고</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>FR-08</td>
+                        <td>날짜 및 계절/날씨 설정</td>
+                        <td>특정 날짜(또는 현재 날짜) 선택 시 기상청 기후통계지침의 계절 구분 기준(일평균기온 기반 봄/여름/가을/겨울 및 환절기)을 적용하여 적절한 의상 두께·소재 필터링</td>
+                        <td>MVP</td>
+                        <td>날짜 선택 UI 및 기온 구간 매핑 테이블 필요</td>
+                    </tr>
+                    <tr>
+                        <td>FR-09</td>
+                        <td>상황 입력</td>
+                        <td>데일리, 출근/오피스, 데이트, 하객룩, 운동, 여행 등 구체적 상황 텍스트 또는 태그 입력</td>
+                        <td>Post-MVP</td>
+                        <td>추천 알고리즘 가중치 반영</td>
+                    </tr>
+                </tbody>
+            </table>
+            <h3>2-3. 스타일 추천 및 가상 착장</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>기능명</th>
+                        <th>상세 내용</th>
+                        <th>우선순위</th>
+                        <th>비고</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>FR-10</td>
+                        <td>다중 스타일 추천안 생성</td>
+                        <td>입력된 캐릭터 속성(퍼스널 컬러, 체형, 스타일)과 날씨 조건을 종합하여 복수의 코디 추천안(예: 3~5세트) 제공</td>
+                        <td>MVP</td>
+                        <td>추천 사유(예: "웨이브 체형에 어울리는 크롭 기장") 함께 노출</td>
+                    </tr>
+                    <tr>
+                        <td>FR-11</td>
+                        <td>기본값 자동 착장</td>
+                        <td>추천 결과 진입 시, 가장 적합도가 높은 1순위 추천안(Best Match)을 기본값으로 아바타에 자동 착장하여 노출</td>
+                        <td>MVP</td>
+                        <td>사용자 이탈 방지 및 즉각적 시각화</td>
+                    </tr>
+                    <tr>
+                        <td>FR-12</td>
+                        <td>추천안 전환 및 파츠별 커스터마이징</td>
+                        <td>
+                            <ul>
+                                <li>제시된 다른 추천안(2순위, 3순위 등)을 클릭하여 아바타 의상 전체 교체</li>
+                                <li>추천된 코디에서 상의, 하의, 아우터, 신발 등 개별 아이템을 사용자가 원하는 다른 추천 아이템으로 자유롭게 변경</li>
+                            </ul>
+                        </td>
+                        <td>MVP</td>
+                        <td>착장 상태 실시간 렌더링</td>
+                    </tr>
+                    <tr>
+                        <td>FR-13</td>
+                        <td>맞춤형 뷰티(메이크업) 추천</td>
+                        <td>퍼스널 컬러 및 피부톤 밝기에 맞춘 베이스(쿠션), 치크(블러셔), 립 컬러 추천 및 아바타 얼굴 메이크업 시뮬레이션</td>
+                        <td>Post-MVP</td>
+                        <td>추천 제품, 컬러 칩 제공</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="section3">
+            <h2>3. 비기능 요구사항</h2>
+            <h3>3-1. 개인정보 보호 및 보안</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>기능명</th>
+                        <th>설명</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>NFR-01</td>
+                        <td>사진 데이터 처리</td>
+                        <td>Post-MVP에서 얼굴 사진 업로드 기능 도입 시, 별도의 명시적 개인정보 수집·이용 동의를 획득해야 한다.</td>
+                    </tr>
+                    <tr>
+                        <td>NFR-02</td>
+                        <td>신체 치수 데이터</td>
+                        <td>키·몸무게 데이터 수집 시 개인정보 처리방침에 수집 항목 및 보유 기간을 명시하고, 사용자가 원할 경우 언제든 삭제·수정할 수 있어야 한다.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <h3>3-2. UI/UX 및 성능</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>기능명</th>
+                        <th>설명</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>NFR-03</td>
+                        <td>렌더링 응답성</td>
+                        <td>아바타 속성 변경 및 의상 아이템 교체 시 지연 없이 즉각적으로(목표 0.5초 이내) 화면에 반영되어야 한다.</td>
+                    </tr>
+                    <tr>
+                        <td>NFR-04</td>
+                        <td>직관적 비교 탐색</td>
+                        <td>사용자가 추천안 간 차이를 쉽게 비교할 수 있도록 아바타 뷰어를 화면 중심에 고정하고, 하단 또는 측면에 추천 세트 및 개별 아이템 리스트를 배치한다.</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </body>
 </html>
