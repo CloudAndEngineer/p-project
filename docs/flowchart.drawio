@@ -1,147 +1,220 @@
 <mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.0.3 Chrome/140.0.7339.249 Electron/38.7.0 Safari/537.36" version="29.0.3">
   <diagram name="페이지-1" id="pKbPvlh9_u2ZswlOvTAX">
-    <mxGraphModel dx="1281" dy="660" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="1281" dy="660" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1500" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-1" value="사용자 접속" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.terminator;whiteSpace=wrap;" vertex="1" parent="1">
-          <mxGeometry x="190" y="80" width="100" height="40" as="geometry" />
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-1" value="사용자 접속" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.terminator;whiteSpace=wrap;" parent="1" vertex="1">
+          <mxGeometry x="190" y="40" width="100" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-2" value="개인정보 동의" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.decision;whiteSpace=wrap;" vertex="1" parent="1">
-          <mxGeometry x="190" y="150" width="100" height="100" as="geometry" />
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-2" value="개인정보 동의" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.decision;whiteSpace=wrap;" parent="1" vertex="1">
+          <mxGeometry x="190" y="180" width="100" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-3" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="U-1vKy-KIB_iKh-bRQSW-1" target="U-1vKy-KIB_iKh-bRQSW-2">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-3" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-1" target="Jb4KOdkRKg5pfw6EaxTk-16" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
-            <mxPoint x="390" y="370" as="sourcePoint" />
-            <mxPoint x="440" y="320" as="targetPoint" />
+            <mxPoint x="390" y="400" as="sourcePoint" />
+            <mxPoint x="240" y="120" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-4" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="U-1vKy-KIB_iKh-bRQSW-2" target="U-1vKy-KIB_iKh-bRQSW-9">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-4" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-2" target="U-1vKy-KIB_iKh-bRQSW-9" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
-            <mxPoint x="390" y="370" as="sourcePoint" />
-            <mxPoint x="320" y="320" as="targetPoint" />
+            <mxPoint x="240" y="320" as="sourcePoint" />
+            <mxPoint x="320" y="390" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-7" value="N" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="U-1vKy-KIB_iKh-bRQSW-4">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-7" value="N" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="U-1vKy-KIB_iKh-bRQSW-4" vertex="1" connectable="0">
           <mxGeometry x="0.1208" y="-2" relative="1" as="geometry">
             <mxPoint x="2" y="-1" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-5" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="U-1vKy-KIB_iKh-bRQSW-2" target="U-1vKy-KIB_iKh-bRQSW-8">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-5" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-2" target="U-1vKy-KIB_iKh-bRQSW-8" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
-            <mxPoint x="240" y="330" as="sourcePoint" />
-            <mxPoint x="160" y="320" as="targetPoint" />
+            <mxPoint x="240" y="320" as="sourcePoint" />
+            <mxPoint x="160" y="390" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-6" value="Y" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="U-1vKy-KIB_iKh-bRQSW-5">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-6" value="Y" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="U-1vKy-KIB_iKh-bRQSW-5" vertex="1" connectable="0">
           <mxGeometry x="0.1552" y="-3" relative="1" as="geometry">
             <mxPoint x="2" y="2" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-8" value="얼굴사진 첨부&lt;div&gt;(사진을 바탕으로 얼굴 생성)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="110" y="280" width="100" height="50" as="geometry" />
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-8" value="얼굴사진 첨부&lt;div&gt;(사진을 바탕으로 아바타 얼굴 생성)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="110" y="350" width="100" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-9" value="얼굴형 선택" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="270" y="280" width="100" height="50" as="geometry" />
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-9" value="얼굴형 선택" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="270" y="350" width="100" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-10" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="U-1vKy-KIB_iKh-bRQSW-8" target="U-1vKy-KIB_iKh-bRQSW-12">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-10" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-8" target="U-1vKy-KIB_iKh-bRQSW-12" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
-            <mxPoint x="390" y="370" as="sourcePoint" />
-            <mxPoint x="240" y="480" as="targetPoint" />
+            <mxPoint x="390" y="440" as="sourcePoint" />
+            <mxPoint x="240" y="550" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-11" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="U-1vKy-KIB_iKh-bRQSW-9" target="U-1vKy-KIB_iKh-bRQSW-12">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-11" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-9" target="U-1vKy-KIB_iKh-bRQSW-12" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
-            <mxPoint x="190" y="470" as="sourcePoint" />
-            <mxPoint x="240" y="480" as="targetPoint" />
+            <mxPoint x="190" y="540" as="sourcePoint" />
+            <mxPoint x="240" y="550" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-12" value="피부톤, 퍼스널컬러 선택, 키 입력" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="190" y="350" width="100" height="50" as="geometry" />
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-12" value="피부톤, 퍼스널컬러 선택, 키 입력" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="190" y="480" width="100" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-13" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="U-1vKy-KIB_iKh-bRQSW-38" target="U-1vKy-KIB_iKh-bRQSW-17">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-13" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-38" target="Jb4KOdkRKg5pfw6EaxTk-9" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
-            <mxPoint x="390" y="430" as="sourcePoint" />
-            <mxPoint x="240" y="430" as="targetPoint" />
+            <mxPoint x="390" y="790" as="sourcePoint" />
+            <mxPoint x="240" y="790" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-17" value="아바타 생성" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="190" y="560" width="100" height="50" as="geometry" />
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-17" value="아바타 생성" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="190" y="1080" width="100" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-20" value="친구 접속" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.terminator;whiteSpace=wrap;" vertex="1" parent="1">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-20" value="친구 접속" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.terminator;whiteSpace=wrap;" parent="1" vertex="1">
           <mxGeometry x="470" y="80" width="100" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-21" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="U-1vKy-KIB_iKh-bRQSW-20" target="U-1vKy-KIB_iKh-bRQSW-22">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-21" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-20" target="U-1vKy-KIB_iKh-bRQSW-22" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
             <mxPoint x="310" y="230" as="sourcePoint" />
             <mxPoint x="360" y="180" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-22" value="댓글 입력" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" vertex="1" parent="1">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-22" value="댓글 입력" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
           <mxGeometry x="380" y="160" width="100" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-23" value="친구 추천 핏 추가" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" vertex="1" parent="1">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-23" value="친구 추천 핏 추가" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
           <mxGeometry x="560" y="160" width="100" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-24" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="U-1vKy-KIB_iKh-bRQSW-20" target="U-1vKy-KIB_iKh-bRQSW-23">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-24" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-20" target="U-1vKy-KIB_iKh-bRQSW-23" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
             <mxPoint x="550" y="140" as="sourcePoint" />
             <mxPoint x="460" y="180" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-25" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="U-1vKy-KIB_iKh-bRQSW-23" target="U-1vKy-KIB_iKh-bRQSW-27">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-25" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-23" target="U-1vKy-KIB_iKh-bRQSW-27" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
             <mxPoint x="310" y="230" as="sourcePoint" />
             <mxPoint x="360" y="180" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-27" value="상의, 하의, 신발 선택" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="560" y="240" width="100" height="50" as="geometry" />
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-27" value="가상 의상&lt;div&gt;카탈로그에서&lt;div&gt;상의·하의·신발&lt;/div&gt;&lt;div&gt;선택&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="560" y="240" width="100" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-28" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" target="U-1vKy-KIB_iKh-bRQSW-29" source="U-1vKy-KIB_iKh-bRQSW-27">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-28" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-27" target="U-1vKy-KIB_iKh-bRQSW-29" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
             <mxPoint x="610" y="320" as="sourcePoint" />
             <mxPoint x="360" y="290" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-29" value="업로드" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="560" y="320" width="100" height="50" as="geometry" />
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-29" value="업로드" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="560" y="360" width="100" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-30" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" target="U-1vKy-KIB_iKh-bRQSW-31" source="U-1vKy-KIB_iKh-bRQSW-17">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-30" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-17" target="U-1vKy-KIB_iKh-bRQSW-31" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
-            <mxPoint x="410" y="650" as="sourcePoint" />
-            <mxPoint x="160" y="620" as="targetPoint" />
+            <mxPoint x="410" y="1170" as="sourcePoint" />
+            <mxPoint x="160" y="1140" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-31" value="상의, 하의, 신발로 구성된 추천 핏 여러 개 생성" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="190" y="640" width="100" height="50" as="geometry" />
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-31" value="가상 의상 카탈로그 조합으로&lt;div&gt;추천 핏 3개 생성&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="190" y="1160" width="100" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-32" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" target="U-1vKy-KIB_iKh-bRQSW-33" source="U-1vKy-KIB_iKh-bRQSW-31">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-32" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-31" target="U-1vKy-KIB_iKh-bRQSW-33" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
-            <mxPoint x="240" y="690" as="sourcePoint" />
-            <mxPoint x="-10" y="660" as="targetPoint" />
+            <mxPoint x="240" y="1210" as="sourcePoint" />
+            <mxPoint x="-10" y="1180" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-33" value="점수가 가장 높은 조합 선정 후 아바타에 입히기" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="190" y="720" width="100" height="50" as="geometry" />
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-33" value="최고 점수 핏 선정 후&lt;div&gt;가상 의상을 아바타에 적용&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="190" y="1240" width="100" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-34" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" target="U-1vKy-KIB_iKh-bRQSW-35" source="U-1vKy-KIB_iKh-bRQSW-33">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-34" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-33" target="U-1vKy-KIB_iKh-bRQSW-35" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
-            <mxPoint x="240" y="770" as="sourcePoint" />
-            <mxPoint x="-10" y="740" as="targetPoint" />
+            <mxPoint x="240" y="1290" as="sourcePoint" />
+            <mxPoint x="-10" y="1260" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-35" value="나머지 아바타는 추천 핏 목록에 보여주기" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="190" y="800" width="100" height="50" as="geometry" />
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-35" value="나머지 2개 추천 핏을&lt;div&gt;목록에 표시&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="190" y="1350" width="100" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-37" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" target="U-1vKy-KIB_iKh-bRQSW-38" source="U-1vKy-KIB_iKh-bRQSW-12">
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-37" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="U-1vKy-KIB_iKh-bRQSW-12" target="Jb4KOdkRKg5pfw6EaxTk-1" edge="1">
           <mxGeometry width="50" height="50" relative="1" as="geometry">
-            <mxPoint x="450" y="440" as="sourcePoint" />
-            <mxPoint x="450" y="470" as="targetPoint" />
+            <mxPoint x="450" y="570" as="sourcePoint" />
+            <mxPoint x="330" y="560" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="U-1vKy-KIB_iKh-bRQSW-38" value="날짜(YYYYMMDD), 지역(대한민국 시/군) 입력&lt;div&gt;입력 기반으로 날씨 가져오기&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="190" y="430" width="100" height="100" as="geometry" />
+        <mxCell id="U-1vKy-KIB_iKh-bRQSW-38" value="날짜(YYYYMMDD),&lt;div&gt;지역&lt;/div&gt;&lt;div&gt;(대한민국 시/군)&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;입력 기반으로&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;날씨 가져오기&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="190" y="710" width="100" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="Jb4KOdkRKg5pfw6EaxTk-1" value="상황(산책, 데이트, 발표, 면접 etc.)&lt;div&gt;객관식 선택&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="190" y="560" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Jb4KOdkRKg5pfw6EaxTk-2" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="Jb4KOdkRKg5pfw6EaxTk-1" target="Jb4KOdkRKg5pfw6EaxTk-3" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="660" y="690" as="sourcePoint" />
+            <mxPoint x="450" y="680" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Jb4KOdkRKg5pfw6EaxTk-3" value="보유하고 있는&lt;div&gt;옷 종류 선택&lt;div&gt;(니트, 티셔츠 etc.)&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="190" y="630" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Jb4KOdkRKg5pfw6EaxTk-4" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="Jb4KOdkRKg5pfw6EaxTk-3" target="U-1vKy-KIB_iKh-bRQSW-38" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="680" y="700" as="sourcePoint" />
+            <mxPoint x="470" y="690" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Jb4KOdkRKg5pfw6EaxTk-9" value="단체&lt;div&gt;드레스 코드&lt;/div&gt;&lt;div&gt;여부 확인&lt;/div&gt;" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.decision;whiteSpace=wrap;" parent="1" vertex="1">
+          <mxGeometry x="190" y="840" width="100" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="Jb4KOdkRKg5pfw6EaxTk-10" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="Jb4KOdkRKg5pfw6EaxTk-9" target="U-1vKy-KIB_iKh-bRQSW-17" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="390" y="1060" as="sourcePoint" />
+            <mxPoint x="320" y="970" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Jb4KOdkRKg5pfw6EaxTk-11" value="N" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="Jb4KOdkRKg5pfw6EaxTk-10" vertex="1" connectable="0">
+          <mxGeometry x="0.1208" y="-2" relative="1" as="geometry">
+            <mxPoint x="2" y="-1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Jb4KOdkRKg5pfw6EaxTk-12" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="Jb4KOdkRKg5pfw6EaxTk-9" target="Jb4KOdkRKg5pfw6EaxTk-14" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="240" y="1020" as="sourcePoint" />
+            <mxPoint x="160" y="970" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="370" y="890" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Jb4KOdkRKg5pfw6EaxTk-13" value="Y" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" parent="Jb4KOdkRKg5pfw6EaxTk-12" vertex="1" connectable="0">
+          <mxGeometry x="0.1552" y="-3" relative="1" as="geometry">
+            <mxPoint x="-37" y="-8" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Jb4KOdkRKg5pfw6EaxTk-14" value="드레스 코드 입력&lt;br&gt;(단답형)" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="320" y="980" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Jb4KOdkRKg5pfw6EaxTk-15" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="Jb4KOdkRKg5pfw6EaxTk-14" target="U-1vKy-KIB_iKh-bRQSW-17" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="590" y="1040" as="sourcePoint" />
+            <mxPoint x="420" y="1030" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="370" y="1105" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Jb4KOdkRKg5pfw6EaxTk-16" value="새 세션 만들기" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="190" y="100" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Jb4KOdkRKg5pfw6EaxTk-17" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" source="Jb4KOdkRKg5pfw6EaxTk-16" target="U-1vKy-KIB_iKh-bRQSW-2" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="660" y="620" as="sourcePoint" />
+            <mxPoint x="490" y="610" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="virtual-garment-catalog" value="사전 제작 가상 의상 카탈로그&lt;div&gt;(스웨터·티셔츠·점퍼·바지·신발)&lt;/div&gt;&lt;div&gt;색상·계절 속성으로 추천 필터링&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;fillColor=none;" parent="1" vertex="1">
+          <mxGeometry x="360" y="1140" width="250" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="virtual-catalog-to-outfit-generation" value="" style="endArrow=classic;html=1;rounded=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="virtual-garment-catalog" target="U-1vKy-KIB_iKh-bRQSW-31" edge="1">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
