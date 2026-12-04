@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
     <head>
         <title>
@@ -26,181 +26,164 @@
         <div id="section1">
             <h2>1. 배경 및 문제정의</h2>
             <ul>
-                <li>본인의 퍼스널컬러와 체형을 알아도 코디를 모르는 경우가 있음</li>
-                <li>차려입고 싶은데 도저히 본인에게 맞는 스타일을 찾을 수 없는 상황이 발생할 수 있음</li>
+                <li>약속을 앞둔 20대가, 가진 옷 중에서 그 자리(TPO)와 날씨, 자기 컬러·체형에 맞는 코디를 빨리 정하지 못한다.</li>
+                <li>단체사진·여행·드레스코드 파티처럼 같이 가는 사람과 분위기를 맞춰야 하는 약속에서는 서로 맞추는 데 시간이 더 든다.</li>
+                <li>기존 추천 서비스는 내가 갖고 있지 않은 옷을 추천해서 "오늘/이번 약속에 입을 옷" 고민을 풀어 주지 못한다.</li>
+                <li>근거: 자체 설문 18명 (체형에 맞는 옷 9, 색 조합 6, 날씨 6, 친구와 분위기 맞추기 5, 어울리는 색 3). 표본이 작고 질문이 유도형이라 재조사 필요</li>
             </ul>
         </div>
         <hr>
 
         <div id="section2">
             <h2>2. 기능 요구사항</h2>
-
-            <h3>2-1. 접속 및 아바타 프로필 생성</h3>
+            <h3>2-1. 세션 및 아바타 프로필</h3>
             <table>
                 <thead><tr><th>ID</th><th>기능명</th><th>상세 내용</th><th>우선순위</th><th>비고</th></tr></thead>
                 <tbody>
-                    <tr><td>FR-01</td><td>개인정보 이용 동의</td><td>접속 후 개인정보 처리와 얼굴 사진 이용 안내를 제공한다. 비동의 사용자는 사진 첨부 대신 얼굴형 직접 선택 흐름으로 진행한다.</td><td>MVP</td><td>동의 여부 기록 및 철회 안내</td></tr>
-                    <tr><td>FR-02</td><td>얼굴 사진 첨부</td><td>동의한 사용자는 얼굴 사진을 첨부하여 사진 기반 아바타 얼굴 생성을 요청할 수 있다.</td><td>MVP</td><td>사진 보유·삭제 정책 정의 필요</td></tr>
-                    <tr><td>FR-03</td><td>얼굴형 직접 선택</td><td>사진 기반 생성을 이용하지 않는 사용자는 제공되는 얼굴형 샘플 중 하나를 선택한다.</td><td>MVP</td><td>사진 경로의 대체 방법</td></tr>
-                    <tr><td>FR-04</td><td>피부톤 및 퍼스널컬러 선택</td><td>사용자가 피부톤 밝기와 퍼스널컬러를 선택하며, 선택 값을 아바타와 코디 추천에 활용한다.</td><td>MVP</td><td>선택지·코드값 정의 필요</td></tr>
-                    <tr><td>FR-05</td><td>키 입력</td><td>사용자가 키를 입력하며 입력값을 아바타 생성 및 코디 추천에 활용한다.</td><td>MVP</td><td>입력 범위 및 필수 여부 정의 필요</td></tr>
-                    <tr><td>FR-06</td><td>아바타 생성</td><td>사진 기반 얼굴 또는 직접 선택한 얼굴형과 피부톤, 퍼스널컬러, 키를 바탕으로 사용자 아바타를 생성한다.</td><td>MVP</td><td>사진 미사용 경로도 지원</td></tr>
+                    <tr><td>FR-01</td><td>새 세션 생성</td><td>사용자는 새 코디 추천 세션을 시작할 수 있다. 세션은 개인정보 동의 및 입력 흐름으로 연결되며, 아바타 생성 전 입력값은 일부 비어 있을 수 있다.</td><td>MVP</td><td>기존 세션과 독립</td></tr>
+                    <tr><td>FR-02</td><td>개인정보 이용 동의</td><td>얼굴 사진 이용 목적과 처리 안내를 제공한다. 비동의 사용자는 사진 첨부 대신 얼굴형 직접 선택으로 진행한다.</td><td>MVP</td><td>동의 상태 기록</td></tr>
+                    <tr><td>FR-03</td><td>얼굴 사진 첨부 및 관리</td><td>동의한 사용자는 얼굴 사진을 첨부하고 아바타 생성이 완료될 때까지 수정하거나 삭제할 수 있다. 생성 실패 또는 세션 이탈 시 세션과 사진을 유지하고, 생성 성공 시 원본 사진을 삭제한다.</td><td>MVP</td><td>생성된 아바타는 세션 데이터로 보존</td></tr>
+                    <tr><td>FR-04</td><td>얼굴형 직접 선택</td><td>사진 미사용 사용자는 둥근형, 긴형, 계란형 등 제공된 얼굴형 중 하나를 선택한다.</td><td>MVP</td><td>사진 첨부의 대체 경로</td></tr>
+                    <tr><td>FR-05</td><td>피부톤·퍼스널컬러·키 입력</td><td>피부톤과 퍼스널컬러를 선택하고 키를 입력한다. 키 허용 범위는 140~210cm이며 값은 아바타와 추천에 활용한다.</td><td>MVP</td><td>퍼스널컬러 선택지 확정 필요</td></tr>
+                    <tr><td>FR-06</td><td>상황 선택</td><td>사용자는 산책, 데이트, 발표, 면접 등 추천을 받을 상황을 객관식으로 선택한다.</td><td>MVP</td><td>선택 항목 관리</td></tr>
+                    <tr><td>FR-07</td><td>보유 의류 종류 선택</td><td>사용자는 보유 의류 종류를 복수 선택한다. 선택하지 않은 종류의 의상은 추천 후보에서 제외한다.</td><td>MVP</td><td>선택 칸 아래에 “추천은 선택한 의류 종류를 바탕으로 한 가상 코디이며 실제 보유 의상과 디자인이 다를 수 있습니다”라는 안내 표시</td></tr>
+                    <tr><td>FR-08</td><td>단체 드레스 코드 여부</td><td>사용자는 단체 드레스 코드가 있는지 선택한다.</td><td>MVP</td><td>예/아니요 분기</td></tr>
+                    <tr><td>FR-09</td><td>드레스 코드 입력</td><td>드레스 코드가 있다고 선택한 경우 사용자는 이를 단답형으로 입력한다.</td><td>MVP</td><td>FR-08이 예인 경우 표시</td></tr>
+                    <tr><td>FR-10</td><td>아바타 생성</td><td>사진 기반 얼굴 또는 직접 선택한 얼굴형, 피부톤, 퍼스널컬러, 키를 바탕으로 아바타를 생성한다.</td><td>MVP</td><td>사진 미사용 경로 지원</td></tr>
                 </tbody>
             </table>
 
-            <h3>2-2. 날짜·지역·날씨 입력</h3>
+            <h3>2-2. 날짜·지역·날씨 조건</h3>
             <table>
                 <thead><tr><th>ID</th><th>기능명</th><th>상세 내용</th><th>우선순위</th><th>비고</th></tr></thead>
                 <tbody>
-                    <tr><td>FR-07</td><td>날짜 및 지역 입력</td><td>사용자가 날짜(YYYYMMDD)와 대한민국 시/군 단위 지역을 입력한다.</td><td>MVP</td><td>입력 유효성 검사</td></tr>
-                    <tr><td>FR-08</td><td>입력 조건 기반 날씨 조회</td><td>입력한 날짜와 지역을 기준으로 날씨 정보를 가져와 코디 추천 조건으로 전달한다.</td><td>MVP</td><td>날씨 데이터 제공처·실패 처리 정의 필요</td></tr>
+                    <tr><td>FR-11</td><td>날짜 및 지역 입력</td><td>사용자는 날짜(YYYY-MM-DD)와 대한민국 광역자치단체·기초자치단체 지역을 입력한다. 날짜 허용 범위는 1981-01-01부터 한국 표준시 기준 현재 날짜에서 5일 후까지이며 양 끝 날짜를 포함한다.</td><td>MVP</td><td>달력에 허용 범위 표시</td></tr>
+                    <tr><td>FR-12</td><td>날씨 조회</td><td>입력한 날짜와 지역을 기준으로 OpenWeather API에서 먼저 날씨를 조회하고, 조회 실패 시 NASA POWER API를 대체 데이터로 조회한다.</td><td>MVP</td><td>NASA POWER에 해당 날짜 데이터가 없으면 날씨 조건 기반 추천을 진행하지 않고 재시도를 안내</td></tr>
+                    <tr><td>FR-13</td><td>날짜별 계절 판정 및 의상 필터</td><td>일평균 기온은 해당 일의 최고기온과 최저기온의 산술평균으로 계산한다. 20℃ 이상은 여름, 5℃ 미만은 겨울이다. 5℃ 이상 20℃ 미만은 1~6월이면 봄, 7~12월이면 가을로 판정하고, 판정 계절에 맞지 않는 의상은 추천 후보에서 제외한다.</td><td>MVP</td><td>카탈로그 계절 태그(복수 허용)와 일치 여부로 필터링</td></tr>
                 </tbody>
             </table>
 
-            <h3>2-3. 코디 추천 및 아바타 착장</h3>
+            <h3>2-3. 핏 추천 및 공유</h3>
             <table>
                 <thead><tr><th>ID</th><th>기능명</th><th>상세 내용</th><th>우선순위</th><th>비고</th></tr></thead>
                 <tbody>
-                    <tr><td>FR-09</td><td>복수 추천 핏 생성</td><td>사용자 프로필과 입력 날짜·지역의 날씨를 바탕으로 상의, 하의, 신발로 구성된 여러 추천 핏을 생성하고 각 조합에 점수를 부여한다.</td><td>MVP</td><td>점수 산정 기준 정의 필요</td></tr>
-                    <tr><td>FR-10</td><td>최고 점수 핏 자동 적용</td><td>생성한 핏 중 점수가 가장 높은 조합을 선정해 아바타에 자동으로 입힌다.</td><td>MVP</td><td>결과 화면 기본 착장</td></tr>
-                    <tr><td>FR-11</td><td>나머지 추천 핏 목록</td><td>최고 점수 핏 외의 나머지 추천 핏을 목록으로 보여준다.</td><td>MVP</td><td>목록 핏 선택 후 동작은 상세화 필요</td></tr>
-                </tbody>
-            </table>
-
-            <h3>2-4. 친구 추천 핏</h3>
-            <table>
-                <thead><tr><th>ID</th><th>기능명</th><th>상세 내용</th><th>우선순위</th><th>비고</th></tr></thead>
-                <tbody>
-                    <tr><td>FR-12</td><td>친구 댓글 입력</td><td>친구가 서비스에 접속해 대상 사용자의 핏에 댓글을 입력한다.</td><td>MVP</td><td>친구 연결 및 공개 범위 정의 필요</td></tr>
-                    <tr><td>FR-13</td><td>친구 추천 핏 구성·업로드</td><td>친구가 상의, 하의, 신발을 선택해 추천 핏을 구성하고 업로드한다.</td><td>MVP</td><td>소유자·검수·삭제 정책 정의 필요</td></tr>
+                    <tr><td>FR-14</td><td>추천 핏 생성</td><td>프로필, 상황, 보유 의류, 날씨, 드레스 코드 조건을 반영해 상의·하의·신발로 구성된 추천 핏을 생성한다. 조건을 만족하는 조합이 3개 이상이면 서로 다른 핏 3개를 제공한다.</td><td>MVP</td><td>핏 점수 기준은 후속 결정</td></tr>
+                    <tr><td>FR-15</td><td>추천 핏 부족 처리</td><td>조건을 만족하는 조합이 3개 미만이면 가능한 핏만 보여주고, 결과 수가 부족함을 알린 뒤 사용자가 조건을 완화해 다시 요청할 수 있게 한다.</td><td>MVP</td><td>계절·보유 의류 필터를 자동으로 위반하지 않음</td></tr>
+                    <tr><td>FR-16</td><td>최고 점수 핏 착장</td><td>생성 핏에 점수를 부여하고 가장 높은 점수의 핏을 아바타에 적용한다.</td><td>MVP</td><td>점수 산정 기준은 후속 결정</td></tr>
+                    <tr><td>FR-17</td><td>추천 핏 목록 표시</td><td>최고 점수 핏 외의 나머지 추천 핏을 목록에 표시한다.</td><td>MVP</td><td>3개 생성 시 나머지 2개 표시</td></tr>
+                    <tr><td>FR-18</td><td>결과 페이지 공유 링크</td><td>아바타 프로필 생성 후 사용자에게 제공되는 추천 결과 페이지 URL을 공유 링크로 사용한다. 로그인 사용자와 링크를 받은 비로그인 사용자는 Best 핏, 다른 AI 추천 핏, 댓글, 사용자 추천 핏을 열람할 수 있다. 비로그인 사용자는 댓글 작성과 추천 핏 업로드가 가능하나 삭제할 수 없고, 세션 소유자는 댓글과 핏을 추가·삭제할 수 있으며 링크 공유를 중단할 수 있다.</td><td>MVP</td><td>세션 소유자 권한은 로그인으로 확인</td></tr>
+                    <tr><td>FR-19</td><td>친구 추천 핏 추가·관리</td><td>링크로 접속한 비로그인 사용자와 로그인한 소유자는 가상 의상 카탈로그에서 상의·하의·신발 및 선택적 점퍼를 조합해 핏을 게시할 수 있다. 소유자는 게시된 사용자 추천 핏을 삭제할 수 있다.</td><td>MVP</td><td>게시자 정보는 MVP에서 표시하지 않음</td></tr>
+                    <tr><td>FR-20</td><td>가상 의상 카탈로그</td><td>실제 판매 상품 대신 사전 제작한 가상 의상 에셋을 관리한다. 각 의상은 종류(예: 티셔츠, 니트), 카테고리(상의, 하의, 신발, 점퍼), RGB 색상, 적용 계절 정보를 가진다.</td><td>MVP</td><td>계절은 봄·여름·가을·겨울 중 복수 지정 가능</td></tr>
+                    <tr><td>FR-21</td><td>가상 의상 레이어 렌더링</td><td>상의·하의·신발은 동일한 깊이 순서의 기본 착장 레이어에 렌더링하고, 선택한 경우 점퍼는 상의보다 위에 걸쳐 입힌다. 점퍼 착장 시에도 상의가 보이도록 표현한다.</td><td>MVP</td><td>상의·하의·신발 필수, 점퍼 선택</td></tr>
+                    <tr><td>FR-22</td><td>댓글 추가·삭제</td><td>비로그인 사용자는 결과 페이지에서 댓글을 추가할 수 있으나 삭제할 수 없다. 세션 소유자는 댓글을 추가하고 삭제할 수 있다.</td><td>MVP</td><td>댓글 작성자 정보 노출은 Post-MVP</td></tr>
+                    <tr><td>FR-23</td><td>게시자 정보 표시</td><td>친구가 추가한 추천 핏의 게시자 정보를 표시한다.</td><td>Post-MVP</td><td>MVP 범위 제외</td></tr>
+                    <tr><td>FR-24</td><td>세션 삭제</td><td>사용자는 자신이 생성한 세션을 삭제할 수 있다. 삭제 시 세션과 연결된 아바타 및 세션 데이터도 삭제한다.</td><td>MVP</td><td>삭제 전 확인 제공</td></tr>
+                    <tr><td>FR-25</td><td>임시 저장</td><td>사용자는 아바타 생성 전에 임시 저장 버튼으로 현재 세션 입력 상태를 저장하고 나중에 이어서 입력할 수 있다. 아직 입력하지 않은 주요 필드는 NULL로 저장할 수 있다.</td><td>MVP</td><td>아바타 생성 전 중단·재개 지원</td></tr>
                 </tbody>
             </table>
         </div>
         <hr>
         <div id="section3">
             <h2>3. 비기능 요구사항</h2>
-            
-            <h3>3-1. 개인정보 보호 및 보안</h3>
+            <h3>3-1. 개인정보 및 데이터 수명주기</h3>
             <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>기능명</th>
-                        <th>설명</th>
-                    </tr>
-                </thead>
+                <thead><tr><th>ID</th><th>기능명</th><th>설명</th></tr></thead>
                 <tbody>
-                    <tr>
-                        <td>NFR-01</td>
-                        <td>사진 데이터 처리</td>
-                        <td>MVP 얼굴 사진 첨부 기능에서 이용 목적과 처리 방식을 안내하고 명시적 동의를 획득해야 한다. 비동의 사용자는 얼굴형 직접 선택으로 서비스를 이용할 수 있어야 한다.</td>
-                    </tr>
-                    <tr>
-                        <td>NFR-02</td>
-                        <td>사진 데이터 보유 정책</td>
-                        <td>사진과 키를 포함한 개인정보의 수집 항목, 이용 목적, 보유 기간 및 삭제 방법을 명시한다. 사용자 요청 시 사진을 삭제할 수 있어야 한다.</td>
-                    </tr>
+                    <tr><td>NFR-01</td><td>얼굴 사진 동의·처리</td><td>얼굴 사진 첨부 전에 이용 목적과 처리 방식을 안내하고 명시적 동의를 받아야 한다. 비동의 상태에서는 사진을 전송하지 않고 얼굴형 직접 선택을 제공한다. 원본 사진은 생성 중과 생성 실패·중단 후에도 세션에 보존해 수정·삭제·재개를 허용하고, 아바타 생성 성공 또는 세션 삭제 시 삭제한다.</td></tr>
+                    <tr><td>NFR-02</td><td>세션·아바타 데이터 보존</td><td>세션 입력, 임시 저장 상태, 아바타와 추천 데이터는 사용자가 해당 세션을 삭제할 때까지 보존한다. 아바타 생성 전 미입력 필드는 NULL일 수 있다. 세션 삭제 시 연결된 사진, 아바타 및 세션 데이터를 함께 삭제한다.</td></tr>
+                    <tr><td>NFR-03</td><td>공유 링크 접근 범위·권한</td><td>공유 URL은 해당 결과 세션에만 접근할 수 있다. 로그인 소유자는 댓글과 사용자 추천 핏을 추가·삭제할 수 있고, 비로그인 방문자는 열람 및 추가만 할 수 있다. 비로그인 방문자는 세션이나 댓글·핏을 삭제할 수 없다.</td></tr>
                 </tbody>
             </table>
 
             <h3>3-2. UI/UX 및 성능</h3>
             <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>기능명</th>
-                        <th>설명</th>
-                    </tr>
-                </thead>
+                <thead><tr><th>ID</th><th>기능명</th><th>설명</th></tr></thead>
                 <tbody>
-                    <tr>
-                        <td>NFR-03</td>
-                        <td>렌더링 응답성</td>
-                        <td>아바타 속성 변경 및 의상 아이템 교체 시 지연 없이 즉각적으로(목표 0.5초 이내) 화면에 반영되어야 한다.</td>
-                    </tr>
-                    <tr>
-                        <td>NFR-04</td>
-                        <td>직관적 비교 탐색</td>
-                        <td>사용자가 추천안 간 차이를 쉽게 비교할 수 있도록 아바타 뷰어를 화면 중심에 고정하고, 하단 또는 측면에 추천 세트 및 개별 아이템 리스트를 배치한다.</td>
-                    </tr>
+                    <tr><td>NFR-04</td><td>렌더링 응답성</td><td>준비된 가상 의상 에셋을 아바타에 적용하거나 교체할 때 목표 0.5초 이내에 화면에 반영한다. 외부 API 조회 및 아바타 생성 시간은 별도 측정 항목으로 구분한다.</td></tr>
+                    <tr><td>NFR-05</td><td>직관적 비교 탐색</td><td>아바타 뷰어를 중심에 두고 추천 핏 목록과 댓글창을 함께 배치해 세트별 구성을 확인할 수 있어야 한다. 사용자 추천 핏 게시자 정보는 MVP 화면에 노출하지 않는다.</td></tr>
                 </tbody>
             </table>
         </div>
         <hr>
-
         <div id="section4">
             <h2>4. 기능별 인수 기준</h2>
-
-            <h3>4-1. 접속 및 아바타 프로필 생성</h3>
+            <h3>4-1. 세션 및 아바타 프로필</h3>
             <table>
                 <thead><tr><th>ID</th><th>기능명</th><th>완료 및 검증 기준 (Pass 조건)</th></tr></thead>
                 <tbody>
-                    <tr><td>FR-01</td><td>개인정보 이용 동의<br>MVP 필수</td><td><ul><li><label><input type="checkbox">사용자가 사진 이용 목적 및 개인정보 처리 안내를 확인하고 동의 또는 비동의를 선택할 수 있다.</label></li><li><label><input type="checkbox">비동의 시 사진 첨부 단계로 진입하지 않고 얼굴형 직접 선택을 통해 진행할 수 있다.</label></li></ul></td></tr>
-                    <tr><td>FR-02</td><td>얼굴 사진 첨부<br>MVP 필수</td><td><ul><li><label><input type="checkbox">동의한 경우에만 사진 첨부를 진행할 수 있다.</label></li><li><label><input type="checkbox">사진 업로드 실패 또는 취소 시 재시도하거나 얼굴형 직접 선택 경로로 돌아갈 수 있다.</label></li></ul></td></tr>
-                    <tr><td>FR-03</td><td>얼굴형 직접 선택<br>MVP 필수</td><td><ul><li><label><input type="checkbox">사진을 사용하지 않는 흐름에서 얼굴형 선택지를 확인하고 하나를 선택할 수 있다.</label></li><li><label><input type="checkbox">선택한 얼굴형이 아바타 생성에 반영된다.</label></li></ul></td></tr>
-                    <tr><td>FR-04</td><td>피부톤 및 퍼스널컬러 선택<br>MVP 필수</td><td><ul><li><label><input type="checkbox">피부톤과 퍼스널컬러를 각각 선택할 수 있다.</label></li><li><label><input type="checkbox">선택값이 프로필에 저장되고 아바타 및 추천 입력으로 전달된다.</label></li></ul></td></tr>
-                    <tr><td>FR-05</td><td>키 입력<br>MVP 필수</td><td><ul><li><label><input type="checkbox">정의된 허용 범위 내 키를 입력할 수 있으며 범위 밖 입력은 저장되지 않고 안내된다.</label></li><li><label><input type="checkbox">입력값이 아바타 및 추천 입력으로 전달된다.</label></li></ul></td></tr>
-                    <tr><td>FR-06</td><td>아바타 생성<br>MVP 필수</td><td><ul><li><label><input type="checkbox">사진 기반 얼굴 또는 직접 선택한 얼굴형과 피부톤, 퍼스널컬러, 키를 이용해 아바타가 생성된다.</label></li><li><label><input type="checkbox">필수 입력이 누락되면 생성을 진행하지 않고 누락 항목을 안내한다.</label></li></ul></td></tr>
+                    <tr><td>FR-01</td><td>새 세션 생성<br>MVP 필수</td><td><ul><li><label><input type="checkbox">새 세션 생성 시 입력 시작 흐름에 진입한다.</label></li><li><label><input type="checkbox">각 세션의 입력과 추천 결과가 다른 세션과 구분되어 저장된다.</label></li><li><label><input type="checkbox">아바타 생성 전에는 필수 아바타 입력이 비어 있어도 세션을 유지할 수 있다.</label></li></ul></td></tr>
+                    <tr><td>FR-02</td><td>개인정보 이용 동의<br>MVP 필수</td><td><ul><li><label><input type="checkbox">사진 이용 목적 및 처리 안내를 확인하고 동의/비동의를 선택할 수 있다.</label></li><li><label><input type="checkbox">비동의 시 사진 업로드가 발생하지 않고 얼굴형 직접 선택으로 진행된다.</label></li></ul></td></tr>
+                    <tr><td>FR-03</td><td>얼굴 사진 첨부 및 관리<br>MVP 필수</td><td><ul><li><label><input type="checkbox">동의 완료 상태에서만 사진을 첨부할 수 있으며, 아바타 생성 전 사진을 교체하거나 삭제할 수 있다.</label></li><li><label><input type="checkbox">생성 실패 또는 세션 이탈 후에도 세션과 원본 사진이 유지되어 다시 진행할 수 있다.</label></li><li><label><input type="checkbox">아바타 생성 성공 후 원본 사진이 삭제되고 세션에 보존되지 않는다.</label></li><li><label><input type="checkbox">업로드 또는 생성 오류 시 오류 안내와 재시도가 제공된다.</label></li></ul></td></tr>
+                    <tr><td>FR-04</td><td>얼굴형 직접 선택<br>MVP 필수</td><td><ul><li><label><input type="checkbox">사진을 쓰지 않는 경로에서 둥근형·긴형·계란형 선택지를 표시한다.</label></li><li><label><input type="checkbox">선택한 얼굴형으로 아바타가 생성된다.</label></li></ul></td></tr>
+                    <tr><td>FR-05</td><td>피부톤·퍼스널컬러·키 입력<br>MVP 필수</td><td><ul><li><label><input type="checkbox">피부톤과 퍼스널컬러를 선택하고 140~210cm 범위의 키를 입력할 수 있다.</label></li><li><label><input type="checkbox">입력값이 세션에 저장되어 아바타 및 추천 요청에 전달된다.</label></li></ul></td></tr>
+                    <tr><td>FR-06</td><td>상황 선택<br>MVP 필수</td><td><ul><li><label><input type="checkbox">정의된 객관식 상황 목록이 표시되고 한 항목을 선택할 수 있다.</label></li><li><label><input type="checkbox">선택 상황이 추천 요청에 포함된다.</label></li></ul></td></tr>
+                    <tr><td>FR-07</td><td>보유 의류 종류 선택<br>MVP 필수</td><td><ul><li><label><input type="checkbox">보유 의류 종류를 복수 선택할 수 있다.</label></li><li><label><input type="checkbox">선택하지 않은 의류 종류는 추천 후보에서 제외된다.</label></li><li><label><input type="checkbox">선택 칸 아래에 실제 소유 의상 이미지와 다를 수 있는 가상 코디 추천임을 알리는 참고 문구가 표시된다.</label></li></ul></td></tr>
+                    <tr><td>FR-08</td><td>단체 드레스 코드 여부<br>MVP 필수</td><td><ul><li><label><input type="checkbox">단체 드레스 코드 여부를 선택할 수 있다.</label></li><li><label><input type="checkbox">예/아니요에 따라 드레스 코드 입력 단계가 올바르게 분기된다.</label></li></ul></td></tr>
+                    <tr><td>FR-09</td><td>드레스 코드 입력<br>MVP 필수</td><td><ul><li><label><input type="checkbox">예 선택 시 단답형 입력란을 표시한다.</label></li><li><label><input type="checkbox">입력한 값이 추천 요청에 전달되며, 아니요 선택 시 입력값을 요구하지 않는다.</label></li></ul></td></tr>
+                    <tr><td>FR-10</td><td>아바타 생성<br>MVP 필수</td><td><ul><li><label><input type="checkbox">사진 기반 얼굴 또는 직접 선택 얼굴형과 프로필 입력을 이용해 아바타를 생성한다.</label></li><li><label><input type="checkbox">생성된 아바타 데이터는 해당 세션에 저장되어 세션 삭제 전까지 다시 불러올 수 있다.</label></li><li><label><input type="checkbox">필수 입력이 빠지면 생성하지 않고 누락 항목을 안내한다.</label></li></ul></td></tr>
                 </tbody>
             </table>
 
-            <h3>4-2. 날짜·지역·날씨 입력</h3>
+            <h3>4-2. 날짜·지역·날씨 조건</h3>
             <table>
                 <thead><tr><th>ID</th><th>기능명</th><th>완료 및 검증 기준 (Pass 조건)</th></tr></thead>
                 <tbody>
-                    <tr><td>FR-07</td><td>날짜 및 지역 입력<br>MVP 필수</td><td><ul><li><label><input type="checkbox">YYYYMMDD 형식의 유효한 날짜와 대한민국 시/군 지역을 입력할 수 있다.</label></li><li><label><input type="checkbox">형식이 잘못된 날짜 또는 지원하지 않는 지역은 날씨 조회 전에 안내된다.</label></li></ul></td></tr>
-                    <tr><td>FR-08</td><td>입력 조건 기반 날씨 조회<br>MVP 필수</td><td><ul><li><label><input type="checkbox">입력 날짜와 지역에 해당하는 날씨 정보가 조회되어 추천 조건으로 전달된다.</label></li><li><label><input type="checkbox">조회 실패 시 상태를 안내하고 재시도할 수 있다.</label></li></ul></td></tr>
+                    <tr><td>FR-11</td><td>날짜 및 지역 입력<br>MVP 필수</td><td><ul><li><label><input type="checkbox">달력에서 1981-01-01과 한국 표준시 기준 실행 시점 +5일을 포함하는 범위를 선택할 수 있고 허용 범위를 시각적으로 확인할 수 있다.</label></li><li><label><input type="checkbox">범위 밖 날짜는 달력에서 선택할 수 없고 직접 입력해도 거부된다.</label></li><li><label><input type="checkbox">날짜와 대한민국 광역·기초자치단체 지역을 선택할 수 있으며 미지원 지역은 조회 전에 안내된다.</label></li></ul></td></tr>
+                    <tr><td>FR-12</td><td>날씨 조회<br>MVP 필수</td><td><ul><li><label><input type="checkbox">유효한 날짜와 지역에 대한 OpenWeather 결과가 먼저 사용된다.</label></li><li><label><input type="checkbox">OpenWeather 조회 실패 시 NASA POWER를 조회하고 해당 날짜 데이터가 있으면 추천 조건에 전달한다.</label></li><li><label><input type="checkbox">두 API 모두 해당 날짜 데이터를 제공하지 않으면 날씨 조건 기반 추천을 보류하고 재시도를 안내한다.</label></li></ul></td></tr>
+                    <tr><td>FR-13</td><td>날짜별 계절 판정 및 의상 제외<br>MVP 필수</td><td><ul><li><label><input type="checkbox">일평균 기온은 (일간 최고기온 + 일간 최저기온) ÷ 2로 계산된다.</label></li><li><label><input type="checkbox">20℃ 이상은 여름, 5℃ 미만은 겨울, 5℃ 이상 20℃ 미만은 1~6월에는 봄·7~12월에는 가을로 판정된다.</label></li><li><label><input type="checkbox">판정된 계절과 에셋 계절 태그가 하나도 일치하지 않는 의상은 제외되고, 복수 태그 중 하나라도 일치하면 포함된다.</label></li></ul></td></tr>
                 </tbody>
             </table>
 
-            <h3>4-3. 코디 추천 및 아바타 착장</h3>
+            <h3>4-3. 추천·공유·가상 의상</h3>
             <table>
                 <thead><tr><th>ID</th><th>기능명</th><th>완료 및 검증 기준 (Pass 조건)</th></tr></thead>
                 <tbody>
-                    <tr><td>FR-09</td><td>복수 추천 핏 생성<br>MVP 필수</td><td><ul><li><label><input type="checkbox">프로필과 날씨 조건에 따라 상의, 하의, 신발을 모두 포함한 복수의 서로 다른 추천 핏이 생성된다.</label></li><li><label><input type="checkbox">각 추천 핏에 점수가 매겨지고 구성 아이템과 점수를 확인할 수 있다.</label></li></ul></td></tr>
-                    <tr><td>FR-10</td><td>최고 점수 핏 자동 적용<br>MVP 필수</td><td><ul><li><label><input type="checkbox">생성된 추천 핏 중 점수가 가장 높은 조합이 선택된다.</label></li><li><label><input type="checkbox">결과 화면 최초 진입 시 해당 핏의 상의, 하의, 신발이 아바타에 적용되어 표시된다.</label></li></ul></td></tr>
-                    <tr><td>FR-11</td><td>나머지 추천 핏 목록<br>MVP 필수</td><td><ul><li><label><input type="checkbox">최고 점수로 적용된 핏을 제외한 나머지 생성 핏이 추천 목록에 표시된다.</label></li><li><label><input type="checkbox">목록의 각 추천 핏에서 상의, 하의, 신발 구성을 확인할 수 있다.</label></li></ul></td></tr>
-                </tbody>
-            </table>
-
-            <h3>4-4. 친구 추천 핏</h3>
-            <table>
-                <thead><tr><th>ID</th><th>기능명</th><th>완료 및 검증 기준 (Pass 조건)</th></tr></thead>
-                <tbody>
-                    <tr><td>FR-12</td><td>친구 댓글 입력<br>MVP 필수</td><td><ul><li><label><input type="checkbox">친구가 대상 핏에 댓글을 작성하고 등록할 수 있다.</label></li><li><label><input type="checkbox">등록된 댓글이 대상 사용자에게 표시되며 빈 댓글은 등록되지 않는다.</label></li></ul></td></tr>
-                    <tr><td>FR-13</td><td>친구 추천 핏 구성·업로드<br>MVP 필수</td><td><ul><li><label><input type="checkbox">친구가 상의, 하의, 신발을 각각 선택해 추천 핏을 구성할 수 있다.</label></li><li><label><input type="checkbox">필수 아이템을 모두 선택한 핏만 업로드되고 대상 사용자의 추천 핏 목록에 표시된다.</label></li></ul></td></tr>
+                    <tr><td>FR-14</td><td>추천 핏 생성<br>MVP 필수</td><td><ul><li><label><input type="checkbox">상황, 보유 의류, 날씨, 드레스 코드와 프로필 필터를 만족하는 서로 다른 조합이 3개 이상이면 추천 핏 3개를 생성한다.</label></li><li><label><input type="checkbox">각 핏은 상의·하의·신발을 포함하고 해당 조합에 점수를 가진다.</label></li><li><label><input type="checkbox">서로 다른 핏은 의상 에셋 조합이 서로 달라야 한다.</label></li></ul></td></tr>
+                    <tr><td>FR-15</td><td>추천 핏 부족 처리<br>MVP 필수</td><td><ul><li><label><input type="checkbox">유효한 조합이 3개 미만이면 존재하는 조합만 표시하고 실제 결과 수를 안내한다.</label></li><li><label><input type="checkbox">사용자가 조건을 변경해 재요청할 수 있고 계절·보유 의류 필터를 자동으로 위반하지 않는다.</label></li></ul></td></tr>
+                    <tr><td>FR-16</td><td>최고 점수 핏 착장<br>MVP 필수</td><td><ul><li><label><input type="checkbox">각 핏에 점수가 있고 가장 높은 점수의 핏이 선택된다.</label></li><li><label><input type="checkbox">점수 산정 규칙은 별도 결정 사항으로 유지하며, 기준 확정 후 이 완료 기준에 반영한다.</label></li></ul></td></tr>
+                    <tr><td>FR-17</td><td>추천 핏 목록 표시<br>MVP 필수</td><td><ul><li><label><input type="checkbox">최고 점수 핏은 아바타에 적용되고 나머지 핏은 목록에 표시된다.</label></li><li><label><input type="checkbox">3개 생성 시 나머지 2개, 부족 시 실제 생성된 나머지 핏만 표시된다.</label></li></ul></td></tr>
+                    <tr><td>FR-18</td><td>결과 페이지 공유 링크<br>MVP 필수</td><td><ul><li><label><input type="checkbox">아바타 프로필 생성 후 반환된 추천 결과 페이지 URL을 공유 링크로 복사할 수 있다.</label></li><li><label><input type="checkbox">링크 접속자는 로그인 여부와 관계없이 Best 핏, 다른 AI 추천 핏, 댓글 및 사용자 추천 핏을 열람할 수 있다.</label></li><li><label><input type="checkbox">비로그인 링크 방문자는 댓글과 사용자 추천 핏 추가만 가능하고 프로필·세션 내용은 수정할 수 없으며, 다른 세션에는 접근할 수 없다.</label></li><li><label><input type="checkbox">세션 소유자가 공유를 중단하면 비로그인 링크 접속은 차단되며 소유자의 로그인 접근은 유지된다.</label></li></ul></td></tr>
+                    <tr><td>FR-19</td><td>사용자 추천 핏 추가·삭제<br>MVP 필수</td><td><ul><li><label><input type="checkbox">링크 방문자는 가상 카탈로그에서 상의·하의·신발 및 선택 점퍼로 핏을 만들고 게시할 수 있다.</label></li><li><label><input type="checkbox">비로그인 사용자는 게시 핏을 삭제할 수 없고, 로그인한 세션 소유자는 사용자 추천 핏을 추가·삭제할 수 있다.</label></li><li><label><input type="checkbox">게시자 정보는 표시되지 않는다.</label></li></ul></td></tr>
+                    <tr><td>FR-20</td><td>가상 의상 카탈로그<br>MVP 필수</td><td><ul><li><label><input type="checkbox">각 에셋은 종류(예: 티셔츠, 니트), 카테고리(상의, 하의, 신발, 점퍼), RGB 색상(각 채널 0~255), 계절 태그를 가진다.</label></li><li><label><input type="checkbox">계절 태그는 봄·여름·가을·겨울 중 하나 이상 지정할 수 있다.</label></li><li><label><input type="checkbox">종류와 카테고리, 색상, 계절 값으로 카탈로그를 분류·조회할 수 있다.</label></li></ul></td></tr>
+                    <tr><td>FR-21</td><td>가상 의상 레이어 렌더링<br>MVP 필수</td><td><ul><li><label><input type="checkbox">상의·하의·신발이 동일한 깊이 순서에 렌더링되고 각 의상 형태가 올바르게 보인다.</label></li><li><label><input type="checkbox">점퍼 미선택 시 기본 착장으로 표시되지 않고, 선택 시에만 상의 위에 걸치며 상의의 보이는 부분이 유지된다.</label></li><li><label><input type="checkbox">추천 핏과 사용자 추천 핏에서 같은 규칙이 적용된다.</label></li></ul></td></tr>
+                    <tr><td>FR-22</td><td>댓글 추가·삭제<br>MVP 필수</td><td><ul><li><label><input type="checkbox">비로그인 링크 방문자는 댓글을 작성할 수 있지만 삭제할 수 없다.</label></li><li><label><input type="checkbox">로그인한 세션 소유자는 댓글을 작성하고 삭제할 수 있다.</label></li><li><label><input type="checkbox">댓글창이 결과 페이지에 표시된다.</label></li></ul></td></tr>
+                    <tr><td>FR-23</td><td>게시자 정보 표시<br>Post-MVP</td><td><ul><li><label><input type="checkbox">MVP 결과 페이지는 사용자 추천 핏 게시자 정보를 표시하지 않는다.</label></li></ul></td></tr>
+                    <tr><td>FR-24</td><td>세션 삭제<br>MVP 필수</td><td><ul><li><label><input type="checkbox">세션 소유자가 삭제 실행 전에 확인할 수 있다.</label></li><li><label><input type="checkbox">삭제 후 해당 세션, 원본 사진, 아바타, 입력값, 추천 핏, 친구 추가 핏, 댓글 및 공유 URL에 접근할 수 없다.</label></li></ul></td></tr>
+                    <tr><td>FR-25</td><td>임시 저장<br>MVP 필수</td><td><ul><li><label><input type="checkbox">아바타 생성 전 임시 저장 버튼으로 현재 입력을 저장하고 세션을 나갔다가 이어서 진행할 수 있다.</label></li><li><label><input type="checkbox">미입력 필드는 NULL로 저장되며, 아바타 생성 시 필요한 값이 없으면 해당 입력을 안내한다.</label></li></ul></td></tr>
                 </tbody>
             </table>
         </div>
         <hr>
         <div id="section5">
-            <h2>5. 비기능 및 시스템 공통 완료 기준 (System DoD)</h2>
+            <h2>5. 비기능 및 시스템 공통 완료 기준</h2>
+            <h3>5-1. 응답성 및 화면 구성 (NFR-04, NFR-05)</h3>
+            <ul>
+                <li><label><input type="checkbox"><strong>가상 의상 렌더링:</strong> 사전 준비된 의상을 적용하거나 교체한 뒤 0.5초 이내에 아바타 화면이 갱신된다. 네트워크 API 응답 시간은 이 측정에서 제외하고 별도로 기록한다.</label></li>
+                <li><label><input type="checkbox"><strong>레이어 표시:</strong> 상의·하의·신발 기본 착장과 상의 위에 걸친 점퍼가 정의된 순서대로 표시되고, 점퍼 아래 상의의 의도된 노출 영역이 유지된다.</label></li>
+                <li><label><input type="checkbox"><strong>반응형·비교:</strong> 지원 데스크톱·모바일 화면에서 아바타와 추천 핏 목록이 겹치지 않고 각 세트 구성을 확인할 수 있다.</label></li>
+            </ul>
 
-            <h3>5-1. 성능 및 UI/UX (NFR-03, NFR-04)</h3>
-                <ul>
-                    <li><label><input type="checkbox"><strong>렌더링 속도:</strong> 아바타 외형 및 의상 아이템 교체 시 클릭 후 0.5초 이내에 화면 업데이트가 완료된다.</label></li>
-                    <li><label><input type="checkbox"><strong>레이아웃 정합성:</strong> 추천 핏의 상의, 하의, 신발이 아바타에 겹치거나 잘리지 않게 표시된다.</label></li>
-                    <li><label><input type="checkbox"><strong>반응형 대응:</strong> 데스크톱 및 모바일 뷰포트에서 아바타 뷰어와 아이템 선택 영역이 겹치거나 스크롤 불능 상태가 발생하지 않는다.</label></li>
-                </ul>
+            <h3>5-2. 개인정보, 보존 및 공유 접근 (NFR-01~NFR-03)</h3>
+            <ul>
+                <li><label><input type="checkbox"><strong>사진 동의·수명주기:</strong> 동의하지 않으면 사진 업로드 요청이 발생하지 않는다. 생성 중·실패·이탈 시 사진과 세션을 보존하고 생성 성공 후 또는 세션 삭제 시 원본 사진을 삭제한다.</label></li>
+                <li><label><input type="checkbox"><strong>임시 저장·세션 보존:</strong> 미완성 세션의 입력값과 사진이 임시 저장 후 복원되며, 미입력 필드는 NULL로 유지될 수 있다. 아바타 데이터는 세션 삭제 전까지 유지된다.</label></li>
+                <li><label><input type="checkbox"><strong>역할별 공유 권한:</strong> 공유 URL을 통해 로그인·비로그인 모두 결과와 댓글·사용자 추천 핏을 열람할 수 있다. 비로그인은 댓글과 핏을 추가만 할 수 있고, 소유자는 댓글과 핏을 추가·삭제할 수 있다. 링크 접근은 해당 세션으로 한정된다.</label></li>
+                <li><label><input type="checkbox"><strong>게시자 정보 범위:</strong> MVP에서는 사용자 추천 핏의 게시자 정보를 표시하지 않는다.</label></li>
+            </ul>
 
-            <h3>5-2. 데이터 무결성 및 예외 처리</h3>
-                <ul>
-                    <li><label><input type="checkbox"><strong>개인정보 보호 (NFR-01, NFR-02):</strong> 사진 첨부 전에 동의 상태를 확인하고 비동의 상태에서는 사진을 업로드하지 않는다. 사진 보유 기간과 사용자 삭제 요청을 처리할 수 있다.</label></li>
-                    <li><label><input type="checkbox"><strong>날씨 조회 예외 처리:</strong> 날짜·지역 입력 오류 또는 날씨 조회 실패 시 원인을 안내하고 입력 수정 또는 재시도를 제공한다.</label></li>
-                    <li><label><input type="checkbox"><strong>추천 결과 예외 처리:</strong> 추천 핏을 만들 수 없는 경우 빈 결과를 정상 결과처럼 표시하지 않고 재시도 또는 조건 변경을 안내한다.</label></li>
-                </ul>
-
-            <h3>5-3. Post-MVP 확장 대비 (아키텍처)</h3>
-                <ul>
-                    <li><label><input type="checkbox"><strong>모듈 확장성:</strong> 향후 메이크업(쿠션·블러셔·립) 레이어 및 TPO 상황 필터 추가 시 기존 렌더링 파이프라인과 추천 API 스키마의 전면 수정 없이 확장 가능하다.</label></li>
-                </ul>
+            <h3>5-3. 추천 및 카탈로그 데이터 무결성</h3>
+            <ul>
+                <li><label><input type="checkbox"><strong>추천 제약:</strong> 추천 결과에 보유하지 않은 의류 종류나 날짜 계절에 부적합한 에셋이 포함되지 않는다.</label></li>
+                <li><label><input type="checkbox"><strong>결과 부족:</strong> 적합한 조합이 3개 미만이면 실제 생성 수를 안내하고 사용자가 조건을 완화해 다시 요청할 수 있다.</label></li>
+                <li><label><input type="checkbox"><strong>가상 의상 메타데이터:</strong> 모든 추천 가능 에셋에 종류, 카테고리, RGB 색상, 하나 이상의 계절 태그가 등록되어 있다.</label></li>
+                <li><label><input type="checkbox"><strong>날씨 실패 처리:</strong> 허용 날짜·지역 내 조회 실패 시 원인을 안내하고 재시도할 수 있으며, 데이터가 없을 때 임의로 정상 날씨인 것처럼 추천하지 않는다.</label></li>
+            </ul>
         </div>
         <hr>
-
         <div id="section6">
             <h2>6. 핵심 사용 시나리오 흐름</h2>
 
-            <img src="flowchart.png">
+            <img src="flowchart.jpg">
         </div>
         <hr>
 

@@ -1,5 +1,24 @@
 *.env
 .idea/
+
+# drawio
 *.bkp
+*.dtmp
+
 build/
 target/
+.cache/
+
+# bkit
+.bkit/
+
+# claude
+.claude/settings.local.json
+.claude/CLAUDE.local.md
+.claude/agent-memory-local/
+.claude/worktrees/
+.claude/todos/
+.claude/tasks/
+.claude/cache/
+.claude/tmp/
+.claude/logs/
