@@ -1,5 +1,5 @@
 ---
-name: ⚙️ Infra / AI / Architecture Task
+name: ⚙️ Infra / AI / Architecture Realization Task (구체적인 기술 연결 작업)
 about: 클라우드 인프라, CI/CD, AI 모델 파이프라인, IoT 센서 연동 등 기술 기반 작업을 등록합니다.
 title: "[CHORE/INFRA] "
 labels: infra
