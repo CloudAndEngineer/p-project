@@ -192,7 +192,7 @@
                 <thead><tr><th>ID</th><th>기능명</th><th>상세 내용</th><th>우선순위</th><th>비고</th></tr></thead>
                 <tbody>
                     <tr><td>FR-11</td><td>날짜 및 지역 입력</td><td>사용자는 날짜(YYYY-MM-DD)와 대한민국 광역자치단체·기초자치단체 지역을 입력한다. 날짜 허용 범위는 1981-01-01부터 한국 표준시 기준 현재 날짜에서 5일 후까지이며 양 끝 날짜를 포함한다.</td><td>MVP</td><td>달력에 허용 범위 표시. 플로차트의 YYYYMMDD 표기는 YYYY-MM-DD로 통일</td></tr>
-                    <tr class="new"><td>FR-12</td><td>날씨 조회 <span class="tag">v2</span></td><td>입력한 날짜와 지역을 기준으로 백엔드 서버가 Open-Meteo에서 일 최고·최저기온을 조회한다. 오늘 기준 92일 전부터 16일 후까지는 예보 API를, 그보다 이전 날짜는 과거 기상 API를 사용한다. 조회에 실패하거나 값이 없으면 날씨 조건 기반 추천을 진행하지 않고 원인과 재시도를 안내한다.</td><td>MVP</td><td>출처 선택 근거: design/decisions/ADR-002 (OpenWeather·NASA POWER 구성은 ADR-001로 대체됨)</td></tr>
+                    <tr class="new"><td>FR-12</td><td>날씨 조회 <span class="tag">v2</span></td><td>입력한 날짜와 지역을 기준으로 백엔드 서버가 Open-Meteo에서 일 최고·최저기온을 조회한다. 오늘 기준 92일 전부터 16일 후까지는 예보 API를, 그보다 이전 날짜는 과거 기상 API를 사용한다. Open-Meteo 조회가 실패하거나 값이 없고 날짜가 오늘 이전이면 NASA POWER를 한 번 호출한다(폴백). 폴백도 실패하거나 오늘·미래 날짜이면 날씨 조건 기반 추천을 진행하지 않고 원인과 재시도를 안내한다.</td><td>MVP</td><td>출처 선택 근거: design/decisions/ADR-002. NASA POWER는 폴백 전용이며 예보가 없어 과거 날짜만 대신할 수 있다</td></tr>
                     <tr><td>FR-13</td><td>날짜별 계절 판정 및 의상 필터</td><td>일평균 기온은 해당 일의 최고기온과 최저기온의 산술평균으로 계산한다. 20℃ 이상은 여름, 5℃ 미만은 겨울이다. 5℃ 이상 20℃ 미만은 1~6월이면 봄, 7~12월이면 가을로 판정하고, 판정 계절에 맞지 않는 의상은 추천 후보에서 제외한다.</td><td>MVP</td><td>카탈로그 계절 태그(복수 허용)와 일치 여부로 필터링</td></tr>
                 </tbody>
             </table>
@@ -279,7 +279,7 @@
                 <thead><tr><th>ID</th><th>기능명</th><th>완료 및 검증 기준 (Pass 조건)</th></tr></thead>
                 <tbody>
                     <tr><td>FR-11</td><td>날짜 및 지역 입력<br>MVP 필수</td><td><ul><li><label><input type="checkbox">달력에서 1981-01-01과 한국 표준시 기준 실행 시점 +5일을 포함하는 범위를 선택할 수 있고 허용 범위를 시각적으로 확인할 수 있다.</label></li><li><label><input type="checkbox">범위 밖 날짜는 달력에서 선택할 수 없고 직접 입력해도 거부된다.</label></li><li><label><input type="checkbox">날짜와 대한민국 광역·기초자치단체 지역을 선택할 수 있으며 미지원 지역은 조회 전에 안내된다.</label></li></ul></td></tr>
-                    <tr class="new"><td>FR-12</td><td>날씨 조회<br>MVP 필수 <span class="tag">v2</span></td><td><ul><li><label><input type="checkbox">오늘 기준 −92일~+16일 날짜는 Open-Meteo 예보 API, 그 이전 날짜는 과거 기상 API로 조회한다.</label></li><li><label><input type="checkbox">조회한 일 최고·최저기온이 계절 판정(FR-13)에 전달된다.</label></li><li><label><input type="checkbox">조회 실패나 값 없음 시 추천을 보류하고 원인과 재시도를 안내하며, 임의의 날씨로 추천하지 않는다.</label></li></ul></td></tr>
+                    <tr class="new"><td>FR-12</td><td>날씨 조회<br>MVP 필수 <span class="tag">v2</span></td><td><ul><li><label><input type="checkbox">오늘 기준 −92일~+16일 날짜는 Open-Meteo 예보 API, 그 이전 날짜는 과거 기상 API로 조회한다.</label></li><li><label><input type="checkbox">조회한 일 최고·최저기온이 계절 판정(FR-13)에 전달된다.</label></li><li><label><input type="checkbox">Open-Meteo 조회 실패·값 없음이고 날짜가 오늘 이전이면 NASA POWER를 호출하고, 사용한 출처를 WEATHER_RESULT.source에 저장한다.</label></li><li><label><input type="checkbox">폴백도 실패하거나 오늘·미래 날짜이면 추천을 보류하고 원인과 재시도를 안내하며, 임의의 날씨로 추천하지 않는다.</label></li><li><label><input type="checkbox">Open-Meteo가 정상 응답하면 NASA POWER는 호출하지 않는다.</label></li></ul></td></tr>
                     <tr><td>FR-13</td><td>날짜별 계절 판정 및 의상 제외<br>MVP 필수</td><td><ul><li><label><input type="checkbox">일평균 기온은 (일간 최고기온 + 일간 최저기온) ÷ 2로 계산된다.</label></li><li><label><input type="checkbox">20℃ 이상은 여름, 5℃ 미만은 겨울, 5℃ 이상 20℃ 미만은 1~6월에는 봄·7~12월에는 가을로 판정된다.</label></li><li><label><input type="checkbox">경계값 테스트: 일평균 20.0℃는 여름, 5.0℃는 봄 또는 가을, 4.9℃는 겨울로 판정된다.</label></li><li><label><input type="checkbox">판정된 계절과 에셋 계절 태그가 하나도 일치하지 않는 의상은 제외되고, 복수 태그 중 하나라도 일치하면 포함된다.</label></li></ul></td></tr>
                 </tbody>
             </table>
@@ -407,7 +407,7 @@ flowchart LR
                     <tr><td>데이터베이스</td><td>PostgreSQL (선택 근거: design/decisions/ADR-003)</td><td>세션·프로필·아바타 설정, 의상 카탈로그 메타데이터, 추천 핏, 사용자 추천 핏, 댓글, 파일 식별자</td><td>FR-20, FR-25, NFR-02</td></tr>
                     <tr><td>파일 저장소</td><td>미결정 (D-09)</td><td>2D 레이어 에셋(기본 몸, 얼굴형, 의상). 레이어 합성 방식은 ADR-004</td><td>FR-10, FR-20, FR-21</td></tr>
                     <tr><td>임시 원본 사진 저장소</td><td>미결정 (D-09)</td><td>동의한 사용자의 얼굴 사진을 생성 중·실패·중단 시 보관, 생성 성공·세션 삭제 시 삭제</td><td>FR-03, NFR-01</td></tr>
-                    <tr><td>외부 날씨 API</td><td>Open-Meteo 예보 API·과거 기상 API (근거: ADR-002)</td><td>날짜·지역의 일 최고·최저기온 제공</td><td>FR-12, FR-13</td></tr>
+                    <tr><td>외부 날씨 API</td><td>Open-Meteo 예보 API·과거 기상 API, 폴백: NASA POWER 일별 API (근거: ADR-002)</td><td>날짜·지역의 일 최고·최저기온 제공. NASA POWER는 Open-Meteo 실패 시 과거 날짜에만 호출</td><td>FR-12, FR-13</td></tr>
                 </tbody>
             </table>
         </div>
@@ -425,7 +425,7 @@ flowchart LR
                     <tr><td>USER</td><td>user_id, 로그인 식별 정보, created_at</td><td>FR-26</td></tr>
                     <tr><td>SESSION</td><td>session_id(UUID, 공유 URL에 사용), owner_user_id, status(DRAFT / AVATAR_READY / RECOMMENDED), photo_consent, share_enabled, situation, has_dress_code, dress_code_text, owned_clothing_types[], target_date, region_sido, region_sigungu, created_at, updated_at. 아바타 생성 전 입력 필드는 NULL 허용</td><td>FR-01, FR-02, FR-06~FR-09, FR-11, FR-18, FR-25, NFR-06</td></tr>
                     <tr><td>AVATAR_PROFILE</td><td>session_id(1:1), face_source(PHOTO / SELECTED), face_shape, skin_tone, personal_color, height_cm(140~210), avatar_asset_key, temp_photo_key(생성 성공 시 NULL)</td><td>FR-03~FR-05, FR-10, NFR-01</td></tr>
-                    <tr><td>WEATHER_RESULT</td><td>session_id, source(OPEN_METEO_FORECAST / OPEN_METEO_ARCHIVE), temp_max, temp_min, temp_avg, season(SPRING / SUMMER / AUTUMN / WINTER), fetched_at</td><td>FR-12, FR-13</td></tr>
+                    <tr><td>WEATHER_RESULT</td><td>session_id, source(OPEN_METEO_FORECAST / OPEN_METEO_ARCHIVE / NASA_POWER), temp_max, temp_min, temp_avg, season(SPRING / SUMMER / AUTUMN / WINTER), fetched_at</td><td>FR-12, FR-13</td></tr>
                     <tr><td>CLOTHING_ITEM</td><td>item_id, type(티셔츠, 니트 …), category(TOP / BOTTOM / SHOES / OUTER), color_r, color_g, color_b(0~255), seasons[](1개 이상), layer_z_index, asset_key</td><td>FR-20, FR-21</td></tr>
                     <tr><td>OUTFIT</td><td>outfit_id, session_id, origin(AI / USER), rank_order(AI만), score(AI만), created_at. 사용자 추천 핏 게시자 정보는 저장하지 않음(MVP)</td><td>FR-14~FR-17, FR-19</td></tr>
                     <tr><td>OUTFIT_ITEM</td><td>outfit_id, item_id, slot(TOP / BOTTOM / SHOES / OUTER). TOP·BOTTOM·SHOES 필수, OUTER 선택</td><td>FR-14, FR-19, FR-21</td></tr>
@@ -491,7 +491,7 @@ flowchart LR
                     <tr><td>문제 정의가 사용자 조사로 검증되지 않음</td><td>"컬러·체형을 알아도 코디를 모른다"는 전제가 실제 수요와 다를 수 있음</td><td>docs/survey.md 인터뷰를 진행하고 1-4 가설별 결과로 1장 갱신</td></tr>
                     <tr><td>문제 정의와 입력 항목 불일치 (체형)</td><td>체형을 문제로 정의했지만 체형을 입력받지 않아 해결 방식이 문제를 다 덮지 못함</td><td>D-12에서 체형 입력 채택 여부 결정</td></tr>
                     <tr><td>카탈로그 에셋 수가 적음</td><td>보유 의류·계절 필터 후 3개 조합이 자주 안 나옴(FR-15 빈발)</td><td>계절·카테고리별 최소 에셋 수를 정하고 추천 3개 충족률을 측정</td></tr>
-                    <tr><td>날씨 출처 단일화</td><td>Open-Meteo 장애 시 대체 출처가 없어 추천이 멈춤</td><td>재시도 안내(FR-12), 조회 결과를 세션에 저장해 재조회 최소화. 필요하면 과거 날짜용 대체 출처(NASA POWER) 재검토</td></tr>
+                    <tr><td>날씨 출처 단일화</td><td>Open-Meteo 장애 시 오늘·미래 날짜는 대체 출처가 없어 추천이 멈춤. 과거 날짜는 NASA POWER 폴백 값이 Open-Meteo와 조금 다를 수 있음(격자 해상도 차이)</td><td>과거 날짜는 NASA POWER 폴백(FR-12), 오늘·미래는 재시도 안내. 조회 결과와 출처를 세션에 저장해 재조회 최소화</td></tr>
                     <tr><td>상업 이용 전환</td><td>Open-Meteo 무료 API는 비상업 전용이라 서비스화하면 비용 발생</td><td>D-05에서 상업 이용 여부 결정 시 요금제 검토</td></tr>
                     <tr><td>얼굴 사진 처리</td><td>개인정보 유출·삭제 누락</td><td>NFR-01 수명주기 테스트, 생성 성공·세션 삭제 시 저장소 파일 삭제 확인</td></tr>
                     <tr><td>로그인 없는 방문자 입력</td><td>스팸 댓글·무의미한 핏 게시</td><td>소유자 삭제 권한(FR-19, FR-22), NFR-08 검증, D-10 제한</td></tr>
@@ -532,6 +532,7 @@ flowchart LR
                     <tr><td>C-22</td><td>아바타 표현 방식을 2D 레이어 합성으로 임시 확정(D-07)</td><td>11장 D-07, 9-1</td><td>2D/3D가 정해지지 않아 FR-10·FR-21과 에셋 제작 범위를 정할 수 없었다. 팀 논의로 MVP는 2D로 임시 확정했다. 상세 근거는 ADR-004</td></tr>
                     <tr><td>C-23</td><td>설계 근거와 출처를 docs/design/으로 분리하고 PRD에는 ADR 번호만 연결</td><td>문서 정보, FR-12, 9-1, 11장</td><td>근거·비교·출처까지 PRD에 넣으면 요구사항이 묻히고, 결정이 바뀔 때 PRD 전체를 고쳐야 한다</td></tr>
                     <tr><td>C-24</td><td>날씨 API를 OpenWeather(+NASA POWER 대체)에서 Open-Meteo 단일 출처로 변경, 출처 표기 NFR-09 추가</td><td>FR-12, NFR-07, NFR-09, 9장, 10장, D-05</td><td>OpenWeather 무료 플랜은 과거 데이터가 없어 NASA POWER를 따로 붙여야 했고, 그 결과 FR-12의 대체 구조가 실제 동작(날짜별 분기)과 맞지 않았다. Open-Meteo는 한 API로 과거와 16일 예보, 일 최고·최저기온을 제공한다. 비교는 ADR-002</td></tr>
+                    <tr><td>C-26</td><td>NASA POWER를 Open-Meteo 실패 시 과거 날짜 폴백으로만 호출</td><td>FR-12, 9-1, 10장, 12장</td><td>Open-Meteo 단일 출처는 장애 시 추천이 멈춘다. NASA POWER는 1981년~ 일별 기온을 무료로 주지만 예보가 없어, 기본 출처가 아닌 과거 날짜 폴백으로만 둔다. ADR-002 7장</td></tr>
                     <tr><td>C-25</td><td>상황 반영 방법을 미결정 사항 D-13으로 등록</td><td>11장</td><td>FR-14는 상황을 반영한다고 하지만 의상 카탈로그에 상황과 연결할 속성이 없어 구현 근거가 없다. 연결 방법 제안은 ADR-006</td></tr>
                 </tbody>
             </table>

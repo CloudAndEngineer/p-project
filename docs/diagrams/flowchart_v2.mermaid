@@ -27,7 +27,11 @@ flowchart TD
     AVATAR -- "성공" --> DELPHOTO["원본 사진 삭제 (사진 경로만)"] --> WEATHER
 
     WEATHER{"Open-Meteo 날씨 조회 (FR-12)"}
-    WEATHER -- "실패 · 값 없음" --> WRETRY["원인 안내 · 재시도"] --> WEATHER
+    WEATHER -- "실패 · 값 없음" --> PAST{"날짜가 오늘 이전?"}
+    PAST -- "예" --> NASA{"NASA POWER 폴백 조회"}
+    PAST -- "아니요" --> WRETRY["원인 안내 · 재시도"] --> WEATHER
+    NASA -- "실패 · 값 없음" --> WRETRY
+    NASA -- "성공" --> SEASON
     WEATHER -- "성공" --> SEASON["일평균 기온으로 계절 판정 (FR-13)"]
     SEASON --> FILTER["후보 거르기: 보유 의류 · 계절 · 상황 · 드레스 코드"]
     FILTER --> COUNT{"유효한 조합 수"}

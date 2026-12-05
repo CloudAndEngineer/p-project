@@ -1,6 +1,6 @@
 # ADR-002: 기본 날씨 API 비교 — OpenWeather vs Open-Meteo
 
-- **상태:** 채택 (2026-12-05). 상업적 이용 여부는 미정
+- **상태:** 채택 (2026-12-05). 상업적 이용 여부는 미정. NASA POWER 폴백 추가(7장)
 - **작성일:** 2026-12-05
 - **관련 요구사항:** FR-11, FR-12, FR-13, NFR-07, PRD D-05, ADR-001
 
@@ -64,7 +64,7 @@ Open-Meteo를 날씨 데이터의 단일 출처로 쓴다. NASA POWER와 OpenWea
 - 최근 날짜를 예보 API로 받으므로, ERA5의 약 5일 지연과 ADR-001의 "최근 2~3일 공백" 문제가 생기지 않는다.
 - **상업적 이용은 미정이다.** 지금은 비상업 무료 조건으로 쓴다. 상업 이용으로 결정되면 유료 요금제(API 키 발급)로 바꾸고, 그때 NFR-07(키 보호)이 실제로 적용된다.
 - CC BY 4.0에 따라 날씨를 보여 주는 화면에 출처를 표기한다(PRD NFR-09).
-- 대체 출처가 없으므로, 장애가 잦으면 과거 날짜용으로 NASA POWER를 다시 검토한다.
+- ~~대체 출처가 없으므로, 장애가 잦으면 과거 날짜용으로 NASA POWER를 다시 검토한다.~~ → 7장에서 NASA POWER를 과거 날짜 폴백으로 추가했다.
 - FR-11의 날짜 상한을 +5일에서 +16일로 늘릴지는 PRD D-05에서 정한다.
 
 ## 출처 (확인일 2026-12-05)
@@ -74,3 +74,25 @@ Open-Meteo를 날씨 데이터의 단일 출처로 쓴다. NASA POWER와 OpenWea
 - Open-Meteo 예보 API: https://open-meteo.com/en/docs
 - Open-Meteo 과거 API: https://open-meteo.com/en/docs/historical-weather-api
 - Open-Meteo 이용 조건: https://open-meteo.com/en/terms
+- NASA POWER 일별 API: https://power.larc.nasa.gov/docs/services/api/temporal/daily/
+
+## 7. 변경: NASA POWER를 폴백으로 추가 (2026-12-05)
+
+6장의 "NASA POWER는 쓰지 않는다"를 바꾼다. Open-Meteo는 계속 기본 출처이고, NASA POWER는 **Open-Meteo 조회가 실패했을 때만** 호출한다.
+
+| 상황 | 동작 |
+|---|---|
+| Open-Meteo 정상 응답 | NASA POWER를 호출하지 않는다 |
+| Open-Meteo 실패·값 없음, 날짜가 오늘 이전 | NASA POWER 일별 API를 한 번 호출 (`T2M_MAX`, `T2M_MIN`) |
+| Open-Meteo 실패·값 없음, 날짜가 오늘 또는 미래 | NASA POWER는 예보가 없으므로 호출하지 않고 재시도 안내 |
+| NASA POWER도 실패·값 없음 | 추천 보류, 재시도 안내 |
+
+### 검토
+- **폴백이 덮는 범위는 과거 날짜뿐이다.** "약속을 앞둔 날"처럼 미래 날짜가 주 사용 사례라면, 폴백이 있어도 장애 때 추천이 멈추는 경우가 대부분이다. 폴백의 실익은 크지 않다는 점을 알고 둔다.
+- NASA POWER는 1981년부터 제공하고 2~3일 지연이 있다. FR-11 하한(1981-01-01)과 맞는다. 최근 2~3일은 NASA POWER에도 값이 없을 수 있으며, 그때는 "값 없음"으로 재시도 안내한다.
+- 격자 해상도가 달라(NASA POWER 약 0.5°×0.625°) 같은 날짜라도 값이 조금 다를 수 있다. 어느 출처 값으로 판정했는지 `WEATHER_RESULT.source`에 `NASA_POWER`로 남긴다.
+- NASA POWER는 API 키가 필요 없다. 데이터 사용 시 감사 문구(acknowledgement)를 요청하는지는 확인 필요(references.md).
+- 폴백 코드 경로는 평소 실행되지 않으므로, 테스트에서 Open-Meteo 실패를 흉내 내 폴백을 확인해야 한다.
+
+### 영향
+PRD FR-12와 인수 기준, 9-1 외부 API, 10장 `WEATHER_RESULT.source`, 12장 리스크, `diagrams/system-component_v2.mermaid`, `diagrams/flowchart_v2.mermaid`.
