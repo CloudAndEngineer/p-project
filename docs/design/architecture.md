@@ -31,7 +31,6 @@ flowchart LR
 
     subgraph AI[모델 서버 · llm.md]
         LLM[드레스 코드 해석<br/>Kanana-2 3B 또는 Qwen 소형]
-        GUARD[댓글 검사<br/>Kanana Safeguard · GPU 있을 때]
     end
 
     subgraph Weather[외부 날씨 API]
@@ -58,12 +57,12 @@ flowchart LR
 
 | 계층 | 기술 | 역할 | 관련 |
 |---|---|---|---|
-| 프론트엔드 | React (JavaScript · JSX) | 입력 5단계(아바타 만들기 → 보완하고 싶은 점 → 옷장 만들기(건너뛰기) → 상황·날짜·지역 → 드레스 코드(건너뛰기)), 임시 저장, 결과 화면, 공유 화면, 댓글, 사용자 추천 핏 편집기, 투표 | FR-01~FR-29, NFR-05 |
+| 프론트엔드 | React (JavaScript · JSX) | 입력 5단계(아바타 만들기 → 보완하고 싶은 점 → 옷장 만들기(건너뛰기) → 상황·날짜·지역 → 드레스 코드(건너뛰기)), 임시 저장, 결과 화면, 공유 화면, 사용자 추천 핏 편집기, 투표(이유 칩) | FR-01~FR-29, NFR-05 |
 | 레이어 합성 | 브라우저 인라인 SVG | 레이어 순서대로 겹치고 CSS 변수로 색을 칠한다. 키·상하체 비율은 구간별 세로 배율. 의상 교체 0.5초(NFR-04)를 서버 왕복 없이 맞춘다 | avatar.md, result-sharing.md, asset-spec |
 | 백엔드 API | Spring Boot (Java) | 로그인·소유자 확인, 세션 CRUD·임시 저장, 공유 링크 접근 제어, 날씨 조회·폴백, 계절 판정, 추천 실행, 입력 검증, 삭제 | FR-12~FR-29, NFR-02~NFR-09 |
 | 추천 엔진 | 백엔드 안의 모듈 (별도 서버 아님) | 계절·보유 의류·상황으로 거르고, 규칙 점수로 핏 3개를 고르고, 적용된 규칙을 `reasons`로 남긴다. LLM을 쓰지 않는다 | FR-13~FR-16, FR-28, recommendation.md, avatar.md, D-01 |
-| 모델 서버 (Post-MVP) | Ollama 또는 vLLM (OpenAI 호환 API) | 사전이 놓친 드레스 코드 표현 → JSON, 댓글 유해성 분류. 백엔드만 호출한다. MVP에는 두지 않는다(제안) | FR-09, FR-22, llm.md, D-15 |
-| 데이터베이스 | PostgreSQL | 세션, 아바타 선택값, 카탈로그, 핏, 댓글, 투표 | architecture.md |
+| 모델 서버 (Post-MVP) | Ollama 또는 vLLM (OpenAI 호환 API) | 사전이 놓친 드레스 코드 표현 → JSON. 댓글을 다시 넣으면 유해성 분류. 백엔드만 호출한다. MVP에는 두지 않는다(제안) | FR-09, FR-22, llm.md, D-15 |
+| 데이터베이스 | PostgreSQL | 세션, 아바타 선택값, 카탈로그, 핏, 투표 | architecture.md |
 | 정적 에셋 | 프론트엔드 빌드에 포함(제안) | 에셋은 공용이고 사용자별로 만들어지지 않으므로 별도 파일 저장소 없이 정적 파일로 배포한다 | asset-spec 9장, D-09 |
 | 외부 날씨 API | Open-Meteo, 폴백 NASA POWER | 날짜·지역의 일 최고·최저기온 | FR-12, weather.md |
 
@@ -79,7 +78,7 @@ flowchart LR
 | Frontend | React (JavaScript · JSX) | 입력 단계가 많은 폼과, 상태에 따라 레이어를 바꿔 그리는 아바타 뷰어를 컴포넌트로 나누기 쉽다. 인라인 SVG를 JSX로 다룰 수 있다. 대안 Vue·Svelte도 가능하나 팀 경험 기준으로 선택(사후 기록 필요) | 팀 결정 |
 | Avatar 렌더링 | 2D 레이어 합성 (SVG) | 3D(three.js)는 의상 변형 파이프라인 부담이 커 MVP에서 제외. 캔버스(래스터) 합성보다 SVG가 색 칠하기와 배율 조정이 간단하다 | avatar.md, asset-spec |
 | Backend | Spring Boot (Java) | 권한 규칙·트랜잭션 삭제(FR-24)·입력 검증을 계층으로 나누기 좋고 JPA로 PostgreSQL을 다룬다. 대안 Node(Express)·FastAPI는 더 가볍지만 팀 경험 기준으로 선택(사후 기록 필요) | 팀 결정 |
-| AI (트랙) | 규칙 기반 추천. MVP는 LLM 없음(제안) | 점수는 같은 입력에 같은 결과가 나와야 테스트·근거 표시가 된다. 드레스 코드는 키워드 사전, 댓글은 금칙어로 시작하고, LLM은 Post-MVP에 사전이 놓친 표현 해석에만 붙인다 | llm.md, D-15 |
+| AI (트랙) | 규칙 기반 추천. MVP는 LLM 없음(제안) | 점수는 같은 입력에 같은 결과가 나와야 테스트·근거 표시가 된다. 드레스 코드는 키워드 사전으로 시작하고(댓글은 Post-MVP), LLM은 Post-MVP에 사전이 놓친 표현 해석에만 붙인다 | llm.md, D-15 |
 | Database | PostgreSQL | 관계·CASCADE 삭제·CHECK·배열·jsonb·UUID | architecture.md |
 | 날씨 | Open-Meteo (+ NASA POWER 폴백) | 한 API로 과거와 16일 예보, 키 불필요(비상업). CC BY 4.0 출처 표기 | weather.md, NFR-09 |
 | 로그인 | 미정 | 자체 계정 vs 소셜 로그인 | D-06 |
@@ -90,7 +89,7 @@ flowchart LR
 | 이유 | 내용 |
 |---|---|
 | 관계가 고정된 데이터 | 세션 1 : N 핏, 핏 N : M 의상. 외래 키와 조인으로 다룬다 |
-| 삭제 일관성 | `ON DELETE CASCADE`로 세션 삭제 시 프로필·핏·댓글·투표를 한 트랜잭션에서 지운다(FR-24, NFR-02) |
+| 삭제 일관성 | `ON DELETE CASCADE`로 세션 삭제 시 프로필·핏·투표를 한 트랜잭션에서 지운다(FR-24, NFR-02) |
 | 값 검증 | `CHECK`로 키 140~210cm, RGB 0~255, 격식도 1~5를 DB에서도 막는다 |
 | 배열·JSON | 계절 태그, 보유 의류 종류를 `text[]`, 추천 이유·드레스 코드 해석을 `jsonb`로 저장하고 조건 검색한다 |
 | UUID | 추측하기 어려운 공유 토큰을 기본 지원한다(NFR-06) |
@@ -115,7 +114,6 @@ erDiagram
     SESSION ||--|| AVATAR_PROFILE : has
     SESSION ||--o| WEATHER_RESULT : has
     SESSION ||--o{ OUTFIT : has
-    SESSION ||--o{ COMMENT : has
     SESSION ||--o{ POLL : has
     OUTFIT ||--|{ OUTFIT_ITEM : contains
     CLOTHING_ITEM ||--o{ OUTFIT_ITEM : "used in"
@@ -195,12 +193,6 @@ erDiagram
         text slot PK "TOP BOTTOM SHOES OUTER"
         bigint item_id FK
     }
-    COMMENT {
-        bigint comment_id PK
-        uuid session_id FK
-        text body
-        timestamptz created_at
-    }
     POLL {
         bigint poll_id PK
         uuid session_id FK
@@ -214,6 +206,7 @@ erDiagram
         bigint poll_id PK
         text voter_token_hash PK
         text choice "A B NEITHER"
+        text_array reason_codes "0~2개, 칩 목록 안"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -244,8 +237,8 @@ erDiagram
 | `CLOTHING_ITEM` | 공용 가상 의상 카탈로그. 색이 다르면 다른 행, 같은 `asset_key` | RGB CHECK 0~255, `seasons` 1개 이상, `formality` CHECK 1~5 | FR-20, recommendation.md, asset-spec 7장 |
 | `OUTFIT` (핵심) | 핏. AI 추천 핏과 사용자 추천 핏을 `origin`으로 구분 | `origin = AI`일 때만 `rank_order`·`score`·`reasons` | FR-14~FR-19, FR-28 |
 | `OUTFIT_ITEM` | 핏을 이루는 의상. 슬롯별 1개 | PK(outfit_id, slot). TOP·BOTTOM·SHOES 필수(앱에서 검증), 슬롯과 의상 카테고리 일치 | FR-21, NFR-08 |
-| `COMMENT` | 댓글. 작성자를 저장하지 않는다 | 길이 상한(D-10) | FR-22 |
-| `POLL`, `VOTE` (제안) | A/B 투표와 표 | 세션당 OPEN 1개(부분 UNIQUE 인덱스). `VOTE` PK(poll_id, voter_token_hash) | FR-29, result-sharing.md |
+| `POLL`, `VOTE` (제안) | A/B 투표와 표. `VOTE.reason_codes`는 투표 이유 칩 | 세션당 OPEN 1개(부분 UNIQUE 인덱스). `VOTE` PK(poll_id, voter_token_hash). `reason_codes` 0~2개, 앱 상수 목록 안의 값만 | FR-29, result-sharing.md |
+| `COMMENT` (Post-MVP) | 댓글. MVP 테이블에서 뺐다(2026-12-06). 다시 넣으면 session_id, body, created_at, 처음엔 소유자만 열람 | 길이 상한(D-10) | FR-22, result-sharing.md 4-2 |
 | `SITUATION` (제안) | 상황 목록과 허용·목표 격식도 | 목록은 D-03 | FR-06, recommendation.md |
 | `REGION` (제안) | 광역·기초자치단체와 대표 좌표. 날씨 API는 좌표로 조회하므로 지역 이름을 좌표로 바꾸는 표가 필요하다 | 시드 데이터. 좌표 출처는 확인 필요 | FR-11, FR-12 |
 
@@ -273,15 +266,15 @@ erDiagram
 | SEASON_CLIMATE_RULE (기상청 기후통계 날짜 구간, TRANSITIONAL) | FR-13 판정 규칙(일평균 기온 + 월)으로 대체. 고정값이라 코드 상수로 둔다 |
 | CLOTHING_ITEM.thickness, target_personal_colors, target_body_types, style_tags, is_tuckable | 3-1의 `CLOTHING_ITEM`으로 정리. 퍼스널컬러 매칭은 D-01 결정에 따름. 넣어 입기는 MVP 제외(asset-spec 5장) |
 | OUTFIT_RECOMMENDATION.recommendation_reason, tpo_tag | `OUTFIT.reasons`(jsonb)와 `SITUATION`으로 대체 |
-| 없음 | USER, SESSION, WEATHER_RESULT, COMMENT, POLL, VOTE, SITUATION, REGION 추가. OUTFIT에 `origin` 추가 |
+| 없음 | USER, SESSION, WEATHER_RESULT, POLL, VOTE, SITUATION, REGION 추가(COMMENT는 Post-MVP). OUTFIT에 `origin` 추가 |
 
 ERD.drawio를 직접 고칠지, 이 문서의 mermaid를 기준으로 삼고 ERD.drawio는 v1 기록으로 남길지는 팀이 정한다.
 
 ### 3-4. 삭제 규칙
 
-- `SESSION` 삭제 → `AVATAR_PROFILE`, `WEATHER_RESULT`, `OUTFIT`, `OUTFIT_ITEM`, `COMMENT`, `POLL`, `VOTE`를 `ON DELETE CASCADE`로 한 트랜잭션에서 삭제. (FR-24, NFR-02).
+- `SESSION` 삭제 → `AVATAR_PROFILE`, `WEATHER_RESULT`, `OUTFIT`, `OUTFIT_ITEM`, `POLL`, `VOTE`를 `ON DELETE CASCADE`로 한 트랜잭션에서 삭제. (FR-24, NFR-02).
 - `OUTFIT` 삭제(소유자가 사용자 추천 핏 삭제) → 그 핏이 들어간 `POLL`은 `CLOSED`로 바꾸고 표는 남긴다(result-sharing.md). 외래 키는 `ON DELETE SET NULL`이 아니라 앱에서 먼저 마감한 뒤 삭제한다.
-- 추천을 다시 요청(FR-15 조건 완화) → `origin = AI` 핏만 지우고 새로 만든다. 사용자 추천 핏과 댓글은 남긴다. AI 핏이 들어간 진행 중 투표는 마감한다.
+- 추천을 다시 요청(FR-15 조건 완화) → `origin = AI` 핏만 지우고 새로 만든다. 사용자 추천 핏은 남긴다. AI 핏이 들어간 진행 중 투표는 마감한다.
 - `CLOTHING_ITEM`은 공용이라 세션과 함께 지우지 않는다. 핏에서 쓰는 의상은 삭제하지 않고 비활성 표시한다(제안).
 
 ## 4. 주요 처리 흐름
@@ -337,7 +330,6 @@ sequenceDiagram
 | `PUT /api/sessions/{sessionId}/avatar` | 아바타 선택값 저장 → `AVATAR_READY` | FR-10, FR-27 |
 | `POST /api/sessions/{sessionId}/recommendations` | 추천 실행·재실행 | FR-12~FR-16 |
 | `PUT`·`DELETE /api/sessions/{sessionId}/share` | 공유 시작(새 `share_token`)·중단 | FR-18 |
-| `DELETE /api/sessions/{sessionId}/comments/{commentId}` | 댓글 삭제 | FR-22 |
 | `DELETE /api/sessions/{sessionId}/outfits/{outfitId}` | 사용자 추천 핏 삭제 | FR-19 |
 | `POST /api/sessions/{sessionId}/polls`, `PATCH .../polls/{pollId}` | 투표 열기·마감 | FR-29 |
 
@@ -346,9 +338,9 @@ sequenceDiagram
 | 메서드·경로 | 동작 | 관련 |
 |---|---|---|
 | `GET /api/share/{shareToken}` | 공유 화면 데이터. **체형 정보와 체형 근거를 응답에서 뺀다** | FR-18, FR-28 |
-| `POST /api/share/{shareToken}/comments` | 댓글 쓰기 | FR-22, NFR-08 |
 | `POST /api/share/{shareToken}/outfits` | 사용자 추천 핏 게시. 카탈로그 의상·슬롯 일치만 허용 | FR-19, NFR-08 |
-| `PUT /api/share/{shareToken}/polls/{pollId}/vote` | 투표·변경. 브라우저 투표자 토큰을 헤더로 보내고 서버는 해시만 저장 | FR-29 |
+| `PUT /api/share/{shareToken}/polls/{pollId}/vote` | 투표·변경(선택, 이유 칩). 브라우저 투표자 토큰을 헤더로 보내고 서버는 해시만 저장. 응답에 비율·칩 집계 포함 | FR-29 |
+| `GET /api/share/{shareToken}/polls/{pollId}/result` | 결과 조회. 그 토큰의 표가 있을 때만 비율·칩 집계, 없으면 403 | FR-29 |
 
 ### 공용
 
@@ -362,7 +354,7 @@ sequenceDiagram
 
 - 공유가 중단된 `shareToken`은 404로 응답한다(존재 여부를 드러내지 않는다).
 - 소유자 API는 로그인 사용자와 `owner_user_id`가 다르면 404로 응답한다.
-- 방문자 쓰기 API는 요청 횟수를 제한한다(D-10). 댓글은 저장 전에 검사한다(금칙어 또는 가드레일 모델, llm.md).
+- 방문자 쓰기 API는 요청 횟수를 제한한다(D-10). 방문자가 쓰는 자유 글은 MVP에 없다(댓글 Post-MVP).
 - 외부 API 키와 모델 서버 주소는 브라우저에 노출하지 않는다(NFR-07).
 - 날씨를 보여 주는 응답에는 출처 필드를 넣어 화면에 표기한다(NFR-09).
 

@@ -11,7 +11,7 @@ flowchart LR
     end
 
     subgraph Storage[저장소]
-        DB[(PostgreSQL<br/>세션 · 프로필 · 아바타 설정<br/>의상 정보 · 추천 · 댓글 · 파일 식별자)]
+        DB[(PostgreSQL<br/>세션 · 프로필 · 아바타 설정<br/>의상 정보 · 추천 · 투표 · 파일 식별자)]
         ASSET[파일 저장소<br/>아바타 · 의상 이미지 또는 모델 파일]
         PHOTO[임시 원본 사진 저장소<br/>생성 중 · 실패 · 중단 시 보관]
     end

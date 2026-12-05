@@ -75,7 +75,7 @@
                     <tr><td>컬러·체형 정보를 코디로 옮기지 못한다</td><td>피부톤·퍼스널컬러·얼굴형·키를 반영한 아바타를 만들고, 추천 코디를 그 아바타에 직접 입혀 보여 준다</td><td>FR-04, FR-05, FR-10, FR-16, FR-21</td></tr>
                     <tr><td>자리에 맞는 스타일을 찾지 못한다</td><td>상황·드레스 코드·날씨(계절) 조건으로 후보를 거른 뒤 점수가 높은 코디 3개를 추천한다</td><td>FR-06, FR-08, FR-09, FR-11~FR-15</td></tr>
                     <tr><td>추천받아도 가진 옷으로 입을 수 없다</td><td>사용자가 가진 의류 종류를 고르면 그 종류만 추천 후보에 넣는다</td><td>FR-07</td></tr>
-                    <tr><td>혼자서는 판단이 어렵다</td><td>결과 페이지를 링크로 공유하고, 친구가 댓글과 대안 코디를 남길 수 있게 한다</td><td>FR-18, FR-19, FR-22</td></tr>
+                    <tr><td>혼자서는 판단이 어렵다</td><td>결과 페이지를 링크로 공유하고, 친구가 투표(이유 칩)와 대안 코디를 남길 수 있게 한다</td><td>FR-18, FR-19, FR-29</td></tr>
                 </tbody>
             </table>
 
@@ -105,7 +105,7 @@
             <ul>
                 <li>사용자의 컬러·외형 정보를 반영한 아바타에, 가진 의류 종류 안에서 고른 코디를 입혀 보여 준다. 사용자가 "내 컬러·체형이면 이렇게 입으면 된다"를 눈으로 확인하는 것이 핵심이다.</li>
                 <li>상황·드레스 코드·날씨에 맞는 코디 3개를 추천해, 차려입어야 하는 자리에서 고를 수 있는 선택지를 준다.</li>
-                <li>결과 페이지 링크 하나로 같이 가는 친구가 의견(댓글)과 대안 코디(사용자 추천 핏)를 남길 수 있게 한다.</li>
+                <li>결과 페이지 링크 하나로 같이 가는 친구가 의견(투표와 이유 칩)과 대안 코디(사용자 추천 핏)를 남길 수 있게 한다. 자유 댓글은 Post-MVP다.</li>
                 <li>MVP는 얼굴 사진을 받지 않는다. 얼굴형은 사용자가 직접 고른다.</li>
             </ul>
 
@@ -114,7 +114,7 @@
                 <thead><tr><th>사용자</th><th>설명</th></tr></thead>
                 <tbody>
                     <tr><td>세션 소유자</td><td>자신의 퍼스널컬러·체형을 어느 정도 알지만 코디로 옮기지 못하거나, 차려입어야 할 자리를 앞두고 맞는 스타일을 찾는 사람. 로그인해 세션을 만들고 결과를 관리한다.</td></tr>
-                    <tr><td>공유 링크 방문자</td><td>소유자에게 링크를 받은 친구. 로그인 없이 결과를 보고 댓글과 추천 핏을 남긴다.</td></tr>
+                    <tr><td>공유 링크 방문자</td><td>소유자에게 링크를 받은 친구. 로그인 없이 결과를 보고 투표와 추천 핏을 남긴다.</td></tr>
                 </tbody>
             </table>
 
@@ -124,7 +124,7 @@
                 <tbody>
                     <tr><td>입력 완료율</td><td>새 세션 중 아바타 생성까지 완료한 비율</td><td>미정</td></tr>
                     <tr><td>추천 3개 충족률</td><td>추천 요청 중 서로 다른 핏 3개가 생성된 비율 (카탈로그 충분성 확인용)</td><td>미정</td></tr>
-                    <tr><td>공유 참여율</td><td>결과 세션 중 방문자 댓글 또는 추천 핏이 1건 이상 달린 비율</td><td>미정</td></tr>
+                    <tr><td>공유 참여율</td><td>결과 세션 중 방문자 투표 또는 추천 핏이 1건 이상 달린 비율</td><td>미정</td></tr>
                     <tr><td>렌더링 응답성</td><td>의상 적용·교체 후 화면 반영 시간</td><td>0.5초 이내 (NFR-04)</td></tr>
                 </tbody>
             </table>
@@ -133,11 +133,11 @@
             <table>
                 <thead><tr><th>구분</th><th>내용</th></tr></thead>
                 <tbody>
-                    <tr><td>MVP</td><td>세션·임시 저장·삭제, 얼굴형 선택, 피부톤·퍼스널컬러·키 입력, 상황·보유 의류·드레스 코드 입력, 날짜·지역 날씨 조회와 계절 판정, 추천 핏 3개 생성과 최고 점수 핏 착장, 가상 의상 카탈로그와 레이어 렌더링, 결과 페이지 공유, 댓글, 사용자 추천 핏, 소유자 로그인</td></tr>
+                    <tr><td>MVP</td><td>세션·임시 저장·삭제, 얼굴형 선택, 피부톤·퍼스널컬러·키 입력, 상황·보유 의류·드레스 코드 입력, 날짜·지역 날씨 조회와 계절 판정, 추천 핏 3개 생성과 최고 점수 핏 착장, 가상 의상 카탈로그와 레이어 렌더링, 결과 페이지 공유, 친구 투표(이유 칩), 사용자 추천 핏, 소유자 로그인</td></tr>
                     <tr><td>MVP</td><td>체형 정보 4종 선택 입력(키·체격·보완하고 싶은 신체 특징·골격), 아바타에는 키와 상·하체 비율만 반영 (FR-27, avatar.md)</td></tr>
                     <tr><td>범위 제외</td><td>몸무게 입력, 체격·부위 형태별 아바타 몸</td></tr>
                     <tr><td>Post-MVP 검토</td><td>얼굴 사진 이용 동의·첨부와 사진으로 얼굴형 판별(FR-02, FR-03, NFR-01), 사진으로 닮은 얼굴 생성(avatar.md), 사용자 전신 사진에 실사로 입혀 보기(FASHN Try-On 등, avatar.md)</td></tr>
-                    <tr><td>Post-MVP</td><td>사용자 추천 핏·댓글 게시자 정보 표시(FR-23), 몸무게 입력, 상황(TPO) 태그 기반 정교한 추천, 선호 코디 스타일 입력(거르기가 아닌 가산점), 악세서리·가방 추천(가방 1슬롯부터) (design/recommendation.md 7장)</td></tr>
+                    <tr><td>Post-MVP</td><td>댓글(FR-22, 다시 넣으면 처음엔 소유자만 열람, design/result-sharing.md 4-2), 사용자 추천 핏 게시자 정보 표시(FR-23), 몸무게 입력, 상황(TPO) 태그 기반 정교한 추천, 선호 코디 스타일 입력(거르기가 아닌 가산점), 악세서리·가방 추천(가방 1슬롯부터) (design/recommendation.md 7장)</td></tr>
                     <tr><td>범위 제외</td><td>메이크업 추천(설문·ERD에 있으나 v1 PRD에서 제외), 실제 판매 상품 추천·구매 연결, 사용자 보유 의류 사진 등록</td></tr>
                 </tbody>
             </table>
@@ -154,12 +154,11 @@
                     <tr><td>세션 생성·입력·임시 저장·삭제</td><td>O</td><td>X</td></tr>
                     <tr><td>프로필·세션 입력값 수정</td><td>O (아바타 생성 전)</td><td>X</td></tr>
                     <tr><td>Best 핏, 다른 AI 추천 핏 열람</td><td>O</td><td>O</td></tr>
-                    <tr><td>댓글 열람·작성</td><td>O</td><td>O</td></tr>
-                    <tr><td>댓글 삭제</td><td>O (모든 댓글)</td><td>X</td></tr>
+                    <tr class="new"><td>댓글 (FR-22)</td><td colspan="2">Post-MVP (2026-12-06). 다시 넣으면 처음엔 소유자만 열람</td></tr>
                     <tr><td>사용자 추천 핏 열람·게시</td><td>O</td><td>O</td></tr>
                     <tr><td>사용자 추천 핏 삭제</td><td>O (모든 핏)</td><td>X</td></tr>
                     <tr class="new"><td>A/B 투표 열기·마감 (FR-29, 제안)</td><td>O</td><td>X</td></tr>
-                    <tr class="new"><td>A/B 투표하기 (FR-29, 제안)</td><td>X (결과만 열람)</td><td>O (A·B·둘 다 아쉬워요 중 1표, 브라우저당 1표, 투표 후 비율 열람)</td></tr>
+                    <tr class="new"><td>A/B 투표하기 (FR-29, 제안)</td><td>X (결과만 열람)</td><td>O (A·B·둘 다 아쉬워요 중 1표 + 이유 칩 0~2개, 브라우저당 1표, 자기가 투표한 뒤에만 비율·칩 집계 열람)</td></tr>
                     <tr><td>공유 링크 복사</td><td>O</td><td>X</td></tr>
                     <tr><td>공유 중단</td><td>O</td><td>X (중단 후 접속 차단)</td></tr>
                     <tr><td>다른 세션 접근</td><td>본인 세션만</td><td>X (링크 세션만)</td></tr>
@@ -210,14 +209,14 @@
                     <tr><td>FR-15</td><td>추천 핏 부족 처리</td><td>조건을 만족하는 조합이 3개 미만이면 가능한 핏만 보여주고, 결과 수가 부족함을 알린 뒤 사용자가 조건을 완화해 다시 요청할 수 있게 한다.</td><td>MVP</td><td>계절·보유 의류 필터를 자동으로 위반하지 않음</td></tr>
                     <tr><td>FR-16</td><td>최고 점수 핏 착장</td><td>생성 핏에 점수를 부여하고 가장 높은 점수의 핏을 아바타에 적용한다.</td><td>MVP</td><td>동점 처리 규칙 포함해 D-01에서 결정</td></tr>
                     <tr class="new"><td>FR-28</td><td>추천 이유 표시 <span class="tag">v2</span></td><td>결과 화면에 추천 근거를 보여 준다. Best 핏에는 한 줄 요약을, 아바타의 각 의상에는 그 의상을 고른 근거를, "이 코디를 고른 이유"에는 입력 항목별 반영 여부(입력 안 함·반영 못 함 포함)를 표시한다. 근거 문구는 추천 계산에 적용된 규칙에서 만든다. 방문자 화면에는 체형 근거를 표시하지 않는다.</td><td>MVP</td><td>표시 방식은 제안(result-sharing.md)</td></tr>
-                    <tr class="new"><td>FR-29</td><td>친구 A/B 투표 <span class="tag">제안</span></td><td>소유자는 결과 화면의 "친구에게 투표 맡기"에서 핏 2개와 질문 한 줄을 정해 투표를 열고, 공유 링크를 보내고, 마감할 수 있다. 투표가 열린 링크로 들어온 방문자는 로그인 없이 ① A·B·둘 다 아쉬워요 중 하나에 투표(필수)하고, ② 코디 바꿔 추천(FR-19)과 ③ 댓글(FR-22)은 건너뛸 수 있는 단계로 이어서 한다. 투표한 뒤 비율을 본다. 브라우저당 1표이며 바꿀 수 있다. 투표 결과는 Best 핏을 바꾸지 않고 "친구 선택"으로 따로 표시한다.</td><td>MVP (제안)</td><td>D-14. 단계 화면과 "둘 다 아쉬워요"는 제안(2026-12-06). 근거: design/result-sharing.md</td></tr>
+                    <tr class="new"><td>FR-29</td><td>친구 A/B 투표 <span class="tag">제안</span></td><td>소유자는 결과 화면의 "친구에게 투표 맡기"에서 핏 2개와 질문 한 줄을 정해 투표를 열고, 공유 링크를 보내고, 마감할 수 있다. 투표가 열린 링크로 들어온 방문자는 로그인 없이 ① A·B·둘 다 아쉬워요 중 하나에 투표(필수)하면서 이유 칩을 0~2개 고르고(선택), ② 코디 바꿔 추천(FR-19)은 건너뛸 수 있다. 비율과 이유 칩 집계는 자기가 투표한 뒤에만 본다. 브라우저당 1표이며 바꿀 수 있다. 투표 결과는 Best 핏을 바꾸지 않고 "친구 선택"으로 따로 표시한다.</td><td>MVP (제안)</td><td>D-14. 단계 화면과 "둘 다 아쉬워요"는 제안, 이유 칩·투표 뒤 공개·댓글 제외는 확정(2026-12-06). 근거: design/result-sharing.md</td></tr>
                     <tr><td>FR-17</td><td>추천 핏 목록 표시</td><td>최고 점수 핏 외의 나머지 추천 핏을 목록에 표시한다.</td><td>MVP</td><td>3개 생성 시 나머지 2개 표시</td></tr>
                     <tr><td>FR-20</td><td>가상 의상 카탈로그</td><td>실제 판매 상품 대신 사전 제작한 가상 의상 에셋을 관리한다. 각 의상은 종류(예: 티셔츠, 니트), 카테고리(상의, 하의, 신발, 점퍼), RGB 색상, 적용 계절 정보를 가진다.</td><td>MVP</td><td>계절은 봄·여름·가을·겨울 중 복수 지정 가능</td></tr>
                     <tr><td>FR-21</td><td>가상 의상 레이어 렌더링</td><td>상의·하의·신발은 동일한 깊이 순서의 기본 착장 레이어에 렌더링하고, 선택한 경우 점퍼는 상의보다 위에 걸쳐 입힌다. 점퍼 착장 시에도 상의가 보이도록 표현한다.</td><td>MVP</td><td>상의·하의·신발 필수, 점퍼 선택</td></tr>
-                    <tr><td>FR-18</td><td>결과 페이지 공유 링크</td><td>아바타 프로필 생성 후 사용자에게 제공되는 추천 결과 페이지 URL을 공유 링크로 사용한다. 링크 접속자는 Best 핏, 다른 AI 추천 핏, 댓글, 사용자 추천 핏을 열람할 수 있다. 권한은 3장 표를 따르며, 세션 소유자는 링크 공유를 중단할 수 있다.</td><td>MVP</td><td>세션 소유자 권한은 로그인(FR-26)으로 확인</td></tr>
+                    <tr><td>FR-18</td><td>결과 페이지 공유 링크</td><td>아바타 프로필 생성 후 사용자에게 제공되는 추천 결과 페이지 URL을 공유 링크로 사용한다. 링크 접속자는 Best 핏, 다른 AI 추천 핏, 사용자 추천 핏을 열람할 수 있다. 권한은 3장 표를 따르며, 세션 소유자는 링크 공유를 중단할 수 있다.</td><td>MVP</td><td>세션 소유자 권한은 로그인(FR-26)으로 확인</td></tr>
                     <tr><td>FR-19</td><td>사용자 추천 핏 추가·관리</td><td>공유 링크 방문자와 로그인한 소유자는 가상 의상 카탈로그에서 상의·하의·신발 및 선택적 점퍼를 조합해 핏을 게시할 수 있다. 소유자는 게시된 사용자 추천 핏을 삭제할 수 있다.</td><td>MVP</td><td>게시자 정보는 MVP에서 표시하지 않음</td></tr>
-                    <tr><td>FR-22</td><td>댓글 추가·삭제</td><td>방문자는 결과 페이지에서 댓글을 추가할 수 있으나 삭제할 수 없다. 세션 소유자는 댓글을 추가하고 삭제할 수 있다.</td><td>MVP</td><td>댓글 작성자 정보 노출은 Post-MVP</td></tr>
-                    <tr><td>FR-23</td><td>게시자 정보 표시</td><td>친구가 추가한 추천 핏과 댓글의 게시자 정보를 표시한다.</td><td>Post-MVP</td><td>MVP 범위 제외</td></tr>
+                    <tr><td>FR-22</td><td>댓글 추가·삭제</td><td>방문자는 결과 페이지에서 댓글을 추가할 수 있으나 삭제할 수 없다. 세션 소유자는 댓글을 추가하고 삭제할 수 있다.</td><td>Post-MVP <span class="tag">v2</span></td><td>2026-12-06 MVP에서 제외. 방문자 자유 글의 관리 비용(검사·삭제·남용 방지)과 체형 비하 위험 때문. "왜"는 FR-29 이유 칩으로 받는다. 다시 넣으면 처음엔 소유자만 열람(design/result-sharing.md 4-2)</td></tr>
+                    <tr><td>FR-23</td><td>게시자 정보 표시</td><td>친구가 추가한 추천 핏(댓글을 넣으면 댓글 포함)의 게시자 정보를 표시한다.</td><td>Post-MVP</td><td>MVP 범위 제외</td></tr>
                 </tbody>
             </table>
         </div>
@@ -232,7 +231,7 @@
                 <tbody>
                     <tr class="new"><td>NFR-01</td><td>얼굴 사진 동의·처리 <span class="tag">Post-MVP</span></td><td>MVP는 얼굴 사진을 받지 않으므로 MVP에서는 입력 흐름 어디에서도 사진 업로드가 일어나지 않아야 한다. 사진 기능(FR-02, FR-03)을 넣을 때: 얼굴 사진 첨부 전에 이용 목적과 처리 방식을 안내하고 명시적 동의를 받아야 한다. 비동의 상태에서는 사진을 전송하지 않고 얼굴형 직접 선택을 제공한다. 원본 사진은 생성 중과 생성 실패·중단 후에도 세션에 보존해 수정·삭제·재개를 허용하고, 아바타 생성 성공 또는 세션 삭제 시 삭제한다.</td></tr>
                     <tr><td>NFR-02</td><td>세션·아바타 데이터 보존</td><td>세션 입력, 임시 저장 상태, 아바타와 추천 데이터는 사용자가 해당 세션을 삭제할 때까지 보존한다. 아바타 생성 전 미입력 필드는 NULL일 수 있다. 세션 삭제 시 연결된 아바타 및 세션 데이터를 함께 삭제한다.</td></tr>
-                    <tr><td>NFR-03</td><td>공유 링크 접근 범위·권한</td><td>공유 URL은 해당 결과 세션에만 접근할 수 있다. 권한은 3장 표를 따른다. 방문자는 세션이나 댓글·핏을 삭제할 수 없다.</td></tr>
+                    <tr><td>NFR-03</td><td>공유 링크 접근 범위·권한</td><td>공유 URL은 해당 결과 세션에만 접근할 수 있다. 권한은 3장 표를 따른다. 방문자는 세션이나 핏을 삭제할 수 없다.</td></tr>
                 </tbody>
             </table>
 
@@ -241,7 +240,7 @@
                 <thead><tr><th>ID</th><th>항목</th><th>설명</th></tr></thead>
                 <tbody>
                     <tr><td>NFR-04</td><td>렌더링 응답성</td><td>준비된 가상 의상 에셋을 아바타에 적용하거나 교체할 때 목표 0.5초 이내에 화면에 반영한다. 외부 API 조회 및 아바타 생성 시간은 별도 측정 항목으로 구분한다. 수치 근거와 측정 조건: design/result-sharing.md</td></tr>
-                    <tr><td>NFR-05</td><td>직관적 비교 탐색</td><td>아바타 뷰어를 중심에 두고 추천 핏 목록과 댓글창을 함께 배치해 세트별 구성을 확인할 수 있어야 한다. 사용자 추천 핏 게시자 정보는 MVP 화면에 노출하지 않는다.</td></tr>
+                    <tr><td>NFR-05</td><td>직관적 비교 탐색</td><td>아바타 뷰어를 중심에 두고 추천 핏 목록과 투표 결과를 함께 배치해 세트별 구성을 확인할 수 있어야 한다. 사용자 추천 핏 게시자 정보는 MVP 화면에 노출하지 않는다.</td></tr>
                 </tbody>
             </table>
 
@@ -252,7 +251,7 @@
                     <tr class="new"><td>NFR-06</td><td>공유 URL 추측 방지</td><td>공유 URL의 세션 식별자는 순번이 아닌 추측하기 어려운 값(예: UUID)을 사용해, 다른 세션 URL을 짐작해 접근할 수 없게 한다.</td></tr>
                     <tr class="new"><td>NFR-07</td><td>외부 API 키 보호</td><td>외부 날씨 API 호출은 백엔드 서버에서만 한다. Open-Meteo 비상업 무료 이용은 API 키가 없지만, 상업용 요금제로 바꾸면 발급되는 API 키를 프론트엔드 코드나 브라우저 요청에 노출하지 않는다.</td></tr>
                     <tr class="new"><td>NFR-09</td><td>날씨 데이터 출처 표기 <span class="tag">v2</span></td><td>Open-Meteo 데이터는 CC BY 4.0이므로 날씨 정보를 보여 주는 화면에 출처(Open-Meteo)를 표기한다. 상업적 이용 여부가 정해지지 않았으므로, 상업 이용으로 결정되면 유료 요금제 전환을 함께 검토한다(D-05).</td></tr>
-                    <tr class="new"><td>NFR-08</td><td>방문자 입력 검증</td><td>로그인 없이 쓰는 댓글·사용자 추천 핏은 서버에서 길이·형식을 검증하고 화면에 출력할 때 스크립트로 실행되지 않게 처리한다. 사용자 추천 핏은 카탈로그에 있는 에셋 조합만 허용한다.</td></tr>
+                    <tr class="new"><td>NFR-08</td><td>방문자 입력 검증</td><td>로그인 없이 쓰는 사용자 추천 핏과 투표(선택값·이유 칩)는 서버에서 형식을 검증한다. 이유 칩은 정해진 목록 안의 값만 받는다. MVP에는 방문자가 쓰는 자유 글이 없다. 사용자 추천 핏은 카탈로그에 있는 에셋 조합만 허용한다.</td></tr>
                 </tbody>
             </table>
         </div>
@@ -298,13 +297,13 @@
                     <tr><td>FR-15</td><td>추천 핏 부족 처리<br>MVP 필수</td><td><ul><li><label><input type="checkbox">유효한 조합이 3개 미만이면 존재하는 조합만 표시하고 실제 결과 수를 안내한다.</label></li><li><label><input type="checkbox">유효한 조합이 0개이면 빈 결과와 함께 조건 변경을 안내한다.</label></li><li><label><input type="checkbox">사용자가 조건을 변경해 재요청할 수 있고 계절·보유 의류 필터를 자동으로 위반하지 않는다.</label></li></ul></td></tr>
                     <tr><td>FR-16</td><td>최고 점수 핏 착장<br>MVP 필수</td><td><ul><li><label><input type="checkbox">각 핏에 점수가 있고 가장 높은 점수의 핏이 선택된다.</label></li><li><label><input type="checkbox">점수 산정 규칙은 D-01에서 확정하며, 확정 후 이 완료 기준에 반영한다.</label></li></ul></td></tr>
                     <tr class="new"><td>FR-28</td><td>추천 이유 표시<br>MVP 필수 <span class="tag">v2</span></td><td><ul><li><label><input type="checkbox">Best 핏에 근거 한 줄이 표시되고, 그 근거는 OUTFIT.reasons에 저장된 규칙 중 하나다.</label></li><li><label><input type="checkbox">아바타의 의상을 누르면 그 의상에 적용된 근거만 표시된다.</label></li><li><label><input type="checkbox">"이 코디를 고른 이유"에 입력하지 않았거나 반영하지 못한 항목도 표시된다.</label></li><li><label><input type="checkbox">공유 링크로 접속한 방문자 화면에는 체형 관련 근거가 표시되지 않는다.</label></li></ul></td></tr>
-                    <tr class="new"><td>FR-29</td><td>친구 A/B 투표<br>MVP (제안) <span class="tag">제안</span></td><td><ul><li><label><input type="checkbox">소유자만 투표를 열고 마감할 수 있고, 세션당 진행 중인 투표는 1개다.</label></li><li><label><input type="checkbox">방문자는 투표가 열린 링크에서 투표를 먼저 하고, 코디 바꿔 추천과 댓글 단계는 건너뛰어도 결과(비율·댓글)까지 갈 수 있다.</label></li><li><label><input type="checkbox">방문자는 로그인 없이 A·B·둘 다 아쉬워요 중 하나에 투표할 수 있고, 같은 브라우저에서 다시 투표하면 이전 표가 바뀐다(1표 유지).</label></li><li><label><input type="checkbox">방문자는 투표하기 전에는 비율을 볼 수 없다.</label></li><li><label><input type="checkbox">투표 결과가 Best 핏과 달라도 Best 핏은 바뀌지 않는다.</label></li><li><label><input type="checkbox">공유 중단, 투표 대상 핏 삭제, 세션 삭제 시 투표가 마감되거나 함께 삭제된다.</label></li></ul></td></tr>
+                    <tr class="new"><td>FR-29</td><td>친구 A/B 투표<br>MVP (제안) <span class="tag">제안</span></td><td><ul><li><label><input type="checkbox">소유자만 투표를 열고 마감할 수 있고, 세션당 진행 중인 투표는 1개다.</label></li><li><label><input type="checkbox">방문자는 투표가 열린 링크에서 투표를 먼저 하고, 이유 칩과 코디 바꿔 추천은 건너뛰어도 결과(비율·이유 칩 집계)까지 갈 수 있다.</label></li><li><label><input type="checkbox">방문자는 로그인 없이 A·B·둘 다 아쉬워요 중 하나에 투표할 수 있고, 같은 브라우저에서 다시 투표하면 이전 표가 바뀐다(1표 유지).</label></li><li><label><input type="checkbox">방문자는 자기가 투표하기 전에는 비율과 이유 칩 집계를 볼 수 없다. 마감된 투표의 결과도 방문자에게 보이지 않는다.</label></li><li><label><input type="checkbox">이유 칩은 선택한 답(A·B / 둘 다 아쉬워요)에 맞는 목록만 보이고 2개까지 고를 수 있다.</label></li><li><label><input type="checkbox">투표 결과가 Best 핏과 달라도 Best 핏은 바뀌지 않는다.</label></li><li><label><input type="checkbox">공유 중단, 투표 대상 핏 삭제, 세션 삭제 시 투표가 마감되거나 함께 삭제된다.</label></li></ul></td></tr>
                     <tr><td>FR-17</td><td>추천 핏 목록 표시<br>MVP 필수</td><td><ul><li><label><input type="checkbox">최고 점수 핏은 아바타에 적용되고 나머지 핏은 목록에 표시된다.</label></li><li><label><input type="checkbox">3개 생성 시 나머지 2개, 부족 시 실제 생성된 나머지 핏만 표시된다.</label></li></ul></td></tr>
                     <tr><td>FR-20</td><td>가상 의상 카탈로그<br>MVP 필수</td><td><ul><li><label><input type="checkbox">각 에셋은 종류(예: 티셔츠, 니트), 카테고리(상의, 하의, 신발, 점퍼), RGB 색상(각 채널 0~255), 계절 태그를 가진다.</label></li><li><label><input type="checkbox">계절 태그는 봄·여름·가을·겨울 중 하나 이상 지정할 수 있다.</label></li><li><label><input type="checkbox">종류와 카테고리, 색상, 계절 값으로 카탈로그를 분류·조회할 수 있다.</label></li></ul></td></tr>
                     <tr><td>FR-21</td><td>가상 의상 레이어 렌더링<br>MVP 필수</td><td><ul><li><label><input type="checkbox">상의·하의·신발이 동일한 깊이 순서에 렌더링되고 각 의상 형태가 올바르게 보인다.</label></li><li><label><input type="checkbox">점퍼 미선택 시 기본 착장으로 표시되지 않고, 선택 시에만 상의 위에 걸치며 상의의 보이는 부분이 유지된다.</label></li><li><label><input type="checkbox">추천 핏과 사용자 추천 핏에서 같은 규칙이 적용된다.</label></li></ul></td></tr>
-                    <tr><td>FR-18</td><td>결과 페이지 공유 링크<br>MVP 필수</td><td><ul><li><label><input type="checkbox">아바타 프로필 생성 후 반환된 추천 결과 페이지 URL을 공유 링크로 복사할 수 있다.</label></li><li><label><input type="checkbox">링크 접속자는 로그인 여부와 관계없이 Best 핏, 다른 AI 추천 핏, 댓글 및 사용자 추천 핏을 열람할 수 있다.</label></li><li><label><input type="checkbox">방문자는 댓글과 사용자 추천 핏 추가만 가능하고 프로필·세션 내용은 수정할 수 없으며, 다른 세션에는 접근할 수 없다.</label></li><li><label><input type="checkbox">세션 소유자가 공유를 중단하면 방문자 링크 접속은 차단되며 소유자의 로그인 접근은 유지된다.</label></li></ul></td></tr>
+                    <tr><td>FR-18</td><td>결과 페이지 공유 링크<br>MVP 필수</td><td><ul><li><label><input type="checkbox">아바타 프로필 생성 후 반환된 추천 결과 페이지 URL을 공유 링크로 복사할 수 있다.</label></li><li><label><input type="checkbox">링크 접속자는 로그인 여부와 관계없이 Best 핏, 다른 AI 추천 핏, 사용자 추천 핏을 열람할 수 있다.</label></li><li><label><input type="checkbox">방문자는 투표와 사용자 추천 핏 추가만 가능하고 프로필·세션 내용은 수정할 수 없으며, 다른 세션에는 접근할 수 없다.</label></li><li><label><input type="checkbox">세션 소유자가 공유를 중단하면 방문자 링크 접속은 차단되며 소유자의 로그인 접근은 유지된다.</label></li></ul></td></tr>
                     <tr><td>FR-19</td><td>사용자 추천 핏 추가·삭제<br>MVP 필수</td><td><ul><li><label><input type="checkbox">링크 방문자는 가상 카탈로그에서 상의·하의·신발 및 선택 점퍼로 핏을 만들고 게시할 수 있다.</label></li><li><label><input type="checkbox">상의·하의·신발 중 하나라도 빠지면 게시되지 않는다.</label></li><li><label><input type="checkbox">방문자는 게시 핏을 삭제할 수 없고, 로그인한 세션 소유자는 사용자 추천 핏을 추가·삭제할 수 있다.</label></li><li><label><input type="checkbox">게시자 정보는 표시되지 않는다.</label></li></ul></td></tr>
-                    <tr><td>FR-22</td><td>댓글 추가·삭제<br>MVP 필수</td><td><ul><li><label><input type="checkbox">방문자는 댓글을 작성할 수 있지만 삭제할 수 없다.</label></li><li><label><input type="checkbox">로그인한 세션 소유자는 댓글을 작성하고 삭제할 수 있다.</label></li><li><label><input type="checkbox">댓글창이 결과 페이지에 표시된다.</label></li></ul></td></tr>
+                    <tr><td>FR-22</td><td>댓글 추가·삭제<br>Post-MVP <span class="tag">v2</span></td><td><ul><li><label><input type="checkbox">방문자는 댓글을 작성할 수 있지만 삭제할 수 없다.</label></li><li><label><input type="checkbox">로그인한 세션 소유자는 댓글을 작성하고 삭제할 수 있다.</label></li><li><label><input type="checkbox">댓글창이 결과 페이지에 표시된다.</label></li><li><label><input type="checkbox">(다시 넣을 때 첫 단계) 댓글은 소유자에게만 보이고 다른 방문자에게는 보이지 않는다.</label></li></ul></td></tr>
                     <tr><td>FR-23</td><td>게시자 정보 표시<br>Post-MVP</td><td><ul><li><label><input type="checkbox">MVP 결과 페이지는 사용자 추천 핏 게시자 정보를 표시하지 않는다.</label></li></ul></td></tr>
                 </tbody>
             </table>
@@ -342,7 +341,7 @@
                 <li><label><input type="checkbox"><strong>URL 추측 방지:</strong> 공유 URL의 세션 식별자가 순번이 아니며, 임의로 바꾼 식별자로는 다른 세션에 접근할 수 없다.</label></li>
                 <li><label><input type="checkbox"><strong>API 키 보호:</strong> 브라우저 개발자 도구의 소스와 네트워크 요청 어디에도 외부 API 키가 나타나지 않고, 브라우저가 날씨 API를 직접 호출하지 않는다.</label></li>
                 <li><label><input type="checkbox"><strong>출처 표기:</strong> 날씨 정보가 보이는 화면에 Open-Meteo 출처가 표시된다(NFR-09).</label></li>
-                <li><label><input type="checkbox"><strong>방문자 입력:</strong> 댓글에 넣은 HTML·스크립트가 실행되지 않고 문자 그대로 표시된다. 카탈로그에 없는 에셋 ID로 만든 핏 게시 요청은 거부된다.</label></li>
+                <li><label><input type="checkbox"><strong>방문자 입력:</strong> 목록에 없는 이유 칩 값으로 보낸 투표 요청은 거부된다. 카탈로그에 없는 에셋 ID로 만든 핏 게시 요청은 거부된다.</label></li>
             </ul>
         </div>
         <hr>
@@ -361,7 +360,7 @@
                 <li>아바타 생성 실패 시 입력 유지와 재시도(FR-10)</li>
                 <li>추천 핏 3개 미만 분기와 조건 변경 재요청(FR-15)</li>
                 <li>결과 페이지에서 공유 링크 복사·공유 중단(FR-18), 세션 삭제(FR-24)</li>
-                <li>소유자의 댓글·사용자 추천 핏 삭제(FR-19, FR-22)</li>
+                <li>소유자의 사용자 추천 핏 삭제(FR-19)</li>
                 <li>친구 추천 핏의 선택 점퍼(FR-19, 플로차트에는 상의·하의·신발만 표시)</li>
             </ul>
         </div>
@@ -376,9 +375,9 @@
                 <tbody>
                     <tr><td>프론트엔드</td><td>React (JavaScript · JSX)</td><td>입력 흐름, 결과·공유 화면, 2D 레이어 합성(인라인 SVG)</td></tr>
                     <tr><td>백엔드 API</td><td>Spring Boot (Java)</td><td>로그인·권한, 세션, 공유 링크, 날씨 조회·폴백, 계절 판정, 규칙 기반 추천 엔진</td></tr>
-                    <tr><td>데이터베이스</td><td>PostgreSQL (architecture.md)</td><td>세션, 아바타 선택값, 카탈로그, 핏, 댓글, 투표</td></tr>
+                    <tr><td>데이터베이스</td><td>PostgreSQL (architecture.md)</td><td>세션, 아바타 선택값, 카탈로그, 핏, 투표</td></tr>
                     <tr><td>에셋</td><td>정적 파일 (제안)</td><td>몸·얼굴·헤어·의상 SVG. 공용이라 별도 파일 저장소 없이 배포 (design/asset-spec.md)</td></tr>
-                                        <tr><td>모델 서버</td><td>미정 (D-15, llm.md)</td><td>드레스 코드 해석, 댓글 검사. 실패해도 추천은 계속</td></tr>
+                                        <tr><td>모델 서버</td><td>미정 (D-15, llm.md)</td><td>드레스 코드 해석(댓글 검사는 댓글과 함께 Post-MVP). 실패해도 추천은 계속</td></tr>
                     <tr><td>외부 날씨 API</td><td>Open-Meteo, 폴백 NASA POWER (weather.md)</td><td>날짜·지역의 일 최고·최저기온</td></tr>
                 </tbody>
             </table>
@@ -389,7 +388,7 @@
         <div id="section10">
             <h2>10. 데이터 모델 <span class="tag new">v2</span></h2>
             <p class="note">엔터티 정의, ERD, 테이블 명세, 삭제 규칙, ERD.drawio에서 바꿀 점은 <strong>docs/design/architecture.md 3장</strong>으로 옮겼다(C-33). 이 장에는 엔터티 목록만 둔다.</p>
-            <p>USER, SESSION, AVATAR_PROFILE, WEATHER_RESULT, CLOTHING_ITEM, OUTFIT, OUTFIT_ITEM, COMMENT, POLL·VOTE(제안, FR-29), SITUATION(제안, recommendation.md), REGION(제안, 지역 좌표).</p>
+            <p>USER, SESSION, AVATAR_PROFILE, WEATHER_RESULT, CLOTHING_ITEM, OUTFIT, OUTFIT_ITEM, POLL·VOTE(제안, FR-29, VOTE에 이유 칩), COMMENT는 Post-MVP, SITUATION(제안, recommendation.md), REGION(제안, 지역 좌표).</p>
             <p>SESSION을 삭제하면 연결된 데이터가 모두 함께 삭제되고(FR-24, NFR-02), CLOTHING_ITEM은 공용 카탈로그라 남는다.</p>
             <p>architecture.md에서 새로 제안한 변경: 공유 URL용 share_token을 세션 ID와 분리(공유 중단 후 다시 공유하면 새 링크), AVATAR_PROFILE.avatar_asset_key 삭제(아바타는 선택값), 헤어 컬럼 추가.</p>
         </div>
@@ -410,12 +409,12 @@
                     <tr class="new"><td>D-07</td><td>아바타 표현 방식: MVP는 2D 레이어 합성으로 임시 확정(2026-12-05, 3D 비교는 avatar.md). 얼굴은 얼굴형 직접 선택만 두고, 얼굴 사진 입력(사진으로 얼굴형 판별 A안, 닮은 얼굴 생성 B안)은 MVP에서 제외(2026-12-06 확정). 얼굴형·헤어 선택지 수는 D-02</td><td>FR-02~FR-04, FR-10, FR-21, NFR-01, NFR-04, D-02</td><td>2D 임시 확정 · 사진 MVP 제외 확정</td></tr>
                     <tr><td>D-08</td><td>지원 브라우저와 화면 크기 (데스크톱·모바일 기준 해상도)</td><td>NFR-05, 7-1</td><td>미정</td></tr>
                     <tr><td>D-09</td><td>배포 기술과 서버 사양. 에셋은 정적 파일로 배포하고 사진을 받지 않으므로 별도 파일 저장소는 두지 않는다(제안, design/architecture.md)</td><td>9장</td><td>미정</td></tr>
-                    <tr><td>D-10</td><td>댓글 길이 제한, 방문자 입력 남용 방지(요청 횟수 제한 등)</td><td>FR-19, FR-22, NFR-08</td><td>미정</td></tr>
+                    <tr><td>D-10</td><td>방문자 입력 남용 방지(투표·핏 게시 요청 횟수 제한 등). 댓글 길이 제한은 댓글과 함께 Post-MVP</td><td>FR-19, FR-29, NFR-08</td><td>미정</td></tr>
                     <tr><td>D-11</td><td>성공 지표 목표값과 측정 방법</td><td>2-3</td><td>미정</td></tr>
                     <tr class="new"><td>D-13</td><td>상황(FR-06)을 추천에 어떻게 반영할지. 현재 의상 카탈로그(FR-20)에 상황과 연결할 속성이 없어, 상황을 입력받아도 추천에 영향을 줄 방법이 없다. 제안: 의상에 격식도 속성을 두고 상황별 허용 범위로 거르고 점수화(design/recommendation.md)</td><td>FR-06, FR-14, FR-20, 10장</td><td>제안</td></tr>
                     <tr class="new"><td>D-12</td><td>체형 입력: 키·체격·보완하고 싶은 신체 특징·골격 4종을 모두 선택 입력으로 받기로 결정(2026-12-05, avatar.md). 아바타에는 키와 상·하체 길이 비율만 반영하고 나머지는 코디 근거로 쓴다. 남은 결정: 체형별 점수 규칙과 의상 속성 값 목록(D-01과 함께), 상·하체 비율 반영을 에셋 일정에 넣을지</td><td>1-1, FR-05, FR-10, FR-14, FR-27, FR-28, 10장</td><td>입력 확정 · 점수 규칙 미정</td></tr>
                     <tr class="new"><td>D-14</td><td>친구 A/B 투표(FR-29)를 MVP에 넣을지. 넣는다면 일정에 따라 사용자 추천 핏 만들기(FR-19)를 Post-MVP로 미룰지. 권장: 투표는 MVP, FR-19는 일정 보고 결정(result-sharing.md)</td><td>FR-19, FR-29, 3장, 10장</td><td>제안</td></tr>
-                    <tr class="new"><td>D-15</td><td>AI(LLM) 사용 범위와 모델. 현재 Qwen 임시 선택. 제안: 추천·점수에는 LLM을 쓰지 않고, 드레스 코드 해석(Kanana-2 3B Instruct와 Qwen 소형 비교), 댓글 검사(Kanana Safeguard, 서버 사양에 따라), 추천 이유는 템플릿으로 시작(llm.md). Kanana 사용 시 "Powered by Kanana" 표시 필요</td><td>FR-09, FR-14, FR-22, FR-28, NFR-08, D-04, D-10</td><td>제안</td></tr>
+                    <tr class="new"><td>D-15</td><td>AI(LLM) 사용 범위와 모델. 현재 Qwen 임시 선택. 제안: 추천·점수에는 LLM을 쓰지 않고, 드레스 코드 해석(Kanana-2 3B Instruct와 Qwen 소형 비교), 댓글 검사(Kanana Safeguard, 댓글을 다시 넣을 때), 추천 이유는 템플릿으로 시작(llm.md). Kanana 사용 시 "Powered by Kanana" 표시 필요</td><td>FR-09, FR-14, FR-22, FR-28, NFR-08, D-04, D-10</td><td>제안</td></tr>
                 </tbody>
             </table>
         </div>
@@ -433,7 +432,7 @@
                     <tr><td>날씨 출처 단일화</td><td>Open-Meteo 장애 시 오늘·미래 날짜는 대체 출처가 없어 추천이 멈춤. 과거 날짜는 NASA POWER 폴백 값이 Open-Meteo와 조금 다를 수 있음(격자 해상도 차이)</td><td>과거 날짜는 NASA POWER 폴백(FR-12), 오늘·미래는 재시도 안내. 조회 결과와 출처를 세션에 저장해 재조회 최소화</td></tr>
                     <tr><td>상업 이용 전환</td><td>Open-Meteo 무료 API는 비상업 전용이라 서비스화하면 비용 발생</td><td>D-05에서 상업 이용 여부 결정 시 요금제 검토</td></tr>
                     <tr><td>얼굴 사진 처리</td><td>개인정보 유출·삭제 누락</td><td>MVP는 얼굴 사진을 받지 않아 해당 없음. Post-MVP에 넣을 때 브라우저 안에서만 처리하고 NFR-01 수명주기 테스트</td></tr>
-                    <tr><td>로그인 없는 방문자 입력</td><td>스팸 댓글·무의미한 핏 게시</td><td>소유자 삭제 권한(FR-19, FR-22), NFR-08 검증, D-10 제한</td></tr>
+                    <tr><td>로그인 없는 방문자 입력</td><td>무의미한 핏 게시·반복 투표</td><td>자유 댓글 제외(FR-22 Post-MVP), 소유자 삭제 권한(FR-19), NFR-08 검증, D-10 제한</td></tr>
                     <tr><td>아바타 생성 난이도</td><td>레이어 에셋 제작이 일정보다 늦어짐</td><td>얼굴형 3종·헤어 5종으로 시작(D-02), 사진 기반 얼굴은 MVP 제외(D-07)</td></tr>
                 </tbody>
             </table>
@@ -443,13 +442,13 @@
         <!-- 13 -->
         <div id="section13">
             <h2>13. v1 대비 변경 사항과 이유 <span class="tag new">v2</span></h2>
-            <p class="note">변경 목록(C-01~C-45)과 이유, 근거 문서는 <strong>docs/design/changes-v1-to-v2.md</strong>로 옮겼다(C-34). 기준 v1은 main 브랜치 docs/PRD.html(2026-12-03, 커밋 22a73ab)이고, 문서 안의 <span class="tag new">v2</span> 표시는 그 목록의 항목에 해당한다.</p>
+            <p class="note">변경 목록(C-01~C-46)과 이유, 근거 문서는 <strong>docs/design/changes-v1-to-v2.md</strong>로 옮겼다(C-34). 기준 v1은 main 브랜치 docs/PRD.html(2026-12-03, 커밋 22a73ab)이고, 문서 안의 <span class="tag new">v2</span> 표시는 그 목록의 항목에 해당한다.</p>
             <table>
                 <thead><tr><th>유형</th><th>개수</th><th>주요 항목</th></tr></thead>
                 <tbody>
                     <tr><td>요구사항</td><td>12</td><td>문제정의 원안 복귀(C-01), 권한 표(C-05), 소유자 로그인(C-07), 경계값 인수 기준(C-15), 보안 NFR(C-16), 입력 5단계(C-39), 투표 맡기(C-44), 아바타 기본값·건너뛰기(C-45)</td></tr>
                     <tr><td>결정</td><td>12</td><td>2D 아바타(C-22), 퍼스널컬러 4분할(C-35), 얼굴 사진 제외(C-38), 얼굴 꾸미기(C-43), Open-Meteo와 NASA 폴백(C-24, C-26), 체형 정보 4종(C-28), 얼굴 A안(C-29), 투표 제안(C-30), AI 사용 범위(C-31), FASHN 제외(C-32)</td></tr>
-                    <tr><td>범위·추적</td><td>10</td><td>범위 정의(C-04), 검증 계획(C-02), 미결정 사항(C-20, C-21, C-25), 스타일·악세서리 Post-MVP(C-36), 옷장 28종(C-42)</td></tr>
+                    <tr><td>범위·추적</td><td>11</td><td>댓글 Post-MVP·투표 이유 칩(C-46), 범위 정의(C-04), 검증 계획(C-02), 미결정 사항(C-20, C-21, C-25), 스타일·악세서리 Post-MVP(C-36), 옷장 28종(C-42)</td></tr>
                     <tr><td>문서 구조</td><td>6</td><td>design/ 분리(C-23), architecture.md(C-33), 이 장 이동(C-34), ADR을 주제 문서로 합침(C-37)</td></tr>
                     <tr><td>문구</td><td>5</td><td>"방문자", "사용자 추천 핏" 용어 통일(C-06, C-08)</td></tr>
                 </tbody>
@@ -466,7 +465,7 @@
                     <tr><td>v1</td><td>2026-12-04</td><td>배경, FR-01~FR-25, NFR-01~NFR-05, 인수 기준, 플로차트 (docs/PRD.html)</td></tr>
                     <tr><td>v2</td><td>2026-12-05</td><td>문제정의를 팀 원안(퍼스널컬러·체형을 알아도 코디를 모름, 맞는 스타일을 찾지 못함) 기준으로 재작성하고 문제별 해결 방식·검증 계획 추가(1장), 근거 없는 설문 수치 삭제, 체형 입력 미결정 사항 D-12 추가. 목표·사용자·범위(2장), 역할·권한 표(3장), FR-26 소유자 로그인, NFR-06~NFR-08 보안·외부 연동, 경계값·누락 입력 인수 기준 보강, 플로차트 보완 목록(8-1), 시스템 구조(9장), PRD 기준 데이터 모델과 ERD 정리 목록(10장), 미결정 사항(11장), 리스크(12장). v1 목차의 빈 "프로젝트 구조"·"TODO" 절은 9장과 11장으로 대체</td></tr>
                     <tr><td>v2 보완</td><td>2026-12-05</td><td>NASA POWER를 과거 날짜 폴백으로 추가(FR-12), FR-13 기상청 출처 명시, 체형 정보 4종 선택 입력(FR-27)과 추천 이유 표시(FR-28), 얼굴 A안 확정·B안 MVP 제외(D-07), 친구 A/B 투표 제안(FR-29, D-14), AI 사용 범위 제안(D-15), FASHN 검토(Post-MVP). 변경 이유는 C-26~C-34(design/changes-v1-to-v2.md). 9·10장 상세는 design/architecture.md, 13장 목록은 changes-v1-to-v2.md로 이동</td></tr>
-                    <tr><td>v2 보완</td><td>2026-12-06</td><td>퍼스널컬러 4분할 확정, 피부톤 파운데이션 호수 병기(FR-05, D-02). 선호 코디 스타일·악세서리·가방 추천을 Post-MVP로(2-4). 얼굴 사진 입력(FR-02, FR-03, NFR-01)을 Post-MVP로 옮기고 얼굴형 직접 선택(FR-04)만 남김, 임시 원본 사진 저장소 삭제(D-07, D-09). 입력 화면을 5단계로 나누고 옷장 만들기(FR-07)를 건너뛸 수 있게 함(8-1). 제안 추가: 겨울 점퍼 필수와 서로 다른 3개 기준(FR-14), 날짜 상한 +14일(FR-11, D-05), 옷장 28종(D-03), 얼굴 꾸미기(FR-10, D-02), 친구에게 투표 맡기와 투표 필수·나머지 건너뛰기 단계, "둘 다 아쉬워요"(FR-29). 설계 근거 문서를 주제별(design/weather.md, avatar.md, recommendation.md, result-sharing.md, llm.md)로 합치고 ADR 번호를 해당 문서 이름으로 바꿈. 아바타 항목 기본값과 ① 건너뛰기 제안(FR-04, FR-05, FR-10). 변경 이유는 C-35~C-45(design/changes-v1-to-v2.md)</td></tr>
+                    <tr><td>v2 보완</td><td>2026-12-06</td><td>퍼스널컬러 4분할 확정, 피부톤 파운데이션 호수 병기(FR-05, D-02). 선호 코디 스타일·악세서리·가방 추천을 Post-MVP로(2-4). 얼굴 사진 입력(FR-02, FR-03, NFR-01)을 Post-MVP로 옮기고 얼굴형 직접 선택(FR-04)만 남김, 임시 원본 사진 저장소 삭제(D-07, D-09). 입력 화면을 5단계로 나누고 옷장 만들기(FR-07)를 건너뛸 수 있게 함(8-1). 제안 추가: 겨울 점퍼 필수와 서로 다른 3개 기준(FR-14), 날짜 상한 +14일(FR-11, D-05), 옷장 28종(D-03), 얼굴 꾸미기(FR-10, D-02), 친구에게 투표 맡기와 투표 필수·나머지 건너뛰기 단계, "둘 다 아쉬워요"(FR-29). 설계 근거 문서를 주제별(design/weather.md, avatar.md, recommendation.md, result-sharing.md, llm.md)로 합치고 ADR 번호를 해당 문서 이름으로 바꿈. 아바타 항목 기본값과 ① 건너뛰기 제안(FR-04, FR-05, FR-10). 댓글(FR-22) Post-MVP로 옮기고 투표 이유 칩과 투표 뒤 결과 공개 확정(FR-29). 변경 이유는 C-35~C-46(design/changes-v1-to-v2.md)</td></tr>
                 </tbody>
             </table>
         </div>
