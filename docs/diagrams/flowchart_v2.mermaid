@@ -1,0 +1,58 @@
+%% 핵심 사용 시나리오 v2 (PRD_v2 기준, 2026-12-05)
+%% 원본 v1: docs/flowchart.drawio · flowchart.jpg (수정하지 않음)
+flowchart TD
+    START(["사용자 접속"]) --> LOGIN{"로그인 상태?"}
+    LOGIN -- "아니요" --> DOLOGIN["로그인 (FR-26)"] --> HOME
+    LOGIN -- "예" --> HOME["내 세션 목록"]
+    HOME --> PICK{"새 세션 / 이어하기"}
+    PICK -- "이어하기" --> RESUME["임시 저장된 입력 불러오기 (FR-25)"] --> CONSENT
+    PICK -- "새 세션" --> NEW["새 세션 만들기 (FR-01)"] --> CONSENT
+
+    subgraph INPUT["입력 단계 · 어느 단계에서든 임시 저장 후 이탈 가능 (FR-25)"]
+        CONSENT{"얼굴 사진 이용 동의 (FR-02)"}
+        CONSENT -- "동의" --> PHOTO["얼굴 사진 첨부 (FR-03)"]
+        CONSENT -- "비동의" --> FACE["얼굴형 직접 선택 (FR-04)"]
+        PHOTO --> PROFILE
+        FACE --> PROFILE["피부톤 · 퍼스널컬러 선택, 키 입력 (FR-05)"]
+        PROFILE --> SITU["상황 선택 (FR-06)"]
+        SITU --> CLOTH["보유 의류 종류 복수 선택 (FR-07)"]
+        CLOTH --> DATE["날짜 · 지역 입력 (FR-11)"]
+        DATE --> DRESS{"단체 드레스 코드? (FR-08)"}
+        DRESS -- "예" --> DRESSIN["드레스 코드 단답 입력 (FR-09)"]
+    end
+
+    DRESS -- "아니요" --> AVATAR
+    DRESSIN --> AVATAR{"아바타 생성 (FR-10)"}
+    AVATAR -- "실패" --> AVFAIL["오류 안내 · 사진과 입력 유지"] --> AVATAR
+    AVATAR -- "성공" --> DELPHOTO["원본 사진 삭제 (사진 경로만)"] --> WEATHER
+
+    WEATHER{"Open-Meteo 날씨 조회 (FR-12)"}
+    WEATHER -- "실패 · 값 없음" --> WRETRY["원인 안내 · 재시도"] --> WEATHER
+    WEATHER -- "성공" --> SEASON["일평균 기온으로 계절 판정 (FR-13)"]
+    SEASON --> FILTER["후보 거르기: 보유 의류 · 계절 · 상황 · 드레스 코드"]
+    FILTER --> COUNT{"유효한 조합 수"}
+    COUNT -- "0개" --> NONE["빈 결과 · 조건 변경 안내 (FR-15)"] --> SITU
+    COUNT -- "1~2개" --> FEW["가능한 핏만 생성 · 부족 안내 (FR-15)"] --> SCORE
+    COUNT -- "3개 이상" --> THREE["서로 다른 핏 3개 생성 (FR-14)"] --> SCORE
+    SCORE["핏별 점수 계산"] --> WEAR["최고 점수 핏을 아바타에 착장 (FR-16)<br/>나머지 핏은 목록에 표시 (FR-17)"]
+    WEAR --> RESULT["결과 페이지"]
+
+    RESULT --> SHARE["공유 링크 복사 (FR-18)"]
+    RESULT --> STOP["공유 중단 (FR-18)"]
+    RESULT --> MANAGE["댓글 · 사용자 추천 핏 삭제 (FR-19, FR-22)"]
+    RESULT --> DELSES{"세션 삭제 확인 (FR-24)"}
+    DELSES -- "확인" --> GONE["세션 · 사진 · 아바타 · 핏 · 댓글 삭제<br/>공유 링크 접근 불가"]
+    DELSES -- "취소" --> RESULT
+
+    subgraph FRIEND["친구 (공유 링크 방문자 · 로그인 불필요)"]
+        F0(["공유 링크 접속"]) --> F1{"공유 중인 세션?"}
+        F1 -- "아니요" --> F2["접근 불가 안내"]
+        F1 -- "예" --> F3["Best 핏 · 다른 AI 추천 핏 · 댓글 · 사용자 추천 핏 열람"]
+        F3 --> F4["댓글 작성 (FR-22)"]
+        F3 --> F5["가상 의상 카탈로그에서<br/>상의 · 하의 · 신발 + 점퍼(선택) 조합 (FR-19, FR-21)"]
+        F5 --> F6["사용자 추천 핏 게시"]
+    end
+
+    SHARE -. "링크 전달" .-> F0
+    F4 -. "결과 페이지에 표시" .-> RESULT
+    F6 -. "결과 페이지에 표시" .-> RESULT
