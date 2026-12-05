@@ -15,7 +15,7 @@ PRD(`docs/PRD_v2.html`)는 **무엇을 만드는지**(요구사항, 인수 기�
 | [architecture.md](architecture.md) | 시스템 구조, 기술 스택과 DB 선정 이유, ERD와 테이블 명세, API 초안 |
 | [asset-spec.md](asset-spec.md) | 아바타·의상 에셋 제작 규격 |
 | [references.md](references.md) | 외부 API와 기준 규칙의 출처 |
-| [changes-v1-to-v2.md](changes-v1-to-v2.md) | PRD v1 → v2 변경 기록 (PRD 13장에서 이동). 새 변경은 추가하지 않는다 |
+| [changes-v1-to-v2.md](changes-v1-to-v2.md) | PRD v1 → v2 변경 기록 (PRD 13장에서 이동). 새 변경은 C 번호를 이어 덧붙인다 |
 | [../glossary.md](../glossary.md) | 용어집 |
 
 ## 주제별 문서의 형식
@@ -38,7 +38,7 @@ PRD(`docs/PRD_v2.html`)는 **무엇을 만드는지**(요구사항, 인수 기�
 
 ## 이전 ADR 번호 찾기
 
-2026-12-06에 결정 1건당 1파일이던 ADR 21개(`decisions/ADR-001`~`ADR-021`)와 요약 `DECISIONS.md`를 위 주제 파일로 합치고 지웠다. `PRD_v2.html`의 ADR 번호는 문서 이름으로 바꿨다. `changes-v1-to-v2.md`에 남은 ADR 번호는 아래 표로 찾는다. 원문은 커밋 `8d23c59`에서 볼 수 있다: `git show 8d23c59:docs/design/decisions/ADR-004-avatar-2d-composition.md`
+2026-12-06에 결정 1건당 1파일이던 ADR 21개(`decisions/ADR-001`~`ADR-021`)와 요약 `DECISIONS.md`를 위 주제 파일로 합치고 지웠다. `PRD_v2.html`의 ADR 번호는 문서 이름으로 바꿨다. `changes-v1-to-v2.md`의 근거 문서 칸도 주제 문서 링크로 바꿨다. 커밋 메시지 등에 남은 ADR 번호는 아래 표로 찾는다. 원문은 커밋 `8d23c59`에서 볼 수 있다: `git show 8d23c59:docs/design/decisions/ADR-004-avatar-2d-composition.md`
 
 | ADR | 내용 | 지금 문서 |
 |---|---|---|
