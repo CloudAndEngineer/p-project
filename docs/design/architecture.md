@@ -141,6 +141,7 @@ erDiagram
     }
     AVATAR_PROFILE {
         uuid session_id PK
+        text gender "F M nullable (제안)"
         text face_shape
         text skin_tone
         text hair_style
