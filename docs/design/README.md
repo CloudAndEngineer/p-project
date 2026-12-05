@@ -17,7 +17,7 @@ PRD(`docs/PRD_v2.html`)는 **무엇을 만드는지**(요구사항, 인수 기�
 | [ADR-001](decisions/ADR-001-weather-data-by-date.md) | 날짜 구간별 날씨 데이터 출처 (예보: OpenWeather, 과거: NASA POWER) | 대체됨 (ADR-002) |
 | [ADR-002](decisions/ADR-002-weather-provider-comparison.md) | 날씨 API를 Open-Meteo로 선택 (OpenWeather와 비교), NASA POWER는 과거 날짜 폴백 | 채택 · 상업 이용 미정 |
 | [ADR-003](decisions/ADR-003-database-postgresql.md) | 데이터 저장소로 PostgreSQL 선택 | 채택 (근거 사후 기록) |
-| [ADR-004](decisions/ADR-004-avatar-2d-composition.md) | MVP 아바타를 2D 레이어 합성으로 구현 | 임시 확정 (MVP) · 얼굴 처리 방식 미정 |
+| [ADR-004](decisions/ADR-004-avatar-2d-composition.md) | MVP 아바타를 2D 레이어 합성으로 구현, 얼굴 A안, 2D vs 3D 비교 | 임시 확정 (MVP) · A안 확정, B안 MVP 제외 |
 | [ADR-005](decisions/ADR-005-render-response-target.md) | 의상 적용·교체 응답 목표 0.5초의 근거 | 채택 (근거 사후 기록) |
 | [ADR-006](decisions/ADR-006-situation-to-recommendation.md) | 상황 입력을 추천에 연결하는 방법 | 제안 |
 | [ADR-007](decisions/ADR-007-body-info-and-reason-display.md) | 체형 정보 4종 선택 입력과 추천 이유 표시 | 입력 채택 · 표시 방식 제안 |
