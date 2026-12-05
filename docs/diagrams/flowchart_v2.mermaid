@@ -26,10 +26,10 @@ flowchart TD
     WEATHER{"Open-Meteo 날씨 조회 (FR-12)"}
     WEATHER -- "실패 · 값 없음" --> WRETRY["원인 안내 · 재시도"] --> WEATHER
     WEATHER -- "성공" --> SEASON["일평균 기온으로 계절 판정 (FR-13)"]
-    SEASON --> FILTER["후보 거르기: 보유 의류 · 계절 · 상황 · 드레스 코드<br/>겨울은 점퍼 필수 (제안)"]
+    SEASON --> FILTER["후보 거르기: 보유 의류 · 계절 · 상황 · 드레스 코드<br/>겨울은 점퍼 필수 (제안) · 안 고른 옷장 분류는 모든 종류 (F1-2)<br/>비·눈은 샌들·슬리퍼 제외 (F7)"]
     FILTER --> COUNT{"유효한 조합 수"}
-    COUNT -- "0개" --> NONE["빈 결과 · 조건 변경 안내 (FR-15)"] --> SITU
-    COUNT -- "1~2개" --> FEW["가능한 핏만 생성 · 부족 안내 (FR-15)"] --> SCORE
+    COUNT -- "0개" --> NONE["빈 결과 · 조건 변경 안내 (FR-15)<br/>옷장 밖 옷으로 채워 보기 버튼 (F1-3)"] --> SITU
+    COUNT -- "1~2개" --> FEW["가능한 핏만 생성 · 부족 안내 (FR-15)<br/>옷장 밖 옷으로 채워 보기 버튼 (F1-3)"] --> SCORE
     COUNT -- "3개 이상" --> THREE["서로 다른 핏 3개 생성 (FR-14)"] --> SCORE
     SCORE["핏별 점수 계산"] --> WEAR["최고 점수 핏을 아바타에 착장 (FR-16)<br/>나머지 핏은 목록에 표시 (FR-17)"]
     WEAR --> RESULT["결과 페이지"]

@@ -7,7 +7,7 @@ PRD(`docs/PRD_v2.html`)는 **무엇을 만드는지**(요구사항, 인수 기�
 
 | 파일 | 내용 |
 |---|---|
-| [weather.md](weather.md) | 날씨 출처(Open-Meteo 예보 API 하나), 날짜 범위, 테스트 고정값, 옷차림 계절 판정 |
+| [weather.md](weather.md) | 날씨 출처(Open-Meteo 예보 API 하나), 날짜 범위(오늘 −92일 ~ +14일), 테스트 고정값, 옷차림 계절 판정 |
 | [avatar.md](avatar.md) | 2D 아바타, 얼굴 입력(사진은 MVP 제외), 아바타 구성 수, 피부톤, 퍼스널컬러, 체형 입력 |
 | [recommendation.md](recommendation.md) | 추천 계산 순서, 격식도·상황, 드레스 코드 사전, 점수표, 동점, 기준 출처 |
 | [result-sharing.md](result-sharing.md) | 결과 화면, 추천 이유 표시, 의상 바꿔 보기, 투표·댓글·사용자 추천 핏, 공유 권한, 삭제 규칙, 렌더링 속도 |

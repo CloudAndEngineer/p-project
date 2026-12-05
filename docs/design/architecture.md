@@ -34,7 +34,7 @@ flowchart LR
     end
 
     subgraph Weather[외부 날씨 API]
-        OM[Open-Meteo 예보 API<br/>오늘 ~ +14일 · 기온 · 강수 확률 · 적설]
+        OM[Open-Meteo 예보 API<br/>오늘 -92일 ~ +14일 · 기온 · 강수 확률 · 적설]
     end
 
     OWNER --> FE
