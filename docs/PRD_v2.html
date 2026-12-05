@@ -137,7 +137,7 @@
                     <tr><td>MVP</td><td>체형 정보 4종 선택 입력(키·체격·보완하고 싶은 신체 특징·골격), 아바타에는 키와 상·하체 비율만 반영 (FR-27, ADR-007)</td></tr>
                     <tr><td>범위 제외</td><td>몸무게 입력, 체격·부위 형태별 아바타 몸</td></tr>
                     <tr><td>Post-MVP 검토</td><td>사진으로 닮은 얼굴 생성(ADR-004 B안), 사용자 전신 사진에 실사로 입혀 보기(FASHN Try-On 등, ADR-010)</td></tr>
-                    <tr><td>Post-MVP</td><td>사용자 추천 핏·댓글 게시자 정보 표시(FR-23), 몸무게 입력, 상황(TPO) 태그 기반 정교한 추천</td></tr>
+                    <tr><td>Post-MVP</td><td>사용자 추천 핏·댓글 게시자 정보 표시(FR-23), 몸무게 입력, 상황(TPO) 태그 기반 정교한 추천, 선호 코디 스타일 입력(거르기가 아닌 가산점), 악세서리·가방 추천(가방 1슬롯부터) (design/recommendation.md 7장)</td></tr>
                     <tr><td>범위 제외</td><td>메이크업 추천(설문·ERD에 있으나 v1 PRD에서 제외), 실제 판매 상품 추천·구매 연결, 사용자 보유 의류 사진 등록</td></tr>
                 </tbody>
             </table>
@@ -180,7 +180,7 @@
                     <tr><td>FR-02</td><td>개인정보 이용 동의</td><td>얼굴 사진 이용 목적과 처리 안내를 제공한다. 비동의 사용자는 사진 첨부 대신 얼굴형 직접 선택으로 진행한다.</td><td>MVP</td><td>동의 상태 기록</td></tr>
                     <tr><td>FR-03</td><td>얼굴 사진 첨부 및 관리</td><td>동의한 사용자는 얼굴 사진을 첨부하고 아바타 생성이 완료될 때까지 수정하거나 삭제할 수 있다. 생성 실패 또는 세션 이탈 시 세션과 사진을 유지하고, 생성 성공 시 원본 사진을 삭제한다.</td><td>MVP</td><td>생성된 아바타는 세션 데이터로 보존. 원본은 임시 원본 사진 저장소에 보관</td></tr>
                     <tr><td>FR-04</td><td>얼굴형 직접 선택</td><td>사진 미사용 사용자는 둥근형, 긴형, 계란형 등 제공된 얼굴형 중 하나를 선택한다.</td><td>MVP</td><td>사진 첨부의 대체 경로. 선택지 목록 확정 필요(D-02)</td></tr>
-                    <tr class="new"><td>FR-05</td><td>피부톤·퍼스널컬러 입력 <span class="tag">v2</span></td><td>피부톤과 퍼스널컬러를 선택한다. 값은 아바타와 추천에 활용한다. 키는 체형 정보(FR-27)로 옮겨 선택 입력으로 바꾼다.</td><td>MVP</td><td>피부톤·퍼스널컬러 선택지 확정 필요(D-02)</td></tr>
+                    <tr class="new"><td>FR-05</td><td>피부톤·퍼스널컬러 입력 <span class="tag">v2</span></td><td>피부톤과 퍼스널컬러를 선택한다. 피부톤은 파운데이션 호수(13·17·19·21·22·23·25호, 27호 이상)를 함께 보여 주고, 퍼스널컬러는 봄 웜·여름 쿨·가을 웜·겨울 쿨·잘 모르겠어요 중 하나(4분할)를 고른다. 피부톤은 아바타에, 퍼스널컬러는 추천 점수에 쓴다. 키는 체형 정보(FR-27)로 옮겨 선택 입력으로 바꾼다.</td><td>MVP</td><td>퍼스널컬러 4분할 확정(2026-12-06), 세부 유형(라이트·뮤트 등)은 받지 않음. 피부톤 색 값은 D-02. 근거: design/avatar.md</td></tr>
                     <tr><td>FR-06</td><td>상황 선택</td><td>사용자는 산책, 데이트, 발표, 면접 등 추천을 받을 상황을 객관식으로 하나 선택한다.</td><td>MVP</td><td>상황 목록 확정 필요(D-03)</td></tr>
                     <tr><td>FR-07</td><td>보유 의류 종류 선택</td><td>사용자는 보유 의류 종류를 복수 선택한다. 선택하지 않은 종류의 의상은 추천 후보에서 제외한다.</td><td>MVP</td><td>선택 칸 아래에 “추천은 선택한 의류 종류를 바탕으로 한 가상 코디이며 실제 보유 의상과 디자인이 다를 수 있습니다”라는 안내 표시</td></tr>
                     <tr><td>FR-08</td><td>단체 드레스 코드 여부</td><td>사용자는 단체 드레스 코드가 있는지 선택한다.</td><td>MVP</td><td>예/아니요 분기</td></tr>
@@ -270,7 +270,7 @@
                     <tr><td>FR-02</td><td>개인정보 이용 동의<br>MVP 필수</td><td><ul><li><label><input type="checkbox">사진 이용 목적 및 처리 안내를 확인하고 동의/비동의를 선택할 수 있다.</label></li><li><label><input type="checkbox">비동의 시 사진 업로드가 발생하지 않고 얼굴형 직접 선택으로 진행된다.</label></li></ul></td></tr>
                     <tr><td>FR-03</td><td>얼굴 사진 첨부 및 관리<br>MVP 필수</td><td><ul><li><label><input type="checkbox">동의 완료 상태에서만 사진을 첨부할 수 있으며, 아바타 생성 전 사진을 교체하거나 삭제할 수 있다.</label></li><li><label><input type="checkbox">생성 실패 또는 세션 이탈 후에도 세션과 원본 사진이 유지되어 다시 진행할 수 있다.</label></li><li><label><input type="checkbox">아바타 생성 성공 후 원본 사진이 삭제되고 세션에 보존되지 않는다.</label></li><li><label><input type="checkbox">업로드 또는 생성 오류 시 오류 안내와 재시도가 제공된다.</label></li></ul></td></tr>
                     <tr><td>FR-04</td><td>얼굴형 직접 선택<br>MVP 필수</td><td><ul><li><label><input type="checkbox">사진을 쓰지 않는 경로에서 둥근형·긴형·계란형 선택지를 표시한다.</label></li><li><label><input type="checkbox">선택한 얼굴형으로 아바타가 생성된다.</label></li></ul></td></tr>
-                    <tr><td>FR-05</td><td>피부톤·퍼스널컬러 입력<br>MVP 필수</td><td><ul><li><label><input type="checkbox">피부톤과 퍼스널컬러를 선택할 수 있다.</label></li><li><label><input type="checkbox">입력값이 세션에 저장되어 아바타 및 추천 요청에 전달된다.</label></li></ul></td></tr>
+                    <tr><td>FR-05</td><td>피부톤·퍼스널컬러 입력<br>MVP 필수</td><td><ul><li><label><input type="checkbox">피부톤과 퍼스널컬러를 선택할 수 있다.</label></li><li><label><input type="checkbox">피부톤 선택지에 파운데이션 호수가 함께 표시된다.</label></li><li><label><input type="checkbox">퍼스널컬러 선택지는 봄 웜·여름 쿨·가을 웜·겨울 쿨·잘 모르겠어요 5개다.</label></li><li><label><input type="checkbox">입력값이 세션에 저장되어 아바타 및 추천 요청에 전달된다.</label></li></ul></td></tr>
                     <tr><td>FR-06</td><td>상황 선택<br>MVP 필수</td><td><ul><li><label><input type="checkbox">정의된 객관식 상황 목록이 표시되고 한 항목을 선택할 수 있다.</label></li><li><label><input type="checkbox">선택 상황이 추천 요청에 포함된다.</label></li></ul></td></tr>
                     <tr><td>FR-07</td><td>보유 의류 종류 선택<br>MVP 필수</td><td><ul><li><label><input type="checkbox">보유 의류 종류를 복수 선택할 수 있다.</label></li><li><label><input type="checkbox">선택하지 않은 의류 종류는 추천 후보에서 제외된다.</label></li><li><label><input type="checkbox">선택 칸 아래에 실제 소유 의상 이미지와 다를 수 있는 가상 코디 추천임을 알리는 참고 문구가 표시된다.</label></li></ul></td></tr>
                     <tr><td>FR-08</td><td>단체 드레스 코드 여부<br>MVP 필수</td><td><ul><li><label><input type="checkbox">단체 드레스 코드 여부를 선택할 수 있다.</label></li><li><label><input type="checkbox">예/아니요에 따라 드레스 코드 입력 단계가 올바르게 분기된다.</label></li></ul></td></tr>
@@ -404,7 +404,7 @@
                 <thead><tr><th>ID</th><th>결정할 내용</th><th>영향 범위</th><th>상태</th></tr></thead>
                 <tbody>
                     <tr><td>D-01</td><td>추천 핏 점수 산정 기준: 퍼스널컬러와 의상 RGB 색상 매칭 방식, 상황·드레스 코드 반영 방식, 동점 처리. PR #5 초안의 퍼스널컬러 4종 상의 우선군(+2점)·배색 쌍(+1점) 규칙을 후보로 검토</td><td>FR-14, FR-16, CLOTHING_ITEM 속성</td><td>미정</td></tr>
-                    <tr><td>D-02</td><td>얼굴형, 피부톤, 퍼스널컬러 선택지 목록. 얼굴형은 6종(계란·둥근·긴·각진·역삼각·다이아몬드)과 헤어스타일·머리색 추가를 제안(ADR-004 6장)</td><td>FR-04, FR-05, AVATAR_PROFILE</td><td>미정</td></tr>
+                    <tr><td>D-02</td><td>얼굴형, 피부톤, 퍼스널컬러 선택지 목록. 확정(2026-12-06): 퍼스널컬러 4분할, 피부톤 파운데이션 호수 병기. 남은 결정: 얼굴형 수(MVP 3종 제안, 6종은 Post-MVP), 헤어 5·머리색 5, 피부톤 8개의 색 값(design/avatar.md)</td><td>FR-04, FR-05, AVATAR_PROFILE</td><td>일부 확정</td></tr>
                     <tr><td>D-03</td><td>상황 목록과 보유 의류 종류 목록</td><td>FR-06, FR-07, CLOTHING_ITEM.type</td><td>미정</td></tr>
                     <tr><td>D-04</td><td>단답형 드레스 코드를 추천에 반영하는 방식 (키워드 매칭, 색상 추출 등)</td><td>FR-09, FR-14</td><td>미정</td></tr>
                     <tr class="new"><td>D-05</td><td>날씨: Open-Meteo로 확정(2026-12-05, ADR-002). 남은 결정은 (1) 상업적 이용 여부(상업 이용 시 유료 요금제), (2) FR-11 날짜 범위를 예보 16일까지 늘릴지, 과거 날짜를 사용자 기능으로 계속 열어 둘지</td><td>FR-11, FR-12, NFR-07, NFR-09</td><td>API 확정 · 범위·상업 이용 미정</td></tr>
@@ -468,6 +468,7 @@
                     <tr><td>v1</td><td>2026-12-04</td><td>배경, FR-01~FR-25, NFR-01~NFR-05, 인수 기준, 플로차트 (docs/PRD.html)</td></tr>
                     <tr><td>v2</td><td>2026-12-05</td><td>문제정의를 팀 원안(퍼스널컬러·체형을 알아도 코디를 모름, 맞는 스타일을 찾지 못함) 기준으로 재작성하고 문제별 해결 방식·검증 계획 추가(1장), 근거 없는 설문 수치 삭제, 체형 입력 미결정 사항 D-12 추가. 목표·사용자·범위(2장), 역할·권한 표(3장), FR-26 소유자 로그인, NFR-06~NFR-08 보안·외부 연동, 경계값·누락 입력 인수 기준 보강, 플로차트 보완 목록(8-1), 시스템 구조(9장), PRD 기준 데이터 모델과 ERD 정리 목록(10장), 미결정 사항(11장), 리스크(12장). v1 목차의 빈 "프로젝트 구조"·"TODO" 절은 9장과 11장으로 대체</td></tr>
                     <tr><td>v2 보완</td><td>2026-12-05</td><td>NASA POWER를 과거 날짜 폴백으로 추가(FR-12), FR-13 기상청 출처 명시, 체형 정보 4종 선택 입력(FR-27)과 추천 이유 표시(FR-28), 얼굴 A안 확정·B안 MVP 제외(D-07), 친구 A/B 투표 제안(FR-29, D-14), AI 사용 범위 제안(D-15), FASHN 검토(Post-MVP). 변경 이유는 C-26~C-34(design/changes-v1-to-v2.md). 9·10장 상세는 design/architecture.md, 13장 목록은 changes-v1-to-v2.md로 이동</td></tr>
+                    <tr><td>v2 보완</td><td>2026-12-06</td><td>퍼스널컬러 4분할 확정, 피부톤 파운데이션 호수 병기(FR-05, D-02). 선호 코디 스타일·악세서리·가방 추천을 Post-MVP로(2-4). 설계 근거 문서를 주제별(design/weather.md, avatar.md, recommendation.md, result-sharing.md, llm.md)로 합치고 ADR 번호를 해당 문서 이름으로 바꿈</td></tr>
                 </tbody>
             </table>
         </div>
