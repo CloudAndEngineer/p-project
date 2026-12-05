@@ -10,11 +10,12 @@ flowchart TD
 
     subgraph INPUT["입력 단계 · 어느 단계에서든 임시 저장 후 이탈 가능 (FR-25)"]
         CONSENT{"얼굴 사진 이용 동의 (FR-02)"}
-        CONSENT -- "동의" --> PHOTO["얼굴 사진 첨부 (FR-03)"]
+        CONSENT -- "동의" --> PHOTO["얼굴 사진 첨부 (FR-03)<br/>얼굴형 후보 판별 · 사용자가 확인"]
         CONSENT -- "비동의" --> FACE["얼굴형 직접 선택 (FR-04)"]
         PHOTO --> PROFILE
-        FACE --> PROFILE["피부톤 · 퍼스널컬러 선택, 키 입력 (FR-05)"]
-        PROFILE --> SITU["상황 선택 (FR-06)"]
+        FACE --> PROFILE["피부톤 · 퍼스널컬러 선택 (FR-05)"]
+        PROFILE --> BODY["체형 정보 입력 · 모두 건너뛰기 가능 (FR-27)<br/>키 · 체격 · 보완하고 싶은 신체 특징 · 골격"]
+        BODY --> SITU["상황 선택 (FR-06)"]
         SITU --> CLOTH["보유 의류 종류 복수 선택 (FR-07)"]
         CLOTH --> DATE["날짜 · 지역 입력 (FR-11)"]
         DATE --> DRESS{"단체 드레스 코드? (FR-08)"}
