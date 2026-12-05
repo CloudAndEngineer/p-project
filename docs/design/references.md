@@ -6,11 +6,11 @@
 
 | 서비스 | 용도 | 공식 문서 | 메모 |
 |---|---|---|---|
-| OpenWeather | 사용 안 함 (ADR-002에서 Open-Meteo로 대체) | https://openweathermap.org/forecast5 , 요금 https://openweathermap.org/price | 무료 플랜은 5일·3시간 예보. 과거 데이터는 유료. API 키 필요 |
-| NASA POWER | **폴백 전용.** Open-Meteo 실패 시 과거 날짜만 호출 (ADR-002 7장) | 일별 API https://power.larc.nasa.gov/docs/services/api/temporal/daily/ , FAQ https://power.larc.nasa.gov/docs/faqs/data/ , 평년값 https://power.larc.nasa.gov/docs/services/api/temporal/climatology/ | 기상 데이터 지연 2~3일. 일 최고·최저 파라미터명(`T2M_MAX`, `T2M_MIN`)은 파라미터 사전에서 확인 필요. 예보 없음. 감사 문구 요청 여부 확인 필요 |
-| Open-Meteo | **채택.** 날씨 단일 출처 (ADR-002) | 예보 https://open-meteo.com/en/docs , 과거 https://open-meteo.com/en/docs/historical-weather-api , 이용 조건 https://open-meteo.com/en/terms | 예보 최대 16일, 과거 1940년~. 비상업 무료, CC BY 4.0 출처 표기 필요 |
+| OpenWeather | 사용 안 함 (weather.md에서 Open-Meteo로 대체) | https://openweathermap.org/forecast5 , 요금 https://openweathermap.org/price | 무료 플랜은 5일·3시간 예보. 과거 데이터는 유료. API 키 필요 |
+| NASA POWER | **폴백 전용.** Open-Meteo 실패 시 과거 날짜만 호출 (weather.md) | 일별 API https://power.larc.nasa.gov/docs/services/api/temporal/daily/ , FAQ https://power.larc.nasa.gov/docs/faqs/data/ , 평년값 https://power.larc.nasa.gov/docs/services/api/temporal/climatology/ | 기상 데이터 지연 2~3일. 일 최고·최저 파라미터명(`T2M_MAX`, `T2M_MIN`)은 파라미터 사전에서 확인 필요. 예보 없음. 감사 문구 요청 여부 확인 필요 |
+| Open-Meteo | **채택.** 날씨 단일 출처 (weather.md) | 예보 https://open-meteo.com/en/docs , 과거 https://open-meteo.com/en/docs/historical-weather-api , 이용 조건 https://open-meteo.com/en/terms | 예보 최대 16일, 과거 1940년~. 비상업 무료, CC BY 4.0 출처 표기 필요 |
 
-### AI 모델 (ADR-009, 확인일 2026-12-05)
+### AI 모델 (llm.md, 확인일 2026-12-05)
 
 | 모델 | 용도 후보 | 출처 | 라이선스 |
 |---|---|---|---|
@@ -19,7 +19,7 @@
 | Kanana-1.5-v 3B Instruct | 에셋 속성 태깅 후보 | https://huggingface.co/kakaocorp/kanana-1.5-v-3b-instruct | 확인 필요 |
 | Qwen3 계열 | 드레스 코드 해석 비교 대상 (현재 임시 선택) | 각 모델 카드 | 대부분 Apache 2.0, 크기별 확인 필요 |
 
-## 2. 응답 시간 기준 (ADR-005)
+## 2. 응답 시간 기준 (result-sharing.md)
 
 | 내용 | 출처 |
 |---|---|

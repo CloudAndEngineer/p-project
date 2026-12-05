@@ -1,6 +1,6 @@
 # FitMe 시스템 구조와 데이터 모델
 
-- **상태:** PRD v2 9장·10장을 옮기고 그 뒤의 결정(ADR-004~010)을 반영한 판. "제안"이라고 적은 항목은 팀 확인 전이다.
+- **상태:** PRD v2 9장·10장을 옮기고 그 뒤의 결정(avatar.md, recommendation.md, result-sharing.md, llm.md)을 반영한 판. "제안"이라고 적은 항목은 팀 확인 전이다.
 - **작성일:** 2026-12-05
 - **구성:** `.github/ISSUE_TEMPLATE/04_system_architecture.md`의 순서(전체 구조 → 스택 선정 사유 → ERD → 테이블 명세)를 따르고, API 초안과 처리 흐름을 덧붙였다.
 - **용어:** `docs/glossary.md`
@@ -31,7 +31,7 @@ flowchart LR
         PHOTO[임시 원본 사진 저장소<br/>D-07 · D-09 미정]
     end
 
-    subgraph AI[모델 서버 · ADR-009]
+    subgraph AI[모델 서버 · llm.md]
         LLM[드레스 코드 해석<br/>Kanana-2 3B 또는 Qwen 소형]
         GUARD[댓글 검사<br/>Kanana Safeguard · GPU 있을 때]
     end
@@ -63,18 +63,18 @@ flowchart LR
 | 계층 | 기술 | 역할 | 관련 |
 |---|---|---|---|
 | 프론트엔드 | React (JavaScript · JSX) | 입력 흐름(동의 → 얼굴 → 피부톤·퍼스널컬러 → 체형 → 상황 → 날짜·지역), 임시 저장, 결과 화면, 공유 화면, 댓글, 사용자 추천 핏 편집기, 투표 | FR-01~FR-29, NFR-05 |
-| 레이어 합성 | 브라우저 인라인 SVG | 레이어 순서대로 겹치고 CSS 변수로 색을 칠한다. 키·상하체 비율은 구간별 세로 배율. 의상 교체 0.5초(NFR-04)를 서버 왕복 없이 맞춘다 | ADR-004, ADR-005, asset-spec |
-| 얼굴형 판별 (제안) | 브라우저 안 얼굴 특징점 라이브러리 | 사진에서 얼굴형 후보 2개를 뽑는다. 이렇게 하면 사진이 서버로 가지 않는다 | FR-03, FR-04, ADR-004 3·6장, D-07 |
+| 레이어 합성 | 브라우저 인라인 SVG | 레이어 순서대로 겹치고 CSS 변수로 색을 칠한다. 키·상하체 비율은 구간별 세로 배율. 의상 교체 0.5초(NFR-04)를 서버 왕복 없이 맞춘다 | avatar.md, result-sharing.md, asset-spec |
+| 얼굴형 판별 (제안) | 브라우저 안 얼굴 특징점 라이브러리 | 사진에서 얼굴형 후보 2개를 뽑는다. 이렇게 하면 사진이 서버로 가지 않는다 | FR-03, FR-04, avatar.md, D-07 |
 | 백엔드 API | Spring Boot (Java) | 로그인·소유자 확인, 세션 CRUD·임시 저장, 공유 링크 접근 제어, 날씨 조회·폴백, 계절 판정, 추천 실행, 입력 검증, 삭제 | FR-12~FR-29, NFR-01~NFR-09 |
-| 추천 엔진 | 백엔드 안의 모듈 (별도 서버 아님) | 계절·보유 의류·상황으로 거르고, 규칙 점수로 핏 3개를 고르고, 적용된 규칙을 `reasons`로 남긴다. LLM을 쓰지 않는다 | FR-13~FR-16, FR-28, ADR-006, ADR-007, D-01 |
+| 추천 엔진 | 백엔드 안의 모듈 (별도 서버 아님) | 계절·보유 의류·상황으로 거르고, 규칙 점수로 핏 3개를 고르고, 적용된 규칙을 `reasons`로 남긴다. LLM을 쓰지 않는다 | FR-13~FR-16, FR-28, recommendation.md, avatar.md, D-01 |
 | 모델 서버 (Post-MVP) | Ollama 또는 vLLM (OpenAI 호환 API) | 사전이 놓친 드레스 코드 표현 → JSON, 댓글 유해성 분류. 백엔드만 호출한다. MVP에는 두지 않는다(제안) | FR-09, FR-22, llm.md, D-15 |
-| 데이터베이스 | PostgreSQL | 세션, 아바타 선택값, 카탈로그, 핏, 댓글, 투표 | ADR-003 |
+| 데이터베이스 | PostgreSQL | 세션, 아바타 선택값, 카탈로그, 핏, 댓글, 투표 | architecture.md |
 | 정적 에셋 | 프론트엔드 빌드에 포함(제안) | 에셋은 공용이고 사용자별로 만들어지지 않으므로 별도 파일 저장소 없이 정적 파일로 배포한다 | asset-spec 9장, D-09 |
-| 외부 날씨 API | Open-Meteo, 폴백 NASA POWER | 날짜·지역의 일 최고·최저기온 | FR-12, ADR-002 |
+| 외부 날씨 API | Open-Meteo, 폴백 NASA POWER | 날짜·지역의 일 최고·최저기온 | FR-12, weather.md |
 
 ### v1 구조에서 달라진 점 (제안)
 
-- **"파일 저장소"가 필요 없을 수 있다.** ADR-004 이후 아바타는 선택값 저장이고 이미지 파일을 만들지 않는다. 의상·몸·얼굴 에셋은 모두 공용이라 프론트엔드 정적 파일로 충분하다. 그러면 D-09(저장소 기술)는 **사진을 서버에 보관할지(D-07)**만 남는다.
+- **"파일 저장소"가 필요 없을 수 있다.** avatar.md 이후 아바타는 선택값 저장이고 이미지 파일을 만들지 않는다. 의상·몸·얼굴 에셋은 모두 공용이라 프론트엔드 정적 파일로 충분하다. 그러면 D-09(저장소 기술)는 **사진을 서버에 보관할지(D-07)**만 남는다.
 - **사진을 브라우저에서만 처리하면 임시 원본 사진 저장소도 없어진다.** FR-03·NFR-01의 "실패 시 보관, 성공 시 삭제" 흐름은 브라우저 안에서 끝난다. 이 경우 `AVATAR_PROFILE.temp_photo_key`도 필요 없다. 팀 결정 전까지 다이어그램에는 점선으로 남긴다.
 
 ## 2. 기술 스택 선정 사유
@@ -82,11 +82,11 @@ flowchart LR
 | 영역 | 선정 기술 | 선정 이유 (대안과 비교) | 근거 |
 |---|---|---|---|
 | Frontend | React (JavaScript · JSX) | 입력 단계가 많은 폼과, 상태에 따라 레이어를 바꿔 그리는 아바타 뷰어를 컴포넌트로 나누기 쉽다. 인라인 SVG를 JSX로 다룰 수 있다. 대안 Vue·Svelte도 가능하나 팀 경험 기준으로 선택(사후 기록 필요) | 팀 결정 |
-| Avatar 렌더링 | 2D 레이어 합성 (SVG) | 3D(three.js)는 의상 변형 파이프라인 부담이 커 MVP에서 제외. 캔버스(래스터) 합성보다 SVG가 색 칠하기와 배율 조정이 간단하다 | ADR-004, asset-spec |
+| Avatar 렌더링 | 2D 레이어 합성 (SVG) | 3D(three.js)는 의상 변형 파이프라인 부담이 커 MVP에서 제외. 캔버스(래스터) 합성보다 SVG가 색 칠하기와 배율 조정이 간단하다 | avatar.md, asset-spec |
 | Backend | Spring Boot (Java) | 권한 규칙·트랜잭션 삭제(FR-24)·입력 검증을 계층으로 나누기 좋고 JPA로 PostgreSQL을 다룬다. 대안 Node(Express)·FastAPI는 더 가볍지만 팀 경험 기준으로 선택(사후 기록 필요) | 팀 결정 |
 | AI (트랙) | 규칙 기반 추천. MVP는 LLM 없음(제안) | 점수는 같은 입력에 같은 결과가 나와야 테스트·근거 표시가 된다. 드레스 코드는 키워드 사전, 댓글은 금칙어로 시작하고, LLM은 Post-MVP에 사전이 놓친 표현 해석에만 붙인다 | llm.md, D-15 |
-| Database | PostgreSQL | 관계·CASCADE 삭제·CHECK·배열·jsonb·UUID | ADR-003 |
-| 날씨 | Open-Meteo (+ NASA POWER 폴백) | 한 API로 과거와 16일 예보, 키 불필요(비상업). CC BY 4.0 출처 표기 | ADR-002, NFR-09 |
+| Database | PostgreSQL | 관계·CASCADE 삭제·CHECK·배열·jsonb·UUID | architecture.md |
+| 날씨 | Open-Meteo (+ NASA POWER 폴백) | 한 API로 과거와 16일 예보, 키 불필요(비상업). CC BY 4.0 출처 표기 | weather.md, NFR-09 |
 | 로그인 | 미정 | 자체 계정 vs 소셜 로그인 | D-06 |
 | 배포 | 미정 | 서버 사양(특히 GPU 여부)이 모델 서버 선택을 정한다 | D-09, D-15 |
 
@@ -247,14 +247,14 @@ erDiagram
 |---|---|---|---|
 | `USER` | 소유자 계정. 방문자는 저장하지 않는다 | 로그인 방식에 따라 컬럼 확정(D-06) | FR-26 |
 | `SESSION` (핵심) | 코디 추천 한 번. 입력값과 상태를 가진다. `status`: `DRAFT`(입력 중·임시 저장) → `AVATAR_READY`(아바타 생성) → `RECOMMENDED`(추천 완료) | 아바타 생성 전 입력 필드 NULL 허용. `share_token` UNIQUE | FR-01, FR-11, FR-18, FR-25 |
-| `AVATAR_PROFILE` | 아바타 = 레이어 선택값. 이미지 파일을 만들지 않는다 | `height_cm` CHECK 140~210. 체형 4종 모두 NULL 허용 | FR-04, FR-05, FR-10, FR-27, ADR-004 |
+| `AVATAR_PROFILE` | 아바타 = 레이어 선택값. 이미지 파일을 만들지 않는다 | `height_cm` CHECK 140~210. 체형 4종 모두 NULL 허용 | FR-04, FR-05, FR-10, FR-27, avatar.md |
 | `WEATHER_RESULT` | 추천에 쓴 날씨와 판정 계절. 어느 출처에서 왔는지 남긴다 | 세션당 0..1 | FR-12, FR-13 |
-| `CLOTHING_ITEM` | 공용 가상 의상 카탈로그. 색이 다르면 다른 행, 같은 `asset_key` | RGB CHECK 0~255, `seasons` 1개 이상, `formality` CHECK 1~5 | FR-20, ADR-006, asset-spec 7장 |
+| `CLOTHING_ITEM` | 공용 가상 의상 카탈로그. 색이 다르면 다른 행, 같은 `asset_key` | RGB CHECK 0~255, `seasons` 1개 이상, `formality` CHECK 1~5 | FR-20, recommendation.md, asset-spec 7장 |
 | `OUTFIT` (핵심) | 핏. AI 추천 핏과 사용자 추천 핏을 `origin`으로 구분 | `origin = AI`일 때만 `rank_order`·`score`·`reasons` | FR-14~FR-19, FR-28 |
 | `OUTFIT_ITEM` | 핏을 이루는 의상. 슬롯별 1개 | PK(outfit_id, slot). TOP·BOTTOM·SHOES 필수(앱에서 검증), 슬롯과 의상 카테고리 일치 | FR-21, NFR-08 |
 | `COMMENT` | 댓글. 작성자를 저장하지 않는다 | 길이 상한(D-10) | FR-22 |
-| `POLL`, `VOTE` (제안) | A/B 투표와 표 | 세션당 OPEN 1개(부분 UNIQUE 인덱스). `VOTE` PK(poll_id, voter_token_hash) | FR-29, ADR-008 |
-| `SITUATION` (제안) | 상황 목록과 허용·목표 격식도 | 목록은 D-03 | FR-06, ADR-006 |
+| `POLL`, `VOTE` (제안) | A/B 투표와 표 | 세션당 OPEN 1개(부분 UNIQUE 인덱스). `VOTE` PK(poll_id, voter_token_hash) | FR-29, result-sharing.md |
+| `SITUATION` (제안) | 상황 목록과 허용·목표 격식도 | 목록은 D-03 | FR-06, recommendation.md |
 | `REGION` (제안) | 광역·기초자치단체와 대표 좌표. 날씨 API는 좌표로 조회하므로 지역 이름을 좌표로 바꾸는 표가 필요하다 | 시드 데이터. 좌표 출처는 확인 필요 | FR-11, FR-12 |
 
 ### 3-2. PRD 10장에서 바꾼 점 (제안)
@@ -262,11 +262,11 @@ erDiagram
 | 항목 | PRD 10장 | 이 문서 | 이유 |
 |---|---|---|---|
 | 공유 식별자 | `session_id`를 공유 URL에 사용, `share_enabled` | **`share_token`을 따로 두고**, 공유 중단 시 NULL, 다시 공유하면 새로 발급 | 세션 ID를 URL로 쓰면 공유를 중단했다가 다시 켤 때 예전에 링크를 받은 사람도 다시 들어온다. 또 세션 ID가 노출되면 소유자용 API 경로와 같은 값이 된다. NFR-03·NFR-06을 더 확실히 지킨다 |
-| `AVATAR_PROFILE.avatar_asset_key` | 있음 | **삭제** | ADR-004: 아바타는 선택값이고 이미지 파일이 없다 |
-| 헤어 | 없음 | `hair_style`, `hair_color` 추가 | ADR-004 6장 ②안 |
-| 상황 | `SESSION.situation` 문자열 | `SITUATION` 표 + `situation_code` FK | ADR-006 격식도 범위를 상황마다 둔다 |
+| `AVATAR_PROFILE.avatar_asset_key` | 있음 | **삭제** | avatar.md: 아바타는 선택값이고 이미지 파일이 없다 |
+| 헤어 | 없음 | `hair_style`, `hair_color` 추가 | avatar.md ②안 |
+| 상황 | `SESSION.situation` 문자열 | `SITUATION` 표 + `situation_code` FK | recommendation.md 격식도 범위를 상황마다 둔다 |
 | 지역 | `region_sido`, `region_sigungu` 문자열 | `REGION` 표 + `region_code` FK | 좌표 조회. 오타·표기 차이 방지 |
-| 의상 속성 | 기본 속성 + 체형 속성 제안 | `formality`, `author`, `license` 추가. `lightness`는 RGB에서 계산하므로 컬럼 삭제. `sleeve`·`material`은 D-01 후 추가 | ADR-006, asset-spec 7장 |
+| 의상 속성 | 기본 속성 + 체형 속성 제안 | `formality`, `author`, `license` 추가. `lightness`는 RGB에서 계산하므로 컬럼 삭제. `sleeve`·`material`은 D-01 후 추가 | recommendation.md, asset-spec 7장 |
 | `temp_photo_key` | 있음 | 사진을 서버에 보관할 때만 | D-07 |
 
 ### 3-3. ERD.drawio에서 바꿀 점
@@ -288,7 +288,7 @@ ERD.drawio를 직접 고칠지, 이 문서의 mermaid를 기준으로 삼고 ERD
 ### 3-4. 삭제 규칙
 
 - `SESSION` 삭제 → `AVATAR_PROFILE`, `WEATHER_RESULT`, `OUTFIT`, `OUTFIT_ITEM`, `COMMENT`, `POLL`, `VOTE`를 `ON DELETE CASCADE`로 한 트랜잭션에서 삭제. 서버에 사진이 있으면 같은 요청에서 삭제한다(FR-24, NFR-02).
-- `OUTFIT` 삭제(소유자가 사용자 추천 핏 삭제) → 그 핏이 들어간 `POLL`은 `CLOSED`로 바꾸고 표는 남긴다(ADR-008). 외래 키는 `ON DELETE SET NULL`이 아니라 앱에서 먼저 마감한 뒤 삭제한다.
+- `OUTFIT` 삭제(소유자가 사용자 추천 핏 삭제) → 그 핏이 들어간 `POLL`은 `CLOSED`로 바꾸고 표는 남긴다(result-sharing.md). 외래 키는 `ON DELETE SET NULL`이 아니라 앱에서 먼저 마감한 뒤 삭제한다.
 - 추천을 다시 요청(FR-15 조건 완화) → `origin = AI` 핏만 지우고 새로 만든다. 사용자 추천 핏과 댓글은 남긴다. AI 핏이 들어간 진행 중 투표는 마감한다.
 - `CLOTHING_ITEM`은 공용이라 세션과 함께 지우지 않는다. 핏에서 쓰는 의상은 삭제하지 않고 비활성 표시한다(제안).
 
@@ -314,7 +314,7 @@ sequenceDiagram
     API->>API: 일평균 → 계절 판정 (FR-13)
     opt 드레스 코드 있음
         API->>LLM: 자유 입력 → 색·격식도 JSON
-        Note over API,LLM: 실패 시 키워드 사전 (ADR-006)
+        Note over API,LLM: 실패 시 키워드 사전 (recommendation.md)
     end
     API->>DB: 후보 의상 조회 (계절·보유 종류·상황 격식도)
     API->>API: 핏 조합 · 규칙 점수 · reasons
@@ -327,7 +327,7 @@ sequenceDiagram
 
 ### 4-2. 의상 교체 (서버 왕복 없음)
 
-결과 화면은 핏 3개와 의상 메타데이터를 한 번에 받는다. 핏을 바꾸거나 사용자 추천 핏 편집기에서 의상을 고르면 브라우저가 레이어만 바꿔 그린다. 그래서 0.5초 목표(NFR-04)는 네트워크와 무관하게 측정할 수 있다(ADR-005).
+결과 화면은 핏 3개와 의상 메타데이터를 한 번에 받는다. 핏을 바꾸거나 사용자 추천 핏 편집기에서 의상을 고르면 브라우저가 레이어만 바꿔 그린다. 그래서 0.5초 목표(NFR-04)는 네트워크와 무관하게 측정할 수 있다(result-sharing.md).
 
 ## 5. API 초안 (제안)
 
@@ -371,7 +371,7 @@ sequenceDiagram
 
 - 공유가 중단된 `shareToken`은 404로 응답한다(존재 여부를 드러내지 않는다).
 - 소유자 API는 로그인 사용자와 `owner_user_id`가 다르면 404로 응답한다.
-- 방문자 쓰기 API는 요청 횟수를 제한한다(D-10). 댓글은 저장 전에 검사한다(금칙어 또는 가드레일 모델, ADR-009).
+- 방문자 쓰기 API는 요청 횟수를 제한한다(D-10). 댓글은 저장 전에 검사한다(금칙어 또는 가드레일 모델, llm.md).
 - 외부 API 키와 모델 서버 주소는 브라우저에 노출하지 않는다(NFR-07).
 - 날씨를 보여 주는 응답에는 출처 필드를 넣어 화면에 표기한다(NFR-09).
 
