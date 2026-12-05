@@ -157,6 +157,8 @@
                     <tr><td>댓글 삭제</td><td>O (모든 댓글)</td><td>X</td></tr>
                     <tr><td>사용자 추천 핏 열람·게시</td><td>O</td><td>O</td></tr>
                     <tr><td>사용자 추천 핏 삭제</td><td>O (모든 핏)</td><td>X</td></tr>
+                    <tr class="new"><td>A/B 투표 열기·마감 (FR-29, 제안)</td><td>O</td><td>X</td></tr>
+                    <tr class="new"><td>A/B 투표하기 (FR-29, 제안)</td><td>X (결과만 열람)</td><td>O (브라우저당 1표, 투표 후 비율 열람)</td></tr>
                     <tr><td>공유 링크 복사</td><td>O</td><td>X</td></tr>
                     <tr><td>공유 중단</td><td>O</td><td>X (중단 후 접속 차단)</td></tr>
                     <tr><td>다른 세션 접근</td><td>본인 세션만</td><td>X (링크 세션만)</td></tr>
@@ -207,6 +209,7 @@
                     <tr><td>FR-15</td><td>추천 핏 부족 처리</td><td>조건을 만족하는 조합이 3개 미만이면 가능한 핏만 보여주고, 결과 수가 부족함을 알린 뒤 사용자가 조건을 완화해 다시 요청할 수 있게 한다.</td><td>MVP</td><td>계절·보유 의류 필터를 자동으로 위반하지 않음</td></tr>
                     <tr><td>FR-16</td><td>최고 점수 핏 착장</td><td>생성 핏에 점수를 부여하고 가장 높은 점수의 핏을 아바타에 적용한다.</td><td>MVP</td><td>동점 처리 규칙 포함해 D-01에서 결정</td></tr>
                     <tr class="new"><td>FR-28</td><td>추천 이유 표시 <span class="tag">v2</span></td><td>결과 화면에 추천 근거를 보여 준다. Best 핏에는 한 줄 요약을, 아바타의 각 의상에는 그 의상을 고른 근거를, "이 코디를 고른 이유"에는 입력 항목별 반영 여부(입력 안 함·반영 못 함 포함)를 표시한다. 근거 문구는 추천 계산에 적용된 규칙에서 만든다. 방문자 화면에는 체형 근거를 표시하지 않는다.</td><td>MVP</td><td>표시 방식은 제안(ADR-007 3장)</td></tr>
+                    <tr class="new"><td>FR-29</td><td>친구 A/B 투표 <span class="tag">제안</span></td><td>소유자는 결과 화면의 핏 중 2개를 골라 투표를 열고 마감할 수 있다. 공유 링크 방문자는 로그인 없이 둘 중 하나에 투표하고, 투표한 뒤 비율을 본다. 브라우저당 1표이며 바꿀 수 있다. 투표 결과는 Best 핏을 바꾸지 않고 "친구 선택"으로 따로 표시한다.</td><td>MVP (제안)</td><td>D-14, 근거: design/decisions/ADR-008</td></tr>
                     <tr><td>FR-17</td><td>추천 핏 목록 표시</td><td>최고 점수 핏 외의 나머지 추천 핏을 목록에 표시한다.</td><td>MVP</td><td>3개 생성 시 나머지 2개 표시</td></tr>
                     <tr><td>FR-20</td><td>가상 의상 카탈로그</td><td>실제 판매 상품 대신 사전 제작한 가상 의상 에셋을 관리한다. 각 의상은 종류(예: 티셔츠, 니트), 카테고리(상의, 하의, 신발, 점퍼), RGB 색상, 적용 계절 정보를 가진다.</td><td>MVP</td><td>계절은 봄·여름·가을·겨울 중 복수 지정 가능</td></tr>
                     <tr><td>FR-21</td><td>가상 의상 레이어 렌더링</td><td>상의·하의·신발은 동일한 깊이 순서의 기본 착장 레이어에 렌더링하고, 선택한 경우 점퍼는 상의보다 위에 걸쳐 입힌다. 점퍼 착장 시에도 상의가 보이도록 표현한다.</td><td>MVP</td><td>상의·하의·신발 필수, 점퍼 선택</td></tr>
@@ -296,6 +299,7 @@
                     <tr><td>FR-15</td><td>추천 핏 부족 처리<br>MVP 필수</td><td><ul><li><label><input type="checkbox">유효한 조합이 3개 미만이면 존재하는 조합만 표시하고 실제 결과 수를 안내한다.</label></li><li><label><input type="checkbox">유효한 조합이 0개이면 빈 결과와 함께 조건 변경을 안내한다.</label></li><li><label><input type="checkbox">사용자가 조건을 변경해 재요청할 수 있고 계절·보유 의류 필터를 자동으로 위반하지 않는다.</label></li></ul></td></tr>
                     <tr><td>FR-16</td><td>최고 점수 핏 착장<br>MVP 필수</td><td><ul><li><label><input type="checkbox">각 핏에 점수가 있고 가장 높은 점수의 핏이 선택된다.</label></li><li><label><input type="checkbox">점수 산정 규칙은 D-01에서 확정하며, 확정 후 이 완료 기준에 반영한다.</label></li></ul></td></tr>
                     <tr class="new"><td>FR-28</td><td>추천 이유 표시<br>MVP 필수 <span class="tag">v2</span></td><td><ul><li><label><input type="checkbox">Best 핏에 근거 한 줄이 표시되고, 그 근거는 OUTFIT.reasons에 저장된 규칙 중 하나다.</label></li><li><label><input type="checkbox">아바타의 의상을 누르면 그 의상에 적용된 근거만 표시된다.</label></li><li><label><input type="checkbox">"이 코디를 고른 이유"에 입력하지 않았거나 반영하지 못한 항목도 표시된다.</label></li><li><label><input type="checkbox">공유 링크로 접속한 방문자 화면에는 체형 관련 근거가 표시되지 않는다.</label></li></ul></td></tr>
+                    <tr class="new"><td>FR-29</td><td>친구 A/B 투표<br>MVP (제안) <span class="tag">제안</span></td><td><ul><li><label><input type="checkbox">소유자만 투표를 열고 마감할 수 있고, 세션당 진행 중인 투표는 1개다.</label></li><li><label><input type="checkbox">방문자는 로그인 없이 A/B 중 하나에 투표할 수 있고, 같은 브라우저에서 다시 투표하면 이전 표가 바뀐다(1표 유지).</label></li><li><label><input type="checkbox">방문자는 투표하기 전에는 비율을 볼 수 없다.</label></li><li><label><input type="checkbox">투표 결과가 Best 핏과 달라도 Best 핏은 바뀌지 않는다.</label></li><li><label><input type="checkbox">공유 중단, 투표 대상 핏 삭제, 세션 삭제 시 투표가 마감되거나 함께 삭제된다.</label></li></ul></td></tr>
                     <tr><td>FR-17</td><td>추천 핏 목록 표시<br>MVP 필수</td><td><ul><li><label><input type="checkbox">최고 점수 핏은 아바타에 적용되고 나머지 핏은 목록에 표시된다.</label></li><li><label><input type="checkbox">3개 생성 시 나머지 2개, 부족 시 실제 생성된 나머지 핏만 표시된다.</label></li></ul></td></tr>
                     <tr><td>FR-20</td><td>가상 의상 카탈로그<br>MVP 필수</td><td><ul><li><label><input type="checkbox">각 에셋은 종류(예: 티셔츠, 니트), 카테고리(상의, 하의, 신발, 점퍼), RGB 색상(각 채널 0~255), 계절 태그를 가진다.</label></li><li><label><input type="checkbox">계절 태그는 봄·여름·가을·겨울 중 하나 이상 지정할 수 있다.</label></li><li><label><input type="checkbox">종류와 카테고리, 색상, 계절 값으로 카탈로그를 분류·조회할 수 있다.</label></li></ul></td></tr>
                     <tr><td>FR-21</td><td>가상 의상 레이어 렌더링<br>MVP 필수</td><td><ul><li><label><input type="checkbox">상의·하의·신발이 동일한 깊이 순서에 렌더링되고 각 의상 형태가 올바르게 보인다.</label></li><li><label><input type="checkbox">점퍼 미선택 시 기본 착장으로 표시되지 않고, 선택 시에만 상의 위에 걸치며 상의의 보이는 부분이 유지된다.</label></li><li><label><input type="checkbox">추천 핏과 사용자 추천 핏에서 같은 규칙이 적용된다.</label></li></ul></td></tr>
@@ -435,6 +439,8 @@ flowchart LR
                     <tr><td>OUTFIT</td><td>outfit_id, session_id, origin(AI / USER), rank_order(AI만), score(AI만), reasons(jsonb, AI만: 적용된 규칙 목록, FR-28), created_at. 사용자 추천 핏 게시자 정보는 저장하지 않음(MVP)</td><td>FR-14~FR-17, FR-19</td></tr>
                     <tr><td>OUTFIT_ITEM</td><td>outfit_id, item_id, slot(TOP / BOTTOM / SHOES / OUTER). TOP·BOTTOM·SHOES 필수, OUTER 선택</td><td>FR-14, FR-19, FR-21</td></tr>
                     <tr><td>COMMENT</td><td>comment_id, session_id, body, created_at. 작성자 정보는 저장하지 않음(MVP)</td><td>FR-22</td></tr>
+                    <tr class="new"><td>POLL (제안)</td><td>poll_id, session_id, outfit_a_id, outfit_b_id, status(OPEN / CLOSED), created_at, closed_at</td><td>FR-29</td></tr>
+                    <tr class="new"><td>VOTE (제안)</td><td>poll_id, choice(A / B), voter_token_hash, created_at, updated_at. UNIQUE(poll_id, voter_token_hash)</td><td>FR-29</td></tr>
                 </tbody>
             </table>
 
@@ -482,6 +488,7 @@ flowchart LR
                     <tr><td>D-11</td><td>성공 지표 목표값과 측정 방법</td><td>2-3</td><td>미정</td></tr>
                     <tr class="new"><td>D-13</td><td>상황(FR-06)을 추천에 어떻게 반영할지. 현재 의상 카탈로그(FR-20)에 상황과 연결할 속성이 없어, 상황을 입력받아도 추천에 영향을 줄 방법이 없다. 제안: 의상에 격식도 속성을 두고 상황별 허용 범위로 거르고 점수화(design/decisions/ADR-006)</td><td>FR-06, FR-14, FR-20, 10장</td><td>제안</td></tr>
                     <tr class="new"><td>D-12</td><td>체형 입력: 키·체격·보완하고 싶은 신체 특징·골격 4종을 모두 선택 입력으로 받기로 결정(2026-12-05, ADR-007). 아바타에는 키와 상·하체 길이 비율만 반영하고 나머지는 코디 근거로 쓴다. 남은 결정: 체형별 점수 규칙과 의상 속성 값 목록(D-01과 함께), 상·하체 비율 반영을 에셋 일정에 넣을지</td><td>1-1, FR-05, FR-10, FR-14, FR-27, FR-28, 10장</td><td>입력 확정 · 점수 규칙 미정</td></tr>
+                    <tr class="new"><td>D-14</td><td>친구 A/B 투표(FR-29)를 MVP에 넣을지. 넣는다면 일정에 따라 사용자 추천 핏 만들기(FR-19)를 Post-MVP로 미룰지. 권장: 투표는 MVP, FR-19는 일정 보고 결정(ADR-008)</td><td>FR-19, FR-29, 3장, 10장</td><td>제안</td></tr>
                 </tbody>
             </table>
         </div>
@@ -537,6 +544,7 @@ flowchart LR
                     <tr><td>C-22</td><td>아바타 표현 방식을 2D 레이어 합성으로 임시 확정(D-07)</td><td>11장 D-07, 9-1</td><td>2D/3D가 정해지지 않아 FR-10·FR-21과 에셋 제작 범위를 정할 수 없었다. 팀 논의로 MVP는 2D로 임시 확정했다. 상세 근거는 ADR-004</td></tr>
                     <tr><td>C-23</td><td>설계 근거와 출처를 docs/design/으로 분리하고 PRD에는 ADR 번호만 연결</td><td>문서 정보, FR-12, 9-1, 11장</td><td>근거·비교·출처까지 PRD에 넣으면 요구사항이 묻히고, 결정이 바뀔 때 PRD 전체를 고쳐야 한다</td></tr>
                     <tr><td>C-24</td><td>날씨 API를 OpenWeather(+NASA POWER 대체)에서 Open-Meteo 단일 출처로 변경, 출처 표기 NFR-09 추가</td><td>FR-12, NFR-07, NFR-09, 9장, 10장, D-05</td><td>OpenWeather 무료 플랜은 과거 데이터가 없어 NASA POWER를 따로 붙여야 했고, 그 결과 FR-12의 대체 구조가 실제 동작(날짜별 분기)과 맞지 않았다. Open-Meteo는 한 API로 과거와 16일 예보, 일 최고·최저기온을 제공한다. 비교는 ADR-002</td></tr>
+                    <tr><td>C-30</td><td>친구 A/B 투표(FR-29)를 제안으로 추가, D-14 등록</td><td>3장, FR-29, 10장, 11장</td><td>방문자의 참여 수단(댓글, 핏 만들기)은 모두 품이 들어 친구가 아무것도 하지 않고 나가기 쉽다. "둘 중 뭐가 나아?"를 탭 한 번으로 답하게 해 공유 기능의 가치를 가장 작은 비용으로 확인한다. ADR-008</td></tr>
                     <tr><td>C-29</td><td>얼굴 처리를 A안(얼굴형 선택·판별)으로 확정하고 B안(닮은 얼굴 생성)을 MVP에서 제외</td><td>D-07, D-02</td><td>B안은 그림체 일관성, 얼굴 사진의 외부 전송, 생성 비용 문제로 MVP 일정에 위험이 크다. A안의 약점(직접 선택과 차이가 작음)은 의상 에셋을 늘리지 않는 얼굴형·헤어 선택지 확대로 보완한다. ADR-004 6장</td></tr>
                     <tr><td>C-28</td><td>체형 정보 4종 선택 입력(FR-27)과 추천 이유 표시(FR-28) 추가, 키를 FR-05에서 FR-27로 이동</td><td>FR-05, FR-10, FR-27, FR-28, 2-4, 10장, D-12</td><td>골격 3종만으로는 키·비율·볼륨을 담지 못하고, 사용자가 실제로 말하는 체형(고민 부위)과 다르다. 아바타 에셋 비용을 늘리지 않는 항목만 아바타에 반영하고, 나머지는 근거로 보여 줘야 입력이 효과 없이 사라지지 않는다. ADR-007</td></tr>
                     <tr><td>C-27</td><td>FR-13 비고에 기상청 출처와 단순화 사실 명시</td><td>FR-13</td><td>기상청 정의는 "5℃ 이상 올라간 뒤 다시 떨어지지 않는 첫날"처럼 여러 날·여러 해에 걸친 계절 시작일 정의다. 하루 기온으로 판정하는 FR-13을 기상청 기준 그대로라고 쓰면 사실과 다르다</td></tr>

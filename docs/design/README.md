@@ -21,6 +21,7 @@ PRD(`docs/PRD_v2.html`)는 **무엇을 만드는지**(요구사항, 인수 기�
 | [ADR-005](decisions/ADR-005-render-response-target.md) | 의상 적용·교체 응답 목표 0.5초의 근거 | 채택 (근거 사후 기록) |
 | [ADR-006](decisions/ADR-006-situation-to-recommendation.md) | 상황 입력을 추천에 연결하는 방법 | 제안 |
 | [ADR-007](decisions/ADR-007-body-info-and-reason-display.md) | 체형 정보 4종 선택 입력과 추천 이유 표시 | 입력 채택 · 표시 방식 제안 |
+| [ADR-008](decisions/ADR-008-friend-ab-vote.md) | 공유 링크로 친구에게 두 코디 중 하나를 투표받기 | 제안 (MVP 포함 권장) |
 
 ## 파일 관리 원칙
 
