@@ -1,18 +1,15 @@
-%% 핵심 사용 시나리오 v2 (PRD_v2 기준, 2026-12-05)
+%% 핵심 사용 시나리오 v2 (PRD_v2 기준, 2026-12-06: 얼굴 사진 입력 MVP 제외)
 %% 원본 v1: docs/flowchart.drawio · flowchart.jpg (수정하지 않음)
 flowchart TD
     START(["사용자 접속"]) --> LOGIN{"로그인 상태?"}
     LOGIN -- "아니요" --> DOLOGIN["로그인 (FR-26)"] --> HOME
     LOGIN -- "예" --> HOME["내 세션 목록"]
     HOME --> PICK{"새 세션 / 이어하기"}
-    PICK -- "이어하기" --> RESUME["임시 저장된 입력 불러오기 (FR-25)"] --> CONSENT
-    PICK -- "새 세션" --> NEW["새 세션 만들기 (FR-01)"] --> CONSENT
+    PICK -- "이어하기" --> RESUME["임시 저장된 입력 불러오기 (FR-25)"] --> FACE
+    PICK -- "새 세션" --> NEW["새 세션 만들기 (FR-01)"] --> FACE
 
     subgraph INPUT["입력 단계 · 어느 단계에서든 임시 저장 후 이탈 가능 (FR-25)"]
-        CONSENT{"얼굴 사진 이용 동의 (FR-02)"}
-        CONSENT -- "동의" --> PHOTO["얼굴 사진 첨부 (FR-03)<br/>얼굴형 후보 판별 · 사용자가 확인"]
-        CONSENT -- "비동의" --> FACE["얼굴형 직접 선택 (FR-04)"]
-        PHOTO --> PROFILE
+        FACE["얼굴형 직접 선택 (FR-04)"]
         FACE --> PROFILE["피부톤 · 퍼스널컬러 선택 (FR-05)"]
         PROFILE --> BODY["체형 정보 입력 · 모두 건너뛰기 가능 (FR-27)<br/>키 · 체격 · 보완하고 싶은 신체 특징 · 골격"]
         BODY --> SITU["상황 선택 (FR-06)"]
@@ -24,8 +21,8 @@ flowchart TD
 
     DRESS -- "아니요" --> AVATAR
     DRESSIN --> AVATAR{"아바타 생성 (FR-10)"}
-    AVATAR -- "실패" --> AVFAIL["오류 안내 · 사진과 입력 유지"] --> AVATAR
-    AVATAR -- "성공" --> DELPHOTO["원본 사진 삭제 (사진 경로만)"] --> WEATHER
+    AVATAR -- "실패" --> AVFAIL["오류 안내 · 입력 유지"] --> AVATAR
+    AVATAR -- "성공" --> WEATHER
 
     WEATHER{"Open-Meteo 날씨 조회 (FR-12)"}
     WEATHER -- "실패 · 값 없음" --> PAST{"날짜가 오늘 이전?"}
@@ -47,7 +44,7 @@ flowchart TD
     RESULT --> POLL["핏 2개로 A/B 투표 열기 · 마감 (FR-29, 제안)"]
     RESULT --> MANAGE["댓글 · 사용자 추천 핏 삭제 (FR-19, FR-22)"]
     RESULT --> DELSES{"세션 삭제 확인 (FR-24)"}
-    DELSES -- "확인" --> GONE["세션 · 사진 · 아바타 · 핏 · 댓글 삭제<br/>공유 링크 접근 불가"]
+    DELSES -- "확인" --> GONE["세션 · 아바타 · 핏 · 댓글 삭제<br/>공유 링크 접근 불가"]
     DELSES -- "취소" --> RESULT
 
     subgraph FRIEND["친구 (공유 링크 방문자 · 로그인 불필요)"]
