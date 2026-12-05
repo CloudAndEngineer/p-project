@@ -33,11 +33,12 @@ PRD(`docs/PRD_v2.html`)는 **무엇을 만드는지**(요구사항, 인수 기�
 - 팀이 정하면 결정 표의 "상태" 칸을 고친다.
 - 외부 서비스의 요금·한도·라이선스는 확인일을 적고, 확인 못 한 것은 "확인 필요"로 둔다.
 - PRD에는 근거를 길게 쓰지 않고 주제 파일 이름만 남긴다.
-- main의 기존 파일(`docs/PRD.html`, `flowchart.drawio`, `ERD.drawio`)과 `PRD_v2.html`은 고치지 않고, 새 판은 새 파일로 만든다(예: `PRD_v3.html`).
+- **main에 있던 파일**(`docs/PRD.html`, `flowchart.drawio`, `flowchart.jpg`, `ERD.drawio`, `survey.md`, `style.css`)은 고치지 않는다. 팀원과 git 충돌을 피하기 위해서다. 바꿀 내용은 이 브랜치에서 만든 파일(`PRD_v2.html`, `diagrams/*_v2.mermaid`, 이 폴더 문서)에 반영한다.
+- 이 브랜치에서 만든 파일은 새 판을 만들지 않고 직접 고친다.
 
 ## 이전 ADR 번호 찾기
 
-2026-12-06에 결정 1건당 1파일이던 ADR 21개(`decisions/ADR-001`~`ADR-021`)와 요약 `DECISIONS.md`를 위 주제 파일로 합치고 지웠다. `PRD_v2.html`과 `changes-v1-to-v2.md`에 남은 ADR 번호는 아래 표로 찾는다. 원문은 커밋 `8d23c59`에서 볼 수 있다: `git show 8d23c59:docs/design/decisions/ADR-004-avatar-2d-composition.md`
+2026-12-06에 결정 1건당 1파일이던 ADR 21개(`decisions/ADR-001`~`ADR-021`)와 요약 `DECISIONS.md`를 위 주제 파일로 합치고 지웠다. `PRD_v2.html`의 ADR 번호는 문서 이름으로 바꿨다. `changes-v1-to-v2.md`에 남은 ADR 번호는 아래 표로 찾는다. 원문은 커밋 `8d23c59`에서 볼 수 있다: `git show 8d23c59:docs/design/decisions/ADR-004-avatar-2d-composition.md`
 
 | ADR | 내용 | 지금 문서 |
 |---|---|---|
@@ -53,7 +54,7 @@ PRD(`docs/PRD_v2.html`)는 **무엇을 만드는지**(요구사항, 인수 기�
 
 | 대상 | 상태 |
 |---|---|
-| PRD 반영 | 주제 파일의 "제안" 항목을 팀이 정한 뒤 `PRD_v3.html`을 만든다 |
+| PRD 반영 | 주제 파일의 "제안" 항목을 팀이 정하면 `PRD_v2.html`을 직접 고친다 |
 | 플로차트 | `diagrams/flowchart_v2.mermaid` 기준으로 flowchart.drawio 갱신 이슈 1건 (팀이 GitHub에서 생성) |
 | 사용자 조사 결과 | 결과가 나오면 `docs/research/`에 두고 PRD 1-4에서 링크 |
 | 개인정보 동의 문구 | 사진 처리 위치(D-07) 결정 후 |
