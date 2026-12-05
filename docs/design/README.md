@@ -8,7 +8,7 @@ PRD(`docs/PRD_v2.html`)는 **무엇을 만드는지**(요구사항, 인수 기�
 | 파일 | 내용 |
 |---|---|
 | [weather.md](weather.md) | 날씨 출처(Open-Meteo, NASA POWER 폴백), 옷차림 계절 판정, 일교차 |
-| [avatar.md](avatar.md) | 2D 아바타, 얼굴·사진 처리와 대체 흐름, 아바타 구성 수, 피부톤, 퍼스널컬러, 체형 입력 |
+| [avatar.md](avatar.md) | 2D 아바타, 얼굴 입력(사진은 MVP 제외), 아바타 구성 수, 피부톤, 퍼스널컬러, 체형 입력 |
 | [recommendation.md](recommendation.md) | 추천 계산 순서, 격식도·상황, 드레스 코드 사전, 점수표, 동점, 기준 출처 |
 | [result-sharing.md](result-sharing.md) | 결과 화면, 추천 이유 표시, 의상 바꿔 보기, 투표·댓글·사용자 추천 핏, 공유 권한, 삭제 규칙, 렌더링 속도 |
 | [llm.md](llm.md) | AI(LLM) 사용 범위, 후보 모델, 무료 API |
@@ -57,4 +57,3 @@ PRD(`docs/PRD_v2.html`)는 **무엇을 만드는지**(요구사항, 인수 기�
 | PRD 반영 | 주제 파일의 "제안" 항목을 팀이 정하면 `PRD_v2.html`을 직접 고친다 |
 | 플로차트 | `diagrams/flowchart_v2.mermaid` 기준으로 flowchart.drawio 갱신 이슈 1건 (팀이 GitHub에서 생성) |
 | 사용자 조사 결과 | 결과가 나오면 `docs/research/`에 두고 PRD 1-4에서 링크 |
-| 개인정보 동의 문구 | 사진 처리 위치(D-07) 결정 후 |

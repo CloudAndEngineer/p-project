@@ -17,7 +17,6 @@ flowchart LR
     subgraph Browser[브라우저]
         FE[React 프론트엔드<br/>입력 흐름 · 결과 · 공유 화면]
         RENDER[2D 레이어 합성<br/>인라인 SVG · 색 칠하기]
-        FACE[얼굴형 판별<br/>얼굴 특징점 라이브러리 · 제안]
         STATIC[정적 에셋<br/>몸 · 얼굴 · 헤어 · 의상 SVG]
     end
 
@@ -28,7 +27,6 @@ flowchart LR
 
     subgraph Storage[저장소]
         DB[(PostgreSQL)]
-        PHOTO[임시 원본 사진 저장소<br/>D-07 · D-09 미정]
     end
 
     subgraph AI[모델 서버 · llm.md]
@@ -45,11 +43,9 @@ flowchart LR
     VISITOR -->|공유 링크| FE
     FE --> RENDER
     RENDER --> STATIC
-    FE -.->|사진 경로 선택 시| FACE
     FE -->|HTTPS · REST · JSON| APP
     APP --> REC
     APP --> DB
-    APP -.->|서버 보관을 택할 때만| PHOTO
     APP -->|일 최고·최저기온| OM
     APP -.->|Open-Meteo 실패 · 오늘 이전| NASA
     APP -.->|실패 시 키워드 사전| LLM
@@ -62,10 +58,9 @@ flowchart LR
 
 | 계층 | 기술 | 역할 | 관련 |
 |---|---|---|---|
-| 프론트엔드 | React (JavaScript · JSX) | 입력 흐름(동의 → 얼굴 → 피부톤·퍼스널컬러 → 체형 → 상황 → 날짜·지역), 임시 저장, 결과 화면, 공유 화면, 댓글, 사용자 추천 핏 편집기, 투표 | FR-01~FR-29, NFR-05 |
+| 프론트엔드 | React (JavaScript · JSX) | 입력 흐름(얼굴형 → 피부톤·퍼스널컬러 → 체형 → 상황 → 날짜·지역), 임시 저장, 결과 화면, 공유 화면, 댓글, 사용자 추천 핏 편집기, 투표 | FR-01~FR-29, NFR-05 |
 | 레이어 합성 | 브라우저 인라인 SVG | 레이어 순서대로 겹치고 CSS 변수로 색을 칠한다. 키·상하체 비율은 구간별 세로 배율. 의상 교체 0.5초(NFR-04)를 서버 왕복 없이 맞춘다 | avatar.md, result-sharing.md, asset-spec |
-| 얼굴형 판별 (제안) | 브라우저 안 얼굴 특징점 라이브러리 | 사진에서 얼굴형 후보 2개를 뽑는다. 이렇게 하면 사진이 서버로 가지 않는다 | FR-03, FR-04, avatar.md, D-07 |
-| 백엔드 API | Spring Boot (Java) | 로그인·소유자 확인, 세션 CRUD·임시 저장, 공유 링크 접근 제어, 날씨 조회·폴백, 계절 판정, 추천 실행, 입력 검증, 삭제 | FR-12~FR-29, NFR-01~NFR-09 |
+| 백엔드 API | Spring Boot (Java) | 로그인·소유자 확인, 세션 CRUD·임시 저장, 공유 링크 접근 제어, 날씨 조회·폴백, 계절 판정, 추천 실행, 입력 검증, 삭제 | FR-12~FR-29, NFR-02~NFR-09 |
 | 추천 엔진 | 백엔드 안의 모듈 (별도 서버 아님) | 계절·보유 의류·상황으로 거르고, 규칙 점수로 핏 3개를 고르고, 적용된 규칙을 `reasons`로 남긴다. LLM을 쓰지 않는다 | FR-13~FR-16, FR-28, recommendation.md, avatar.md, D-01 |
 | 모델 서버 (Post-MVP) | Ollama 또는 vLLM (OpenAI 호환 API) | 사전이 놓친 드레스 코드 표현 → JSON, 댓글 유해성 분류. 백엔드만 호출한다. MVP에는 두지 않는다(제안) | FR-09, FR-22, llm.md, D-15 |
 | 데이터베이스 | PostgreSQL | 세션, 아바타 선택값, 카탈로그, 핏, 댓글, 투표 | architecture.md |
@@ -74,8 +69,8 @@ flowchart LR
 
 ### v1 구조에서 달라진 점 (제안)
 
-- **"파일 저장소"가 필요 없을 수 있다.** avatar.md 이후 아바타는 선택값 저장이고 이미지 파일을 만들지 않는다. 의상·몸·얼굴 에셋은 모두 공용이라 프론트엔드 정적 파일로 충분하다. 그러면 D-09(저장소 기술)는 **사진을 서버에 보관할지(D-07)**만 남는다.
-- **사진을 브라우저에서만 처리하면 임시 원본 사진 저장소도 없어진다.** FR-03·NFR-01의 "실패 시 보관, 성공 시 삭제" 흐름은 브라우저 안에서 끝난다. 이 경우 `AVATAR_PROFILE.temp_photo_key`도 필요 없다. 팀 결정 전까지 다이어그램에는 점선으로 남긴다.
+- **"파일 저장소"가 필요 없다.** 아바타는 선택값 저장이고 이미지 파일을 만들지 않는다. 의상·몸·얼굴 에셋은 모두 공용이라 프론트엔드 정적 파일로 충분하다.
+- **임시 원본 사진 저장소를 두지 않는다.** MVP는 얼굴 사진을 받지 않는다(2026-12-06 확정, avatar.md 1-2). 동의 단계, 사진 API, `photo_consent`·`face_source`·`temp_photo_key` 컬럼도 없다. Post-MVP에 사진 판별을 넣으면 브라우저 안에서만 처리해 서버 저장소 없이 간다.
 
 ## 2. 기술 스택 선정 사유
 
@@ -136,7 +131,6 @@ erDiagram
         uuid session_id PK
         uuid owner_user_id FK
         text status "DRAFT AVATAR_READY RECOMMENDED"
-        boolean photo_consent
         uuid share_token "NULL means not shared"
         text situation_code FK
         boolean has_dress_code
@@ -149,7 +143,6 @@ erDiagram
     }
     AVATAR_PROFILE {
         uuid session_id PK
-        text face_source "PHOTO SELECTED"
         text face_shape
         text skin_tone
         text hair_style
@@ -159,7 +152,6 @@ erDiagram
         text build_level "nullable"
         text_array body_concerns
         text bone_type "nullable"
-        text temp_photo_key "server photo only"
     }
     WEATHER_RESULT {
         uuid session_id PK
@@ -267,7 +259,7 @@ erDiagram
 | 상황 | `SESSION.situation` 문자열 | `SITUATION` 표 + `situation_code` FK | recommendation.md 격식도 범위를 상황마다 둔다 |
 | 지역 | `region_sido`, `region_sigungu` 문자열 | `REGION` 표 + `region_code` FK | 좌표 조회. 오타·표기 차이 방지 |
 | 의상 속성 | 기본 속성 + 체형 속성 제안 | `formality`, `author`, `license` 추가. `lightness`는 RGB에서 계산하므로 컬럼 삭제. `sleeve`·`material`은 D-01 후 추가 | recommendation.md, asset-spec 7장 |
-| `temp_photo_key` | 있음 | 사진을 서버에 보관할 때만 | D-07 |
+| `temp_photo_key`, `photo_consent`, `face_source` | 있음 | **삭제** | MVP는 얼굴 사진을 받지 않는다(avatar.md 1-2) |
 
 ### 3-3. ERD.drawio에서 바꿀 점
 
@@ -287,7 +279,7 @@ ERD.drawio를 직접 고칠지, 이 문서의 mermaid를 기준으로 삼고 ERD
 
 ### 3-4. 삭제 규칙
 
-- `SESSION` 삭제 → `AVATAR_PROFILE`, `WEATHER_RESULT`, `OUTFIT`, `OUTFIT_ITEM`, `COMMENT`, `POLL`, `VOTE`를 `ON DELETE CASCADE`로 한 트랜잭션에서 삭제. 서버에 사진이 있으면 같은 요청에서 삭제한다(FR-24, NFR-02).
+- `SESSION` 삭제 → `AVATAR_PROFILE`, `WEATHER_RESULT`, `OUTFIT`, `OUTFIT_ITEM`, `COMMENT`, `POLL`, `VOTE`를 `ON DELETE CASCADE`로 한 트랜잭션에서 삭제. (FR-24, NFR-02).
 - `OUTFIT` 삭제(소유자가 사용자 추천 핏 삭제) → 그 핏이 들어간 `POLL`은 `CLOSED`로 바꾸고 표는 남긴다(result-sharing.md). 외래 키는 `ON DELETE SET NULL`이 아니라 앱에서 먼저 마감한 뒤 삭제한다.
 - 추천을 다시 요청(FR-15 조건 완화) → `origin = AI` 핏만 지우고 새로 만든다. 사용자 추천 핏과 댓글은 남긴다. AI 핏이 들어간 진행 중 투표는 마감한다.
 - `CLOTHING_ITEM`은 공용이라 세션과 함께 지우지 않는다. 핏에서 쓰는 의상은 삭제하지 않고 비활성 표시한다(제안).
@@ -343,7 +335,6 @@ sequenceDiagram
 | `PATCH /api/sessions/{sessionId}` | 입력값 저장·임시 저장. `DRAFT`일 때만 | FR-25 |
 | `DELETE /api/sessions/{sessionId}` | 세션 삭제 | FR-24 |
 | `PUT /api/sessions/{sessionId}/avatar` | 아바타 선택값 저장 → `AVATAR_READY` | FR-10, FR-27 |
-| `POST`·`DELETE /api/sessions/{sessionId}/photo` | 사진 업로드·삭제. **사진 서버 보관을 택할 때만** | FR-03, D-07 |
 | `POST /api/sessions/{sessionId}/recommendations` | 추천 실행·재실행 | FR-12~FR-16 |
 | `PUT`·`DELETE /api/sessions/{sessionId}/share` | 공유 시작(새 `share_token`)·중단 | FR-18 |
 | `DELETE /api/sessions/{sessionId}/comments/{commentId}` | 댓글 삭제 | FR-22 |
@@ -379,8 +370,7 @@ sequenceDiagram
 
 | 항목 | 영향 | 결정 |
 |---|---|---|
-| 사진을 서버에 보낼지 (브라우저 판별 vs 서버 임시 보관) | 임시 사진 저장소, `temp_photo_key`, 사진 API, 동의 문구 | D-07 |
-| 저장소·배포 기술 | 사진 저장소(필요할 때), 서버·GPU 사양 | D-09 |
+| 배포 기술 | 서버·GPU 사양 | D-09 |
 | 로그인 방식 | `USER` 컬럼, 인증 방식 | D-06 |
 | 점수 규칙 | `CLOTHING_ITEM` 속성 확정, `reasons` 형식 | D-01 |
 | LLM·가드레일 모델 | 모델 서버 유무 | D-15 |
