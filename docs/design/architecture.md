@@ -5,7 +5,7 @@
 - **구성:** `.github/ISSUE_TEMPLATE/04_system_architecture.md`의 순서(전체 구조 → 스택 선정 사유 → ERD → 테이블 명세)를 따르고, API 초안과 처리 흐름을 덧붙였다.
 - **용어:** `docs/glossary.md`
 
-> PRD v2 9장 다이어그램보다 이 문서가 최신이다. 날씨는 Open-Meteo 예보 API 하나(NASA POWER 폴백과 과거 기상 API는 2026-12-06에 뺐다). 최신 구조는 이 문서와 `docs/diagrams/system-component_v2.mermaid`를 기준으로 한다.
+> PRD v2 9장 다이어그램보다 이 문서가 최신이다. 날씨는 Open-Meteo 예보 API 하나이고, 실패하면 DB에 넣어 둔 기상청 일별 평년값으로 추천한다(NASA POWER 폴백과 과거 기상 API는 2026-12-06에 뺐다). 최신 구조는 이 문서와 `docs/diagrams/system-component_v2.mermaid`를 기준으로 한다.
 
 ## 1. 전체 시스템 아키텍처
 
@@ -34,7 +34,7 @@ flowchart LR
     end
 
     subgraph Weather[외부 날씨 API]
-        OM[Open-Meteo 예보 API<br/>오늘 -92일 ~ +14일 · 기온 · 강수 확률 · 적설]
+        OM[Open-Meteo 예보 API<br/>오늘 ~ +14일 · 기온 · 강수 확률 · 적설]
     end
 
     OWNER --> FE
@@ -109,6 +109,7 @@ erDiagram
     USER ||--o{ SESSION : owns
     SITUATION ||--o{ SESSION : "selected in"
     REGION ||--o{ SESSION : "selected in"
+    REGION }o--|{ CLIMATE_NORMAL : "fallback normals"
     SESSION ||--|| AVATAR_PROFILE : has
     SESSION ||--o| WEATHER_RESULT : has
     SESSION ||--o{ OUTFIT : has
@@ -152,7 +153,7 @@ erDiagram
     }
     WEATHER_RESULT {
         uuid session_id PK
-        text source "OPEN_METEO_FORECAST FIXTURE"
+        text source "OPEN_METEO_FORECAST CLIMATE_NORMAL FIXTURE"
         numeric temp_max
         numeric temp_min
         smallint precip_prob_max "0-100 nullable"
@@ -224,6 +225,13 @@ erDiagram
         text sigungu
         numeric latitude
         numeric longitude
+        text normal_station_id FK
+    }
+    CLIMATE_NORMAL {
+        text station_id PK
+        smallint month_day PK "MMDD"
+        numeric temp_max
+        numeric temp_min
     }
 ```
 
@@ -241,7 +249,8 @@ erDiagram
 | `POLL`, `VOTE` (제안) | A/B 투표와 표. `VOTE.reason_codes`는 투표 이유 칩 | 세션당 OPEN 1개(부분 UNIQUE 인덱스). `VOTE` PK(poll_id, voter_token_hash). `reason_codes` 0~2개, 앱 상수 목록 안의 값만 | FR-29, result-sharing.md |
 | `COMMENT` (Post-MVP) | 댓글. MVP 테이블에서 뺐다(2026-12-06). 다시 넣으면 session_id, body, created_at, 처음엔 소유자만 열람 | 길이 상한(D-10) | FR-22, result-sharing.md 4-2 |
 | `SITUATION` (제안) | 상황 목록과 허용·목표 격식도 | 목록은 D-03 | FR-06, recommendation.md |
-| `REGION` (제안) | 광역·기초자치단체와 대표 좌표. 날씨 API는 좌표로 조회하므로 지역 이름을 좌표로 바꾸는 표가 필요하다 | 시드 데이터. 좌표 출처는 확인 필요 | FR-11, FR-12 |
+| `REGION` (제안) | 광역·기초자치단체와 대표 좌표. 날씨 API는 좌표로 조회하므로 지역 이름을 좌표로 바꾸는 표가 필요하다. `normal_station_id`는 폴백 평년값을 읽을 가까운 기상청 지점 | 시드 데이터. 좌표 출처는 확인 필요 | FR-11, FR-12 |
+| `CLIMATE_NORMAL` (제안) | 기상청 일별 평년값(1991~2020). Open-Meteo 실패 때만 읽는다 | 시드 데이터, PK(station_id, month_day). 약 8만 행 | FR-12, weather.md 1-2 |
 
 ### 3-2. PRD 10장에서 바꾼 점 (제안)
 
@@ -294,7 +303,11 @@ sequenceDiagram
     API->>DB: 세션·아바타·지역 좌표 조회
     API->>OM: 날짜·좌표 일 최고·최저기온 · 강수 확률 · 적설
     alt Open-Meteo 실패
-        API-->>FE: 원인 · 재시도 안내 (추천 보류)
+        API->>DB: 지역 지점의 그날 평년 최고·최저 (CLIMATE_NORMAL)
+        Note over API,DB: source = CLIMATE_NORMAL, 비·눈 규칙 미적용
+        opt 평년값도 없음
+            API-->>FE: 원인 · 재시도 안내 (추천 보류)
+        end
     end
     API->>API: 일평균 → 계절 판정 (FR-13)
     opt 드레스 코드 있음
@@ -307,7 +320,7 @@ sequenceDiagram
     API-->>FE: 핏 3개(또는 부족 안내), 날씨, 출처
 ```
 
-- 날씨 조회가 모두 실패하면 추천하지 않고 재시도 안내를 보낸다(FR-12).
+- Open-Meteo가 실패하면 기상청 일별 평년값으로 추천하고 평년 기온임을 표시한다. 평년값도 없으면 추천하지 않고 재시도 안내를 보낸다(FR-12, weather.md 1-2).
 - 응답 시간: 날씨·LLM 호출은 NFR-04(의상 교체 0.5초) 측정에서 빠진다. 추천 요청 전체의 목표는 정하지 않았다(제안: 5초 이내, 진행 표시).
 
 ### 4-2. 의상 교체 (서버 왕복 없음)

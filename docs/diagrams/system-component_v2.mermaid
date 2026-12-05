@@ -12,11 +12,11 @@ flowchart LR
     end
 
     subgraph Storage[저장소]
-        DB[(PostgreSQL<br/>세션 · 프로필 · 아바타 설정<br/>의상 정보 · 추천 · 투표)]
+        DB[(PostgreSQL<br/>세션 · 프로필 · 아바타 설정<br/>의상 정보 · 추천 · 투표<br/>기상청 일별 평년값 (폴백))]
     end
 
     subgraph External[외부 날씨 API · Open-Meteo]
-        OMF[예보 API<br/>오늘 -92일 ~ +14일 · 기온 · 강수 확률 · 적설]
+        OMF[예보 API<br/>오늘 ~ +14일 · 기온 · 강수 확률 · 적설]
     end
 
 
