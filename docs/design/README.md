@@ -23,6 +23,7 @@ PRD(`docs/PRD_v2.html`)는 **무엇을 만드는지**(요구사항, 인수 기�
 | [ADR-007](decisions/ADR-007-body-info-and-reason-display.md) | 체형 정보 4종 선택 입력과 추천 이유 표시 | 입력 채택 · 표시 방식 제안 |
 | [ADR-008](decisions/ADR-008-friend-ab-vote.md) | 공유 링크로 친구에게 두 코디 중 하나를 투표받기 | 제안 (MVP 포함 권장) |
 | [ADR-009](decisions/ADR-009-llm-usage-by-case.md) | AI(LLM) 호출 경우 구분과 경우별 모델 (Qwen, Kanana 비교) | 제안 |
+| [ADR-010](decisions/ADR-010-fashn-tryon-review.md) | FASHN Try-On Max(사진 기반 가상 착용) 검토 | MVP 제외 · Post-MVP 후보 |
 
 ## 파일 관리 원칙
 
