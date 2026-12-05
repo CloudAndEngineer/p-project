@@ -213,7 +213,7 @@ erDiagram
     VOTE {
         bigint poll_id PK
         text voter_token_hash PK
-        text choice "A B"
+        text choice "A B NEITHER"
         timestamptz created_at
         timestamptz updated_at
     }
