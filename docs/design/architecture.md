@@ -29,7 +29,7 @@ flowchart LR
         DB[(PostgreSQL)]
     end
 
-    subgraph AI[모델 서버 · llm.md]
+    subgraph AI[모델 서버 · Post-MVP · llm.md]
         LLM[드레스 코드 해석<br/>Kanana-2 3B 또는 Qwen 소형]
     end
 
@@ -45,11 +45,10 @@ flowchart LR
     APP --> REC
     APP --> DB
     APP -->|일 최고·최저기온| OM
-    APP -.->|실패 시 키워드 사전| LLM
-    APP -.->|없으면 금칙어 목록| GUARD
+    APP -.->|사전이 놓친 표현만| LLM
 ```
 
-점선은 조건부 연결이다.
+점선은 Post-MVP 연결이다. 댓글 검사(금칙어)는 댓글과 함께 Post-MVP라 그림에서 뺐다(result-sharing.md 4-2).
 
 ### 계층별 역할
 
