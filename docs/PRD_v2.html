@@ -371,53 +371,17 @@
         <!-- 9 -->
         <div id="section9">
             <h2>9. 시스템 구조 <span class="tag new">v2</span></h2>
-            <p>원본: docs/diagrams/system-component_v2.mermaid (날씨 API를 Open-Meteo로 바꾼 판. 처음 판은 system-component.mermaid)</p>
-            <pre class="mermaid">
-flowchart LR
-    OWNER[세션 소유자]
-    VISITOR[친구 · 공유 링크 방문자]
-
-    subgraph Browser[브라우저]
-        FE[React 프론트엔드&lt;br/&gt;JavaScript · JSX]
-    end
-
-    subgraph Server[애플리케이션 서버]
-        APP[Spring Boot 백엔드 API&lt;br/&gt;Java]
-    end
-
-    subgraph Storage[저장소]
-        DB[(PostgreSQL&lt;br/&gt;세션 · 프로필 · 아바타 설정&lt;br/&gt;의상 정보 · 추천 · 댓글 · 파일 식별자)]
-        ASSET[파일 저장소&lt;br/&gt;아바타 · 의상 이미지 또는 모델 파일]
-        PHOTO[임시 원본 사진 저장소&lt;br/&gt;생성 중 · 실패 · 중단 시 보관]
-    end
-
-    subgraph External[외부 날씨 API]
-        OMF[Open-Meteo 예보 API&lt;br/&gt;오늘 −92일 ~ +16일]
-        OMA[Open-Meteo 과거 기상 API&lt;br/&gt;그 이전 날짜]
-    end
-
-    OWNER --&gt; FE
-    VISITOR --&gt;|공유 링크 접속| FE
-    FE --&gt;|HTTP / REST| APP
-
-    APP --&gt;|세션 · 설정 · 메타데이터 조회·저장| DB
-    APP --&gt;|아바타 · 의상 파일 조회| ASSET
-    APP --&gt;|원본 사진 저장·삭제| PHOTO
-
-    APP --&gt;|최근·미래 날짜 조회| OMF
-    APP --&gt;|과거 날짜 조회| OMA
-            </pre>
-
-            <h3>9-1. 구성 요소별 역할</h3>
+            <p class="note">상세 내용(구조도, 계층별 역할, 기술 스택 선정 사유, 추천 처리 흐름, API 초안)은 <strong>docs/design/architecture.md</strong>로 옮겼다(C-33). 이 장에는 요약만 둔다.</p>
             <table>
-                <thead><tr><th>구성 요소</th><th>기술</th><th>역할</th><th>관련 요구사항</th></tr></thead>
+                <thead><tr><th>구성 요소</th><th>기술</th><th>역할 요약</th></tr></thead>
                 <tbody>
-                    <tr><td>프론트엔드</td><td>React (JavaScript · JSX)</td><td>입력 흐름, 달력·지역 선택, 아바타 뷰어와 의상 레이어 렌더링, 결과·공유 페이지, 댓글·사용자 추천 핏 편집기</td><td>FR-01~FR-25, NFR-04, NFR-05</td></tr>
-                    <tr><td>백엔드 API</td><td>Spring Boot (Java), HTTP/REST</td><td>로그인·소유자 권한 확인, 세션 CRUD·임시 저장, 날씨 조회와 폴백, 계절 판정, 추천 핏 생성·점수, 공유 링크 접근 제어, 사진 수명주기 관리</td><td>FR-12~FR-19, FR-22, FR-24~FR-26, NFR-01~NFR-03, NFR-06~NFR-08</td></tr>
-                    <tr><td>데이터베이스</td><td>PostgreSQL (선택 근거: design/decisions/ADR-003)</td><td>세션·프로필·아바타 설정, 의상 카탈로그 메타데이터, 추천 핏, 사용자 추천 핏, 댓글, 파일 식별자</td><td>FR-20, FR-25, NFR-02</td></tr>
-                    <tr><td>파일 저장소</td><td>미결정 (D-09)</td><td>2D 레이어 에셋(기본 몸, 얼굴형, 의상). 레이어 합성 방식은 ADR-004</td><td>FR-10, FR-20, FR-21</td></tr>
-                    <tr><td>임시 원본 사진 저장소</td><td>미결정 (D-09)</td><td>동의한 사용자의 얼굴 사진을 생성 중·실패·중단 시 보관, 생성 성공·세션 삭제 시 삭제</td><td>FR-03, NFR-01</td></tr>
-                    <tr><td>외부 날씨 API</td><td>Open-Meteo 예보 API·과거 기상 API, 폴백: NASA POWER 일별 API (근거: ADR-002)</td><td>날짜·지역의 일 최고·최저기온 제공. NASA POWER는 Open-Meteo 실패 시 과거 날짜에만 호출</td><td>FR-12, FR-13</td></tr>
+                    <tr><td>프론트엔드</td><td>React (JavaScript · JSX)</td><td>입력 흐름, 결과·공유 화면, 2D 레이어 합성(인라인 SVG), 얼굴형 판별(브라우저 안, 제안)</td></tr>
+                    <tr><td>백엔드 API</td><td>Spring Boot (Java)</td><td>로그인·권한, 세션, 공유 링크, 날씨 조회·폴백, 계절 판정, 규칙 기반 추천 엔진</td></tr>
+                    <tr><td>데이터베이스</td><td>PostgreSQL (ADR-003)</td><td>세션, 아바타 선택값, 카탈로그, 핏, 댓글, 투표</td></tr>
+                    <tr><td>에셋</td><td>정적 파일 (제안)</td><td>몸·얼굴·헤어·의상 SVG. 공용이라 별도 파일 저장소 없이 배포 (design/asset-spec.md)</td></tr>
+                    <tr><td>임시 원본 사진 저장소</td><td>미정 (D-07, D-09)</td><td>사진을 서버에 보관하기로 할 때만 필요</td></tr>
+                    <tr><td>모델 서버</td><td>미정 (D-15, ADR-009)</td><td>드레스 코드 해석, 댓글 검사. 실패해도 추천은 계속</td></tr>
+                    <tr><td>외부 날씨 API</td><td>Open-Meteo, 폴백 NASA POWER (ADR-002)</td><td>날짜·지역의 일 최고·최저기온</td></tr>
                 </tbody>
             </table>
         </div>
@@ -426,47 +390,10 @@ flowchart LR
         <!-- 10 -->
         <div id="section10">
             <h2>10. 데이터 모델 <span class="tag new">v2</span></h2>
-            <p class="note">docs/ERD.drawio는 v1 PRD 이전 설계라 메이크업·선호 스타일 등 지금 범위에 없는 항목이 있고, 세션·댓글·사용자 추천 핏·공유 상태가 없다. 아래는 이 PRD 기준으로 맞춘 논리 모델이며, ERD.drawio를 이 표에 맞게 갱신한다.</p>
-
-            <h3>10-1. 엔터티</h3>
-            <table>
-                <thead><tr><th>엔터티</th><th>주요 속성</th><th>관련 요구사항</th></tr></thead>
-                <tbody>
-                    <tr><td>USER</td><td>user_id, 로그인 식별 정보, created_at</td><td>FR-26</td></tr>
-                    <tr><td>SESSION</td><td>session_id(UUID, 공유 URL에 사용), owner_user_id, status(DRAFT / AVATAR_READY / RECOMMENDED), photo_consent, share_enabled, situation, has_dress_code, dress_code_text, owned_clothing_types[], target_date, region_sido, region_sigungu, created_at, updated_at. 아바타 생성 전 입력 필드는 NULL 허용</td><td>FR-01, FR-02, FR-06~FR-09, FR-11, FR-18, FR-25, NFR-06</td></tr>
-                    <tr><td>AVATAR_PROFILE</td><td>session_id(1:1), face_source(PHOTO / SELECTED), face_shape, skin_tone, personal_color, height_cm(140~210, NULL 허용), build_level(SLIM / REGULAR / VOLUME, NULL 허용), body_concerns[](보완하고 싶은 신체 특징), bone_type(STRAIGHT / WAVE / NATURAL / UNKNOWN, NULL 허용), avatar_asset_key, temp_photo_key(생성 성공 시 NULL)</td><td>FR-03~FR-05, FR-10, FR-27, NFR-01</td></tr>
-                    <tr><td>WEATHER_RESULT</td><td>session_id, source(OPEN_METEO_FORECAST / OPEN_METEO_ARCHIVE / NASA_POWER), temp_max, temp_min, temp_avg, season(SPRING / SUMMER / AUTUMN / WINTER), fetched_at</td><td>FR-12, FR-13</td></tr>
-                    <tr><td>CLOTHING_ITEM</td><td>item_id, type(티셔츠, 니트 …), category(TOP / BOTTOM / SHOES / OUTER), color_r, color_g, color_b(0~255), seasons[](1개 이상), layer_z_index, asset_key. 체형 근거용 속성(제안, ADR-007): length, fit, neckline, rise, silhouette, lightness</td><td>FR-20, FR-21, FR-27</td></tr>
-                    <tr><td>OUTFIT</td><td>outfit_id, session_id, origin(AI / USER), rank_order(AI만), score(AI만), reasons(jsonb, AI만: 적용된 규칙 목록, FR-28), created_at. 사용자 추천 핏 게시자 정보는 저장하지 않음(MVP)</td><td>FR-14~FR-17, FR-19</td></tr>
-                    <tr><td>OUTFIT_ITEM</td><td>outfit_id, item_id, slot(TOP / BOTTOM / SHOES / OUTER). TOP·BOTTOM·SHOES 필수, OUTER 선택</td><td>FR-14, FR-19, FR-21</td></tr>
-                    <tr><td>COMMENT</td><td>comment_id, session_id, body, created_at. 작성자 정보는 저장하지 않음(MVP)</td><td>FR-22</td></tr>
-                    <tr class="new"><td>POLL (제안)</td><td>poll_id, session_id, outfit_a_id, outfit_b_id, status(OPEN / CLOSED), created_at, closed_at</td><td>FR-29</td></tr>
-                    <tr class="new"><td>VOTE (제안)</td><td>poll_id, choice(A / B), voter_token_hash, created_at, updated_at. UNIQUE(poll_id, voter_token_hash)</td><td>FR-29</td></tr>
-                </tbody>
-            </table>
-
-            <h3>10-2. 관계와 삭제 규칙</h3>
-            <ul>
-                <li>USER 1 : N SESSION. SESSION 1 : 1 AVATAR_PROFILE, 1 : 0..1 WEATHER_RESULT, 1 : N OUTFIT, 1 : N COMMENT.</li>
-                <li>OUTFIT N : M CLOTHING_ITEM (OUTFIT_ITEM으로 연결).</li>
-                <li>SESSION 삭제 시 AVATAR_PROFILE, WEATHER_RESULT, OUTFIT, OUTFIT_ITEM, COMMENT와 파일 저장소의 아바타·임시 사진을 함께 삭제한다(FR-24, NFR-02). CLOTHING_ITEM은 공용 카탈로그라 삭제하지 않는다.</li>
-            </ul>
-
-            <h3>10-3. ERD.drawio에서 바꿀 점</h3>
-            <table>
-                <thead><tr><th>현재 ERD</th><th>조치</th></tr></thead>
-                <tbody>
-                    <tr><td>MAKEUP_ITEM, MAKEUP_RECOMMENDATION</td><td>제거 (범위 제외)</td></tr>
-                    <tr><td>AVATAR_PROFILE.body_type</td><td>build_level, body_concerns[], bone_type으로 나눔. 모두 NULL 허용 (FR-27)</td></tr>
-                    <tr><td>AVATAR_PROFILE.preferred_styles, weight_kg</td><td>제거 또는 Post-MVP 표시 (PRD 입력 항목에 없음)</td></tr>
-                    <tr><td>AVATAR_PROFILE.height_cm "Post-MVP (Nullable)"</td><td>MVP 선택 입력, NULL 허용 (FR-27). weight_kg은 삭제</td></tr>
-                    <tr><td>AVATAR_PROFILE.skin_tone_level "17호~25호"</td><td>피부톤 선택지 확정(D-02) 후 반영</td></tr>
-                    <tr><td>SEASON_CLIMATE_RULE (기상청 기후통계 날짜 구간, TRANSITIONAL)</td><td>FR-13 판정 규칙(일평균 기온 + 월)으로 대체. 규칙이 고정값이면 테이블 대신 코드 상수로 둘 수 있음</td></tr>
-                    <tr><td>CLOTHING_ITEM.thickness, target_personal_colors, target_body_types, style_tags, is_tuckable</td><td>FR-20 필수 속성(종류, 카테고리, RGB, 계절)으로 정리. 퍼스널컬러 매칭은 D-01 결정에 따름</td></tr>
-                    <tr><td>OUTFIT_RECOMMENDATION.recommendation_reason, tpo_tag</td><td>점수 기준(D-01) 결정 후 유지 여부 판단</td></tr>
-                    <tr><td>없음</td><td>USER, SESSION, WEATHER_RESULT, COMMENT 추가, OUTFIT에 origin(AI / USER) 추가</td></tr>
-                </tbody>
-            </table>
+            <p class="note">엔터티 정의, ERD, 테이블 명세, 삭제 규칙, ERD.drawio에서 바꿀 점은 <strong>docs/design/architecture.md 3장</strong>으로 옮겼다(C-33). 이 장에는 엔터티 목록만 둔다.</p>
+            <p>USER, SESSION, AVATAR_PROFILE, WEATHER_RESULT, CLOTHING_ITEM, OUTFIT, OUTFIT_ITEM, COMMENT, POLL·VOTE(제안, FR-29), SITUATION(제안, ADR-006), REGION(제안, 지역 좌표).</p>
+            <p>SESSION을 삭제하면 연결된 데이터가 모두 함께 삭제되고(FR-24, NFR-02), CLOTHING_ITEM은 공용 카탈로그라 남는다.</p>
+            <p>architecture.md에서 새로 제안한 변경: 공유 URL용 share_token을 세션 ID와 분리(공유 중단 후 다시 공유하면 새 링크), AVATAR_PROFILE.avatar_asset_key 삭제(아바타는 선택값), 헤어 컬럼 추가.</p>
         </div>
         <hr>
 
@@ -547,6 +474,7 @@ flowchart LR
                     <tr><td>C-23</td><td>설계 근거와 출처를 docs/design/으로 분리하고 PRD에는 ADR 번호만 연결</td><td>문서 정보, FR-12, 9-1, 11장</td><td>근거·비교·출처까지 PRD에 넣으면 요구사항이 묻히고, 결정이 바뀔 때 PRD 전체를 고쳐야 한다</td></tr>
                     <tr><td>C-24</td><td>날씨 API를 OpenWeather(+NASA POWER 대체)에서 Open-Meteo 단일 출처로 변경, 출처 표기 NFR-09 추가</td><td>FR-12, NFR-07, NFR-09, 9장, 10장, D-05</td><td>OpenWeather 무료 플랜은 과거 데이터가 없어 NASA POWER를 따로 붙여야 했고, 그 결과 FR-12의 대체 구조가 실제 동작(날짜별 분기)과 맞지 않았다. Open-Meteo는 한 API로 과거와 16일 예보, 일 최고·최저기온을 제공한다. 비교는 ADR-002</td></tr>
                     <tr><td>C-32</td><td>사진 기반 가상 착용 API(FASHN Try-On Max)를 검토해 MVP에서 제외하고 Post-MVP 후보로 등록</td><td>2-4</td><td>실사 사진 합성이라 2D 아바타(D-07), 의상 교체 0.5초(NFR-04), RGB 칠하기 카탈로그(FR-20), 사진 삭제 보장(NFR-01)과 모두 충돌한다. 체형 반영 효과는 커서 별도 선택 기능으로 남긴다. ADR-010</td></tr>
+                    <tr><td>C-33</td><td>9장 시스템 구조와 10장 데이터 모델을 design/architecture.md로 옮기고 PRD에는 요약만 남김. 공유 토큰 분리, avatar_asset_key 삭제, SITUATION·REGION 표, 에셋 정적 배포를 제안</td><td>9장, 10장, NFR-03, NFR-06, D-09</td><td>데이터 모델이 계속 바뀌어 PRD와 설계 문서가 따로 놀기 쉽다. 9장 다이어그램은 NASA 폴백 이전 판으로 이미 어긋나 있었다. 한 곳(architecture.md)에서만 관리한다</td></tr>
                     <tr><td>C-31</td><td>AI 호출 경우를 나누고 경우별 모델 제안, D-15 등록</td><td>11장</td><td>LLM을 임시로 정했지만 어디에 쓰는지 정의가 없었다. 추천 점수처럼 같은 입력에 같은 결과가 필요한 곳에 LLM을 쓰면 테스트와 근거 표시(FR-28)가 어렵다. ADR-009</td></tr>
                     <tr><td>C-30</td><td>친구 A/B 투표(FR-29)를 제안으로 추가, D-14 등록</td><td>3장, FR-29, 10장, 11장</td><td>방문자의 참여 수단(댓글, 핏 만들기)은 모두 품이 들어 친구가 아무것도 하지 않고 나가기 쉽다. "둘 중 뭐가 나아?"를 탭 한 번으로 답하게 해 공유 기능의 가치를 가장 작은 비용으로 확인한다. ADR-008</td></tr>
                     <tr><td>C-29</td><td>얼굴 처리를 A안(얼굴형 선택·판별)으로 확정하고 B안(닮은 얼굴 생성)을 MVP에서 제외</td><td>D-07, D-02</td><td>B안은 그림체 일관성, 얼굴 사진의 외부 전송, 생성 비용 문제로 MVP 일정에 위험이 크다. A안의 약점(직접 선택과 차이가 작음)은 의상 에셋을 늘리지 않는 얼굴형·헤어 선택지 확대로 보완한다. ADR-004 6장</td></tr>
@@ -567,7 +495,7 @@ flowchart LR
                 <tbody>
                     <tr><td>v1</td><td>2026-12-04</td><td>배경, FR-01~FR-25, NFR-01~NFR-05, 인수 기준, 플로차트 (docs/PRD.html)</td></tr>
                     <tr><td>v2</td><td>2026-12-05</td><td>문제정의를 팀 원안(퍼스널컬러·체형을 알아도 코디를 모름, 맞는 스타일을 찾지 못함) 기준으로 재작성하고 문제별 해결 방식·검증 계획 추가(1장), 근거 없는 설문 수치 삭제, 체형 입력 미결정 사항 D-12 추가. 목표·사용자·범위(2장), 역할·권한 표(3장), FR-26 소유자 로그인, NFR-06~NFR-08 보안·외부 연동, 경계값·누락 입력 인수 기준 보강, 플로차트 보완 목록(8-1), 시스템 구조(9장), PRD 기준 데이터 모델과 ERD 정리 목록(10장), 미결정 사항(11장), 리스크(12장). v1 목차의 빈 "프로젝트 구조"·"TODO" 절은 9장과 11장으로 대체</td></tr>
-                    <tr><td>v2 보완</td><td>2026-12-05</td><td>NASA POWER를 과거 날짜 폴백으로 추가(FR-12), FR-13 기상청 출처 명시, 체형 정보 4종 선택 입력(FR-27)과 추천 이유 표시(FR-28), 얼굴 A안 확정·B안 MVP 제외(D-07), 친구 A/B 투표 제안(FR-29, D-14), AI 사용 범위 제안(D-15), FASHN 검토(Post-MVP). 변경 이유는 13장 C-26~C-32</td></tr>
+                    <tr><td>v2 보완</td><td>2026-12-05</td><td>NASA POWER를 과거 날짜 폴백으로 추가(FR-12), FR-13 기상청 출처 명시, 체형 정보 4종 선택 입력(FR-27)과 추천 이유 표시(FR-28), 얼굴 A안 확정·B안 MVP 제외(D-07), 친구 A/B 투표 제안(FR-29, D-14), AI 사용 범위 제안(D-15), FASHN 검토(Post-MVP). 변경 이유는 13장 C-26~C-33. 9·10장 상세는 design/architecture.md로 이동</td></tr>
                 </tbody>
             </table>
         </div>
