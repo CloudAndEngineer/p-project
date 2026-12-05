@@ -5,7 +5,7 @@
 - **구성:** `.github/ISSUE_TEMPLATE/04_system_architecture.md`의 순서(전체 구조 → 스택 선정 사유 → ERD → 테이블 명세)를 따르고, API 초안과 처리 흐름을 덧붙였다.
 - **용어:** `docs/glossary.md`
 
-> PRD v2 9장에 들어 있는 다이어그램은 NASA POWER 폴백을 넣기 전 판이다. 최신 구조는 이 문서와 `docs/diagrams/system-component_v2.mermaid`를 기준으로 한다.
+> PRD v2 9장 다이어그램보다 이 문서가 최신이다. 날씨는 Open-Meteo 예보 API 하나(NASA POWER 폴백과 과거 기상 API는 2026-12-06에 뺐다). 최신 구조는 이 문서와 `docs/diagrams/system-component_v2.mermaid`를 기준으로 한다.
 
 ## 1. 전체 시스템 아키텍처
 
@@ -34,8 +34,7 @@ flowchart LR
     end
 
     subgraph Weather[외부 날씨 API]
-        OM[Open-Meteo<br/>예보 · 과거]
-        NASA[NASA POWER<br/>폴백 · 과거 날짜만]
+        OM[Open-Meteo 예보 API<br/>오늘 ~ +14일 · 기온 · 강수 확률 · 적설]
     end
 
     OWNER --> FE
@@ -46,7 +45,6 @@ flowchart LR
     APP --> REC
     APP --> DB
     APP -->|일 최고·최저기온| OM
-    APP -.->|Open-Meteo 실패 · 오늘 이전| NASA
     APP -.->|실패 시 키워드 사전| LLM
     APP -.->|없으면 금칙어 목록| GUARD
 ```
@@ -64,7 +62,7 @@ flowchart LR
 | 모델 서버 (Post-MVP) | Ollama 또는 vLLM (OpenAI 호환 API) | 사전이 놓친 드레스 코드 표현 → JSON. 댓글을 다시 넣으면 유해성 분류. 백엔드만 호출한다. MVP에는 두지 않는다(제안) | FR-09, FR-22, llm.md, D-15 |
 | 데이터베이스 | PostgreSQL | 세션, 아바타 선택값, 카탈로그, 핏, 투표 | architecture.md |
 | 정적 에셋 | 프론트엔드 빌드에 포함(제안) | 에셋은 공용이고 사용자별로 만들어지지 않으므로 별도 파일 저장소 없이 정적 파일로 배포한다 | asset-spec 9장, D-09 |
-| 외부 날씨 API | Open-Meteo, 폴백 NASA POWER | 날짜·지역의 일 최고·최저기온 | FR-12, weather.md |
+| 외부 날씨 API | Open-Meteo 예보 API | 날짜·지역의 일 최고·최저기온, 강수 확률, 적설 | FR-12, weather.md |
 
 ### v1 구조에서 달라진 점 (제안)
 
@@ -80,7 +78,7 @@ flowchart LR
 | Backend | Spring Boot (Java) | 권한 규칙·트랜잭션 삭제(FR-24)·입력 검증을 계층으로 나누기 좋고 JPA로 PostgreSQL을 다룬다. 대안 Node(Express)·FastAPI는 더 가볍지만 팀 경험 기준으로 선택(사후 기록 필요) | 팀 결정 |
 | AI (트랙) | 규칙 기반 추천. MVP는 LLM 없음(제안) | 점수는 같은 입력에 같은 결과가 나와야 테스트·근거 표시가 된다. 드레스 코드는 키워드 사전으로 시작하고(댓글은 Post-MVP), LLM은 Post-MVP에 사전이 놓친 표현 해석에만 붙인다 | llm.md, D-15 |
 | Database | PostgreSQL | 관계·CASCADE 삭제·CHECK·배열·jsonb·UUID | architecture.md |
-| 날씨 | Open-Meteo (+ NASA POWER 폴백) | 한 API로 과거와 16일 예보, 키 불필요(비상업). CC BY 4.0 출처 표기 | weather.md, NFR-09 |
+| 날씨 | Open-Meteo 예보 API | 16일 예보, 키 불필요(비상업). CC BY 4.0 출처 표기 | weather.md, NFR-09 |
 | 로그인 | 미정 | 자체 계정 vs 소셜 로그인 | D-06 |
 | 배포 | 미정 | 서버 사양(특히 GPU 여부)이 모델 서버 선택을 정한다 | D-09, D-15 |
 
@@ -154,9 +152,11 @@ erDiagram
     }
     WEATHER_RESULT {
         uuid session_id PK
-        text source "OPEN_METEO_FORECAST OPEN_METEO_ARCHIVE NASA_POWER"
+        text source "OPEN_METEO_FORECAST FIXTURE"
         numeric temp_max
         numeric temp_min
+        smallint precip_prob_max "0-100 nullable"
+        numeric snowfall_sum "cm nullable"
         numeric temp_avg
         text season
         timestamptz fetched_at
@@ -287,15 +287,14 @@ sequenceDiagram
     participant FE as 프론트엔드
     participant API as Spring Boot
     participant OM as Open-Meteo
-    participant NASA as NASA POWER
     participant LLM as 모델 서버
     participant DB as PostgreSQL
 
     FE->>API: POST 추천 요청 (세션)
     API->>DB: 세션·아바타·지역 좌표 조회
-    API->>OM: 날짜·좌표 일 최고·최저기온
-    alt Open-Meteo 실패이고 오늘 이전 날짜
-        API->>NASA: T2M_MAX, T2M_MIN
+    API->>OM: 날짜·좌표 일 최고·최저기온 · 강수 확률 · 적설
+    alt Open-Meteo 실패
+        API-->>FE: 원인 · 재시도 안내 (추천 보류)
     end
     API->>API: 일평균 → 계절 판정 (FR-13)
     opt 드레스 코드 있음

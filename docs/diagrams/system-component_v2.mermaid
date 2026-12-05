@@ -16,13 +16,9 @@ flowchart LR
     end
 
     subgraph External[외부 날씨 API · Open-Meteo]
-        OMF[예보 API<br/>오늘 -92일 ~ +16일]
-        OMA[과거 기상 API<br/>그 이전 날짜]
+        OMF[예보 API<br/>오늘 ~ +14일 · 기온 · 강수 확률 · 적설]
     end
 
-    subgraph Fallback[폴백 · Open-Meteo 실패 시]
-        NASA[NASA POWER 일별 API<br/>과거 날짜만]
-    end
 
     OWNER --> FE
     VISITOR -->|공유 링크 접속| FE
@@ -31,6 +27,4 @@ flowchart LR
     APP -->|세션 · 설정 · 메타데이터 조회·저장| DB
     FE -->|레이어 에셋| ASSET
 
-    APP -->|최근·미래 날짜 일 최고·최저기온| OMF
-    APP -->|과거 날짜 일 최고·최저기온| OMA
-    APP -.->|Open-Meteo 실패 · 오늘 이전 날짜| NASA
+    APP -->|날짜·좌표 일별 날씨| OMF

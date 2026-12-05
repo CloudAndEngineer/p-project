@@ -59,7 +59,7 @@
 |---|---|---|---|
 | 일평균 기온 | 그날 최고기온과 최저기온의 산술평균 | — | FR-13 |
 | 계절 판정 | 일평균 20℃ 이상 여름, 5℃ 미만 겨울, 그 사이는 1~6월 봄·7~12월 가을. 기상청 계절 시작일 정의를 **하루 판정용으로 단순화한 팀 규칙**이다 | — | FR-13, references.md 3장 |
-| 주 출처 / 폴백 | 날씨는 Open-Meteo(주 출처). Open-Meteo가 실패하고 날짜가 오늘 이전일 때만 NASA POWER(폴백)를 한 번 호출한다 | `WEATHER_RESULT.source` | FR-12, weather.md |
+| 날씨 출처 | Open-Meteo 예보 API 하나. 폴백은 두지 않고 실패하면 재시도 안내. 테스트는 저장해 둔 응답(`FIXTURE`) | `WEATHER_RESULT.source` | FR-12, weather.md |
 
 ## 6. 아바타와 에셋
 
