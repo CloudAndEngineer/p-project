@@ -1,0 +1,30 @@
+flowchart LR
+    OWNER[세션 소유자]
+    VISITOR[친구 · 공유 링크 방문자]
+
+    subgraph Browser[브라우저]
+        FE[React 프론트엔드<br/>JavaScript · JSX<br/>2D 레이어 합성 렌더링]
+        ASSET[정적 에셋<br/>기본 몸 · 얼굴 · 헤어 · 의상 레이어 SVG<br/>프론트엔드 빌드에 포함]
+    end
+
+    subgraph Server[애플리케이션 서버]
+        APP[Spring Boot 백엔드 API<br/>Java]
+    end
+
+    subgraph Storage[저장소]
+        DB[(PostgreSQL<br/>세션 · 프로필 · 아바타 설정<br/>의상 정보 · 추천 · 투표<br/>기상청 일별 평년값 (폴백))]
+    end
+
+    subgraph External[외부 날씨 API · Open-Meteo]
+        OMF[예보 API<br/>오늘 ~ +14일 · 기온 · 강수 확률 · 적설]
+    end
+
+
+    OWNER --> FE
+    VISITOR -->|공유 링크 접속| FE
+    FE -->|HTTP / REST| APP
+
+    APP -->|세션 · 설정 · 메타데이터 조회·저장| DB
+    FE -->|레이어 에셋| ASSET
+
+    APP -->|날짜·좌표 일별 날씨| OMF

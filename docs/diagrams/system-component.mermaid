@@ -1,0 +1,33 @@
+flowchart LR
+    OWNER[세션 소유자]
+    VISITOR[친구 · 공유 링크 방문자]
+
+    subgraph Browser[브라우저]
+        FE[React 프론트엔드<br/>JavaScript · JSX]
+    end
+
+    subgraph Server[애플리케이션 서버]
+        APP[Spring Boot 백엔드 API<br/>Java]
+    end
+
+    subgraph Storage[저장소]
+        DB[(PostgreSQL<br/>세션 · 프로필 · 아바타 설정<br/>의상 정보 · 추천 · 투표 · 파일 식별자)]
+        ASSET[파일 저장소<br/>아바타 · 의상 이미지 또는 모델 파일]
+        PHOTO[임시 원본 사진 저장소<br/>생성 중 · 실패 · 중단 시 보관]
+    end
+
+    subgraph External[외부 날씨 API]
+        OW[OpenWeather<br/>기본 날씨 조회]
+        NASA[NASA POWER<br/>OpenWeather 실패 시 대체 조회]
+    end
+
+    OWNER --> FE
+    VISITOR -->|공유 링크 접속| FE
+    FE -->|HTTP / REST| APP
+
+    APP -->|세션 · 설정 · 메타데이터 조회·저장| DB
+    APP -->|아바타 · 의상 파일 조회| ASSET
+    APP -->|원본 사진 저장·삭제| PHOTO
+
+    APP -->|기본 날씨 조회| OW
+    APP -->|OpenWeather 실패 시 조회| NASA
