@@ -13,7 +13,7 @@
 예시:
 
 ```text
-feature/robin-user-login
+feature/jihyeon-user-login
 fix/jihyeon-token-refresh
 ```
 
