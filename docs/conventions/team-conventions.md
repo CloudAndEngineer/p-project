@@ -62,7 +62,7 @@ Refs #123
 
 - 브랜치를 만들어 PR로 병합하는 흐름, 짧고 알아보기 쉬운 브랜치 이름: [GitHub Docs: GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow)
 - 커밋 형식(`유형: 설명`, 본문 선택, 제목 뒤 빈 줄): [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
-- 소문자 유형: 커밋 검사 도구 commitlint의 기본 설정이 소문자 유형만 허용함 ([config-conventional](https://github.com/conventional-changelog/commitlint/blob/master/%40commitlint/config-conventional/src/index.ts))
+- 소문자 유형: Conventional Commits 예시와 Angular 유형 목록이 소문자이고, 커밋 검사 도구 commitlint의 기본 설정도 소문자 유형만 허용함 ([config-conventional](https://github.com/conventional-changelog/commitlint/blob/master/%40commitlint/config-conventional/src/index.ts))
 - 커밋 유형 목록: [Angular 커밋 메시지 가이드](https://github.com/angular/angular/blob/main/contributing-docs/commit-message-guidelines.md)
 - 제목 50자 안팎, 빈 줄 뒤 본문, 본문에 동기와 이전 동작: [Git 공식 문서: git-commit](https://git-scm.com/docs/git-commit), [Pro Git: Contributing to a Project](https://git-scm.com/book/en/v2/Distributed-Git-Contributing-to-a-Project)
 - 단순한 변경은 제목만, 본문에는 무엇과 왜: [How to Write a Git Commit Message](https://cbea.ms/git-commit/), [Google: Writing good CL descriptions](https://google.github.io/eng-practices/review/developer/cl-descriptions.html)
