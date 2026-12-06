@@ -22,3 +22,6 @@ target/
 .claude/cache/
 .claude/tmp/
 .claude/logs/
+
+# vscode
+**/.DS_Store
