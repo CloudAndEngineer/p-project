@@ -6,7 +6,7 @@
 
 - 작업마다 `main`에서 브랜치를 만들고, `main`에 직접 커밋하지 않습니다. (GitHub 설정 예정: 브랜치 보호로 PR 없는 병합 차단)
 - 형식은 `작업유형/작성자-기능`으로 씁니다.
-- 작업유형은 `feature`, `fix`, `refactor`, `docs`, `chore` 중에서 고릅니다. 브랜치 이름은 커밋 유형과 달리 모두 소문자로 씁니다.
+- 작업유형은 `feature`, `fix`, `refactor`, `docs`, `chore` 중에서 고릅니다.
 - 작성자는 GitHub 아이디 또는 팀에서 합의한 영문 이름을 사용합니다.
 - 기능 설명은 영문 소문자와 하이픈으로 짧고 알아보기 쉽게 작성합니다.
 
@@ -19,11 +19,11 @@ fix/jihyeon-token-refresh
 
 ## 커밋 메시지
 
-- 형식은 `유형: 변경 내용`으로 씁니다. 유형은 영어로 첫 글자만 대문자로 쓰고, 내용은 한국어로 씁니다.
-- 콜론은 유형 바로 뒤에 붙이고 한 칸 띄웁니다. `Docs: …`처럼 쓰고 `Docs : …`처럼 쓰지 않습니다.
-- 유형은 아래 중에서 고릅니다. 약어인 `CI`만 모두 대문자로 씁니다.
-  - `Feat`: 새 기능 / `Fix`: 버그 수정 / `Refactor`: 동작 변화 없는 코드 개선 / `Test`: 테스트
-  - `Docs`: 문서 / `Build`: 빌드·패키지 / `CI`: CI 설정 / `Chore`: 그 밖의 설정·파일 정리
+- 형식은 `유형: 변경 내용`으로 씁니다. 유형은 영어 소문자, 내용은 한국어로 씁니다.
+- 콜론은 유형 바로 뒤에 붙이고 한 칸 띄웁니다. `docs: …`처럼 쓰고 `Docs : …`처럼 쓰지 않습니다.
+- 유형은 아래 중에서 고릅니다.
+  - `feat`: 새 기능 / `fix`: 버그 수정 / `refactor`: 동작 변화 없는 코드 개선 / `test`: 테스트
+  - `docs`: 문서 / `build`: 빌드·패키지 / `ci`: CI 설정 / `chore`: 그 밖의 설정·파일 정리
 - 제목은 무엇을 바꿨는지 50자 안팎으로 쓰고, 명사형으로 끝내며 마침표는 붙이지 않습니다.
 - 한 커밋에는 하나의 논리적 변경만 담습니다. 쉼표로 여러 변경을 이어 써야 한다면 커밋을 나눕니다.
 - 제목만으로 변경 이유가 드러나지 않으면, 한 줄을 비우고 본문에 왜 바꿨는지와 이전에 무엇이 문제였는지 적습니다. 오타 수정처럼 이유가 뻔한 변경은 제목만 써도 됩니다.
@@ -32,7 +32,7 @@ fix/jihyeon-token-refresh
 예시:
 
 ```text
-Feat: 사용자 로그인 기능 추가
+feat: 사용자 로그인 기능 추가
 
 지금은 공유 링크를 아는 사람이면 누구나 세션을 삭제하거나 공유를 중단할 수 있다.
 소유자를 확인할 수 있도록 ID/PW 로그인을 추가하고, 삭제·공유 중단은 로그인한 소유자만 하도록 막는다.
@@ -61,7 +61,8 @@ Refs #123
 ## 참고
 
 - 브랜치를 만들어 PR로 병합하는 흐름, 짧고 알아보기 쉬운 브랜치 이름: [GitHub Docs: GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow)
-- 커밋 형식(`유형: 설명`, 본문 선택, 제목 뒤 빈 줄, 유형의 대소문자는 구분하지 않음): [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+- 커밋 형식(`유형: 설명`, 본문 선택, 제목 뒤 빈 줄): [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+- 소문자 유형: 커밋 검사 도구 commitlint의 기본 설정이 소문자 유형만 허용함 ([config-conventional](https://github.com/conventional-changelog/commitlint/blob/master/%40commitlint/config-conventional/src/index.ts))
 - 커밋 유형 목록: [Angular 커밋 메시지 가이드](https://github.com/angular/angular/blob/main/contributing-docs/commit-message-guidelines.md)
 - 제목 50자 안팎, 빈 줄 뒤 본문, 본문에 동기와 이전 동작: [Git 공식 문서: git-commit](https://git-scm.com/docs/git-commit), [Pro Git: Contributing to a Project](https://git-scm.com/book/en/v2/Distributed-Git-Contributing-to-a-Project)
 - 단순한 변경은 제목만, 본문에는 무엇과 왜: [How to Write a Git Commit Message](https://cbea.ms/git-commit/), [Google: Writing good CL descriptions](https://google.github.io/eng-practices/review/developer/cl-descriptions.html)
