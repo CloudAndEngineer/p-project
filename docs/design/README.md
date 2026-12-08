@@ -1,6 +1,6 @@
 # 설계 문서 (docs/design)
 
-PRD(`docs/PRD_v2.html`)는 **무엇을 만드는지**(요구사항, 인수 기준)를 적는다.
+PRD(`docs/PRD_v2.html`, 작성 중인 v3는 `docs/PRD_v3.html`)는 **무엇을 만드는지**(요구사항, 인수 기준)를 적는다.
 이 폴더는 **무엇으로 정했고 왜 그런지**를 주제별로 적는다.
 
 ## 구성
@@ -8,12 +8,12 @@ PRD(`docs/PRD_v2.html`)는 **무엇을 만드는지**(요구사항, 인수 기�
 | 파일 | 내용 |
 |---|---|
 | [weather.md](weather.md) | 날씨 출처(Open-Meteo 예보 API 하나), 날짜 범위(오늘 ~ +14일), 폴백(기상청 일별 평년값), 테스트 고정값, 옷차림 계절 판정 |
-| [avatar.md](avatar.md) | 2D 아바타, 얼굴 입력(사진은 MVP 제외), 아바타 구성 수, 피부톤, 퍼스널컬러, 체형 입력 |
-| [recommendation.md](recommendation.md) | 추천 계산 순서, 격식도·상황, 드레스 코드 사전, 점수표, 동점, 기준 출처 |
-| [result-sharing.md](result-sharing.md) | 결과 화면, 추천 이유 표시, 의상 바꿔 보기, 투표·댓글·사용자 추천 핏, 공유 권한, 삭제 규칙, 렌더링 속도 |
-| [llm.md](llm.md) | AI(LLM) 사용 범위, 후보 모델, 무료 API |
-| [architecture.md](architecture.md) | 시스템 구조, 기술 스택과 DB 선정 이유, ERD와 테이블 명세, API 초안 |
-| [asset-spec.md](asset-spec.md) | 아바타·의상 에셋 제작 규격 |
+| [avatar.md](avatar.md) | (v3: 0장 실사형 기본 착장 아바타 + Try-On) 2D 아바타, 얼굴 입력(사진은 MVP 제외), 아바타 구성 수, 피부톤, 퍼스널컬러, 체형 입력 |
+| [recommendation.md](recommendation.md) | (v3: 9장 옷장 + 기본 제공 의상, 추천 범위, 구매 고민) 추천 계산 순서, 격식도·상황, 드레스 코드 사전, 점수표, 동점, 기준 출처 |
+| [result-sharing.md](result-sharing.md) | (v3: 9장 착장 이미지, 공유 시 얼굴 노출) 결과 화면, 추천 이유 표시, 의상 바꿔 보기, 투표·댓글·사용자 추천 핏, 공유 권한, 삭제 규칙, 렌더링 속도 |
+| [llm.md](llm.md) | (v3: 7장 외부 이미지 AI) AI(LLM) 사용 범위, 후보 모델, 무료 API |
+| [architecture.md](architecture.md) | (v3: 7장 이미지 저장소, 비동기 작업, 옷장·착장 엔터티) 시스템 구조, 기술 스택과 DB 선정 이유, ERD와 테이블 명세, API 초안 |
+| [asset-spec.md](asset-spec.md) | 아바타·의상 에셋 제작 규격. (v3: 12장 옷 사진·기본 제공 의상 이미지 규격, 기본 착장) |
 | [references.md](references.md) | 외부 API와 기준 규칙의 출처 |
 | [changes-v1-to-v2.md](changes-v1-to-v2.md) | PRD v1 → v2 변경 기록 (PRD 13장에서 이동). 새 변경은 C 번호를 이어 덧붙인다 |
 | [../glossary.md](../glossary.md) | 용어집 |
@@ -49,6 +49,10 @@ PRD(`docs/PRD_v2.html`)는 **무엇을 만드는지**(요구사항, 인수 기�
 | 006, 011, 017, 018 | 상황·격식도, 드레스 코드, 점수표, 상황 목록 | recommendation.md |
 | 005, 008, 014, 015, 020 | 렌더링 속도, 투표, 결과 화면, 바꿔 보기, 친구 기능 범위 | result-sharing.md |
 | 009, 021 | LLM | llm.md |
+
+## v3 변경 표시 (2026-12-07)
+
+PRD v3 변경은 각 문서 끝에 **"v3 변경"** 장으로 따로 두고, 기존 본문에서 바뀔 곳에는 `[v3에서 대체 예정 → n장]`을 붙였다. 이후 본문을 v3 기준으로 다시 쓰면 표시를 지운다.
 
 ## 아직 남은 일
 
