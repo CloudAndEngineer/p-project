@@ -1,6 +1,6 @@
 # fit-me-mvp Planning Document
 
-> **Summary**: 약속 날짜·지역 날씨, TPO, 스타일, 보유 의류 종류, 퍼스널컬러를 바탕으로 LLM이 고른 코디 3개를 실사 아바타에 가상으로 입혀(Virtual Try-On) 보여 주고, 공유 링크로 친구와 핏을 맞추는 Fit Me MVP
+> **Summary**: 퍼스널컬러·피부톤·얼굴형·체형을 반영한 2D 아바타에, 상황·드레스 코드·약속 날 날씨(계절)·가진 옷 종류로 거른 뒤 규칙 점수로 고른 코디 3개를 입혀 보여 주고, 공유 링크로 친구의 투표와 대안 코디를 받는 Fit Me MVP
 >
 > **Project**: Fit Me (Team-Zero)
 >
@@ -8,9 +8,11 @@
 >
 > **Author**: CloudAndEngineer
 >
-> **Date**: 2026-12-05
+> **Date**: 2026-12-07
 >
 > **Status**: Draft
+>
+> **Requirements baseline**: `docs/PRD_v2.html` + `docs/design/*.md`. 이후 PRD 수정은 `docs/PRD_v3.md`에 작성한다. `docs/PRD.html`(v1 계열)은 이 Plan의 기준이 아니다.
 
 ---
 
@@ -18,10 +20,10 @@
 
 | Perspective | Content |
 |-------------|---------|
-| **Problem** | 약속을 앞둔 20대가 TPO·날씨·자기 컬러와 체형에 맞는 코디를 빨리 정하지 못하고, 단체 약속에서는 같이 가는 사람과 분위기를 맞추는 데 시간이 더 든다. 기존 추천 서비스는 사용자가 갖고 있지 않은 옷을 추천한다. |
-| **Solution** | 서비스 전에 실사 아바타 이미지 세트와 FLUX로 만든 의상 카탈로그(상의·하의·신발)를 준비한다. 서비스 중에는 보유 의류 종류·계절로 거른 카탈로그 후보에서 LLM이 코디 3개를 고르고, Fashn Try-On API로 상의 → 하의 → 신발 순서로 앞 단계 결과에 이어 입히며 단계별 레이어 캐시를 재사용하고, 핏 완성 후 색상을 입혀 각 코디의 착장 이미지를 만든다. |
-| **Function/UX Effect** | 키·체형·피부톤·얼굴형을 입력하면 아바타가 바로 뜨고, 날짜·지역·상황·스타일·드레스코드를 입력하면 Best 핏과 대안 2개를 실사 착장 이미지로 본다. 결과 URL을 공유하면 친구가 로그인 없이 댓글을 남기고 카탈로그에서 옷을 골라 착장 이미지를 만들어 올릴 수 있다. |
-| **Core Value** | "내가 가진 종류의 옷으로, 그날 날씨와 자리에 맞게, 친구와 함께" 코디를 정하는 시간을 줄이고, 실제로 입은 모습에 가까운 이미지로 판단을 돕는다. |
+| **Problem** | 퍼스널컬러·체형을 알아도 어떤 색과 핏을 어떻게 조합해 입을지 모르고, 데이트·발표·면접처럼 차려입을 자리에서 나에게 맞는 스타일을 찾지 못한다. 상황·드레스 코드·날씨·가진 옷·같이 가는 사람 의견을 혼자 한 번에 따지기 어렵다. |
+| **Solution** | 얼굴형·헤어·피부톤·키를 고른 2D SVG 레이어 아바타를 만들고, 계절·보유 의류·상황 격식도로 거른 사전 제작 의상 에셋을 규칙 점수로 조합해 서로 다른 코디 3개를 추천한다. 날씨는 Open-Meteo 예보(실패 시 기상청 일별 평년값)로 받는다. 추천에는 LLM을 쓰지 않는다. |
+| **Function/UX Effect** | 5단계 입력(대부분 기본값·건너뛰기 가능) 후 Best 핏이 입혀진 아바타와 대안 2개, 추천 이유, 챙길 것 안내를 본다. 의상 교체는 서버 왕복 없이 0.5초 안에 반영된다. 결과 링크를 받은 친구는 로그인 없이 A/B 투표(이유 칩)와 대안 코디 게시를 할 수 있다. |
+| **Core Value** | "내 컬러·체형이면 이렇게 입으면 된다"를 내 아바타로 바로 확인하고, 같은 입력에 같은 결과가 나오는 근거 있는 추천과 친구의 가벼운 의견으로 코디 결정을 끝낸다. |
 
 ---
 
@@ -31,11 +33,11 @@
 
 | Key | Value |
 |-----|-------|
-| **WHY** | 20대가 약속 TPO·날씨·퍼스널컬러에 맞는 코디를 가진 옷 종류 안에서 빨리 정하지 못하고, 단체 약속에서는 서로 맞추기가 더 어렵다. |
-| **WHO** | 약속(데이트·면접·발표·단체 모임)을 앞둔 20대 세션 소유자(로그인) + 공유 링크로 들어오는 친구(비로그인) |
-| **RISK** | 순차 착장의 캐시 재사용률 저하에 따른 Try-On 비용·속도, 완성 이미지 색상 입히기 품질, 아바타 이미지 세트 조합 폭증, LLM 응답의 필터 위반·형식 오류, 날씨 API 날짜 커버리지 공백, 얼굴 사진 개인정보 처리 |
-| **SUCCESS** | 필터 위반 0건(보유 종류·계절·카탈로그 외 의상), 조건 충족 시 서로 다른 핏 3개 모두 착장 이미지 생성, 아바타 표시 ≤ 0.5초(외부 API 0회), 사진의 LLM·Try-On 전송 0건, 비로그인 방문자의 삭제·타 세션 접근 0건 |
-| **SCOPE** | M0 사전 준비(아바타 세트·의상 카탈로그) → M1 세션·인증·아바타 → M2 날짜·지역·날씨·계절 → M3 LLM 추천·가상 착장 → M4 공유 링크·댓글·친구 추천 핏 |
+| **WHY** | 컬러·체형 정보가 코디로 이어지지 않고, 차려입을 자리에서 맞는 스타일을 찾지 못한다 |
+| **WHO** | 세션 소유자(로그인, 퍼스널컬러·체형을 어느 정도 알지만 코디로 옮기지 못하는 사람), 공유 링크 방문자(로그인 없이 투표·대안 코디를 남기는 친구) |
+| **RISK** | 2D 에셋 제작 일정(아바타·의상 SVG 약 33~35종 모양), 카탈로그 부족으로 3개 핏 미충족, 점수 규칙(D-01) 미확정, 제안 상태 기능(투표·성별·겨울 점퍼 필수 등)의 팀 확정 지연, Open-Meteo 단일 출처 |
+| **SUCCESS** | 필터 위반 0건(계절·보유 의류·격식도), 계절 경계값(20.0/5.0/4.9℃) 판정 정확, 같은 입력에 같은 추천, 의상 교체 ≤ 0.5초, 사진 업로드 요청 0건, 방문자 권한 위반 0건, 날씨 출처 표기 |
+| **SCOPE** | M0 에셋·시드 데이터 → M1 로그인·세션·아바타·입력 5단계 → M2 날짜·지역·날씨·계절 → M3 규칙 추천·레이어 렌더링·이유 표시 → M4 공유·투표·사용자 추천 핏 |
 
 ---
 
@@ -43,22 +45,23 @@
 
 ### 1.1 Purpose
 
-PRD(`docs/PRD.html`)에 정의된 Fit Me MVP(FR-00~FR-25 중 MVP 항목, NFR-01~NFR-08)를 구현 가능한 범위·요구사항·완료 기준으로 정리한다. 이 문서는 이후 Design 단계(아키텍처 3안 비교, 기술 스택·외부 AI API 선정, ERD 개정)의 입력이다.
+PRD v2(`docs/PRD_v2.html`)의 MVP 범위(FR-01~FR-31 중 MVP 항목, NFR-02~NFR-09)를 구현 가능한 모듈·요구사항·완료 기준으로 정리한다. 이 문서는 Design 단계(아키텍처 비교, 점수 규칙 확정, API·화면 상세)의 입력이다.
 
 ### 1.2 Background
 
-- 자체 설문 18명 기준 어려움 응답: 체형에 맞는 옷 9, 색 조합 6, 날씨 6, 친구와 분위기 맞추기 5, 어울리는 색 3. 표본이 작고 질문이 유도형이라 재조사가 필요하다(`docs/survey.md`).
-- 차별점은 "보유하지 않은 상품 추천"이 아니라 "보유 의류 **종류** 안에서의 가상 코디", "실사 착장 이미지", "공유 링크 기반 친구 협업"이다.
-- 아바타·의상 이미지는 서비스 전에 만들어 두고, 서비스 중 외부 AI 호출은 코디 추천(LLM)과 가상 착장(Try-On) 두 단계로 한정해 비용과 대기 시간을 통제한다.
-- 저장소에는 아직 구현 코드가 없다(그린필드). 기존 산출물은 PRD, ERD.drawio, flowchart.drawio, 설문지, 이슈/PR 템플릿뿐이다.
+- 팀원이 PRD를 v2로 대폭 개정했고(변경 C-01~C-62, `docs/design/changes-v1-to-v2.md`), 팀은 v2를 요구사항 기준으로 삼기로 했다(2026-12-07).
+- 이전 Plan(v0.1~v0.6)은 `PRD.html` 기준(실사 아바타, LLM 추천, FLUX 카탈로그, Fashn Try-On)이었다. v2는 이를 2D SVG 레이어와 규칙 기반 추천으로 바꿨고, FASHN Try-On은 Post-MVP 후보로 남겼다(C-32).
+- 설계 근거는 주제별 문서에 있다: `weather.md`, `avatar.md`, `recommendation.md`, `result-sharing.md`, `llm.md`, `architecture.md`, `asset-spec.md`, 용어는 `docs/glossary.md`.
 
 ### 1.3 Related Documents
 
-- Requirements: `docs/PRD.html` (**source of truth**)
-- Flow: `docs/flowchart.drawio`, `docs/flowchart.jpg` (개정 필요)
-- Data model (개정 필요): `docs/ERD.drawio`
+- Requirements: `docs/PRD_v2.html` (다음 개정: `docs/PRD_v3.md`)
+- Design rationale: `docs/design/README.md`, `docs/design/*.md`
+- Change log v1 → v2: `docs/design/changes-v1-to-v2.md`
+- Architecture / ERD / API draft: `docs/design/architecture.md`, `docs/diagrams/system-component_v2.mermaid`
+- Flow: `docs/diagrams/flowchart_v2.mermaid`
+- Team conventions (branch·commit·PR): `docs/conventions/team-conventions.md`
 - Survey: `docs/survey.md`
-- Templates: `.github/ISSUE_TEMPLATE/04_system_architecture.md`, `05_tech_stack.md`
 
 ---
 
@@ -66,49 +69,54 @@ PRD(`docs/PRD.html`)에 정의된 Fit Me MVP(FR-00~FR-25 중 MVP 항목, NFR-01~
 
 ### 2.1 In Scope
 
-**M0. 사전 준비 (서비스 전)**
-- [ ] 실사 아바타 이미지 세트 제작: 얼굴형 × 키 구간 × 체형 × 피부톤 조합 — FR-10
-- [ ] 의상 카탈로그 생성: LLM이 의상 프롬프트 작성 → 이미지 생성 API(FLUX 등)로 상의·하의·신발 단독 제품 이미지 생성 → 메타데이터(종류·카테고리·RGB·계절·스타일·프롬프트) 등록 — FR-20
+**M0. 에셋·시드 데이터 준비** (`asset-spec.md`)
+- [ ] 아바타 SVG: 몸 1종, 얼굴형(MVP 3종 제안), 헤어 5 × 머리색 5, 피부톤 8, 얼굴 꾸미기(제안: 눈·눈썹·입·안경·볼터치) — D-02
+- [ ] 의상 SVG: 상의·하의·신발·점퍼 모양 에셋(옷장 28종 제안 기준 약 33~35개), CSS 변수 색 칠하기, 기준점·레이어 순서 — D-03
+- [ ] 카탈로그 시드: 종류·카테고리·RGB·계절 태그·격식도(1~5)·author·license — FR-20
+- [ ] 기준 데이터 시드: SITUATION(상황·격식도 범위), REGION(지역 좌표·평년값 지점), CLIMATE_NORMAL(기상청 일별 평년값 1991~2020)
+- [ ] 날씨 FIXTURE: 계절별·비·눈·경계값 테스트용 저장 응답
 
-**M1. 세션·인증·아바타**
-- [ ] ID/PW 회원가입·로그인 (세션 소유자 확인용) — FR-00
-- [ ] 새 세션 생성, 임시 저장(미입력 필드 NULL), 재개, 세션 삭제(확인 후 연쇄 삭제) — FR-01, FR-24, FR-25
-- [ ] 얼굴 사진 이용 동의/비동의 분기, 동의 상태 기록 — FR-02
-- [ ] 얼굴 사진 첨부·교체·삭제, 사진에서 얼굴형 분석, 아바타 선택 성공 시 원본 삭제 — FR-03
-- [ ] 얼굴형 직접 선택(둥근형·긴형·계란형 등) — FR-04
-- [ ] 피부톤·퍼스널컬러·체형 선택, 키 입력(140~210cm) — FR-05
-- [ ] 상황·스타일 선택, 보유 의류 종류 복수 선택(+안내 문구), 드레스코드 여부·단답 입력 — FR-06~FR-09
-- [ ] 사전 제작 아바타 이미지 선택·즉시 표시(외부 API 호출 없음) — FR-10
+**M1. 계정·세션·아바타·입력**
+- [ ] 소유자 로그인, 내 세션 목록 — FR-26 (방식 D-06)
+- [ ] 세션 생성·임시 저장·삭제(연쇄 삭제) — FR-01, FR-25, FR-24
+- [ ] 입력 5단계: ① 아바타 만들기 → ② 보완하고 싶은 점 → ③ 옷장 만들기(건너뛰기) → ④ 상황·날짜·지역 → ⑤ 드레스 코드(건너뛰기)
+- [ ] 얼굴형 직접 선택, 기본값(계란형·단발·검정·21호)과 ① 건너뛰기 — FR-04
+- [ ] 피부톤(파운데이션 호수 병기)·퍼스널컬러 4분할 + 잘 모르겠어요 — FR-05
+- [ ] 체형 정보 4종 선택 입력(키 140~210cm, 체격, 보완하고 싶은 특징, 골격) — FR-27
+- [ ] 성별 선택(선택 입력, 제안) — FR-30
+- [ ] 보유 의류 종류(그림 카드 복수 선택, 건너뛰기, 빈 분류 "옷장 밖") — FR-07
+- [ ] 상황 하나 선택, 드레스 코드 여부·단답 입력 — FR-06, FR-08, FR-09
+- [ ] 아바타 생성(선택값 저장, 키·상하체 비율 세로 배율) — FR-10
 
 **M2. 날짜·지역·날씨·계절**
-- [ ] 날짜(1981-01-01 ~ KST 오늘+5일, 양 끝 포함)·광역/기초자치단체 입력, 범위 밖 거부 — FR-11
-- [ ] 날짜별 날씨 소스 라우팅 + 폴백 + 실패 시 재시도 안내 — FR-12
-- [ ] 일평균기온 기반 계절 판정 및 계절 태그 필터 — FR-13
+- [ ] 날짜 오늘 ~ +14일(KST, 양 끝 포함), +8일부터 예보 변동 안내, 광역·기초자치단체 — FR-11
+- [ ] 백엔드에서 Open-Meteo 1회 호출(최고·최저기온, 강수 확률, 적설), 실패 시 기상청 일별 평년값(비·눈 규칙 미적용), 둘 다 없으면 추천 보류·재시도 — FR-12
+- [ ] 일평균 기온 + 월로 계절 판정, 계절 태그 필터 — FR-13
+- [ ] 챙길 것 안내(글, 최대 2개) — FR-31
 
-**M3. LLM 추천·가상 착장**
-- [ ] 필터(보유 종류·계절) → LLM에 후보 전달 → 상의·하의·신발 조합 3개(순위·사유) → 응답 검증·재요청 — FR-14
-- [ ] 3개 미만 시 실제 수 안내 + 조건 완화 재요청(필터 자동 위반 금지) — FR-15
-- [ ] LLM 1순위를 Best 핏으로 대표 표시, 나머지 목록 표시 — FR-16, FR-17
-- [ ] Fashn Try-On 순차 착장(상의 → 하의 → 신발) + 단계별 레이어 캐시 저장, 처음 캐시가 없는 단계부터 생성 — FR-21
-- [ ] 완성된 핏에 대표 색상 입히기로 핏마다 착장 이미지 1장(3개 모두). 의상 경계 기준, 겹침은 상위 레이어 우선(점퍼(있을 때) > 신발 > 하의 > 상의) — FR-21
+**M3. 규칙 추천·렌더링·이유**
+- [ ] 거르기(계절·보유 의류·격식도·비·눈 신발 F7·겨울 점퍼 F4 등) → 규칙 점수 → 서로 다른 핏 3개 — FR-14 (점수 규칙 D-01)
+- [ ] 3개 미만·0개 처리, "옷장 밖 옷으로 채워 보기" — FR-15
+- [ ] 최고 점수 핏을 아바타에 착장(동점 규칙), 나머지 목록 — FR-16, FR-17
+- [ ] 브라우저 인라인 SVG 레이어 렌더링, 점퍼는 상의 위에 걸침, 의상 교체 0.5초 — FR-21, NFR-04
+- [ ] 추천 이유 표시(Best 한 줄 요약, 입력 항목별 반영 여부, 말하는 아바타는 구현 순서 마지막) — FR-28
 
-**M4. 공유·협업**
-- [ ] 결과 페이지 URL = 공유 링크, 소유자의 공유 중단 — FR-18
-- [ ] 친구가 카탈로그 의상 이미지를 클릭해 상의·하의·신발을 고르고 레이어 캐시 방식으로 착장 이미지 생성 후 게시 — FR-19
-- [ ] 비로그인 방문자: 열람 + 댓글·추천 핏 추가 / 소유자: 추가·삭제 — FR-19, FR-22
-- [ ] 게시자 정보 비표시 — FR-23(MVP에서는 비표시만 구현)
+**M4. 공유·투표·사용자 추천 핏**
+- [ ] 결과 페이지 공유 링크(share_token), 공유 중단 — FR-18
+- [ ] 방문자·소유자의 사용자 추천 핏 게시(카탈로그 조합만), 소유자 삭제 — FR-19
+- [ ] 친구 A/B 투표(이유 칩 0~2개, 투표 뒤 결과 공개, 브라우저당 1표) — FR-29 (제안, D-14)
+- [ ] 역할·권한 표(PRD v2 3장) 서버 측 일원화
 
 ### 2.2 Out of Scope
 
-- 소셜 로그인(카카오/구글 OAuth) — Post-MVP
-- 사용자 추천 핏·댓글의 게시자 정보 표시(FR-23) — Post-MVP
-- 점퍼·아우터 착장 — Post-MVP
-- 세션·비로그인 방문자별 이용 횟수 제한(Try-On 호출, 댓글·핏 추가 요청) — Post-MVP
-- 서비스 이용 중 사용자 맞춤 의상 이미지 생성(의상은 사전 생성 카탈로그에서만 선택)
-- 사용자 얼굴을 합성한 아바타 생성, 3D 아바타
-- 몸무게, 메이크업 추천, 의상 두께 등 PRD에 정의되지 않은 항목(ERD 초안에만 존재)
-- 실제 판매 상품 연동, 사용자의 실제 옷 사진 업로드
-- 네이티브 모바일 앱(반응형 웹으로 대응)
+- 얼굴 사진 동의·첨부·사진으로 얼굴형 판별(FR-02, FR-03, NFR-01) — Post-MVP
+- 사진으로 닮은 얼굴 생성, 사용자 사진에 실사로 입혀 보기(FASHN Try-On 등) — Post-MVP 검토
+- 댓글(FR-22, 다시 넣으면 처음엔 소유자만 열람), 게시자 정보 표시(FR-23) — Post-MVP
+- 추천·점수에 LLM 사용(MVP 없음), 드레스 코드 LLM 해석·모델 서버 — Post-MVP(D-15)
+- 선호 코디 스타일 입력, 나만의 패션 브랜딩, 악세서리·가방 추천, 레인부츠, 외출 날 기상특보 배너, 결과 화면 계절 배경 — Post-MVP
+- 몸무게 입력, 체격·부위별 아바타 몸, 3D 아바타 — 제외
+- 메이크업 추천, 실제 판매 상품 추천·구매, 보유 의류 사진 등록 — 제외
+- 과거 날짜 추천(과거 기상 API·NASA POWER) — 제외
 
 ---
 
@@ -116,82 +124,91 @@ PRD(`docs/PRD.html`)에 정의된 Fit Me MVP(FR-00~FR-25 중 MVP 항목, NFR-01~
 
 ### 3.1 Functional Requirements
 
+우선순위: High = MVP 필수, Medium = MVP 선택 입력 또는 제안(팀 확정 필요), Low = 구현 순서 마지막·일정 부족 시 Post-MVP.
+
 | ID | Requirement | Priority | Status |
 |----|-------------|----------|--------|
-| FR-00 | ID/PW 회원가입·로그인·로그아웃. 세션 생성·임시 저장·삭제·공유 중단, 댓글/핏 삭제는 로그인 소유자만 가능 | High | Pending |
-| FR-01 | 새 세션 생성. 세션별 입력·결과 독립 저장, 아바타 선택 전 필수값이 비어도 세션 유지 | High | Pending |
-| FR-02 | 얼굴 사진 이용 목적(얼굴형 분석)·처리 안내 + 동의/비동의 선택, 동의 상태 기록. 비동의 시 업로드 요청 자체가 발생하지 않음 | High | Pending |
-| FR-03 | 동의 시 사진 첨부·교체·삭제. 사진에서 얼굴형 분석. 분석 실패/이탈 시 세션·사진 유지, 아바타 선택 성공 시 원본 삭제. 사진은 LLM·Try-On에 전달하지 않음 | High | Pending |
-| FR-04 | 사진 미사용 경로에서 얼굴형(둥근형·긴형·계란형 등) 선택 → 해당 얼굴형으로 아바타 결정 | High | Pending |
-| FR-05 | 피부톤·퍼스널컬러·체형 선택, 키 140~210cm 입력·검증. 얼굴형·키·체형·피부톤은 아바타 선택에, 퍼스널컬러·체형·키는 추천에 사용 | High | Pending |
-| FR-06 | 상황 객관식 단일 선택(산책·데이트·발표·면접 등) + 스타일 선택(캐주얼·미니멀 등), 추천 요청에 포함 | High | Pending |
-| FR-07 | 보유 의류 종류 복수 선택. 미선택 종류는 후보에서 제외. 선택 칸 아래 "가상 코디이며 실제 보유 의상과 디자인이 다를 수 있음" 안내 | High | Pending |
-| FR-08 | 단체 드레스코드 여부 예/아니요 분기 | High | Pending |
-| FR-09 | 예 선택 시 드레스코드 단답 입력, 추천 요청에 전달. 아니요면 요구하지 않음 | High | Pending |
-| FR-10 | 얼굴형·키·체형·피부톤 조합에 맞는 사전 제작 실사 아바타 이미지를 골라 즉시 표시. 외부 API 호출 없음. 필수값 누락 시 선택하지 않고 누락 항목 안내 | High | Pending |
-| FR-11 | 날짜(YYYY-MM-DD, 1981-01-01 ~ KST 오늘+5일)·광역/기초자치단체 선택. 달력에 범위 표시, 범위 밖은 선택 불가·직접 입력 거부, 미지원 지역은 조회 전 안내 | High | Pending |
-| FR-12 | 날씨 조회: **오늘~+5일은 OpenWeather 예보, 과거는 NASA POWER 우선**, 1차 실패 시 다른 소스로 폴백. 둘 다 해당 날짜 데이터가 없으면 날씨 기반 추천을 보류하고 재시도 안내 (임의 날씨로 추천 금지) | High | Pending |
-| FR-13 | 일평균기온 = (최고+최저)/2. ≥20℃ 여름, <5℃ 겨울, 5~20℃는 1~6월 봄·7~12월 가을. 판정 계절과 의상 계절 태그가 하나도 겹치지 않으면 제외 | High | Pending |
-| FR-14 | 보유 종류·계절 필터를 통과한 카탈로그 후보와 조건(프로필·상황·스타일·날씨·드레스코드)을 LLM에 전달 → 상의·하의·신발 조합 3개를 순위·사유와 함께 받음. 카탈로그 외 의상·필터 위반·중복 조합은 버리고 재요청 | High | Pending |
-| FR-15 | 유효 조합 3개 미만이면 존재하는 것만 표시 + 실제 수 안내 + 조건 변경 재요청. 계절·보유 의류 필터는 자동 완화하지 않음 | High | Pending |
-| FR-16 | LLM 순위 1위 핏을 Best 핏으로 선정, 착장 이미지를 대표 이미지로 추천 사유와 함께 표시 | High | Pending |
-| FR-17 | 나머지 핏을 착장 이미지와 함께 목록 표시(3개면 2개, 부족 시 실제 나머지만) | High | Pending |
-| FR-18 | 아바타 선택 후 결과 페이지 URL을 공유 링크로 복사. 비로그인 방문자는 Best 핏·AI 추천 핏·댓글·사용자 추천 핏 열람 가능, 프로필·세션 수정 불가, 다른 세션 접근 불가. 소유자가 공유 중단 시 비로그인 접속 차단(소유자 접근 유지) | High | Pending |
-| FR-19 | 링크 방문자·소유자가 카탈로그 의상 이미지를 클릭해 상의·하의·신발을 고르고, 세션 아바타 착장 이미지를 레이어 캐시 방식으로 생성해 게시. 비로그인은 삭제 불가, 소유자는 삭제 가능. 게시자 정보 비표시 | High | Pending |
-| FR-20 | 의상 카탈로그: 서비스 전 LLM 프롬프트 + 이미지 생성 API(FLUX 등)로 만든 상의·하의·신발 단독 제품 이미지. 종류·카테고리·RGB(0~255)·계절 태그 1개 이상·스타일 태그·생성 프롬프트. 서비스 중에는 의상 이미지 생성 API를 호출하지 않음 | High | Pending |
-| FR-21 | Fashn Try-On으로 상의 → 하의 → 신발 순서로 앞 단계 결과를 다음 입력으로 써서 입히고, 단계별 결과를 레이어 캐시로 저장. 처음으로 일치하는 캐시가 없는 단계부터 생성. 캐시는 색상 없이 기본 의상으로 만들고, 핏 완성 후 대표 색상(RGB)을 입혀 착장 이미지 1장. 색상 영역은 의상 경계 기준, 겹치는 부분은 상위 레이어 우선(점퍼(있을 때) > 신발 > 하의 > 상의). AI 추천 핏 3개 모두 생성, 사용자 추천 핏에도 동일 적용. 실패 시 해당 핏 오류·재시도, 합성 결과는 세션에 저장 | High | Pending |
-| FR-22 | 결과 페이지 댓글창. 비로그인은 작성만, 소유자는 작성·삭제 | High | Pending |
-| FR-23 | 게시자 정보 표시 — MVP에서는 **표시하지 않음** | Low | Deferred |
-| FR-24 | 소유자 세션 삭제(실행 전 확인). 삭제 후 세션·사진·아바타 선택 정보·입력값·추천 핏·착장 이미지·친구 핏·댓글·공유 URL 모두 접근 불가 | High | Pending |
-| FR-25 | 아바타 선택 전 임시 저장 버튼으로 현재 입력 저장 후 이어서 진행. 미입력 필드 NULL, 아바타 선택 시 누락값 안내 | High | Pending |
+| FR-26 | 소유자 로그인, 내 세션 목록, 소유자 권한(삭제·공유 중단). 방문자는 로그인 없이 링크 이용 | High | Pending (방식 D-06) |
+| FR-01 | 새 세션 생성, 입력 흐름 진입, 아바타 생성 전 일부 입력 비어 있어도 유지 | High | Pending |
+| FR-04 | 얼굴형 그림 중 하나 선택(사진 입력 없음), 기본값 계란형, 건너뛰기 | High | Pending |
+| FR-05 | 피부톤(호수 병기)·퍼스널컬러 4분할 + 잘 모르겠어요. 미선택 시 21호·잘 모르겠어요 | High | Pending |
+| FR-27 | 체형 정보 4종 선택 입력. 키는 140~210cm만 저장, 키·상하체 비율은 아바타에, 나머지는 근거로 | Medium | Pending |
+| FR-30 | 성별 선택(선택 입력, 기본 선택 안 함). 헤어 기본값·옷장 건너뜀 시 기본 종류에만 사용 | Medium | Proposed (D-16) |
+| FR-07 | 보유 의류 종류 복수 선택, 건너뛰기 시 전체 후보, 빈 분류 "옷장 밖"(F1-2), 채워 보기(F1-3) | Medium | Pending |
+| FR-06 | 상황 객관식 하나 선택 | High | Pending (목록 D-03) |
+| FR-08 | 단체 드레스 코드 여부(예/아니요 분기) | High | Pending |
+| FR-09 | 드레스 코드 단답 입력, 추천 반영은 키워드 사전 | High | Pending (D-04) |
+| FR-10 | 얼굴형·헤어·피부톤·얼굴 꾸미기·키·상하체 비율로 2D 아바타 생성(선택값 저장) | High | Pending |
+| FR-24 | 세션 삭제(확인), 연결 데이터 연쇄 삭제 | High | Pending |
+| FR-25 | 아바타 생성 전 임시 저장·재개, 미입력 NULL | High | Pending |
+| FR-11 | 날짜 오늘 ~ +14일(KST), +8일부터 예보 변동 안내, 지역 광역·기초 | High | Pending |
+| FR-12 | 백엔드 Open-Meteo 조회(최고·최저·강수 확률·적설), 실패 시 기상청 일별 평년값, 출처 저장(OPEN_METEO_FORECAST / CLIMATE_NORMAL / FIXTURE) | High | Pending |
+| FR-31 | 챙길 것 안내(목도리·장갑, 우산, 미끄럽지 않은 신발 등), 최대 2개, 순위에 영향 없음 | High | Pending |
+| FR-13 | 일평균 = (최고+최저)/2. ≥20℃ 여름, <5℃ 겨울, 그 사이 1~6월 봄·7~12월 가을. 계절 태그 불일치 의상 제외 | High | Pending |
+| FR-14 | 상의·하의·신발(+겨울 점퍼) 조합, 서로 다른 핏 3개(두 슬롯 이상 차이, 하나는 상의·하의) | High | Pending (D-01, 일부 제안) |
+| FR-15 | 3개 미만이면 실제 수 안내·조건 완화 재요청, 필터 자동 위반 금지 | High | Pending |
+| FR-16 | 핏 점수, 최고 점수 핏을 아바타에 착장, 동점 규칙 | High | Pending (D-01) |
+| FR-28 | 추천 이유(Best 한 줄, 입력 항목별 반영 여부, 방문자 화면 체형 근거 숨김), 말하는 아바타 | High / Low(말하는 아바타) | Pending |
+| FR-29 | 친구 A/B 투표: 소유자 열기·마감, 방문자 A·B·둘 다 아쉬워요 + 이유 칩, 투표 뒤 결과 공개 | Medium | Proposed (D-14) |
+| FR-17 | 최고 점수 핏 외 나머지 목록 | High | Pending |
+| FR-20 | 가상 의상 카탈로그: 종류, 카테고리(상의·하의·신발·점퍼), RGB, 계절 태그(복수) | High | Pending |
+| FR-21 | 상의·하의·신발 기본 레이어, 점퍼는 상의 위, 추천 핏·사용자 핏 동일 규칙 | High | Pending |
+| FR-18 | 결과 URL을 공유 링크로, 권한은 3장 표, 소유자 공유 중단 | High | Pending |
+| FR-19 | 방문자·소유자가 카탈로그에서 상의·하의·신발(+점퍼)로 핏 게시, 소유자 삭제 | High | Pending (D-14에 따라 순서 조정) |
+| FR-02, FR-03 | 얼굴 사진 동의·첨부 | — | Post-MVP |
+| FR-22 | 댓글 | — | Post-MVP |
+| FR-23 | 게시자 정보 표시 | — | Post-MVP |
 
 ### 3.2 Non-Functional Requirements
 
 | Category | Criteria | Measurement Method |
 |----------|----------|-------------------|
-| Privacy (NFR-01) | 동의 전 사진 전송 0건. 사진은 얼굴형 분석에만 사용하고 LLM·Try-On 전송 0건. 원본은 분석 중·실패·이탈 시 보존, 아바타 선택 성공 또는 세션 삭제 시 삭제 | 비동의 경로 네트워크 로그 확인, LLM·Try-On 요청 페이로드 검사, 선택 성공 후 스토리지 객체 존재 여부 검사 |
-| Data lifecycle (NFR-02) | 세션·임시 저장·아바타 선택 정보·추천 데이터·착장 이미지는 세션 삭제 시까지 보존, 삭제 시 연쇄 삭제 | 삭제 후 DB·스토리지 잔존 레코드 0건 확인 테스트 |
-| Access control (NFR-03) | 공유 URL은 해당 세션에만 접근, 비로그인은 열람·추가만 | 권한 매트릭스(소유자/타 로그인 사용자/비로그인/공유 중단) API 테스트 |
-| Security (NFR-04) | 비밀번호 해시 저장(bcrypt/argon2), 공유 토큰 ≥128bit 랜덤, 댓글·드레스코드 XSS 이스케이프, 업로드 MIME/크기 제한, 외부 AI API 키 서버 전용 | 코드 리뷰 + OWASP Top 10 체크리스트, 클라이언트 번들 키 노출 검사 |
-| Performance (NFR-05) | 아바타 표시 ≤ 0.5초(외부 API 0회). 추천·착장 생성은 진행 상태 표시 + 완성된 핏부터 표시, 목표 시간은 Design에서 확정. 날씨·LLM·Try-On 응답 시간 단계별 기록 | 브라우저 Performance 측정, 서버 단계별 타이밍 로그 |
-| UX (NFR-06) | Best 핏 착장 이미지 중심 + 추천 핏 목록 + 댓글창 동시 배치. 지원 데스크톱·모바일 폭에서 겹침 없음 | 반응형 뷰포트(375px, 768px, 1280px) 수동/E2E 확인 |
-| Reliability (NFR-07) | 날씨 API 실패 시 원인 안내·재시도, 임의 정상 날씨 금지 | API 모킹으로 실패 시나리오 테스트 |
-| AI API cost/reliability (NFR-08) | LLM·Try-On 실패·시간 초과 시 핏별 오류·재시도. 레이어 캐시·착장 이미지 재사용, 호출 수·단계별 캐시 적중률·비용 기록 | API 모킹 실패 테스트, 단계별 캐시 적중 확인, 호출·비용 로그 검사 |
+| Privacy (NFR-01) | MVP 입력 흐름 어디에서도 사진 업로드 요청이 없다. 사진 기능은 Post-MVP | 전체 흐름 네트워크 로그에 업로드 요청 0건 |
+| Data lifecycle (NFR-02) | 세션 입력·임시 저장·아바타·추천 데이터는 세션 삭제 시까지 보존, 삭제 시 연쇄 삭제(CASCADE) | 삭제 후 연결 테이블 잔존 0건 테스트 |
+| Share access (NFR-03) | 공유 URL은 해당 세션만, 권한은 PRD v2 3장 표, 방문자 삭제 불가 | 권한 매트릭스 자동 테스트(역할 × 동작 전 행) |
+| Rendering (NFR-04) | 의상 적용·교체 후 0.5초 이내 화면 반영. 네트워크·날씨 응답은 별도 측정 | 브라우저 Performance 측정(서버 왕복 없음) |
+| UX (NFR-05) | 아바타 뷰어 중심 + 추천 핏 목록 + 투표 결과 동시 배치, 지원 화면(D-08)에서 겹침 없음 | 반응형 뷰포트 수동/E2E 확인 |
+| URL guessing (NFR-06) | 공유 식별자는 순번이 아닌 추측 불가 값(share_token, UUID) | 식별자 변조 접근 테스트 |
+| API key (NFR-07) | 외부 API는 백엔드에서만 호출, 키·모델 서버 주소 브라우저 비노출 | 번들·네트워크 검사 |
+| Visitor input (NFR-08) | 투표 선택값·이유 칩·사용자 핏 에셋 조합을 서버에서 검증, 목록 밖 값 거부 | 잘못된 칩·에셋 ID 요청 거부 테스트 |
+| Attribution (NFR-09) | 날씨 화면에 Open-Meteo 출처(CC BY 4.0) 표기, 상업 이용 시 요금제 재검토(D-05) | 화면 확인 |
+| Determinism (Plan 추가) | 같은 입력·같은 날씨·같은 카탈로그면 같은 추천 3개와 같은 이유 | FIXTURE 기반 회귀 테스트 |
 
-### 3.3 AI Pipeline (FR-10, FR-14, FR-20, FR-21)
+### 3.3 Recommendation Pipeline (FR-12~FR-16, FR-28, `recommendation.md`, `architecture.md` 4-1)
 
-| 단계 | 시점 | 입력 | 출력 | 외부 API |
-|------|------|------|------|----------|
-| 1. 아바타 이미지 세트 제작 | 서비스 전 | 얼굴형 × 키 구간 × 체형 × 피부톤 | 조합별 실사 아바타 이미지 | 제작 방식 OI-09 |
-| 2. 의상 카탈로그 생성 | 서비스 전 | LLM이 작성한 의상 프롬프트 | 상의·하의·신발 단독 제품 이미지 + 메타데이터 | LLM, FLUX 등 |
-| 3. 아바타 선택 | 서비스 중 | 얼굴형·키·체형·피부톤 | 아바타 이미지 | 없음 |
-| 4. 코디 추천 | 서비스 중 | 조건 + 필터 통과 후보 목록 | 조합 3개(순위·사유) | LLM |
-| 5. 순차 착장 | 서비스 중(캐시가 없는 단계부터) | 이전 단계 결과(첫 단계는 아바타) + 해당 단계 기본 의상 이미지 | 레이어 캐시: 상의 → 상의+하의 → 상의+하의+신발 | Fashn Try-On(단계당 1회) |
-| 6. 색상 입히기 | 서비스 중 | 완성된 핏 이미지 + 의상별 대표 색상(RGB) | 핏마다 최종 착장 이미지 1장 | 없음(서버 이미지 처리) |
+| 단계 | 처리 | 근거 |
+|------|------|------|
+| 1. 날씨 | Open-Meteo 예보 1회 → 실패 시 CLIMATE_NORMAL → 둘 다 없으면 보류 | FR-12, weather.md |
+| 2. 계절 판정 | 일평균 + 월 → 봄·여름·가을·겨울 | FR-13 |
+| 3. 거르기 | 계절 태그, 보유 의류(F1, 빈 분류 옷장 밖), 상황 격식도 범위, 겨울 점퍼(F4), 여름 점퍼 없음(F6), 비·눈 신발(F7) 등 | recommendation.md 5장 |
+| 4. 점수 | 퍼스널컬러·색 조합, 격식도, 체형 근거, 일교차(봄·가을), 비·눈 신발 가산 등 규칙 점수 | D-01, D-12, D-17 |
+| 5. 선택 | 서로 다른 핏 3개(단계적 완화), 동점 처리 | FR-14, FR-16 |
+| 6. 이유 | 적용된 규칙을 `OUTFIT.reasons`(jsonb)로 저장, 화면 문구 생성 | FR-28 |
 
-- 보유 종류·계절 필터는 LLM 호출 전 **하드 제약**이며, LLM 응답도 다시 검증한다.
-- LLM 응답은 정해진 형식(의상 ID, 순위, 추천 사유)으로 받고 형식이 맞지 않으면 재요청한다(상한 OI-02).
-- **Try-On 결정(GitHub 이슈)**: Fashn API를 채택하고 방법 II(이전 결과 이미지를 다음 단계의 model_image로 쓰는 순차 착장)를 쓴다. 경계가 자연스럽게 처리되는 대신, 앞 단계가 바뀌면 뒤 단계를 모두 다시 만들어야 해서(Dockerfile 레이어 캐시와 같은 구조) 부위별 크롭·합성(방법 I)보다 호출 수가 많다.
-- 레이어 캐시는 상의 → 상의+하의 → 상의+하의+신발 순으로 만들고(점퍼 단계는 Post-MVP), 앞 단계부터 확인해 처음으로 일치하는 캐시가 없는 단계부터 새로 만든다. 캐시 키는 (아바타, 상의) / (아바타, 상의, 하의) / (아바타, 상의, 하의, 신발)이며 모든 세션이 공유한다.
-- 캐시에는 색상 정보를 반영하지 않는다(기본 의상 이미지로 착장). 핏이 완성된 뒤 의상 영역별로 대표 색상을 입히므로, 색상만 다른 조합은 같은 캐시를 쓴다.
-- 색상 영역은 각 의상의 경계를 기준으로 정하고, 겹치는 부분은 상위 레이어의 색상을 입힌다. 우선순위: 점퍼(있을 때) > 신발 > 하의 > 상의. 예: 하의 밑단이 신발과 겹치면 신발 색, 상의 밑단이 하의와 겹치면 하의 색.
-- 핏 하나당 Try-On 0~3회, 추천 핏 3개는 동시에 진행하고 완성된 핏부터 표시한다.
-- 한 세션 기준 서비스 중 외부 AI 호출은 LLM 1회(+재요청) + Try-On 0~9회(캐시가 없는 단계 수, +친구 핏)이다. 비용 추정은 Design에서 한다.
+- 추천 엔진은 백엔드 안의 모듈이며 LLM을 쓰지 않는다. 같은 입력에 같은 결과가 나와야 테스트와 이유 표시가 된다(llm.md).
+- 결과 화면은 핏 3개와 의상 메타데이터를 한 번에 받고, 의상 교체는 브라우저에서만 처리한다.
 
-### 3.4 Open Items (Design에서 확정)
+### 3.4 Open Decisions (PRD v2 11장)
 
-| ID | 항목 | 비고 |
+| ID | 항목 | 상태 |
 |----|------|------|
-| OI-01 | 퍼스널컬러 선택지(4계절 / 12톤 등), 피부톤 단계, 체형 선택지 | FR-05 |
-| OI-02 | 코디 추천 LLM 모델, 프롬프트, 응답 형식, 재요청 횟수 상한 | FR-14 |
-| OI-03 | 상황·스타일 목록 최종안과 스타일 단일/복수 선택 여부 | FR-06 |
-| OI-04 | 의류 종류 목록과 카탈로그 최소 의상 수 | 3개 핏 보장을 위한 종류×계절×색×스타일 커버리지 |
-| OI-05 | 사진 기반 얼굴형 분석 방식(모델/API) | FR-03 |
-| OI-06 | 지역 마스터 데이터 출처와 지역→위경도 변환 | 행정구역 코드 |
-| OI-07 | 기술 스택(프론트·백엔드·DB·스토리지·배포) | Design 아키텍처 3안 비교 |
-| OI-08 | 레이어 캐시·색상 입히기 상세(Try-On API는 Fashn, 순차 착장으로 결정) | 캐시 키·저장소, 완성 이미지의 의상 경계 추출(겹침 우선순위는 FR-21에서 결정), 명암 보존 색상 변환, 단계 누적 화질 저하 확인, 상의·하의 캐시 사전 생성 범위 |
-| OI-09 | 아바타 이미지 세트 범위와 제작 방법 | 조합 수 폭증 → 구간 수 조정 |
-| OI-10 | 의상 이미지 생성 API(FLUX 등) 선정과 카탈로그 생성 절차 | FR-20 |
+| D-01 | 추천 점수 산정 기준(퍼스널컬러·RGB 매칭, 상황·드레스 코드 반영, 동점) | 미정 — Design 최우선 |
+| D-02 | 얼굴형 수, 헤어·머리색, 얼굴 꾸미기, 피부톤 8개 색 값 | 일부 확정 |
+| D-03 | 상황 목록(7개 제안), 옷장 종류(28종 제안) | 제안 |
+| D-04 | 드레스 코드 반영 방식(키워드 사전) | 미정 |
+| D-05 | Open-Meteo 상업 이용 여부 | API·날짜 범위 확정, 상업 이용 미정 |
+| D-06 | 소유자 로그인 방식 | 미정 |
+| D-07 | 2D 레이어 합성, 사진 MVP 제외 | 확정 |
+| D-08 | 지원 브라우저·화면 크기 | 미정 |
+| D-09 | 배포 기술·서버 사양, 에셋 정적 배포 | 미정 |
+| D-10 | 방문자 입력 남용 방지(투표·핏 게시 요청 횟수 제한 등) | 미정 |
+| D-11 | 성공 지표 목표값 | 미정 |
+| D-12 | 체형 점수 규칙·의상 속성 값 | 입력 확정, 점수 미정 |
+| D-13 | 상황을 격식도로 추천에 반영 | 제안 |
+| D-14 | 투표 MVP 포함 여부, FR-19 순서 | 제안(권장: 투표 MVP) |
+| D-15 | LLM 사용 범위(MVP 추천에는 미사용) | 제안 |
+| D-16 | 성별 입력 여부와 기본 종류 | 제안 |
+| D-17 | 겨울 보온 차이, 비·눈 신발 규칙 | 비·눈 채택, 보온 미정 |
 
 ---
 
@@ -199,23 +216,23 @@ PRD(`docs/PRD.html`)에 정의된 Fit Me MVP(FR-00~FR-25 중 MVP 항목, NFR-01~
 
 ### 4.1 Definition of Done
 
-- [ ] MVP 기능 요구사항 FR-00~FR-22, FR-24, FR-25 구현 및 PRD 4장 인수 기준 통과
-- [ ] 아바타 이미지 세트와 의상 카탈로그가 서비스 전에 준비되어 있음(OI-04, OI-09 기준 수량)
-- [ ] 추천 결과에 보유하지 않은 의류 종류·판정 계절 부적합·카탈로그 외 의상 포함 0건
-- [ ] 조건 충족 시 서로 다른 핏 3개 생성 + 3개 모두 착장 이미지 생성, 부족 시 실제 수 안내 + 재요청 가능
-- [ ] 권한 매트릭스 테스트 통과: 비로그인 방문자의 삭제·수정·타 세션 접근 0건, 공유 중단 후 비로그인 접근 차단
-- [ ] 사진의 LLM·Try-On 전송 0건, 아바타 선택 성공 후 원본 사진 잔존 0건, 세션 삭제 후 연결 데이터 잔존 0건
-- [ ] 날씨: 오늘~+5일·과거·데이터 없음 3가지 경로 모두 테스트 통과
-- [ ] LLM·Try-On 실패·시간 초과 시나리오 테스트 통과
-- [ ] 단위·통합 테스트 작성 및 통과, 코드 리뷰 완료
-- [ ] ERD·flowchart를 PRD 기준으로 개정, 시스템 아키텍처 문서 작성
+- [ ] MVP FR(3.1의 High) 구현, 제안 항목은 팀 확정 결과대로 구현 또는 Post-MVP 이동
+- [ ] 추천 결과에 계절·보유 의류·격식도 필터 위반 0건(옷장 밖 채우기는 사용자가 누른 경우만)
+- [ ] 계절 경계값 테스트 통과: 일평균 20.0℃ 여름, 5.0℃ 봄/가을, 4.9℃ 겨울
+- [ ] 조건 충족 시 서로 다른 핏 3개, 부족·0개 시 실제 수 안내와 재요청
+- [ ] FIXTURE로 같은 입력 → 같은 추천·이유(결정성)
+- [ ] Open-Meteo 실패 시 평년값 추천과 안내, 평년값도 없으면 보류·재시도
+- [ ] 의상 교체 ≤ 0.5초, 사진 업로드 요청 0건
+- [ ] 권한 매트릭스(PRD v2 3장) 전 행 자동 테스트 통과, 공유 중단 후 방문자 접근 차단
+- [ ] 목록 밖 이유 칩·카탈로그 밖 에셋 요청 거부, 날씨 출처 표기
+- [ ] 세션 삭제 후 연결 데이터 잔존 0건
 
 ### 4.2 Quality Criteria
 
-- [ ] 핵심 도메인 로직(계절 판정, 필터, LLM 응답 검증, 권한) 테스트 커버리지 80% 이상
-- [ ] 아바타 표시 ≤ 0.5초, 외부 API 호출 0회
-- [ ] Lint 오류 0건, 빌드 성공
-- [ ] 반응형(375/768/1280px)에서 착장 이미지·핏 목록·댓글창 겹침 없음
+- [ ] 추천 엔진(거르기·점수·선택·계절 판정) 단위 테스트 커버리지 80% 이상
+- [ ] 외부 API 없이 FIXTURE로 전체 추천 테스트 실행 가능
+- [ ] Lint 오류 0, 빌드 성공
+- [ ] 반응형(지원 화면 D-08)에서 아바타·핏 목록·투표 결과 겹침 없음
 
 ---
 
@@ -223,43 +240,42 @@ PRD(`docs/PRD.html`)에 정의된 Fit Me MVP(FR-00~FR-25 중 MVP 항목, NFR-01~
 
 | Risk | Impact | Likelihood | Mitigation |
 |------|--------|------------|------------|
-| 순차 착장의 캐시 재사용률이 낮아 Try-On 비용·대기 시간 증가(상의가 바뀌면 하의·신발 단계까지 다시 생성) | High | High | 색상 제외 캐시 키로 적중률 확보, 자주 쓰는 (아바타, 상의)·(아바타, 상의, 하의) 캐시 사전 생성, 핏 3개 동시 진행 + 완성 순 표시, 단계별 적중률·비용 로깅(NFR-08) |
-| 완성 이미지에 색상 입히기 품질(의상 영역 구분 오류, 명암·주름 손실, 무늬 의상 표현 불가) | Medium | Medium | 단계별 착장 결과 차이 또는 분할 모델로 의상 경계 마스크 확보, 겹침은 상위 레이어 우선 규칙으로 일관 처리, 명암 보존 색상 변환, 카탈로그 단색 위주 구성(OI-08) |
-| 단계를 거듭할수록 화질 누적 저하(Chaining Degradation) | Medium | Medium | PoC에서 3단계 결과 화질 확인, 필요 시 단계 순서·해상도 조정 |
-| 아바타 이미지 세트 조합 폭증(예: 4×5×3×5 = 300장) | High | High | 키 구간·피부톤 단계 축소, 우선 조합부터 제작(OI-09) |
-| LLM이 카탈로그 외 의상·필터 위반 조합을 반환하거나 형식 오류 | Medium | Medium | 후보를 필터 후 전달, 응답 스키마 검증, 위반 조합 폐기 후 재요청(상한 있음) |
-| 카탈로그 의상 부족으로 3개 핏을 자주 못 채움 | High | Medium | 종류×계절×색×스타일 커버리지 매트릭스로 최소 수량 산정(OI-04), FR-15 부족 안내 UX 우선 구현 |
-| 날씨 API 날짜 커버리지 공백: OpenWeather 무료 플랜은 과거 날씨 미제공, NASA POWER는 최근 수일 공백 | High | High | 날짜별 라우팅, 상호 폴백, 데이터 없으면 추천 보류·재시도 안내 |
-| 얼굴 사진 개인정보 처리 미흡 | High | Medium | 동의 전 업로드 차단, 얼굴형 분석 외 사용 금지, 비공개 스토리지, 아바타 선택 성공 시 즉시 삭제, 삭제·전송 금지 검증 테스트 |
-| 공유 링크 권한 오류(삭제 권한 노출, 타 세션 접근) | High | Medium | 서버 측 권한 검사 일원화, 랜덤 공유 토큰, 권한 매트릭스 자동 테스트 |
-| 비로그인 댓글·핏 스팸/악성 입력, 착장 생성 남용 | Medium | Medium | 입력 길이 제한, XSS 이스케이프. IP·세션 기반 이용 횟수 제한은 Post-MVP |
-| ERD·flowchart와 PRD 불일치로 설계 혼선 | Medium | High | PRD를 기준으로 Design 단계에서 ERD·flowchart 개정(§6) |
-| 설문 표본 작음(18명)·유도형 질문 | Low | High | MVP 이후 재조사, 가설 검증 지표 수집 |
+| 2D 에셋 제작(아바타·의상 SVG 약 33~35 모양, 헤어·얼굴 꾸미기) 일정 지연 | High | High | 얼굴형 3종·헤어 5종으로 시작(D-02), asset-spec 규격 고정 후 병렬 제작, 상하체 비율 반영은 조건부 |
+| 카탈로그 부족으로 3개 핏이 자주 안 나옴(FR-15 빈발) | High | Medium | 계절·카테고리·격식도별 최소 에셋 수 산정, 추천 3개 충족률 측정 |
+| 점수 규칙(D-01·D-12) 미확정으로 FR-14·FR-16·FR-28 구현 지연 | High | High | Design 첫 작업으로 확정, recommendation.md 규칙 목록(5-6)을 기준안으로 |
+| 제안 상태 기능(투표 FR-29, 성별 FR-30, 겨울 점퍼 F4, 옷장 28종, 얼굴 꾸미기) 확정 지연 | Medium | High | Design 착수 전 팀 확정 회의, 미확정 항목은 Post-MVP로 두고 진행 |
+| Open-Meteo 단일 출처 장애·상업 이용 전환 | Medium | Medium | 기상청 평년값 폴백(FR-12), 결과 저장으로 재조회 최소화, D-05 결정 |
+| 문제 정의가 사용자 조사로 검증되지 않음 | Medium | High | survey.md 인터뷰 진행, PRD v2 1-4 가설별 결과 반영 |
+| 체형 입력을 비워 두는 사용자가 많아 체형 반영 효과가 작음 | Medium | Medium | 그림 선택지, 반영 여부 표시(FR-28), survey로 입력 의향 확인 |
+| 방문자 투표·핏 게시 남용 | Medium | Medium | 자유 글 없음(댓글 Post-MVP), NFR-08 검증, 소유자 삭제, D-10 |
+| 이전 문서와 혼선(PRD.html, ERD.drawio, flowchart.drawio, 이전 Plan) | Medium | High | 기준 문서 명시(이 Plan 머리말), ERD는 architecture.md mermaid 기준, 다음 PRD는 PRD_v3.md |
 
 ---
 
 ## 6. Impact Analysis
 
-> 그린필드 프로젝트로 기존 코드 소비자는 없다. 변경 대상은 기존 문서 산출물이다.
+> 코드가 없는 그린필드 프로젝트다. 영향 대상은 문서다.
 
 ### 6.1 Changed Resources
 
 | Resource | Type | Change Description |
 |----------|------|--------------------|
-| `docs/ERD.drawio` | Schema (doc) | PRD 기준으로 개정: USER, SESSION(임시 저장·동의 상태·공유 토큰/공유 여부), SESSION 입력값(상황·스타일·보유 의류 종류·드레스코드·날짜·지역), AVATAR_IMAGE(얼굴형·키 구간·체형·피부톤), WEATHER 결과, CLOTHING_ITEM(기본 의상 이미지·종류·카테고리·RGB·계절·스타일·프롬프트), TRYON_LAYER_CACHE(아바타·상의·하의·신발 단계 키, 색상 제외), RECOMMENDATION(순위·사유), TRYON_IMAGE(색상 입힌 최종 결과), COMMENT, USER_FIT 추가. MAKEUP_*, thickness, layer_z_index 등 범위 외 컬럼 제거 또는 Post-MVP 표기 |
-| `docs/flowchart.drawio` | Flow (doc) | 로그인, 얼굴형 분석, 아바타 선택, LLM 추천·Try-On, 친구의 카탈로그 선택·착장 생성, 날씨 실패·핏 부족 분기 반영 |
+| `docs/01-plan/features/fit-me-mvp.plan.md` | Plan (doc) | PRD.html 기준 v0.6 → PRD v2 기준 v1.0으로 전면 재작성 |
+| `docs/PRD.html` | PRD (doc) | 기준 문서에서 제외. 대체됨 표시 또는 보관 여부 팀 결정 |
+| `docs/ERD.drawio` | Schema (doc) | v1 이전 설계. 현재 모델은 architecture.md 3장 mermaid 기준, 수정 여부 팀 결정 |
+| `docs/flowchart.drawio` | Flow (doc) | flowchart_v2.mermaid가 최신. 8-1 보완 사항 반영 필요 |
 
 ### 6.2 Current Consumers
 
 | Resource | Operation | Code Path | Impact |
 |----------|-----------|-----------|--------|
-| ERD.drawio | READ | 구현 코드 없음(문서 참조만) | None |
-| flowchart.drawio / PRD.html | READ | 구현 코드 없음 | None |
+| PRD.html | READ | 이전 Plan(v0.1~v0.6), 이전 PR 설명 | 이 Plan으로 대체. 참조 문서 갱신 필요 |
+| ERD.drawio / flowchart.drawio | READ | PRD v2 8-1, architecture.md 3-3 | 수정 목록이 이미 정리되어 있음 |
 
 ### 6.3 Verification
 
-- [ ] ERD 개정본이 PRD FR/NFR의 모든 저장 항목을 포함하는지 대조
-- [ ] 권한 모델(소유자/비로그인/공유 중단)이 ERD와 API 설계에 일관되게 반영
+- [ ] Plan의 FR·NFR·D 목록이 PRD v2와 일치
+- [ ] Design 문서가 이 Plan과 PRD v2를 기준으로 작성됨
 
 ---
 
@@ -270,47 +286,48 @@ PRD(`docs/PRD.html`)에 정의된 Fit Me MVP(FR-00~FR-25 중 MVP 항목, NFR-01~
 | Level | Characteristics | Recommended For | Selected |
 |-------|-----------------|-----------------|:--------:|
 | **Starter** | Simple structure (`components/`, `lib/`, `types/`) | Static sites, portfolios, landing pages | ☐ |
-| **Dynamic** | Feature-based modules, BaaS integration | Web apps with backend, SaaS MVPs, fullstack apps | ☑ |
+| **Dynamic** | Feature-based modules, backend integration | Web apps with backend, SaaS MVPs, fullstack apps | ☑ |
 | **Enterprise** | Strict layer separation, DI, microservices | High-traffic systems, complex architectures | ☐ |
 
-인증·DB·파일 스토리지·외부 API(날씨·LLM·Try-On)·공유 권한이 필요한 풀스택 웹앱이므로 Dynamic.
+로그인·DB·외부 날씨 API·공유 권한이 필요한 풀스택 웹앱이므로 Dynamic. 단, 백엔드는 BaaS가 아니라 Spring Boot 자체 서버다.
 
 ### 7.2 Key Architectural Decisions
 
-기술 스택은 **Design 단계에서 아키텍처 3안 비교 후 확정**한다(OI-07). 아래는 후보와 판단 기준이다.
-
-| Decision | Options | Selected | Rationale / 판단 기준 |
+| Decision | Options | Selected | Rationale |
 |----------|---------|----------|-----------|
-| Frontend | Next.js / React(Vite) | Design에서 결정 | 공유 링크 미리보기(SSR/OG 태그) 필요 여부, 팀 숙련도 |
-| Backend | 자체 서버(Spring Boot / FastAPI / Node) / BaaS | Design에서 결정 | ID/PW 인증·권한 매트릭스·외부 API 프록시·키 보관·비동기 착장 생성·사진 삭제를 서버에서 통제할 수 있어야 함 |
-| Async processing | 동기 대기 / 작업 큐 + 폴링·SSE | Design에서 결정 | 캐시가 없는 단계는 Try-On을 최대 3회 순차 호출해야 해서 진행 표시 필요 |
-| Database | PostgreSQL / MySQL | Design에서 결정 | 계절·스타일 태그·보유 종류 등 배열/JSON 필드 처리 |
-| Object Storage | S3 호환 스토리지 / 로컬 | Design에서 결정 | 원본 사진 비공개 저장·즉시 삭제, 아바타·의상·착장 이미지 서빙 |
-| Avatar | **사전 제작 실사 이미지 세트 (확정)** | 조합 선택, 외부 API 없음 | 즉시 표시·비용 0. 사진은 얼굴형 분석에만 사용 |
-| Clothing images | **서비스 전 LLM 프롬프트 + 이미지 생성 API (확정)**, API는 OI-10 | FLUX 등 | 서비스 중 생성 비용 제거 |
-| Recommendation | **LLM (확정)**, 모델은 OI-02 | 필터된 후보에서 선택 | 상황·스타일·드레스코드 자유 텍스트 해석, 추천 사유 생성 |
-| Try-On | **Fashn Try-On API + 순차 착장·단계별 레이어 캐시 (확정)** | 상의 → 상의+하의 → 상의+하의+신발 캐시, 핏 완성 후 색상 입히기 | 단일 엔드포인트, 이전 결과를 model_image로 재입력 가능, 경계 자연스러움. 대안 YouCam(다중 엔드포인트·순차 합성 열화), Google Cloud(환경 제약) 제외 |
-| Image processing | 서버 이미지 처리 라이브러리(Pillow / sharp / OpenCV 등) | Design에서 결정 | 의상 영역 마스크·명암 보존 색상 변환 |
-| Auth | **ID/PW (확정)**, 세션/JWT 방식은 Design | ID/PW | MVP는 단순 ID/PW, 소셜 로그인은 Post-MVP |
-| Weather | **OpenWeather + NASA POWER 날짜별 라우팅 (확정)** | §5 참조 | 무료 플랜 커버리지 제약 |
-| Testing | Jest/Vitest + Playwright, 백엔드 단위 테스트, 외부 API 모킹 | Design에서 결정 | 권한·필터·LLM 응답 검증·실패 시나리오 자동 테스트 필수 |
+| Frontend | React / Vue / Svelte | **React (JavaScript · JSX)** | 입력 단계 폼과 레이어 아바타 뷰어를 컴포넌트로 분리, 인라인 SVG를 JSX로 다룸(팀 결정) |
+| Avatar rendering | 2D SVG / 캔버스 / 3D / 실사 Try-On | **2D SVG 레이어, 브라우저 렌더링** | 색 칠하기·배율이 간단, 의상 교체 0.5초를 서버 왕복 없이 달성. Try-On은 Post-MVP 후보 |
+| Backend | Spring Boot / Node / FastAPI / BaaS | **Spring Boot (Java)** | 권한 규칙·트랜잭션 삭제·입력 검증 계층화, JPA(팀 결정) |
+| Database | PostgreSQL / MySQL / MongoDB | **PostgreSQL** | CASCADE 삭제, CHECK, 배열·jsonb, UUID(architecture.md 2-1) |
+| Recommendation | 규칙 기반 / LLM | **규칙 기반(MVP LLM 없음)** | 결정성·테스트·근거 표시(llm.md, D-15) |
+| Weather | Open-Meteo / OpenWeather+NASA | **Open-Meteo + 기상청 일별 평년값 폴백** | 16일 예보, 키 불필요(비상업), 연결 API 1개 |
+| Assets | 파일 저장소 / 정적 파일 | **프론트엔드 정적 파일(제안)** | 공용 에셋, 사용자별 이미지 없음(D-09) |
+| Auth | 자체 계정 / 소셜 | Design에서 결정(D-06) | — |
+| Deployment | — | Design에서 결정(D-09) | — |
+| Testing | JUnit + 프론트 단위 테스트 + Playwright, 날씨 FIXTURE | Design에서 확정 | 결정성·권한·경계값 자동 테스트 |
 
-### 7.3 Clean Architecture Approach
+### 7.3 Module Boundaries
 
 ```
-Selected Level: Dynamic
+Selected Level: Dynamic (React SPA + Spring Boot API + PostgreSQL)
 
-Module boundaries (stack-independent):
+Frontend (React)
 ┌──────────────────────────────────────────────────────────┐
-│ auth       : 회원가입·로그인·소유자 확인                    │
-│ session    : 세션 CRUD, 임시 저장, 동의, 사진, 삭제 연쇄      │
-│ avatar     : 얼굴형 분석, 아바타 이미지 세트 조회·선택         │
-│ weather    : 날짜별 소스 라우팅, 폴백, 계절 판정               │
-│ catalog    : 의상 이미지·메타데이터 조회, 필터 (사전 생성 도구 포함) │
-│ recommend  : 후보 필터 → LLM 호출 → 응답 검증·재요청          │
-│ tryon      : 순차 착장, 단계별 레이어 캐시 조회·저장, 색상 입히기 │
-│ share      : 공유 토큰, 공유 중단, 권한 검사                   │
-│ social     : 댓글, 친구 추천 핏                               │
+│ input-flow : 5단계 입력, 기본값·건너뛰기, 임시 저장         │
+│ avatar     : SVG 레이어 합성, 색 칠하기, 세로 배율          │
+│ result     : Best 핏·목록, 추천 이유, 챙길 것, 말풍선       │
+│ share      : 공유 화면, 사용자 핏 편집기, 투표(이유 칩)     │
+└──────────────────────────────────────────────────────────┘
+Backend (Spring Boot)
+┌──────────────────────────────────────────────────────────┐
+│ auth       : 소유자 로그인, 소유자 확인                     │
+│ session    : 세션 CRUD, 임시 저장, 연쇄 삭제               │
+│ avatar     : 아바타·체형 선택값 저장                        │
+│ weather    : Open-Meteo, 평년값 폴백, FIXTURE, 계절 판정    │
+│ catalog    : 의상·상황·지역 조회                           │
+│ recommend  : 거르기 → 규칙 점수 → 핏 3개 → reasons         │
+│ share      : share_token, 공유 중단, 방문자 권한            │
+│ poll       : 투표 열기·마감, 표·이유 칩 검증, 결과 공개      │
 └──────────────────────────────────────────────────────────┘
 ```
 
@@ -322,51 +339,49 @@ Module boundaries (stack-independent):
 
 - [ ] `CLAUDE.md` has coding conventions section — 없음
 - [ ] `docs/01-plan/conventions.md` exists — 없음
-- [ ] `CONVENTIONS.md` exists — 없음
-- [ ] ESLint / Prettier / TypeScript 설정 — 없음(코드 없음)
-- [x] 커밋 메시지 규칙: `Type : Message` (예: `Docs : ...`, `Chore : ...`) — git 로그 기준
-- [x] 이슈/PR 템플릿 — `.github/` 존재
+- [x] 팀 협업 컨벤션 — `docs/conventions/team-conventions.md` (브랜치 `작업유형/작성자-기능`, 커밋 `유형: 내용`, PR·리뷰·Squash merge)
+- [ ] ESLint / Prettier / Checkstyle 설정 — 코드 없음
+- [ ] TypeScript — 미사용(JavaScript · JSX)
 
 ### 8.2 Conventions to Define/Verify
 
 | Category | Current State | To Define | Priority |
 |----------|---------------|-----------|:--------:|
-| **Naming** | missing | 코드/DB 네이밍(enum 값: SPRING/SUMMER/AUTUMN/WINTER, TOP/BOTTOM/SHOES) | High |
-| **Folder structure** | missing | 모노레포 여부, 모듈별 폴더(§7.3), 카탈로그 사전 생성 스크립트 위치 | High |
-| **Branch strategy** | partial (`docs/*` 브랜치 사용) | `feat/*`, `fix/*`, `docs/*` → main PR | High |
-| **Environment variables** | missing | §8.3 | Medium |
-| **Error handling** | missing | API 오류 응답 포맷(code, message, fieldErrors), 외부 API 오류 코드 매핑 | Medium |
+| **Naming** | 용어집 있음(`glossary.md`) | 코드 식별자와 용어집 대응(세션·핏·사용자 추천 핏·방문자 등) | High |
+| **Folder structure** | missing | React feature 폴더, Spring Boot 패키지(7.3 모듈 기준) | High |
+| **API** | 초안(architecture.md 5장) | 경로·오류 응답 형식, 권한 404 규칙 | High |
+| **Environment variables** | missing | 8.3 목록 | Medium |
+| **Error handling** | missing | 날씨 실패·추천 부족·권한 오류 응답 형식 | Medium |
+| **Assets** | asset-spec.md | SVG 파일 이름·레이어 ID·색 변수 규칙 | High |
 
 ### 8.3 Environment Variables Needed
 
 | Variable | Purpose | Scope | To Be Created |
 |----------|---------|-------|:-------------:|
-| `DATABASE_URL` | DB 연결 | Server | ☐ |
-| `AUTH_SECRET` | 세션/JWT 서명 키 | Server | ☐ |
-| `OPENWEATHER_API_KEY` | 날씨 예보 조회 | Server | ☐ |
-| `NASA_POWER_BASE_URL` | 과거 날씨 조회(키 불필요) | Server | ☐ |
-| `LLM_API_KEY` | 코디 추천·의상 프롬프트 작성 | Server | ☐ |
-| `IMAGE_GEN_API_KEY` | 의상 이미지 사전 생성(FLUX 등) | Server(도구) | ☐ |
-| `TRYON_API_KEY` | Fashn Try-On API(순차 착장) | Server | ☐ |
-| `STORAGE_BUCKET` / 접근 키 | 사진·아바타·의상·착장 이미지 스토리지 | Server | ☐ |
-| `PUBLIC_APP_URL` | 공유 링크 생성 기준 URL | Client/Server | ☐ |
+| `VITE_API_BASE_URL` (또는 빌드 도구에 맞는 이름) | API 엔드포인트 | Client | ☐ |
+| `SPRING_DATASOURCE_URL` / `USERNAME` / `PASSWORD` | PostgreSQL 연결 | Server | ☐ |
+| `AUTH_SECRET` (세션/JWT 서명) | 소유자 로그인, D-06에 따라 확정 | Server | ☐ |
+| `OPEN_METEO_BASE_URL` | 날씨 API(비상업은 키 없음, 상업 전환 시 `OPEN_METEO_API_KEY`) | Server | ☐ |
+| `WEATHER_SOURCE_MODE` | `LIVE` / `FIXTURE` 전환(테스트·발표) | Server | ☐ |
+| `CORS_ALLOWED_ORIGINS` | 프론트 출처 허용 | Server | ☐ |
 
 ### 8.4 Pipeline Integration
 
 | Phase | Status | Document Location | Command |
 |-------|:------:|-------------------|---------|
-| Phase 1 (Schema) | ☐ | `docs/01-plan/schema.md` (ERD 개정과 함께) | `/pipeline-next` |
-| Phase 2 (Convention) | ☐ | `docs/01-plan/conventions.md` | `/pipeline-next` |
+| Phase 1 (Schema) | ☐ | `docs/design/architecture.md` 3장, `docs/glossary.md`가 대체 | `/pipeline-next` |
+| Phase 2 (Convention) | ☐ | `docs/conventions/team-conventions.md`(협업), 코드 컨벤션은 미작성 | `/pipeline-next` |
 
 ---
 
 ## 9. Next Steps
 
-1. [ ] 순차 착장 PoC(OI-08) — Fashn으로 상의 → 하의 → 신발 순차 착장, 단계별 화질 저하와 완성 이미지 색상 입히기 품질 확인. 이미지 생성·LLM API 비교(OI-10, OI-02)
-2. [ ] Design 문서 작성 (`/pdca design fit-me-mvp`) — 아키텍처 3안 비교, 기술 스택 확정(OI-07), 미결 사항 확정
-3. [ ] ERD·flowchart를 PRD 기준으로 개정
-4. [ ] 팀 리뷰 및 승인
-5. [ ] 모듈 순서대로 구현 시작 (M0 → M1 → M2 → M3 → M4)
+1. [ ] 제안 항목 팀 확정: FR-29 투표(D-14), FR-30 성별(D-16), 겨울 점퍼 F4·서로 다른 3개 기준, 옷장 28종(D-03), 얼굴 꾸미기(D-02)
+2. [ ] 점수 규칙 확정(D-01, D-12, D-17)과 상황 격식도 반영(D-13)
+3. [ ] 로그인 방식(D-06)·배포(D-09)·지원 화면(D-08) 결정
+4. [ ] Design 문서 작성 (`/pdca design fit-me-mvp`) — PRD v2 + 이 Plan 기준
+5. [ ] 이후 PRD 수정은 `docs/PRD_v3.md`로 작성, `PRD.html` 처리(대체 표시·보관) 결정
+6. [ ] 모듈 순서대로 구현: M0(에셋·시드) → M1 → M2 → M3 → M4
 
 ---
 
@@ -380,3 +395,4 @@ Module boundaries (stack-independent):
 | 0.4 | 2026-12-05 | Try-On 결정 수정(GitHub 이슈): 방법 II 순차 착장으로 변경. 상의 → 상의+하의 → 상의+하의+신발 레이어 캐시, 처음 캐시가 없는 단계부터 생성, 캐시는 색상 제외·핏 완성 후 색상 입히기. 리스크·OI-08·ERD 메모 갱신 | CloudAndEngineer |
 | 0.5 | 2026-12-05 | 색상 입히기 규칙 추가: 의상 경계 기준, 겹침은 상위 레이어 우선(점퍼(있을 때) > 신발 > 하의 > 상의) | CloudAndEngineer |
 | 0.6 | 2026-12-05 | 세션·비로그인 방문자별 이용 횟수 제한을 Post-MVP로 변경 | CloudAndEngineer |
+| 1.0 | 2026-12-07 | PRD v2 기준으로 전면 재작성: 2D SVG 레이어 아바타, 규칙 기반 추천(MVP LLM 없음), Open-Meteo + 기상청 평년값 폴백, 날짜 오늘~+14일, 얼굴 사진·댓글 Post-MVP, FR-26~FR-31(로그인·체형·이유·투표·성별·챙길 것), NFR-01~09, 미결정 D-01~D-17, React·Spring Boot·PostgreSQL. v0.x의 Fashn Try-On·LLM·FLUX 내용은 폐기 | CloudAndEngineer |
