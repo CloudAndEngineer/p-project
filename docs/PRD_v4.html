@@ -30,7 +30,7 @@
                 <tr><th>문서</th><td>Team-Zero PRD v4 (작성 중). PRD v3에 2026-12-08 팀 추가 요구사항을 반영했다. v4 변경과 질문은 <a href="#section0">0장</a>에 모았다</td></tr>
                 <tr><th>작성일</th><td>2026-12-08 (v3: 2026-12-07)</td></tr>
                 <tr><th>기준 자료</th><td>docs/PRD_v3.html, 2026-12-08 팀원 추가 요구사항(아바타 사진 분석·지역 필터·보완 특징·옷장 등록·착장 방식), docs/PRD_v2.html, docs/survey.md</td></tr>
-                <tr class="v4"><th>이번 반영 범위</th><td><strong>v4</strong>: 얼굴·전신 사진 분석과 닮은 아바타, 상황 "기타", 날짜·지역 선택 입력과 2단계 지역 필터, 코디 전 보완 특징 입력, 옷장 등록 경로 정리, 부품 조립 얼굴·키 직접 입력·의상 템플릿과 2D 메시 변형·정면 약 15도 회전(아바타·착장 구현 방식 이슈, <a href="#section0-7">0-7</a>)(<a href="#section0">0장</a>). <br>v3 범위: <strong>디지털 옷장·기본 제공 의상·가상 착장(Virtual Try-On)</strong>: 실제 옷 사진 등록, 기본 제공(built-in) 의상, 실사형 기본 착장 아바타, 등록한 옷으로 AI 코디 추천, 구매 고민 도우미, 향후 기능(직접 코디 만들기, 쇼핑 플랫폼 연계, 아바타 움직임·상호작용). 아바타 만들기 입력 흐름(얼굴 사진·자동 분석·미리보기·보정·스타일 선호), 날씨·투표·로그인 변경은 별도 PR에서 반영한다</td></tr>
+                <tr class="v4"><th>이번 반영 범위</th><td><strong>v4</strong>: 얼굴·전신 사진 분석과 닮은 아바타, 상황 "기타", 날짜·지역 선택 입력과 2단계 지역 필터, 코디 전 보완 특징 입력, 옷장 등록 경로 정리, 부품 조립 얼굴·키 직접 입력·의상 템플릿과 2D 메시 변형(아바타·착장 구현 방식 이슈, <a href="#section0-7">0-7</a>)(<a href="#section0">0장</a>). <br>v3 범위: <strong>디지털 옷장·기본 제공 의상·가상 착장(Virtual Try-On)</strong>: 실제 옷 사진 등록, 기본 제공(built-in) 의상, 실사형 기본 착장 아바타, 등록한 옷으로 AI 코디 추천, 구매 고민 도우미, 향후 기능(직접 코디 만들기, 쇼핑 플랫폼 연계, 아바타 움직임·상호작용). 아바타 만들기 입력 흐름(얼굴 사진·자동 분석·미리보기·보정·스타일 선호), 날씨·투표·로그인 변경은 별도 PR에서 반영한다</td></tr>
                 <tr class="v3"><th>설계 근거</th><td>docs/design/ (주제별 설계 결정). v3 항목은 각 design 문서 끝의 "v3 변경" 장에 반영했다(목록 <a href="#section13">13-3</a>). PRD에는 근거 문서 이름만 남긴다 <span class="tag pending">v3</span></td></tr>
                 <tr><th>표기</th><td><span class="tag new">v2</span> 표시는 v1 대비 추가·변경 항목이다. <span class="tag pending">v3</span> 표시와 분홍 배경 행은 v2 대비 추가·변경한 항목이다. 바꾼 이유는 <a href="#section13">13-2</a>에 있다. <span class="tag v4t">v4</span> 표시와 파란 배경 행은 v3 대비 추가·변경이고, <span class="tag q">Q-xx</span>는 팀 확인이 필요한 질문이다(<a href="#section0-4">0-4</a>).</td></tr>
             </tbody>
@@ -71,7 +71,7 @@
                 <tbody>
                     <tr class="v4"><td>대상 사용자</td><td>퍼스널컬러·체형을 알지만 코디로 옮기지 못하거나, 차려입어야 할 자리를 앞둔 사람(연령 제한 없음)</td><td>20대 초중반 대학생(취업준비생 포함)으로 한정</td><td>2-2 <span class="tag q">Q-21</span></td></tr>
                     <tr class="v4"><td>아바타 입력</td><td>사진 없음. 얼굴형·피부톤·퍼스널컬러·체형을 직접 선택</td><td>얼굴 사진·전신 사진을 AI가 분석 → 보정 → 확인. 사진이 없으면 바로 편집 화면</td><td>FR-02, FR-03, FR-32~FR-34, NFR-01 <span class="tag q">Q-02</span></td></tr>
-                    <tr class="v4"><td>아바타 생김새 <span class="tag v4t">이슈</span></td><td>실사형 기본 착장 아바타(생성 방식 미정, D-07)</td><td>미리 만든 부품(얼굴형·눈·눈썹·입·헤어·안경)을 조립한다(검토). 정면 아바타에 약 15도 회전 연출을 넣는다.<br><span class="del">사진과 닮은 아바타를 이미지 생성 AI로 만든다(OpenAI 이미지 생성)</span></td><td>FR-45, FR-53 <span class="tag q">Q-22</span> <span class="tag q">Q-24</span> <span class="tag q">Q-25</span></td></tr>
+                    <tr class="v4"><td>아바타 생김새 <span class="tag v4t">이슈</span></td><td>실사형 기본 착장 아바타(생성 방식 미정, D-07)</td><td>미리 만든 부품(얼굴형·눈·눈썹·입·헤어·안경)을 조립한다(검토).<br><span class="del">사진과 닮은 아바타를 이미지 생성 AI로 만든다(OpenAI 이미지 생성)</span></td><td>FR-45 <span class="tag q">Q-22</span> <span class="tag q">Q-24</span></td></tr>
                     <tr class="v4"><td>키 <span class="tag v4t">이슈</span></td><td>직접 입력(140~210cm, 선택)</td><td>직접 입력. 전신 사진으로 키를 자동 추정하는 기능은 MVP에서 제외. 입력값은 아바타 비율에 반영</td><td>FR-33, FR-34</td></tr>
                     <tr class="v4"><td>입력 순서</td><td>아바타(계정) → 세션(상황·날짜·지역)</td><td><strong>미정</strong>: 상황·날짜/지역을 아바타 생성 전에 받을지 후에 받을지</td><td><span class="tag q">Q-01</span></td></tr>
                     <tr class="v4"><td>상황</td><td>고정 목록에서 하나</td><td>칩 선택 + "기타" 직접 입력</td><td>FR-06 <span class="tag q">Q-14</span></td></tr>
@@ -81,13 +81,13 @@
                     <tr class="v4"><td>보완하고 싶은 신체 특징</td><td>체형 정보(FR-27) 안의 복수 선택</td><td>코디 전에 부위 칩(머리·어깨·팔뚝·허리/배·가슴·다리) + 자유 입력, LLM이 해석</td><td>FR-46 <span class="tag q">Q-05</span> <span class="tag q">Q-08</span></td></tr>
                     <tr class="v4"><td>희망 실루엣</td><td>(2주차 화면 초안에 있던 기능. PRD v3에는 FR 없음)</td><td>삭제</td><td><span class="tag q">Q-15</span></td></tr>
                     <tr class="v4"><td>옷장 등록</td><td>촬영·갤러리. 상품 검색은 Post-MVP 쇼핑 연계(FR-48)</td><td>촬영·갤러리만. 네이버 쇼핑 검색 API 종료로 상품 검색 삭제(검토 중), 우회책: 상품 화면 스크린샷을 갤러리로 등록(임시 확정)</td><td>FR-36, FR-48 <span class="tag q">Q-16</span></td></tr>
-                    <tr class="v4"><td>배경 제거 <span class="tag v4t">이슈</span></td><td>등록 시 배경 제거(FR-37)</td><td>배경 제거는 옷장 등록 단계에서 끝낸다. 누끼 이미지를 아바타에 직접 입히지 않고, 의상 템플릿으로 바꾸는 입력으로 쓴다(검토)</td><td>FR-37 <span class="tag q">Q-26</span></td></tr>
-                    <tr class="v4"><td>착장 방식 <span class="tag v4t">이슈</span></td><td>모든 조합을 Try-On(외부 AI)으로 생성(FR-40)</td><td>의상 템플릿(몸판·핏·기장·넥라인·카라·소매·여밈·주머니·색·무늬·소재·로고)을 기준 아바타에 입히고, 체형에 맞춰 2D 메시로 변형한다. 사전 검증한 체형 범위 안에서만 지원.<br><span class="del">기준점(어깨·허리·발목) 맞춤 + AI 보정</span>. 베스트 코디 실사 Try-On(FASHN)은 재검토</td><td>FR-40, FR-47, FR-54, FR-52 <span class="tag q">Q-27</span> <span class="tag q">Q-28</span> <span class="tag q">Q-29</span></td></tr>
+                    <tr class="v4"><td>배경 제거 <span class="tag v4t">이슈</span></td><td>등록 시 배경 제거(FR-37)</td><td>배경 제거는 옷장 등록 단계에서 끝낸다. 누끼 이미지를 아바타에 직접 입히지 않고, 의상 템플릿으로 바꾸는 입력으로 쓴다(검토)</td><td>FR-37 <span class="tag q">Q-25</span></td></tr>
+                    <tr class="v4"><td>착장 방식 <span class="tag v4t">이슈</span></td><td>모든 조합을 Try-On(외부 AI)으로 생성(FR-40)</td><td>의상 템플릿(몸판·핏·기장·넥라인·카라·소매·여밈·주머니·색·무늬·소재·로고)을 기준 아바타에 입히고, 체형에 맞춰 2D 메시로 변형한다. 사전 검증한 체형 범위 안에서만 지원.<br><span class="del">기준점(어깨·허리·발목) 맞춤 + AI 보정</span>. 베스트 코디 실사 Try-On(FASHN)은 재검토</td><td>FR-40, FR-47, FR-53, FR-52 <span class="tag q">Q-26</span> <span class="tag q">Q-27</span> <span class="tag q">Q-28</span></td></tr>
                 </tbody>
             </table>
 
             <h3>0-2. 새로 추가하거나 바꾸는 기능 요구사항</h3>
-            <p>FR-32~FR-34, FR-45~FR-47은 v3에서 "아바타 만들기·외부 연동 PR"용으로 비워 둔 번호를 쓴다. FR-51~FR-54는 새 번호다.</p>
+            <p>FR-32~FR-34, FR-45~FR-47은 v3에서 "아바타 만들기·외부 연동 PR"용으로 비워 둔 번호를 쓴다. FR-51~FR-53은 새 번호다.</p>
             <table>
                 <thead><tr><th>ID</th><th>요구사항</th><th>설명</th><th>우선순위</th><th>비고·질문</th></tr></thead>
                 <tbody>
@@ -96,8 +96,7 @@
                     <tr class="v4"><td>FR-32</td><td>얼굴 사진 분석</td><td>AI가 얼굴 사진에서 얼굴형, 피부톤, 퍼스널컬러를 분석한다. 흐름: <strong>분석 결과 → 보정 → 확인 화면</strong>. 보정 화면은 FR-04(얼굴형)·FR-05(피부톤·퍼스널컬러) 선택지를 그대로 쓰고, 분석값을 미리 골라 둔다.</td><td>MVP</td><td><span class="tag v4t">이슈</span> 부품 조립 방식이면 분석 결과의 쓰임이 달라진다 <span class="tag q">Q-22</span>. 분석 실패(얼굴 없음, 여러 명) 시 다시 찍기 또는 직접 선택 안내</td></tr>
                     <tr class="v4"><td>FR-33</td><td>전신 사진 분석 (이슈 반영)</td><td>AI가 전신 사진에서 체격(체중 반영)과 체형(골격 반영)을 분석한다. <strong>키는 분석하지 않는다</strong>: 전신 사진만으로 키를 자동 추정하는 기능은 MVP에서 제외하고, 키는 사용자가 편집 화면(FR-34)에서 직접 입력한다. 흐름: <strong>분석 결과 → 보정 → 확인 화면</strong>.</td><td>MVP</td><td><span class="tag v4t">이슈</span> 체격·체형 분석은 유지하는지 <span class="tag q">Q-23</span> <span class="tag q">Q-3</span> <span class="tag q">Q-4</span></td></tr>
                     <tr class="v4"><td>FR-34</td><td>아바타 편집 화면과 확인</td><td>사진이 없으면 분석 단계 없이 바로 편집 화면을 보여 준다(v3의 직접 선택 흐름). 사진 분석 결과도 같은 편집 화면에서 고친다. 확인 화면에서 확정하면 아바타를 만든다(FR-10, FR-45).<br><strong>키</strong>는 여기서 숫자로 직접 입력하며(140~210cm), 입력값은 아바타의 전체 길이와 상·하체 비율에 반영한다. <span class="tag v4t">이슈</span><br>편집 화면에는 <strong>실제 몸과 다른 부분 보정</strong>이 있다: 부위 카테고리(머리·어깨·팔뚝·허리/배)를 고르고 입력하면 아바타에 반영한다. 카테고리마다 입력 예시를 하나씩 보여 준다.</td><td>MVP</td><td>입력 형식(칩 단계 vs 자유 입력) <span class="tag q">Q-06</span> <span class="tag q">Q-07</span></td></tr>
-                    <tr class="v4"><td>FR-45</td><td>부품 조립형 아바타 (이슈 반영)</td><td>사진으로 얼굴 이미지를 새로 생성하지 않고, 미리 제작한 부품을 조립해 얼굴을 만든다(검토).<ul><li>부품: 얼굴형, 눈, 눈썹, 입, 헤어, 안경</li><li>피부톤·퍼스널컬러(FR-05)와 헤어 색은 부품 색으로 반영한다(제안).</li><li>몸은 기준 아바타에 키(FR-34)·체격·보정 부위를 2D 메시 변형(FR-54)으로 반영한다.</li><li>부품 조합만으로 표현할 수 있는 범위와 한계를 기술 검증에서 정리한다(<a href="#section0-7">0-7</a>).</li></ul><span class="del">이미지 생성 AI(OpenAI, High 100장 약 $5.30)로 닮은 실사형 아바타 생성</span> → 대안으로만 남긴다.</td><td>MVP (검증 후 확정)</td><td><span class="tag v4t">이슈</span> 부품 수·제작 주체 <span class="tag q">Q-24</span>, 사진 분석과의 관계 <span class="tag q">Q-22</span>, 기존 Q-09 <span class="tag q">Q-29</span></td></tr>
-                    <tr class="v4"><td>FR-53</td><td>정면 아바타 약 15도 회전 연출</td><td>정면 아바타를 좌우 약 15도 돌려 보여 주는 연출을 넣는다. 얼굴 부품과 입힌 의상 템플릿이 회전한 모습에서도 어색하지 않은지 기술 검증으로 확인한다.</td><td>MVP (검증 후 확정)</td><td><span class="tag v4t">이슈</span> 구현 방식·노출 위치 <span class="tag q">Q-25</span></td></tr>
+                    <tr class="v4"><td>FR-45</td><td>부품 조립형 아바타 (이슈 반영)</td><td>사진으로 얼굴 이미지를 새로 생성하지 않고, 미리 제작한 부품을 조립해 얼굴을 만든다(검토).<ul><li>부품: 얼굴형, 눈, 눈썹, 입, 헤어, 안경</li><li>피부톤·퍼스널컬러(FR-05)와 헤어 색은 부품 색으로 반영한다(제안).</li><li>몸은 기준 아바타에 키(FR-34)·체격·보정 부위를 2D 메시 변형(FR-53)으로 반영한다.</li><li>부품 조합만으로 표현할 수 있는 범위와 한계를 기술 검증에서 정리한다(<a href="#section0-7">0-7</a>).</li></ul><span class="del">이미지 생성 AI(OpenAI, High 100장 약 $5.30)로 닮은 실사형 아바타 생성</span> → 대안으로만 남긴다.</td><td>MVP (검증 후 확정)</td><td><span class="tag v4t">이슈</span> 부품 수·제작 주체 <span class="tag q">Q-24</span>, 사진 분석과의 관계 <span class="tag q">Q-22</span>, 기존 Q-09 <span class="tag q">Q-28</span></td></tr>
                     <tr class="v4"><td>FR-06</td><td>상황 선택 (변경)</td><td>1주차 화면 초안처럼 상황을 칩으로 고른다. 목록에 없으면 "기타"를 눌러 직접 입력한다.</td><td>MVP</td><td>"기타" 입력을 추천에 어떻게 쓰는지 <span class="tag q">Q-14</span></td></tr>
                     <tr class="v4"><td>FR-11</td><td>날짜 및 지역 입력 (변경)</td><td>날짜와 지역은 둘 다 선택 입력이며 건너뛸 수 있다.<br><strong>날짜</strong>: 오늘(한국 표준시)부터 +1년까지.<br><strong>지역</strong>: 1차 필터 광역자치단체(특별시·광역시·특별자치시·도), 2차 필터 기초자치단체. 기초자치단체는 ① 도 소속 시·군(예: 경기도 수원시, 충청북도 청주시, 경상남도 하동군), ② 특별시·광역시의 구(예: 부산 사하구, 서울 강남구), ③ 광역시 소속 군(예: 대구 달성군, 인천 강화군). 특별자치시는 하위 단계가 없다. 전남광주통합특별시는 편의상 전라남도와 광주광역시로 나눠 표시한다. 날씨 조회 좌표는 해당 기초자치단체 시·군·구청의 위도·경도를 쓴다.</td><td>MVP</td><td>특별자치도·제주 행정시·일반구 처리 <span class="tag q">Q-13</span>, 건너뛸 때 추천 기준 <span class="tag q">Q-12</span></td></tr>
                     <tr class="v4"><td>FR-12</td><td>날씨 조회 (변경)</td><td>비·눈 같은 강수 조건은 오늘부터 14일 이내 날짜에만 추천에 쓴다. 14일보다 먼 날짜는 기온 기준만 쓴다.</td><td>MVP</td><td>예보 범위(16일) 밖 기온 기준 <span class="tag q">Q-11</span></td></tr>
@@ -105,10 +104,10 @@
                     <tr class="v4"><td>FR-46</td><td>코디 전 보완하고 싶은 신체 특징 입력</td><td>추천을 받기 전에 보완하고 싶은 부위를 칩(머리·어깨·팔뚝·허리/배·가슴·다리)으로 고르고 입력한다. 카테고리마다 예시를 하나씩 보여 준다. 진행 방식은 아바타 보정(FR-34)과 같다. 텍스트 입력은 LLM이 해석한다(임시 확정). 해석 결과는 "이렇게 이해했어요"로 보여 주고 고칠 수 있게 한다(제안).</td><td>MVP</td><td>한 번에 여러 보완 사항 입력 허용 여부 <span class="tag q">Q-08</span>, 아바타 보정과의 차이 <span class="tag q">Q-05</span></td></tr>
                     <tr class="v4"><td>FR-27</td><td>체형 정보 입력 (변경)</td><td>키·체격·골격은 FR-33(전신 사진 분석)·FR-34(편집 화면)로 옮긴다. "보완하고 싶은 신체 특징"은 FR-46으로 옮긴다.</td><td>MVP</td><td>체중 입력 여부 <span class="tag q">Q-03</span></td></tr>
                     <tr class="v4"><td>FR-36</td><td>내 옷 직접 추가 (변경)</td><td>촬영 또는 갤러리 두 경로만 둔다. 상품 검색 등록은 삭제한다(네이버 쇼핑 검색 API 종료, 추가 검토 중). 쇼핑몰 상품은 상품 화면을 스크린샷으로 저장해 갤러리로 등록한다(임시 확정).</td><td>MVP</td><td>스크린샷에 글자·모델이 섞일 때 처리 <span class="tag q">Q-16</span></td></tr>
-                    <tr class="v4"><td>FR-37</td><td>의상 이미지 정리 (변경)</td><td>배경 제거는 옷장 등록 단계에서 끝낸다. 정리한 이미지는 아바타에 직접 입히지 않고, 의상 템플릿(FR-47)을 고르고 색·무늬를 정하는 입력과 옷장 썸네일로 쓴다(검토).</td><td>MVP</td><td><span class="tag v4t">이슈</span> 사진 → 템플릿 변환 방법 <span class="tag q">Q-26</span></td></tr>
-                    <tr class="v4"><td>FR-47</td><td>의상 템플릿 착장 (이슈 반영)</td><td>옷 사진을 누끼 따서 입히는 대신, 미리 만든 의상 템플릿을 조합해 아바타에 입힌다(검토). 템플릿 구성 요소:<ul><li>형태: 기본 몸판, 핏, 기장</li><li>부품: 넥라인, 카라, 소매, 여밈, 주머니</li><li>표면: 색, 무늬, 소재 표현, 로고</li></ul>MVP에서 지원할 의상 종류와 종류별 필수 요소는 <a href="#section0-7">0-7</a>에서 정한다.<br><span class="del">신체 기준점에 옷 이미지 크기·위치를 맞추고 AI가 가장자리·주름·가려진 부분을 보정</span></td><td>MVP (검증 후 확정)</td><td><span class="tag v4t">이슈</span> 의상 종류 <span class="tag q">Q-27</span>, 기존 Q-17·Q-18 <span class="tag q">Q-29</span></td></tr>
-                    <tr class="v4"><td>FR-54</td><td>체형 2D 메시 변형과 지원 범위</td><td>체형마다 옷 이미지를 따로 만들지 않도록, 기준 아바타와 의상 템플릿에 같은 2D 메시 변형을 적용한다.<ul><li>핏(슬림·레귤러·오버 등)별 여유분과 넥라인·소매·주머니 등 부품 위치 규칙을 정한다.</li><li>사전 검증한 체형 범위 안에서만 지원하고, 범위를 벗어나면 입력을 제한하거나 기본 형태를 유지한다.</li><li>보정 부위(FR-34 어깨·팔뚝·허리/배)도 메시 변형 값으로 반영한다(제안).</li></ul></td><td>MVP (검증 후 확정)</td><td><span class="tag v4t">이슈</span> 체형 범위와 범위 밖 처리 <span class="tag q">Q-28</span></td></tr>
-                    <tr class="v4"><td>FR-52</td><td>베스트 코디 실사 착장</td><td>베스트 코디 하나만 실사에 가까운 Try-On API(FASHN)로 다시 그린다. 비용을 따져 넣을지 정한다.</td><td>검토(MVP 여부 미정)</td><td><span class="tag v4t">이슈</span> 템플릿 방식에서도 둘지 <span class="tag q">Q-29</span>, "베스트"의 정의와 비용 한도 <span class="tag q">Q-19</span></td></tr>
+                    <tr class="v4"><td>FR-37</td><td>의상 이미지 정리 (변경)</td><td>배경 제거는 옷장 등록 단계에서 끝낸다. 정리한 이미지는 아바타에 직접 입히지 않고, 의상 템플릿(FR-47)을 고르고 색·무늬를 정하는 입력과 옷장 썸네일로 쓴다(검토).</td><td>MVP</td><td><span class="tag v4t">이슈</span> 사진 → 템플릿 변환 방법 <span class="tag q">Q-25</span></td></tr>
+                    <tr class="v4"><td>FR-47</td><td>의상 템플릿 착장 (이슈 반영)</td><td>옷 사진을 누끼 따서 입히는 대신, 미리 만든 의상 템플릿을 조합해 아바타에 입힌다(검토). 템플릿 구성 요소:<ul><li>형태: 기본 몸판, 핏, 기장</li><li>부품: 넥라인, 카라, 소매, 여밈, 주머니</li><li>표면: 색, 무늬, 소재 표현, 로고</li></ul>MVP에서 지원할 의상 종류와 종류별 필수 요소는 <a href="#section0-7">0-7</a>에서 정한다.<br><span class="del">신체 기준점에 옷 이미지 크기·위치를 맞추고 AI가 가장자리·주름·가려진 부분을 보정</span></td><td>MVP (검증 후 확정)</td><td><span class="tag v4t">이슈</span> 의상 종류 <span class="tag q">Q-26</span>, 기존 Q-17·Q-18 <span class="tag q">Q-28</span></td></tr>
+                    <tr class="v4"><td>FR-53</td><td>체형 2D 메시 변형과 지원 범위</td><td>체형마다 옷 이미지를 따로 만들지 않도록, 기준 아바타와 의상 템플릿에 같은 2D 메시 변형을 적용한다.<ul><li>핏(슬림·레귤러·오버 등)별 여유분과 넥라인·소매·주머니 등 부품 위치 규칙을 정한다.</li><li>사전 검증한 체형 범위 안에서만 지원하고, 범위를 벗어나면 입력을 제한하거나 기본 형태를 유지한다.</li><li>보정 부위(FR-34 어깨·팔뚝·허리/배)도 메시 변형 값으로 반영한다(제안).</li></ul></td><td>MVP (검증 후 확정)</td><td><span class="tag v4t">이슈</span> 체형 범위와 범위 밖 처리 <span class="tag q">Q-27</span></td></tr>
+                    <tr class="v4"><td>FR-52</td><td>베스트 코디 실사 착장</td><td>베스트 코디 하나만 실사에 가까운 Try-On API(FASHN)로 다시 그린다. 비용을 따져 넣을지 정한다.</td><td>검토(MVP 여부 미정)</td><td><span class="tag v4t">이슈</span> 템플릿 방식에서도 둘지 <span class="tag q">Q-28</span>, "베스트"의 정의와 비용 한도 <span class="tag q">Q-19</span></td></tr>
                     <tr class="v4"><td>NFR-01</td><td>사진 동의·처리 (재정의)</td><td>동의 전에는 사진을 업로드하지 않는다. 원본 사진은 분석·생성이 끝나면 지우고, 외부 AI 서비스가 원본을 학습·보관하지 않는 조건을 확인한다(제안).</td><td><span class="del">Post-MVP</span> MVP</td><td><span class="tag q">Q-10</span></td></tr>
                 </tbody>
             </table>
@@ -128,9 +127,9 @@ flowchart TD
     B --> R
     R --> E[편집 화면 · 보정<br/>키 직접 입력 · 부위 보정<br/>FR-34]
     E --> K[확인 화면]
-    K --> G[부품 조립 아바타 + 메시 변형<br/>FR-45 · FR-54 · 15도 회전 FR-53]
+    K --> G[부품 조립 아바타 + 메시 변형<br/>FR-45 · FR-53]
     G --> X[/코디 전 보완 특징 입력 FR-46/]
-    X --> Y[추천 · 의상 템플릿 착장<br/>FR-47 · FR-54]
+    X --> Y[추천 · 의상 템플릿 착장<br/>FR-47 · FR-53]
     Q[상황·날짜/지역<br/>FR-06 · FR-11] -.->|Q-01 앞? 뒤?| S
     G -.->|Q-01| Q
 </pre>
@@ -163,11 +162,10 @@ flowchart TD
                     <tr class="v4"><td><span class="tag q">Q-22</span></td><td>얼굴을 부품으로 조립한다면 얼굴 사진 분석(FR-32)은 계속 하는가? 한다면 분석 결과로 부품(얼굴형·피부톤·헤어 등)을 자동으로 골라 주는 용도인가?</td><td>이슈는 "사진으로 얼굴 이미지를 새로 생성하는 방식 대신"이라고만 했다. 사진을 아예 받지 않으면 FR-02·FR-03·NFR-01·Q-10이 다시 Post-MVP가 된다.</td><td>MVP는 사진 분석으로 부품을 미리 골라 주고 사용자가 고친다. 사진이 없으면 직접 선택. 얼굴 이미지 생성은 하지 않는다</td><td>FR-02, FR-03, FR-32, FR-45</td></tr>
                     <tr class="v4"><td><span class="tag q">Q-23</span></td><td>키를 뺀 뒤에도 전신 사진으로 체격·체형(골격)을 분석하는가?</td><td>이슈는 키 자동 추정만 제외했다. 체격·체형 분석까지 빠지면 전신 사진을 받을 이유가 없어진다.</td><td>체격 3단계만 분석해 미리 고르고, 골격은 신뢰도가 낮으면 "잘 모르겠어요"</td><td>FR-33, Q-03, Q-04</td></tr>
                     <tr class="v4"><td><span class="tag q">Q-24</span></td><td>얼굴 부품은 종류마다 몇 개를 만들고, 누가 제작하는가? 성별·헤어 길이별로 따로 만드는가?</td><td>부품 수가 표현 범위를 정하고 제작 일정을 좌우한다. 이슈는 "표현 범위와 한계를 정리"하라고만 했다.</td><td>얼굴형 3~4, 눈·눈썹·입 각 6, 헤어 성별별 8, 안경 3으로 시작. 디자인 담당 제작, 색은 코드로 바꿈</td><td>FR-45, 0-7</td></tr>
-                    <tr class="v4"><td><span class="tag q">Q-25</span></td><td>약 15도 회전은 어떻게 구현하고 어디에서 보이는가? (2D 메시로 기울이기 / 15도 시점 부품·템플릿을 따로 그리기 / 좌우 둘 다인지)</td><td>회전하면 얼굴 부품과 옷 템플릿의 보이는 모양이 달라져, 방식에 따라 제작량이 크게 다르다.</td><td>정면 + 15도 두 시점만 지원. 결과 화면에서 좌우로 넘겨 보기. 15도 시점은 메시 변형으로 먼저 시험하고 어색하면 시점별 에셋</td><td>FR-53, FR-54</td></tr>
-                    <tr class="v4"><td><span class="tag q">Q-26</span></td><td>내가 등록한 옷 사진은 어떻게 의상 템플릿이 되는가? (AI가 종류·색·넥라인 등을 뽑아 템플릿을 고름 / 사용자가 직접 고름) 무늬·로고는 사진에서 잘라 붙이는가?</td><td>템플릿 방식이면 "내 옷"이 실제 사진과 다르게 보일 수 있다. v3 FR-38 자동 태깅과 이어지는 방법이 정해지지 않았다.</td><td>AI 태깅(FR-38)으로 템플릿과 요소를 미리 고르고 사용자가 확인·수정. 색은 사진에서 대표색 추출, 무늬는 MVP에서 단색·스트라이프·체크만, 로고는 Post-MVP</td><td>FR-36~FR-38, FR-47</td></tr>
-                    <tr class="v4"><td><span class="tag q">Q-27</span></td><td>MVP에서 지원할 의상 종류와 종류별 필수 요소는?</td><td>이슈의 완료 조건이지만 아직 목록이 없다. 원피스·신발·가방을 템플릿에 넣을지도 정해야 한다.</td><td><a href="#section0-7">0-7</a>의 제안 표를 기준으로 확정</td><td>FR-20, FR-47, 0-7</td></tr>
-                    <tr class="v4"><td><span class="tag q">Q-28</span></td><td>지원 체형 범위는 어디까지이고, 범위를 벗어나면 입력을 막는가, 기본 형태로 보여 주는가?</td><td>이슈는 "제한하거나 기본 형태를 유지"를 모두 적었다. 키 입력 허용 범위(140~210cm)와 메시 검증 범위가 다를 수 있다.</td><td>키 입력은 140~210cm 그대로 허용하고, 검증 범위 밖이면 가장 가까운 경계 체형으로 그린 뒤 "비슷한 체형으로 보여 드려요" 안내</td><td>FR-27, FR-34, FR-54</td></tr>
-                    <tr class="v4"><td><span class="tag q">Q-29</span></td><td>템플릿 방식을 채택하면 이전 초안의 이미지 생성 API(Q-09), AI 보정(Q-17·Q-18), 베스트 코디 실사 Try-On(FR-52, Q-19)은 MVP에서 빼는가?</td><td>외부 AI 비용이 크게 줄지만, 이전 초안 질문들이 열린 채 남아 있다.</td><td>기술 검증 결과가 나오면 Q-09·Q-17·Q-18은 닫고, FR-52는 Post-MVP로</td><td>FR-45, FR-47, FR-52, Q-09, Q-17~Q-19</td></tr>
+                    <tr class="v4"><td><span class="tag q">Q-25</span></td><td>내가 등록한 옷 사진은 어떻게 의상 템플릿이 되는가? (AI가 종류·색·넥라인 등을 뽑아 템플릿을 고름 / 사용자가 직접 고름) 무늬·로고는 사진에서 잘라 붙이는가?</td><td>템플릿 방식이면 "내 옷"이 실제 사진과 다르게 보일 수 있다. v3 FR-38 자동 태깅과 이어지는 방법이 정해지지 않았다.</td><td>AI 태깅(FR-38)으로 템플릿과 요소를 미리 고르고 사용자가 확인·수정. 색은 사진에서 대표색 추출, 무늬는 MVP에서 단색·스트라이프·체크만, 로고는 Post-MVP</td><td>FR-36~FR-38, FR-47</td></tr>
+                    <tr class="v4"><td><span class="tag q">Q-26</span></td><td>MVP에서 지원할 의상 종류와 종류별 필수 요소는?</td><td>이슈의 완료 조건이지만 아직 목록이 없다. 원피스·신발·가방을 템플릿에 넣을지도 정해야 한다.</td><td><a href="#section0-7">0-7</a>의 제안 표를 기준으로 확정</td><td>FR-20, FR-47, 0-7</td></tr>
+                    <tr class="v4"><td><span class="tag q">Q-27</span></td><td>지원 체형 범위는 어디까지이고, 범위를 벗어나면 입력을 막는가, 기본 형태로 보여 주는가?</td><td>이슈는 "제한하거나 기본 형태를 유지"를 모두 적었다. 키 입력 허용 범위(140~210cm)와 메시 검증 범위가 다를 수 있다.</td><td>키 입력은 140~210cm 그대로 허용하고, 검증 범위 밖이면 가장 가까운 경계 체형으로 그린 뒤 "비슷한 체형으로 보여 드려요" 안내</td><td>FR-27, FR-34, FR-53</td></tr>
+                    <tr class="v4"><td><span class="tag q">Q-28</span></td><td>템플릿 방식을 채택하면 이전 초안의 이미지 생성 API(Q-09), AI 보정(Q-17·Q-18), 베스트 코디 실사 Try-On(FR-52, Q-19)은 MVP에서 빼는가?</td><td>외부 AI 비용이 크게 줄지만, 이전 초안 질문들이 열린 채 남아 있다.</td><td>기술 검증 결과가 나오면 Q-09·Q-17·Q-18은 닫고, FR-52는 Post-MVP로</td><td>FR-45, FR-47, FR-52, Q-09, Q-17~Q-19</td></tr>
                 </tbody>
             </table>
 
@@ -178,13 +176,12 @@ flowchart TD
                     <tr class="v4"><td>FR-32, FR-33</td><td><ul><li><label><input type="checkbox">동의하지 않으면 사진 업로드 요소가 보이지 않는다.</label></li><li><label><input type="checkbox">분석 결과 → 보정 → 확인 세 화면을 거친다.</label></li><li><label><input type="checkbox">보정 화면에서 분석값을 모두 바꿀 수 있다.</label></li><li><label><input type="checkbox">분석에 실패하면 다시 찍기 또는 직접 선택을 안내한다.</label></li><li><label><input type="checkbox">전신 사진에서 키를 추정하지 않으며, 키 입력란은 비어 있거나 사용자가 넣은 값만 보인다.</label></li></ul></td></tr>
                     <tr class="v4"><td>FR-34</td><td><ul><li><label><input type="checkbox">사진 없이 시작하면 분석 화면 없이 바로 편집 화면이 열린다.</label></li><li><label><input type="checkbox">부위 카테고리마다 예시가 하나씩 보인다.</label></li></ul></td></tr>
                     <tr class="v4"><td>FR-45</td><td><ul><li><label><input type="checkbox">얼굴형·눈·눈썹·입·헤어·안경 부품을 골라 조립한 얼굴이 아바타에 보인다.</label></li><li><label><input type="checkbox">피부톤·헤어 색을 바꾸면 부품 색이 바뀐다.</label></li><li><label><input type="checkbox">외부 이미지 생성 API를 호출하지 않는다.</label></li></ul></td></tr>
-                    <tr class="v4"><td>FR-53</td><td><ul><li><label><input type="checkbox">정면과 약 15도 회전 모습을 오갈 수 있고, 회전 모습에서도 얼굴 부품과 의상이 어긋나지 않는다.</label></li></ul></td></tr>
                     <tr class="v4"><td>FR-06</td><td><ul><li><label><input type="checkbox">상황 칩 중 하나 또는 "기타" 직접 입력으로 다음 단계로 갈 수 있다.</label></li></ul></td></tr>
                     <tr class="v4"><td>FR-11, FR-12</td><td><ul><li><label><input type="checkbox">날짜·지역을 건너뛰어도 추천까지 갈 수 있다.</label></li><li><label><input type="checkbox">오늘 ~ +1년만 고를 수 있다.</label></li><li><label><input type="checkbox">14일보다 먼 날짜는 비·눈 근거가 추천에 나오지 않는다.</label></li><li><label><input type="checkbox">광역을 고르면 그 아래 기초자치단체만 보이고, 특별자치시는 2차 필터가 없다.</label></li><li><label><input type="checkbox">광주광역시와 전라남도가 따로 보인다.</label></li></ul></td></tr>
                     <tr class="v4"><td>FR-46</td><td><ul><li><label><input type="checkbox">부위 칩 6개가 보이고 칩마다 예시가 있다.</label></li><li><label><input type="checkbox">자유 입력을 LLM이 해석한 결과를 보여 주고 고칠 수 있다.</label></li></ul></td></tr>
                     <tr class="v4"><td>FR-36</td><td><ul><li><label><input type="checkbox">등록 경로는 촬영과 갤러리뿐이며 상품 검색 입력란이 없다.</label></li><li><label><input type="checkbox">상품 스크린샷을 갤러리로 올려 등록할 수 있다.</label></li></ul></td></tr>
                     <tr class="v4"><td>FR-47</td><td><ul><li><label><input type="checkbox">MVP 의상 종류마다 필수 요소를 골라 템플릿 의상을 아바타에 입힐 수 있다.</label></li><li><label><input type="checkbox">색·무늬를 바꾸면 템플릿 표면만 바뀌고 형태는 유지된다.</label></li><li><label><input type="checkbox">착장 단계에서 배경 제거를 다시 호출하지 않는다.</label></li></ul></td></tr>
-                    <tr class="v4"><td>FR-54</td><td><ul><li><label><input type="checkbox">지원 범위 안의 대표 체형 × 핏 조합에서 넥라인·소매·주머니가 정해진 위치에 놓인다.</label></li><li><label><input type="checkbox">키를 바꾸면 아바타와 옷이 함께 늘어나거나 줄어든다.</label></li><li><label><input type="checkbox">범위 밖 체형은 정해진 방식(Q-28)으로 처리되고 안내가 보인다.</label></li></ul></td></tr>
+                    <tr class="v4"><td>FR-53</td><td><ul><li><label><input type="checkbox">지원 범위 안의 대표 체형 × 핏 조합에서 넥라인·소매·주머니가 정해진 위치에 놓인다.</label></li><li><label><input type="checkbox">키를 바꾸면 아바타와 옷이 함께 늘어나거나 줄어든다.</label></li><li><label><input type="checkbox">범위 밖 체형은 정해진 방식(Q-27)으로 처리되고 안내가 보인다.</label></li></ul></td></tr>
                 </tbody>
             </table>
 
@@ -204,22 +201,20 @@ flowchart TD
                     <tr class="v4"><td>C-80</td><td>대상 사용자를 20대 초중반 대학생(취업준비생 포함)으로 한정(2-2)</td><td>팀 결정. 사용자층을 좁혀 상황 목록·기본 제공 의상·추천 규칙을 구체적으로 정하고 검증 대상을 분명히 한다</td></tr>
                     <tr class="v4"><td>C-81</td><td>얼굴은 부품 조립 방식으로 검토(FR-45), 이미지 생성 API는 대안으로</td><td>팀원 이슈. 생성형 이미지는 결과가 매번 달라 같은 아바타를 유지하기 어렵고 비용이 든다. 부품은 같은 입력에 같은 결과가 나온다</td></tr>
                     <tr class="v4"><td>C-82</td><td>전신 사진 키 자동 추정 제외, 키 직접 입력(FR-33, FR-34)</td><td>팀원 이슈. 사진 한 장으로는 키를 정확히 알 수 없다</td></tr>
-                    <tr class="v4"><td>C-83</td><td>의상 템플릿 착장과 2D 메시 변형(FR-47, FR-54)</td><td>팀원 이슈. 누끼 이미지를 직접 입히면 체형마다 어색해지고, 체형별 옷 이미지를 모두 만들 수는 없다. 검증한 체형 범위 안에서 결과를 보장한다</td></tr>
-                    <tr class="v4"><td>C-84</td><td>정면 아바타 약 15도 회전 연출(FR-53)</td><td>팀원 이슈. 정면만으로는 옷의 입체감이 잘 보이지 않는다</td></tr>
+                    <tr class="v4"><td>C-83</td><td>의상 템플릿 착장과 2D 메시 변형(FR-47, FR-53)</td><td>팀원 이슈. 누끼 이미지를 직접 입히면 체형마다 어색해지고, 체형별 옷 이미지를 모두 만들 수는 없다. 검증한 체형 범위 안에서 결과를 보장한다</td></tr>
                 </tbody>
             </table>
 
             <h3 id="section0-7">0-7. 아바타·착장 기술 검증 계획 <span class="tag v4t">이슈</span></h3>
-            <p class="note">팀원 이슈 "MVP 아바타와 가상 착장 구현 방식 구체화, 정면 약 15도 회전과 체형 변화에 따른 옷 템플릿 변형 기술 검증"을 옮겼다. 아래 항목의 결과로 FR-45, FR-47, FR-53, FR-54를 확정하고 후속 작업을 정한다. UI는 팀원 디자인 파일 "FitMe 아바타 생성 v4"를 참고한다.</p>
+            <p class="note">팀원 이슈 "MVP 아바타와 가상 착장 구현 방식 구체화, 정면 약 15도 회전과 체형 변화에 따른 옷 템플릿 변형 기술 검증"을 옮겼다. 정면 약 15도 회전 연출은 이번 범위에서 제외했다. 아래 항목의 결과로 FR-45, FR-47, FR-53를 확정하고 후속 작업을 정한다. UI는 팀원 디자인 파일 "FitMe 아바타 생성 v4"를 참고한다.</p>
             <table>
                 <thead><tr><th>검증 항목</th><th>할 일</th><th>완료 조건</th><th>관련</th></tr></thead>
                 <tbody>
                     <tr class="v4"><td>얼굴 구성 방식</td><td>사진에서 얼굴 이미지를 새로 생성하는 대신 얼굴형·눈·눈썹·입·헤어·안경 부품을 조립하는 방식을 검토한다. 부품 조합만으로 사용자가 고른 특징을 표현할 수 있는 범위와 한계를 정리한다.</td><td>부품 조립 방식의 지원 범위와 제한 사항이 정리되어 있다.</td><td>FR-45 <span class="tag q">Q-22</span> <span class="tag q">Q-24</span></td></tr>
                     <tr class="v4"><td>체형 입력 범위</td><td>전신 사진 키 자동 추정을 MVP에서 뺀다. 키 직접 입력값이 아바타 비율에 반영되는 방식을 정리한다.</td><td>MVP 체형 입력 항목과 키 직접 입력 정책이 명시되어 있다.</td><td>FR-33, FR-34 <span class="tag q">Q-23</span></td></tr>
-                    <tr class="v4"><td>의상 템플릿 구성</td><td>누끼 이미지를 직접 입히는 대신 의상 템플릿을 쓰는 방식을 검토한다. 구성 요소(아래 표)와 MVP 의상 종류·종류별 필수 요소를 정한다.</td><td>템플릿 구성 요소와 MVP 대상 의상 종류가 정리되어 있다.</td><td>FR-47 <span class="tag q">Q-26</span> <span class="tag q">Q-27</span></td></tr>
-                    <tr class="v4"><td>체형 변화 메시 변형</td><td>기준 아바타와 템플릿에 2D 메시 변형을 적용한다. 핏별 여유분과 넥라인·소매·주머니 위치 규칙을 정한다. 사전 검증한 체형 범위 안에서만 지원하고 범위 밖 처리 방식을 정한다. 대표 체형 × 핏 조합에서 어색해지는 사례를 확인한다.</td><td>검증에 쓸 체형 범위·핏·부품 배치 규칙이 정리되어 있다.</td><td>FR-54 <span class="tag q">Q-28</span></td></tr>
-                    <tr class="v4"><td>정면 약 15도 회전</td><td>정면 아바타의 약 15도 회전 연출이 부품 얼굴과 템플릿 의상에서 자연스럽게 동작하는지 확인한다.</td><td>회전 방식과 어색한 사례가 정리되어 있다.</td><td>FR-53 <span class="tag q">Q-25</span></td></tr>
-                    <tr class="v4"><td>결과 문서화</td><td>검증 결과를 바탕으로 MVP 구현 방식과 후속 작업 항목을 정리하고, 이 PRD의 관련 FR·질문을 갱신한다.</td><td>MVP 구현 방식과 후속 작업 목록이 문서로 남아 있다.</td><td><span class="tag q">Q-29</span></td></tr>
+                    <tr class="v4"><td>의상 템플릿 구성</td><td>누끼 이미지를 직접 입히는 대신 의상 템플릿을 쓰는 방식을 검토한다. 구성 요소(아래 표)와 MVP 의상 종류·종류별 필수 요소를 정한다.</td><td>템플릿 구성 요소와 MVP 대상 의상 종류가 정리되어 있다.</td><td>FR-47 <span class="tag q">Q-25</span> <span class="tag q">Q-26</span></td></tr>
+                    <tr class="v4"><td>체형 변화 메시 변형</td><td>기준 아바타와 템플릿에 2D 메시 변형을 적용한다. 핏별 여유분과 넥라인·소매·주머니 위치 규칙을 정한다. 사전 검증한 체형 범위 안에서만 지원하고 범위 밖 처리 방식을 정한다. 대표 체형 × 핏 조합에서 어색해지는 사례를 확인한다.</td><td>검증에 쓸 체형 범위·핏·부품 배치 규칙이 정리되어 있다.</td><td>FR-53 <span class="tag q">Q-27</span></td></tr>
+                    <tr class="v4"><td>결과 문서화</td><td>검증 결과를 바탕으로 MVP 구현 방식과 후속 작업 항목을 정리하고, 이 PRD의 관련 FR·질문을 갱신한다.</td><td>MVP 구현 방식과 후속 작업 목록이 문서로 남아 있다.</td><td><span class="tag q">Q-28</span></td></tr>
                 </tbody>
             </table>
 
@@ -227,13 +222,13 @@ flowchart TD
             <table>
                 <thead><tr><th>구분</th><th>요소</th><th>설명</th></tr></thead>
                 <tbody>
-                    <tr class="v4"><td>형태</td><td>기본 몸판, 핏, 기장</td><td>옷의 기본 실루엣. 핏(슬림·레귤러·오버 등)은 메시 변형의 여유분을 정한다(FR-54)</td></tr>
+                    <tr class="v4"><td>형태</td><td>기본 몸판, 핏, 기장</td><td>옷의 기본 실루엣. 핏(슬림·레귤러·오버 등)은 메시 변형의 여유분을 정한다(FR-53)</td></tr>
                     <tr class="v4"><td>부품</td><td>넥라인, 카라, 소매, 여밈, 주머니</td><td>몸판 위에 붙는 부품. 체형이 바뀌어도 정해진 위치 규칙을 따른다</td></tr>
-                    <tr class="v4"><td>표면</td><td>색, 무늬, 소재 표현, 로고</td><td>형태를 바꾸지 않고 표면만 칠한다. 무늬·로고 범위는 <span class="tag q">Q-26</span></td></tr>
+                    <tr class="v4"><td>표면</td><td>색, 무늬, 소재 표현, 로고</td><td>형태를 바꾸지 않고 표면만 칠한다. 무늬·로고 범위는 <span class="tag q">Q-25</span></td></tr>
                 </tbody>
             </table>
 
-            <h4>MVP 의상 종류와 필수 요소 (제안, <span class="tag q">Q-27</span>)</h4>
+            <h4>MVP 의상 종류와 필수 요소 (제안, <span class="tag q">Q-26</span>)</h4>
             <table>
                 <thead><tr><th>분류</th><th>종류</th><th>필수 요소</th></tr></thead>
                 <tbody>
@@ -850,7 +845,7 @@ flowchart TD
                     <tr><td>v2 보완</td><td>2026-12-05</td><td>NASA POWER를 과거 날짜 폴백으로 추가(FR-12), FR-13 기상청 출처 명시, 체형 정보 4종 선택 입력(FR-27)과 추천 이유 표시(FR-28), 얼굴 A안 확정·B안 MVP 제외(D-07), 친구 A/B 투표 제안(FR-29, D-14), AI 사용 범위 제안(D-15), FASHN 검토(Post-MVP). 변경 이유는 C-26~C-34(design/changes-v1-to-v2.md). 9·10장 상세는 design/architecture.md, 13장 목록은 changes-v1-to-v2.md로 이동</td></tr>
                     <tr><td>v2 보완</td><td>2026-12-06</td><td>퍼스널컬러 4분할 확정, 피부톤 파운데이션 호수 병기(FR-05, D-02). 선호 코디 스타일·악세서리·가방 추천을 Post-MVP로(2-4). 얼굴 사진 입력(FR-02, FR-03, NFR-01)을 Post-MVP로 옮기고 얼굴형 직접 선택(FR-04)만 남김, 임시 원본 사진 저장소 삭제(D-07, D-09). 입력 화면을 5단계로 나누고 옷장 만들기(FR-07)를 건너뛸 수 있게 함(8-1). 제안 추가: 겨울 점퍼 필수와 서로 다른 3개 기준(FR-14), 날짜 상한 +14일(FR-11, D-05), 옷장 28종(D-03), 얼굴 꾸미기(FR-10, D-02), 친구에게 투표 맡기와 투표 필수·나머지 건너뛰기 단계, "둘 다 아쉬워요"(FR-29). 설계 근거 문서를 주제별(design/weather.md, avatar.md, recommendation.md, result-sharing.md, llm.md)로 합치고 ADR 번호를 해당 문서 이름으로 바꿈. 아바타 항목 기본값과 ① 건너뛰기 제안(FR-04, FR-05, FR-10). 댓글(FR-22) Post-MVP로 옮기고 투표 이유 칩과 투표 뒤 결과 공개 확정(FR-29). 성별 선택 제안(FR-30, D-16). 추천 규칙 정리: 날씨·계절 규칙 W1~W6, 여름 점퍼 없음, 일교차는 봄·가을만, 거르기 F5·F6, 규칙 전체 목록(design/recommendation.md 2-1, 5-6, 5-7), D-17. 날짜 오늘 −92일 ~ +14일과 과거 기상 API·NASA 폴백 삭제(FR-11, FR-12, D-05), 챙길 것 안내(FR-31), 의상 번호 표시·말하는 아바타(FR-28), 나만의 패션 브랜딩 Post-MVP, 성별 안내 문구 원칙(FR-30). 비·눈 신발 규칙 채택(D-17). 과거 날짜를 빼지 않고 오늘 −92일까지로 줄임(FR-11). 옷장 빈 분류·옷장 밖 채워 보기(FR-07, FR-15). 의상별 근거 표시 삭제, 말풍선 구어체 문구, 말하는 아바타 MVP 마지막 순서(FR-28). 결과 화면 계절 배경 미적용. 외출 날 기상특보 안내 Post-MVP(검토). 날짜 축소 이유와 테스트 방법(FIXTURE·개발용 날씨 바꾸기) 정리, 날짜 하한을 오늘로(FR-11). Open-Meteo 실패 시 기상청 일별 평년값으로 추천(FR-12, NASA POWER 평년값과 비교). 변경 이유는 C-35~C-62(design/changes-v1-to-v2.md)</td></tr>
                     <tr class="v3"><td>v3 (작성 중)</td><td>2026-12-07</td><td>디지털 옷장·기본 제공 의상·가상 착장 반영: 실사형 기본 착장 아바타(FR-10), 내 옷 직접 추가·정리·태깅·관리(FR-36~FR-39), 기본 제공 의상(FR-20 재정의), 추천 범위(FR-50), 가상 착장(FR-40), 구매 고민 도우미(FR-41~FR-43), 계정 삭제(FR-35), NFR-10·11·14·15, Post-MVP FR-44·48·49, D-19~D-22·D-25·D-26. FR-07·FR-21 삭제. 변경 이유 C-63~C-70(13-2)</td></tr>
-                    <tr class="v4"><td>v4 (작성 중)</td><td>2026-12-08</td><td>팀 추가 요구사항 반영(0장): 대상 사용자를 20대 초중반 대학생(취업준비생 포함)으로 한정(2-2), 얼굴·전신 사진 분석과 보정·확인 화면(FR-02, FR-03, FR-32~FR-34, NFR-01), 닮은 아바타 생성(FR-45), 상황 "기타"(FR-06), 드레스 코드 제외(FR-08, FR-09, D-04), 날짜 +1년·지역 2단계 필터·둘 다 선택 입력(FR-11, FR-12), 현재 위치·지도 Post-MVP(FR-51), 코디 전 보완 특징 입력(FR-46), 희망 실루엣 삭제, 상품 검색 삭제·스크린샷 등록(FR-36), 기준점 맞춤 착장과 AI 보정(FR-47), 베스트 코디 실사 Try-On 검토(FR-52). 아바타·착장 구현 방식 이슈 반영(0-7): 부품 조립 얼굴(FR-45), 키 직접 입력(FR-33, FR-34), 의상 템플릿 착장(FR-47), 정면 약 15도 회전(FR-53), 체형 2D 메시 변형(FR-54). 질문 Q-01~Q-29</td></tr>
+                    <tr class="v4"><td>v4 (작성 중)</td><td>2026-12-08</td><td>팀 추가 요구사항 반영(0장): 대상 사용자를 20대 초중반 대학생(취업준비생 포함)으로 한정(2-2), 얼굴·전신 사진 분석과 보정·확인 화면(FR-02, FR-03, FR-32~FR-34, NFR-01), 닮은 아바타 생성(FR-45), 상황 "기타"(FR-06), 드레스 코드 제외(FR-08, FR-09, D-04), 날짜 +1년·지역 2단계 필터·둘 다 선택 입력(FR-11, FR-12), 현재 위치·지도 Post-MVP(FR-51), 코디 전 보완 특징 입력(FR-46), 희망 실루엣 삭제, 상품 검색 삭제·스크린샷 등록(FR-36), 기준점 맞춤 착장과 AI 보정(FR-47), 베스트 코디 실사 Try-On 검토(FR-52). 아바타·착장 구현 방식 이슈 반영(0-7): 부품 조립 얼굴(FR-45), 키 직접 입력(FR-33, FR-34), 의상 템플릿 착장(FR-47), 체형 2D 메시 변형(FR-53). 질문 Q-01~Q-28</td></tr>
                 </tbody>
             </table>
         </div>
