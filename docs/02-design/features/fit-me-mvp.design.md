@@ -494,7 +494,7 @@ sequenceDiagram
 
 ### 3.1 ERD
 
-v3 ERD([architecture.md](../../design/architecture.md) 7-2)에서 v4로 바꾼 점은 3.4에 있다.
+v3 ERD(PRD v3 10-1, 이전 판 `git show 1bc9966:docs/design/architecture.md` 7-2)에서 v4로 바꾼 점은 3.4에 있다. 모델을 이렇게 정한 이유는 [architecture.md](../../design/architecture.md) 3장에 있다.
 
 ```mermaid
 erDiagram
@@ -739,11 +739,11 @@ erDiagram
 
 ### 3.4 v3 ERD에서 바꾼 점 (제안)
 
-| 항목 | v3 (architecture.md 7-2) | v4 이 문서 | 이유 |
+| 항목 | v3 (PRD v3 10-1) | v4 이 문서 | 이유 |
 |---|---|---|---|
 | 아바타 | `AVATAR.avatar_image_key`, 생성 상태 GENERATING | **선택값 컬럼**(부품·색·체형·보정·값 출처), 이미지 없음 | 부품 조립(FR-45)이라 그림은 브라우저가 그린다 |
 | 착장 결과 | `TRYON_RESULT`(조합 캐시) | **삭제** | 템플릿 착장은 브라우저에서 즉시 그린다. FR-52를 넣으면 다시 추가 |
-| 옷 테이블 | `WARDROBE_ITEM` + `CATALOG_ITEM`, `OUTFIT_ITEM`은 둘 중 하나(XOR) | **`GARMENT` 하나** + `source` | 속성 목록이 같고(asset-spec 12-6) 추천 후보 조회·`OUTFIT_ITEM` 외래 키가 하나로 단순해진다. 구매 후보 전용 값은 `PURCHASE_CANDIDATE`로 분리 |
+| 옷 테이블 | `WARDROBE_ITEM` + `CATALOG_ITEM`, `OUTFIT_ITEM`은 둘 중 하나(XOR) | **`GARMENT` 하나** + `source` | 속성 목록이 같고(asset-spec 7-2) 추천 후보 조회·`OUTFIT_ITEM` 외래 키가 하나로 단순해진다. 구매 후보 전용 값은 `PURCHASE_CANDIDATE`로 분리 |
 | 의상 속성 | 대표색, 형태 속성 | + **템플릿 값**(`template_code`, 핏·기장·넥라인·카라·소매·여밈·주머니·무늬·소재) | FR-47 |
 | 세션 입력 | 상황·날짜·지역 필수, 드레스 코드 | 셋 다 NULL 허용, `situation_other_text`, 보완 특징(`concern_*`), 드레스 코드 컬럼 삭제 | FR-06, FR-11, FR-46, C-74 |
 | 세션 상태 | DRAFT → AVATAR_READY → RECOMMENDED | **DRAFT → RECOMMENDED** | 아바타가 계정 단위라 세션에 아바타 단계가 없다 |
@@ -758,7 +758,7 @@ erDiagram
 |---|---|---|
 | 세션 (FR-24) | `weather_result`, `outfit`, `outfit_item`, `poll`, `vote` | `ON DELETE CASCADE`. 아바타·옷장은 남는다 |
 | 옷 (FR-39) | 없음. `deleted_at` 표시 | 이미 핏에 쓰였으면 핏은 남기고 "삭제된 옷 포함" 표시. 쓰이지 않는 이미지는 `STORAGE_PURGE` 작업으로 삭제 |
-| 사용자 핏 (FR-19) | `outfit_item` | 그 핏이 든 `OPEN` 투표는 앱에서 먼저 `CLOSED`로 바꾼 뒤 삭제(architecture.md 3-4) |
+| 사용자 핏 (FR-19) | `outfit_item` | 그 핏이 든 `OPEN` 투표는 앱에서 먼저 `CLOSED`로 바꾼 뒤 삭제(architecture.md 3-1) |
 | 추천 다시 하기 | `origin = 'AI'` 핏만 | 사용자 핏은 남기고, AI 핏이 든 진행 중 투표는 마감 |
 | 아바타 (FR-35) | 없음 | 선택값 행만 삭제. 이미지가 없어 저장소 작업 없음 |
 | 계정 (FR-35) | 아바타, 내 옷·구매 후보, 세션 전부, 작업 | `app_user` 기준 CASCADE + 커밋 후 `UserDeleted` → 저장소 이미지 삭제 작업. 외부 AI에 남은 옷 이미지는 D-15 |

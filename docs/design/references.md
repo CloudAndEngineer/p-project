@@ -8,16 +8,23 @@
 |---|---|---|---|
 | OpenWeather | 사용 안 함 (weather.md에서 Open-Meteo로 대체) | https://openweathermap.org/forecast5 , 요금 https://openweathermap.org/price | 무료 플랜은 5일·3시간 예보. 과거 데이터는 유료. API 키 필요 |
 | NASA POWER | 사용 안 함 (2026-12-06, 과거 날짜를 사용자 기능에서 빼며 폴백 삭제. weather.md) | 일별 API https://power.larc.nasa.gov/docs/services/api/temporal/daily/ , FAQ https://power.larc.nasa.gov/docs/faqs/data/ , 평년값 https://power.larc.nasa.gov/docs/services/api/temporal/climatology/ | 기상 데이터 지연 2~3일. 일 최고·최저 파라미터명(`T2M_MAX`, `T2M_MIN`)은 파라미터 사전에서 확인 필요. 예보 없음. 감사 문구 요청 여부 확인 필요 |
-| Open-Meteo | **채택.** 날씨 단일 출처 (weather.md) | 예보 https://open-meteo.com/en/docs , 과거 https://open-meteo.com/en/docs/historical-weather-api , 이용 조건 https://open-meteo.com/en/terms | 예보 최대 16일, 과거 1940년~. 비상업 무료, CC BY 4.0 출처 표기 필요 |
+| Open-Meteo | **채택.** 날씨 단일 출처 (weather.md) | 예보 https://open-meteo.com/en/docs , 과거 https://open-meteo.com/en/docs/historical-weather-api , 이용 조건 https://open-meteo.com/en/terms | 예보 최대 16일, 과거 1940년~. 비상업 무료, CC BY 4.0 출처 표기 필요. v4는 날짜를 +1년까지 받고 16일 밖은 기상청 평년값을 쓴다(제안, Q-11) |
 
 ### AI 모델 (llm.md, 확인일 2026-12-05)
 
 | 모델 | 용도 후보 | 출처 | 라이선스 |
 |---|---|---|---|
-| Kanana-2 1.3B / 3B Instruct | 드레스 코드 해석 | https://huggingface.co/kakaocorp , https://www.kakaocorp.com/page/detail/12102?lang=ENG | Kanana Open License. 자체 서비스 운영은 상업 이용 가능, "Powered by Kanana" 표시·Notice 파일 필요 |
-| Kanana Safeguard 8B / Siren 8B / Prompt 2.1B | 댓글 검사 | https://huggingface.co/kakaocorp/kanana-safeguard-8b | Hugging Face 표기 Apache 2.0 (LICENSE 파일 미확인) |
-| Kanana-1.5-v 3B Instruct | 에셋 속성 태깅 후보 | https://huggingface.co/kakaocorp/kanana-1.5-v-3b-instruct | 확인 필요 |
-| Qwen3 계열 | 드레스 코드 해석 비교 대상 (현재 임시 선택) | 각 모델 카드 | 대부분 Apache 2.0, 크기별 확인 필요 |
+| Kanana-2 1.3B / 3B Instruct | 텍스트 해석(보완 특징·"기타" 상황) 자체 호스팅 후보. 드레스 코드 해석은 v4에서 범위 제외 | https://huggingface.co/kakaocorp , https://www.kakaocorp.com/page/detail/12102?lang=ENG | Kanana Open License. 자체 서비스 운영은 상업 이용 가능, "Powered by Kanana" 표시·Notice 파일 필요 |
+| Kanana Safeguard 8B / Siren 8B / Prompt 2.1B | 댓글 검사 (댓글 Post-MVP) | https://huggingface.co/kakaocorp/kanana-safeguard-8b | Hugging Face 표기 Apache 2.0 (LICENSE 파일 미확인) |
+| Kanana-1.5-v 3B Instruct | 옷 속성 태깅(FR-38) 자체 호스팅 후보 | https://huggingface.co/kakaocorp/kanana-1.5-v-3b-instruct | 확인 필요 |
+| Qwen3 계열 | 텍스트 해석 비교 대상 | 각 모델 카드 | 대부분 Apache 2.0, 크기별 확인 필요 |
+
+### 브라우저 라이브러리 (설계 문서 2.1-1, 제안 · 검증 후 확정)
+
+| 라이브러리 | 용도 | 공식 문서 | 메모 |
+|---|---|---|---|
+| MediaPipe Tasks Vision (Face Landmarker, Pose Landmarker, Image Segmenter) | 얼굴·전신 사진을 브라우저에서 분석(FR-32, FR-33) | https://ai.google.dev/edge/mediapipe/solutions/guide | 라이선스·모델 파일 크기·휴대폰 속도 확인 필요(PRD 0-7 검증) |
+| PixiJS (`MeshPlane`) | 부품 조립 아바타와 의상 템플릿 2D 메시 변형(FR-45, FR-53) | https://pixijs.com | 라이선스(MIT로 알려짐)와 메시 API 확인 필요(PRD 0-7 검증) |
 
 ## 2. 응답 시간 기준 (result-sharing.md)
 
@@ -50,5 +57,5 @@
 | 자료 | 위치 |
 |---|---|
 | 사용자 인터뷰 질문지 | `docs/survey.md` |
-| 시스템 구성도 | `docs/diagrams/system-component.mermaid` |
-| ERD (v1 이전 설계) | `docs/ERD.drawio` |
+| 시스템·컴포넌트·배포 구성도 | `docs/02-design/features/fit-me-mvp.design.md` 2.2 |
+| ERD | `docs/02-design/features/fit-me-mvp.design.md` 3.1 |
