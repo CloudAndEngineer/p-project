@@ -450,7 +450,6 @@ Backend (Spring Boot)
   - 커밋: `유형: 내용`
   - PR·리뷰, Squash merge
 - [ ] ESLint / Prettier / Checkstyle 설정 — 코드 없음
-- [ ] TypeScript — 미사용(JavaScript · JSX)
 
 ### 8.2 Conventions to Define/Verify
 
