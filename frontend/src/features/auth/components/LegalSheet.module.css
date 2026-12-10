@@ -1,0 +1,15 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.heading {
+  font-size: 14px;
+}
+
+.text {
+  font-size: 13px;
+  line-height: 1.65;
+  text-wrap: pretty;
+}

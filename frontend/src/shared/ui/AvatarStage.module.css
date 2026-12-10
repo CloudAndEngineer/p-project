@@ -1,0 +1,12 @@
+.stage {
+  flex: none;
+  background: linear-gradient(var(--color-avatar-bg-top), var(--color-avatar-bg-bottom));
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.figure {
+  margin-bottom: 8px;
+}

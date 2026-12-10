@@ -1,0 +1,49 @@
+.page {
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background: var(--color-page);
+}
+
+.column {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px 26px;
+}
+
+.narrow {
+  max-width: 400px;
+}
+
+.landing {
+  max-width: 440px;
+}
+
+.wide {
+  max-width: 520px;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.center {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+@media (max-width: 599px) {
+  .status {
+    padding-top: 14px;
+  }
+}
+
+@media (min-width: 600px) {
+  .column {
+    padding: 40px 28px 36px;
+  }
+}

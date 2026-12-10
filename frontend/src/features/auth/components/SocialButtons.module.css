@@ -1,0 +1,39 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.button {
+  position: relative;
+  width: 100%;
+  height: 52px;
+  border-radius: var(--radius-field);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon {
+  position: absolute;
+  left: 18px;
+}
+
+.kakao {
+  border: none;
+  background: #fee500;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.google {
+  border: 1px solid #747775;
+  background: #fff;
+  color: #1f1f1f;
+}
+
+.button:disabled {
+  opacity: 0.6;
+}

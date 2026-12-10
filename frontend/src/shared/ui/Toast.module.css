@@ -1,0 +1,23 @@
+.region {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 30;
+}
+
+.toast {
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 13px;
+  border-radius: 11px;
+  padding: 10px 16px;
+  white-space: nowrap;
+  display: flex;
+  gap: 7px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+.check {
+  color: #b9c99e;
+}
