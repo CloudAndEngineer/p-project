@@ -68,7 +68,7 @@ PRD v4(`docs/PRD_v4.html`)의 MVP 범위를 구현 가능한 모듈·요구사�
 
 - Requirements: `docs/PRD_v4.html`
 - Design: `docs/02-design/features/fit-me-mvp.design.md` (기술 스택, 다이어그램, 모듈 간 통신, ERD, API)
-- Design rationale: `docs/design/*.md` (weather, avatar, recommendation, result-sharing, llm, asset-spec)
+- Design rationale: `docs/design/*.md` (weather, avatar, recommendation, result-sharing, llm, architecture, asset-spec). PRD v4와 Design 문서 기준(2026-12-10)
 - Glossary: `docs/glossary.md`
 - Team conventions: `docs/conventions/team-conventions.md`
 - Survey: `docs/survey.md`
@@ -270,7 +270,7 @@ PRD v4(`docs/PRD_v4.html`)의 MVP 범위를 구현 가능한 모듈·요구사�
 | 1. 입력 해석 | 상황 칩 또는 "기타"(LLM → 가까운 상황·격식, 세션 저장 때 해석), 보완 특징(칩 + LLM 해석) | FR-06, FR-46, Q-14 |
 | 2. 날씨 | 날짜·지역이 있으면 Open-Meteo → 실패·범위 밖이면 평년값. 강수는 14일 이내만. 지역 없으면 날씨 미반영 | FR-11, FR-12, Q-11, Q-12 |
 | 3. 계절 판정 | 일평균 + 월. 날짜가 없으면 오늘 기준(제안) | FR-13 |
-| 4. 거르기 | 후보 모으기(내 옷 + 기본 제공, F0), 계절·격식·겨울 점퍼·여름 점퍼·상황별 신발·비·눈 신발(F2~F7), 추천 범위(F8) | recommendation.md 5-1, 9-3 |
+| 4. 거르기 | 후보 모으기(내 옷 + 기본 제공, F0), 계절·격식·겨울 점퍼·여름 점퍼·상황별 신발·비·눈 신발(F2~F7), 추천 범위(F8) | recommendation.md 5-1, 9-2 |
 | 5. 점수 | 상황 격식, 통일감, 퍼스널컬러, 체형·보완 특징, 일교차, 비·눈 신발. 드레스 코드 색(S3)은 v4에서 뺐다 | D-01, D-12, D-17 |
 | 6. 선택 | 서로 다른 핏 3개(단계적 완화), 동점 4단계 | FR-14, FR-16 |
 | 7. 이유 | 적용된 규칙을 `outfit.reasons`(jsonb)로 저장, 화면 문구는 템플릿 | FR-28 |
@@ -372,9 +372,7 @@ PRD v4(`docs/PRD_v4.html`)의 MVP 범위를 구현 가능한 모듈·요구사�
 |----------|------|--------------------|
 | `docs/01-plan/features/fit-me-mvp.plan.md` | Plan | PRD v2 기준 v1.0 → PRD v4 기준 v2.0 |
 | `docs/02-design/features/fit-me-mvp.design.md` | Design | PRD v4 기준 구조·ERD·API. 이 Plan과 함께 읽는다 |
-| `docs/design/architecture.md` | Design rationale | v3 7장까지만 반영. v4 ERD·구조는 Design 문서가 최신이다. 갱신 여부는 팀이 정한다 |
-| `docs/design/avatar.md`, `asset-spec.md` | Design rationale | v3(실사 아바타·Try-On) 기준. v4 부품 조립·템플릿·메시 규격은 기술 검증 후 갱신 필요 |
-| `docs/design/recommendation.md` | Design rationale | 드레스 코드(4장, S3) 삭제, "기타" 상황·보완 특징 반영 필요 |
+| `docs/design/*.md` | Design rationale | PRD v4와 Design 문서 기준으로 다시 씀(2026-12-10). architecture.md는 구조를 정한 이유만 남기고 ERD·API는 Design 문서로 옮김. avatar.md·asset-spec.md의 "검증 후 확정" 항목은 기술 검증(PRD 0-7) 뒤 확정 |
 
 ### 6.2 Verification
 
@@ -480,7 +478,7 @@ Design 10.2 목록을 따른다:
 2. [ ] 기술 검증(PRD 0-7, Design `module-0`)과 결과 문서화
 3. [ ] 점수 규칙 확정(D-01, D-12), 로그인 방식(D-06), 배포·저장소(D-09), AI 서비스(D-07, D-15)
 4. [ ] 디자이너 시안 수령 후 Design 5장(화면 배치·Page UI 체크리스트) 채우기
-5. [ ] `docs/design/*.md`를 v4 기준으로 갱신(avatar, asset-spec, recommendation, architecture)
+5. [x] `docs/design/*.md`를 v4 기준으로 갱신(2026-12-10). 기술 검증 뒤 "검증 후 확정" 항목 갱신은 남음
 6. [ ] 구현: Design 11.3 세션 계획 순서(`/pdca do fit-me-mvp --scope module-N`)
 
 ---
