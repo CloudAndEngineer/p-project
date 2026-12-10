@@ -14,7 +14,7 @@
 
 | 모델 | 용도 후보 | 출처 | 라이선스 |
 |---|---|---|---|
-| Kanana-2 1.3B / 3B Instruct | 텍스트 해석(보완 특징·"기타" 상황) 자체 호스팅 후보. 드레스 코드 해석은 v4에서 범위 제외 | https://huggingface.co/kakaocorp , https://www.kakaocorp.com/page/detail/12102?lang=ENG | Kanana Open License. 자체 서비스 운영은 상업 이용 가능, "Powered by Kanana" 표시·Notice 파일 필요 |
+| Kanana-2 1.3B / 3B Instruct | 텍스트 해석(보완 특징) 자체 호스팅 후보. 드레스 코드 해석은 v4에서 범위 제외 | https://huggingface.co/kakaocorp , https://www.kakaocorp.com/page/detail/12102?lang=ENG | Kanana Open License. 자체 서비스 운영은 상업 이용 가능, "Powered by Kanana" 표시·Notice 파일 필요 |
 | Kanana Safeguard 8B / Siren 8B / Prompt 2.1B | 댓글 검사 (댓글 Post-MVP) | https://huggingface.co/kakaocorp/kanana-safeguard-8b | Hugging Face 표기 Apache 2.0 (LICENSE 파일 미확인) |
 | Kanana-1.5-v 3B Instruct | 옷 속성 태깅(FR-38) 자체 호스팅 후보 | https://huggingface.co/kakaocorp/kanana-1.5-v-3b-instruct | 확인 필요 |
 | Qwen3 계열 | 텍스트 해석 비교 대상 | 각 모델 카드 | 대부분 Apache 2.0, 크기별 확인 필요 |
