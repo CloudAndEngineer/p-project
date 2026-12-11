@@ -4,4 +4,8 @@ export const queryKeys = {
   share: (shareToken) => ['share', shareToken],
   session: (id) => ['sessions', id],
   weather: (date, regionCode) => ['weather', date, regionCode ?? null],
+  garments: (kind) => ['me', 'garments', kind ?? 'ALL'],
+  garment: (id) => ['me', 'garments', 'one', id],
+  job: (id) => ['jobs', id],
+  recommendations: (sessionId) => ['sessions', sessionId, 'recommendations'],
 }

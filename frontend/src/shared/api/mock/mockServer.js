@@ -2,6 +2,8 @@
 // 로그인 방식은 D-06에서 아직 정하지 않았다. 아래 /auth 경로와 오류 코드는 시안 흐름을 따른 초안이다.
 // 데이터는 localStorage에 두어, 메일 링크를 열거나 새로고침해도 이어진다.
 
+import { applyTagEdit, garmentView, isMockColor, isMockType, newCandidate, recommendForCandidate, runMockTagging, seedGarments } from './mockGarments.js'
+
 const DB_KEY = 'fitme-mock-db'
 const MIN = 60_000
 const LATENCY_MS = 900
@@ -35,6 +37,8 @@ function seed() {
     verifyTokens: {},
     resetTokens: {},
     sessions: [],
+    garments: seedGarments(['minji@fitme.app', 'minji@kakao.com']),
+    jobs: {},
     shares: {
       '7Kq2xM': {
         ownerNickname: '민지',
@@ -71,7 +75,12 @@ function seed() {
 function load() {
   try {
     const raw = localStorage.getItem(DB_KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) {
+      const db = JSON.parse(raw)
+      // 옷장이 생기기 전에 만든 가짜 DB면 옷장 12벌을 채운다
+      if (!db.garments) Object.assign(db, { garments: seedGarments(Object.keys(db.accounts)), jobs: {} })
+      return db
+    }
   } catch {
     // 손상된 값이면 새로 만든다.
   }
@@ -99,7 +108,8 @@ const emailOk = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 
 function userOf(db, email) {
   const acc = db.accounts[email]
-  return { email, nickname: acc.nickname, hasAvatar: acc.hasAvatar, garmentCount: acc.garmentCount ?? 0 }
+  const garmentCount = db.garments.filter((g) => g.owner === email && g.source === 'OWNED').length
+  return { email, nickname: acc.nickname, hasAvatar: acc.hasAvatar, garmentCount }
 }
 
 function sendMail(db, kind, to) {
@@ -260,11 +270,104 @@ const routes = [
       if (off == null || off < 0 || off > 365) fieldErrors.targetDate = '오늘부터 1년 뒤까지 고를 수 있어요'
     }
     if (body.situationCode != null && !MOCK_SITUATIONS.includes(body.situationCode)) fieldErrors.situationCode = '모르는 상황이에요'
+    // 구매 고민 세션의 대상 후보는 내 구매 후보여야 한다(style_session.candidate_garment_id)
+    if (body.candidateGarmentId != null && !myGarment(db, body.candidateGarmentId, 'CANDIDATE')) fieldErrors.candidateGarmentId = '구매 후보를 찾을 수 없어요'
     if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
     Object.assign(s, body, { status: s.status ?? 'DRAFT', updatedAt: new Date().toISOString() })
     save(db)
     const { owner: _owner, ...session } = s
     return ok(session)
+  }],
+
+  // 구매 고민 추천(9-4). 코디 추천 엔진은 아직 없다.
+  ['POST', /^\/sessions\/([^/?]+)\/recommendations$/, (db, _b, [id]) => {
+    const s = db.sessions.find((x) => x.sessionId === id && x.owner === db.sessionEmail)
+    if (!s) return fail(404, 'NOT_FOUND', '세션을 찾을 수 없어요')
+    if (s.purpose !== 'PURCHASE') return fail(501, 'NOT_IMPLEMENTED', '코디 추천은 아직 가짜 API에 없어요')
+    const cand = myGarment(db, s.candidateGarmentId, 'CANDIDATE') ?? myGarment(db, s.candidateGarmentId, 'OWNED')
+    if (!cand || cand.tagStatus !== 'DONE') return fail(409, 'CONFLICT', '구매 후보를 먼저 확인해 주세요')
+    const owned = db.garments.filter((g) => g.owner === db.sessionEmail && g.source === 'OWNED' && g !== cand)
+    return ok({ candidate: garmentView(cand), ...recommendForCandidate(cand, owned) })
+  }],
+
+  // 옷 등록(설계 문서 4.2). 실제 API는 multipart 사진이고, 가짜 API는 줄인 사진(data URL)을 받는다. 구매 후보만 만든다.
+  ['POST', /^\/me\/garments$/, (db, body) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    if (body.kind !== 'CANDIDATE') return fail(400, 'VALIDATION_ERROR', '가짜 API는 구매 후보 등록만 돼요')
+    if (!/^data:image\//.test(body.image ?? '')) return fail(400, 'VALIDATION_ERROR', '상품 사진을 올려 주세요', { fieldErrors: { image: '상품 사진을 올려 주세요' } })
+    if (body.image.length > 1_500_000) return fail(413, 'PAYLOAD_TOO_LARGE', '사진이 너무 커요')
+    const fieldErrors = {}
+    if (body.productUrl && !/^https?:\/\/\S+$/.test(body.productUrl)) fieldErrors.productUrl = 'http로 시작하는 주소를 넣어 주세요'
+    if (body.priceKrw != null && !(Number.isInteger(body.priceKrw) && body.priceKrw >= 0 && body.priceKrw <= 100_000_000)) fieldErrors.priceKrw = '가격을 확인해 주세요'
+    if ((body.memo ?? '').length > 200) fieldErrors.memo = '메모는 200자까지 쓸 수 있어요'
+    if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
+    const garmentId = Math.max(0, ...db.garments.map((g) => g.garmentId)) + 1
+    db.garments.push(newCandidate(garmentId, db.sessionEmail, body))
+    const jobId = newToken()
+    db.jobs[jobId] = { jobId, garmentId, owner: db.sessionEmail, readyAt: Date.now() + 2500, failed: localStorage.getItem('fitme-mock-tag-fail') === '1' }
+    save(db)
+    return ok({ items: [{ garmentId, jobId, tagStatus: 'PENDING' }] }, 202)
+  }],
+
+  ['GET', /^\/me\/garments(?:\?(.*))?$/, (db, _b, [query]) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    const kind = new URLSearchParams(query ?? '').get('kind')
+    const items = db.garments.filter((g) => g.owner === db.sessionEmail && (!kind || g.source === kind) && g.tagStatus === 'DONE')
+    return ok({ items: items.reverse().map(garmentView) })
+  }],
+
+  ['GET', /^\/me\/garments\/(\d+)$/, (db, _b, [id]) => {
+    const g = myGarment(db, id)
+    return g ? ok(garmentView(g)) : fail(404, 'NOT_FOUND', '옷을 찾을 수 없어요')
+  }],
+
+  ['PATCH', /^\/me\/garments\/(\d+)$/, (db, body, [id]) => {
+    const g = myGarment(db, id)
+    if (!g) return fail(404, 'NOT_FOUND', '옷을 찾을 수 없어요')
+    const fieldErrors = {}
+    if (body.type != null && !isMockType(body.type)) fieldErrors.type = '모르는 종류예요'
+    if (body.colorName != null && !isMockColor(body.colorName)) fieldErrors.colorName = '모르는 색이에요'
+    if (body.seasons != null && !(Array.isArray(body.seasons) && body.seasons.length && body.seasons.every((s) => ['SPRING', 'SUMMER', 'FALL', 'WINTER'].includes(s)))) fieldErrors.seasons = '계절을 하나 이상 골라 주세요'
+    if (body.formality != null && !(Number.isInteger(body.formality) && body.formality >= 1 && body.formality <= 5)) fieldErrors.formality = '격식은 1~5예요'
+    if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
+    applyTagEdit(g, body)
+    save(db)
+    return ok(garmentView(g))
+  }],
+
+  // 구매 판단(FR-43). BOUGHT면 내 옷으로 옮겨 일반 추천 후보가 된다.
+  ['PATCH', /^\/me\/garments\/(\d+)\/purchase$/, (db, body, [id]) => {
+    const g = myGarment(db, id, 'CANDIDATE')
+    if (!g) return fail(404, 'NOT_FOUND', '구매 후보를 찾을 수 없어요')
+    if (!['BUY', 'HOLD', 'SKIP', 'BOUGHT'].includes(body.decision)) return fail(400, 'VALIDATION_ERROR', '판단을 골라 주세요')
+    g.candidate = { ...g.candidate, decision: body.decision, decidedAt: new Date().toISOString() }
+    if (body.decision === 'BOUGHT') g.source = 'OWNED'
+    save(db)
+    return ok(garmentView(g))
+  }],
+
+  // 작업 상태(NFR-15). 1.5초 간격 폴링을 받는다. 시간이 되면 태깅을 끝낸다.
+  ['GET', /^\/jobs\/([^/]+)$/, async (db, _b, [id]) => {
+    const job = db.jobs[id]
+    if (!job || job.owner !== db.sessionEmail) return fail(404, 'NOT_FOUND', '작업을 찾을 수 없어요')
+    const g = myGarment(db, job.garmentId)
+    if (!g) return fail(404, 'NOT_FOUND', '옷을 찾을 수 없어요')
+    const base = { jobId: id, garmentId: job.garmentId }
+    if (Date.now() < job.readyAt) return ok({ ...base, status: 'RUNNING', step: 'TAGGING', error: null })
+    if (job.failed) return ok({ ...base, status: 'FAILED', step: 'TAGGING', error: { code: 'TAGGING_FAILED', message: '옷을 읽지 못했어요' } })
+    if (g.tagStatus !== 'DONE') {
+      await runMockTagging(g)
+      save(db)
+    }
+    return ok({ ...base, status: 'SUCCEEDED', step: 'DONE', error: null })
+  }],
+
+  ['POST', /^\/jobs\/([^/]+)\/retry$/, (db, _b, [id]) => {
+    const job = db.jobs[id]
+    if (!job || job.owner !== db.sessionEmail) return fail(404, 'NOT_FOUND', '작업을 찾을 수 없어요')
+    Object.assign(job, { readyAt: Date.now() + 2500, failed: localStorage.getItem('fitme-mock-tag-fail') === '1' })
+    save(db)
+    return ok({ jobId: id, garmentId: job.garmentId, status: 'QUEUED', step: 'TAGGING', error: null })
   }],
 
   // [초안] 날씨 미리보기. 설계 문서 4장에는 아직 없고, 추천 실행 때 서버가 같은 규칙으로 다시 조회한다.
@@ -311,6 +414,11 @@ const routes = [
     return ok(shareView(share, voter))
   }],
 ]
+
+function myGarment(db, id, source) {
+  const g = db.garments.find((x) => x.garmentId === Number(id) && x.owner === db.sessionEmail)
+  return g && (!source || g.source === source) ? g : null
+}
 
 function shareView(share, voter) {
   const { poll } = share
