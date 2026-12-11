@@ -4,6 +4,8 @@ import { useMutation } from '@tanstack/react-query'
 import { useLogout, useMe } from '../../../shared/api/useMe.js'
 import { BASE_OUTFIT } from '../../../shared/renderer/outfits.js'
 import { FitAvatar } from '../../../shared/renderer/FitAvatar.jsx'
+import { lookFromAvatar } from '../../../shared/renderer/look.js'
+import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Logo } from '../../../shared/ui/Logo.jsx'
 import { Screen, Spacer } from '../../../shared/ui/Screen.jsx'
@@ -36,6 +38,7 @@ export default function SessionStartPage() {
     },
   })
 
+  const { data: avatar } = useMyAvatar()
   const avatarSub = me?.garmentCount ? `저장된 아바타 · 옷장 ${me.garmentCount}벌` : '기본 착장 · 옷을 등록해 보세요'
 
   return (
@@ -55,7 +58,7 @@ export default function SessionStartPage() {
       </div>
       <div className={styles.avatarCard}>
         <div className={styles.avatarThumb}>
-          <FitAvatar outfit={BASE_OUTFIT} width={26} />
+          <FitAvatar outfit={BASE_OUTFIT} look={lookFromAvatar(avatar)} width={26} />
         </div>
         <div className={styles.avatarText}>
           <b className={styles.avatarName}>내 아바타</b>

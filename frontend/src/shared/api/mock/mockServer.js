@@ -205,14 +205,25 @@ const routes = [
 
   ['GET', /^\/me\/avatar$/, (db) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
-    return db.accounts[db.sessionEmail].hasAvatar ? ok({ preset: 'BASE_OUTFIT' }) : fail(404, 'NOT_FOUND', '아바타가 없어요')
+    const acc = db.accounts[db.sessionEmail]
+    if (!acc.hasAvatar) return fail(404, 'NOT_FOUND', '아바타가 없어요')
+    return ok(acc.avatar ?? { preset: 'BASE_OUTFIT', status: 'READY' })
   }],
 
   ['PUT', /^\/me\/avatar$/, (db, body) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
-    db.accounts[db.sessionEmail].hasAvatar = true
+    // 설계 문서 4.2: 키 140~210, 보정값 −2~+2, 모르는 코드면 400
+    const fieldErrors = {}
+    const h = body?.body?.heightCm
+    if (h != null && !(Number.isInteger(h) && h >= 140 && h <= 210)) fieldErrors['body.heightCm'] = '키는 140~210cm로 입력해 주세요'
+    for (const [k, n] of Object.entries(body?.body?.adjustments ?? {})) if (!(Number.isInteger(n) && n >= -2 && n <= 2)) fieldErrors['body.adjustments.' + k] = '보정값은 −2~+2예요'
+    if (!['OVAL', 'ROUND', 'LONG', 'SQUARE'].includes(body?.parts?.faceShape)) fieldErrors['parts.faceShape'] = '모르는 얼굴형이에요'
+    if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
+    const acc = db.accounts[db.sessionEmail]
+    acc.hasAvatar = true
+    acc.avatar = { ...body, status: 'READY', updatedAt: new Date().toISOString() }
     save(db)
-    return ok({ preset: body.preset ?? 'BASE_OUTFIT' })
+    return ok(acc.avatar)
   }],
 
   ['POST', /^\/sessions$/, (db, body) => {

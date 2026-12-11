@@ -1,91 +1,109 @@
-import { useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMe } from '../../../shared/api/useMe.js'
-import { BASE_OUTFIT } from '../../../shared/renderer/outfits.js'
-import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
-import { Button } from '../../../shared/ui/Button.jsx'
-import { Logo } from '../../../shared/ui/Logo.jsx'
-import { Screen, Spacer } from '../../../shared/ui/Screen.jsx'
-import text from '../../../shared/ui/text.module.css'
+import { Screen } from '../../../shared/ui/Screen.jsx'
+import { TopBar } from '../../../shared/ui/TopBar.jsx'
 import { avatarApi } from '../api/avatarApi.js'
+import { FaceDoneStep, FaceEditStep, BodyDoneStep, BodyEditStep } from '../components/EditSteps.jsx'
+import { AdjustStep, DoneStep, ManualStep } from '../components/FinishSteps.jsx'
+import { BodyScanStep, FaceScanStep, PhotoStep } from '../components/PhotoSteps.jsx'
+import { DEFAULT_VALUES, draftReducer, initialDraft, toPayload } from '../model/draft.js'
 import styles from './AvatarCreatePage.module.css'
 
-const MIN_CREATING_MS = 1800
-
-// 아바타가 없는 사용자: 기본 착장 아바타를 만든다 → 만드는 중 → 완료
+// 아바타 만들기. 화면 흐름은 디자인 시안 "아바타 생성 흐름 v2"를 따른다.
+//   사진 있음: photo → faceScan → faceEdit → faceDone → bodyScan → bodyEdit → bodyDone → adjust → done
+//   사진 없음: photo → manual → adjust → done
+// 그림은 3D(LHM)가 아니라 2D 아바타이고, 사진은 이 기기 안에서만 분석한다(PRD v4 FR-32~FR-34·FR-45, NFR-01).
+// Design Ref: §2.4-1 아바타 생성 시퀀스, §4.2 PUT /api/me/avatar
 export default function AvatarCreatePage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { data: me } = useMe()
-  const [phase, setPhase] = useState('intro') // intro | creating | done
+  const [history, setHistory] = useState(['photo'])
+  const step = history[history.length - 1]
+  const go = (next) => setHistory((h) => [...h, next])
+  const back = () => setHistory((h) => (h.length > 1 ? h.slice(0, -1) : h))
 
-  const create = useMutation({
-    mutationFn: async () => {
-      const [result] = await Promise.all([avatarApi.createBase(), new Promise((r) => setTimeout(r, MIN_CREATING_MS))])
-      return result
-    },
-    onMutate: () => setPhase('creating'),
+  const [draft, dispatch] = useReducer(draftReducer, initialDraft)
+  const [photos, setPhotos] = useState({})
+  const [consent, setConsent] = useState(false)
+  const [scans, setScans] = useState({ face: { status: 'idle' }, body: { status: 'idle' } })
+
+  // 사진 미리보기 주소는 화면을 떠나면 지운다. 사진은 서버로 보내지 않는다.
+  const photosRef = useRef(photos)
+  useEffect(() => {
+    photosRef.current = photos
+  }, [photos])
+  useEffect(() => () => Object.values(photosRef.current).forEach((p) => URL.revokeObjectURL(p.url)), [])
+  const dropPhotos = () => {
+    Object.values(photos).forEach((p) => URL.revokeObjectURL(p.url))
+    setPhotos({})
+  }
+
+  const pickPhoto = (kind, file) =>
+    setPhotos((p) => {
+      if (p[kind]) URL.revokeObjectURL(p[kind].url)
+      return { ...p, [kind]: { file, url: URL.createObjectURL(file) } }
+    })
+
+  const startAnalysis = () => {
+    const { face, body } = photos
+    setScans({ face: { status: face ? 'busy' : 'idle' }, body: { status: body ? 'busy' : 'idle' } })
+    go(face ? 'faceScan' : 'faceEdit')
+    ;(async () => {
+      const { analyzeFace, analyzeBody } = await import('../analysis/analyzePhotos.js')
+      const run = async (kind, file, analyze) => {
+        try {
+          const result = await analyze(file)
+          dispatch({ type: 'ai', values: result.values })
+          setScans((s) => ({ ...s, [kind]: { status: 'ok', result } }))
+        } catch (e) {
+          console.warn('avatar analysis failed', kind, e)
+          setScans((s) => ({ ...s, [kind]: { status: 'fail' } }))
+        }
+      }
+      // 모델을 하나씩 불러와 휴대폰 메모리 부담을 줄인다.
+      if (face) await run('face', face.file, analyzeFace)
+      if (body) await run('body', body.file, analyzeBody)
+    })().catch(() => setScans((s) => ({ face: s.face.status === 'busy' ? { status: 'fail' } : s.face, body: s.body.status === 'busy' ? { status: 'fail' } : s.body })))
+  }
+
+  const save = useMutation({
+    mutationFn: (payload) => avatarApi.save(payload),
     onSuccess: (avatar) => {
       queryClient.setQueryData(queryKeys.myAvatar, avatar)
       queryClient.setQueryData(queryKeys.me, (u) => (u ? { ...u, hasAvatar: true } : u))
-      setPhase('done')
+      dropPhotos()
+      setHistory(['done'])
     },
-    onError: () => setPhase('intro'),
   })
-
-  if (phase === 'creating') {
-    return (
-      <Screen align="center" gap={16}>
-        <AvatarStage outfit={BASE_OUTFIT} avatarWidth={78} width={180} height={270} dim={0.45} />
-        <b role="status" className={styles.creatingTitle}>
-          기본 착장 아바타를 만들고 있어요
-        </b>
-        <div className={styles.progress}>
-          <div className={styles.progressBar} />
-        </div>
-      </Screen>
-    )
+  const finish = () => save.mutate(toPayload(draft))
+  const finishWithoutAdjust = () => {
+    dispatch({ type: 'clearAdjustments' })
+    save.mutate(toPayload({ ...draft, values: { ...draft.values, adjustments: DEFAULT_VALUES.adjustments } }))
   }
 
-  if (phase === 'done') {
-    return (
-      <Screen gap={14} status>
-        <div className={styles.doneBody}>
-          <AvatarStage outfit={BASE_OUTFIT} avatarWidth={88} width={200} height={300} radius={22} />
-          <h1 className={styles.doneTitle}>아바타가 준비됐어요</h1>
-          <p className={text.lead}>
-            기본 착장으로 시작해요.
-            <br />
-            옷을 등록하면 내 옷을 입혀 볼 수 있어요.
-          </p>
-        </div>
-        <Spacer />
-        <Button onClick={() => navigate('/sessions/new', { replace: true })}>세션 시작</Button>
-      </Screen>
-    )
-  }
+  const canGoBack = history.length > 1 && step !== 'done' && !save.isPending
+  const faceThumb = photos.face?.url
+  const bodyThumb = photos.body?.url
 
   return (
-    <Screen gap={16}>
-      <div className={styles.header}>
-        <Logo />
-        <span className={styles.user}>{me?.nickname || '핏미 회원'}님</span>
-      </div>
-      <div className={text.titleBlock}>
-        <span className={styles.badge}>아바타가 아직 없어요</span>
-        <h1 className={styles.title}>내 아바타 만들기</h1>
-        <p className={styles.desc}>아바타가 있어야 옷을 입혀 볼 수 있어요. 기본 착장 아바타로 바로 시작해요.</p>
-      </div>
-      <AvatarStage outfit={BASE_OUTFIT} avatarWidth={74} height={250} dim={0.9} className={styles.preview} />
-      {create.isError && (
-        <p role="alert" className={styles.error}>
-          아바타를 만들지 못했어요. 다시 시도해 주세요.
-        </p>
+    <Screen gap={14}>
+      <TopBar onBack={canGoBack ? back : undefined} backLabel="이전 단계" right={<span className={styles.user}>{me?.nickname || '핏미 회원'}님</span>} />
+      {step === 'photo' && (
+        <PhotoStep photos={photos} onPick={pickPhoto} consent={consent} onConsent={setConsent} onAnalyze={startAnalysis} onManual={() => go('manual')} />
       )}
-      <Spacer />
-      <Button onClick={() => create.mutate()}>기본 착장 아바타 만들기</Button>
+      {step === 'faceScan' && <FaceScanStep photo={photos.face} scan={scans.face} onNext={() => go('faceEdit')} />}
+      {step === 'faceEdit' && <FaceEditStep draft={draft} dispatch={dispatch} thumb={faceThumb} onConfirm={() => go('faceDone')} />}
+      {step === 'faceDone' && <FaceDoneStep draft={draft} thumb={faceThumb} hasBodyPhoto={Boolean(photos.body)} onEdit={back} onNext={() => go(photos.body ? 'bodyScan' : 'bodyEdit')} />}
+      {step === 'bodyScan' && <BodyScanStep photo={photos.body} scan={scans.body} onNext={() => go('bodyEdit')} />}
+      {step === 'bodyEdit' && <BodyEditStep draft={draft} dispatch={dispatch} thumb={bodyThumb} onConfirm={() => go('bodyDone')} />}
+      {step === 'bodyDone' && <BodyDoneStep draft={draft} onEdit={back} onNext={() => go('adjust')} />}
+      {step === 'manual' && <ManualStep draft={draft} dispatch={dispatch} onNext={() => go('adjust')} />}
+      {step === 'adjust' && <AdjustStep draft={draft} dispatch={dispatch} saving={save.isPending} saveError={save.isError} onNone={finishWithoutAdjust} onFinish={finish} />}
+      {step === 'done' && <DoneStep draft={draft} onStart={() => navigate('/sessions/new', { replace: true })} />}
     </Screen>
   )
 }

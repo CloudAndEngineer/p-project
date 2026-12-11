@@ -1,0 +1,772 @@
+/* 아바타 만들기 흐름 공통 모양. 시안 "아바타 생성 흐름 v2"의 배치를 앱 색(올리브)으로 옮겼다. */
+
+.stepHeader {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.headerThumb {
+  width: 46px;
+  height: 56px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.step {
+  font-size: 12.5px;
+  color: var(--color-ink-muted);
+}
+
+.stepDone {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-olive);
+}
+
+.stepTitle {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  white-space: pre-line;
+}
+
+/* 값 출처 배지 */
+.badge {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 99px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.badgeAi {
+  background: var(--color-olive-light);
+  color: var(--color-olive);
+}
+
+.badgeEdited {
+  background: var(--color-olive);
+  color: #fff;
+}
+
+.badgeDefault {
+  background: var(--color-line-soft);
+  color: var(--color-ink-muted);
+}
+
+.badgeCheck {
+  background: var(--color-error-soft);
+  color: var(--color-error-text);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cardHighlight {
+  border: 1.5px solid var(--color-error-line);
+}
+
+.cardHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.cardTitle {
+  font-size: 14px;
+}
+
+.cardSub {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--color-ink-muted);
+}
+
+/* 칩 */
+.chips {
+  display: flex;
+  gap: 6px;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+.row > .chip {
+  flex: 1;
+  justify-content: center;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.list {
+  flex-direction: column;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  border-radius: 10px;
+  padding: 6px 11px;
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.chip[aria-checked='true'] {
+  background: var(--color-olive);
+  border-color: var(--color-olive);
+  color: #fff;
+}
+
+.chipSmall {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.chipRow {
+  padding: 7px 10px;
+}
+
+.chipRow .chipLabel {
+  width: 74px;
+  flex: none;
+  font-weight: 700;
+}
+
+.chipDesc {
+  font-size: 11.5px;
+  line-height: 1.35;
+  opacity: 0.8;
+}
+
+.swatch {
+  display: flex;
+  flex: none;
+}
+
+.swatch i {
+  width: 9px;
+  height: 15px;
+}
+
+.swatch i:first-child {
+  border-radius: 3px 0 0 3px;
+}
+
+.swatch i:last-child {
+  border-radius: 0 3px 3px 0;
+}
+
+/* 피부톤 */
+.skins {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+.skin {
+  height: 30px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+
+.skinsCompact .skin {
+  height: 24px;
+  border-radius: 6px;
+}
+
+.skin[aria-checked='true'] {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-olive);
+}
+
+/* 키 */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stepBtn {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  font-size: 19px;
+  cursor: pointer;
+  color: var(--color-ink);
+}
+
+.stepBtn:disabled {
+  color: var(--color-ink-disabled);
+  cursor: default;
+}
+
+.stepperCompact .stepBtn {
+  width: 30px;
+  height: 30px;
+  font-size: 16px;
+  border-radius: 8px;
+}
+
+.stepValue {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.stepInput {
+  width: 72px;
+  border: none;
+  background: transparent;
+  text-align: right;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--color-ink);
+  -moz-appearance: textfield;
+}
+
+.stepperCompact .stepInput {
+  width: 52px;
+  font-size: 16px;
+}
+
+.stepInput::-webkit-outer-spin-button,
+.stepInput::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.stepUnit {
+  font-size: 12.5px;
+  color: var(--color-ink-muted);
+}
+
+/* 요약표 */
+.summary {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  padding: 2px 14px;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-line-soft);
+  font-size: 13.5px;
+}
+
+.summaryRow:last-child {
+  border-bottom: none;
+}
+
+.summaryRow dt {
+  color: var(--color-ink-muted);
+}
+
+.summaryRow dd {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.tinyTag {
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.tinyAi {
+  background: var(--color-olive-light);
+  color: var(--color-olive);
+}
+
+.tinyEdited {
+  background: var(--color-olive);
+  color: #fff;
+}
+
+.tinyDefault {
+  background: var(--color-line-soft);
+  color: var(--color-ink-muted);
+}
+
+/* 분석 중 */
+.scanBox {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #1f1d1a;
+  display: flex;
+  justify-content: center;
+  flex: none;
+}
+
+.scanPhoto {
+  position: relative;
+  flex: none;
+}
+
+.scanImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.scanSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.scanDot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: #7cffb2;
+  box-shadow: 0 0 3px rgb(0 0 0 / 0.5);
+}
+
+.scanRing {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+
+.rowLabel {
+  position: absolute;
+  transform: translate(4px, -50%);
+  font-size: 10px;
+  font-weight: 700;
+  background: #ff8a4c;
+  color: #fff;
+  border-radius: 4px;
+  padding: 1px 5px;
+  white-space: nowrap;
+}
+
+.scanBadge {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fff;
+  border-radius: 99px;
+  padding: 3px 9px;
+  background: #6b665e;
+}
+
+.scanBadgeOk {
+  background: #3f6b2f;
+}
+
+.scanBadgeFail {
+  background: var(--color-error);
+}
+
+.skinMeasured {
+  position: absolute;
+  left: 14px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.skinMeasured i {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+
+.skinMeasured span {
+  background: #fff;
+  border-radius: 99px;
+  padding: 3px 8px;
+}
+
+.metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 13px;
+}
+
+.metric {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.metric span {
+  color: var(--color-ink-muted);
+}
+
+.metricDone {
+  color: #3f6b2f;
+}
+
+.note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+/* 사진 넣기 */
+.photos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.photoSlot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.photoPick {
+  position: relative;
+  height: 200px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px dashed var(--color-line);
+  background: var(--color-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--color-ink-muted);
+  font-size: 12.5px;
+}
+
+.photoPick:focus-within {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.photoPickFilled {
+  border: none;
+}
+
+.photoPlus {
+  font-size: 26px;
+  line-height: 1;
+  color: var(--color-olive);
+}
+
+.photoImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoCheck {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-olive);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.photoInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.photoName {
+  font-size: 13.5px;
+}
+
+.photoHint {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--color-ink-muted);
+}
+
+.photoChange {
+  align-self: flex-start;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--color-line-soft);
+  border-radius: 12px;
+  padding: 11px 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.consent input {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  flex: none;
+  accent-color: var(--color-olive);
+}
+
+.consent b {
+  color: var(--color-ink);
+}
+
+/* 버튼 두 개 나란히 */
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.buttons > :first-child {
+  flex: 1;
+}
+
+.buttons > :last-child {
+  flex: 1.6;
+}
+
+/* 아바타 판 위 표시 */
+.stageThumb {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 52px;
+  height: 62px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
+}
+
+.heightLine {
+  position: absolute;
+  right: 16px;
+  top: 22px;
+  bottom: 26px;
+  width: 2px;
+  background: var(--color-ink);
+  opacity: 0.35;
+}
+
+.heightTag {
+  position: absolute;
+  right: 22px;
+  top: 46%;
+  font-size: 12px;
+  font-weight: 800;
+  background: #fff;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+.stagePill {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #fff;
+  border-radius: 99px;
+  padding: 3px 9px;
+}
+
+.markRing {
+  position: absolute;
+  border: 2px dashed var(--color-error);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* 부위 탭 */
+.tabs {
+  display: flex;
+  gap: 5px;
+}
+
+.tab {
+  position: relative;
+  flex: 1;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--color-ink);
+}
+
+.tab[aria-selected='true'] {
+  background: var(--color-olive);
+  border-color: var(--color-olive);
+  color: #fff;
+}
+
+.tabDot {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-error);
+}
+
+.example {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-ink-muted);
+  background: var(--color-line-soft);
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+
+/* 완성 화면 태그 */
+.tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.tag {
+  font-size: 12px;
+  border-radius: 99px;
+  padding: 4px 10px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+}
+
+.tagAdjust {
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+  border-color: var(--color-error-line);
+}
+
+/* 사진 없이 만들기 */
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.formRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-line-soft);
+}
+
+.formRow:last-child {
+  border-bottom: none;
+}
+
+.formLabel {
+  width: 58px;
+  flex: none;
+  font-size: 12.5px;
+  color: var(--color-ink-muted);
+}
+
+.formField {
+  flex: 1;
+  min-width: 0;
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.error {
+  font-size: 13px;
+  color: var(--color-error-text);
+  text-align: center;
+}

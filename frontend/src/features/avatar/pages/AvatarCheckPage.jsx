@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMe } from '../../../shared/api/useMe.js'
+import { fetchMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
-import { avatarApi } from '../api/avatarApi.js'
 import styles from './AvatarCheckPage.module.css'
 
 const MIN_SHOW_MS = 1300
@@ -17,10 +17,8 @@ export default function AvatarCheckPage() {
   const avatar = useQuery({
     queryKey: queryKeys.myAvatar,
     queryFn: async () => {
-      const [result] = await Promise.allSettled([avatarApi.get(), new Promise((r) => setTimeout(r, MIN_SHOW_MS))])
-      if (result.status === 'fulfilled') return result.value
-      if (result.reason?.code === 'NOT_FOUND') return null
-      throw result.reason
+      const [avatar] = await Promise.all([fetchMyAvatar(), new Promise((r) => setTimeout(r, MIN_SHOW_MS))])
+      return avatar
     },
     retry: false,
   })
