@@ -84,6 +84,14 @@ function save(db) {
 }
 
 const ok = (data, status = 200) => ({ status, data })
+const MOCK_SITUATIONS = ['DAILY', 'DATE', 'PRESENTATION_INTERVIEW', 'TRAVEL_FESTIVAL', 'EXERCISE', 'CEREMONY']
+// 한국 시간 오늘부터 며칠 뒤인지. 날짜 형식이 아니면 null
+function mockDayOffset(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso ?? '')) return null
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number)
+  const [ty, tm, td] = iso.split('-').map(Number)
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(y, m - 1, d)) / 86400000)
+}
 const fail = (status, code, message, details) => ({ status, data: { error: { code, message, details: details ?? {} } } })
 const newToken = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10)
 const normalize = (email) => String(email ?? '').trim().toLowerCase()
@@ -233,6 +241,57 @@ const routes = [
     db.sessions.push({ ...session, owner: db.sessionEmail })
     save(db)
     return ok(session, 201)
+  }],
+
+  ['GET', /^\/sessions\/([^/?]+)$/, (db, _b, [id]) => {
+    const s = db.sessions.find((x) => x.sessionId === id && x.owner === db.sessionEmail)
+    if (!s) return fail(404, 'NOT_FOUND', '세션을 찾을 수 없어요')
+    const { owner: _owner, ...session } = s
+    return ok(session)
+  }],
+
+  // 설계 문서 4.2 PATCH /api/sessions/{id}: 모든 필드 생략·NULL 가능, 날짜는 오늘(KST) ~ +1년
+  ['PATCH', /^\/sessions\/([^/?]+)$/, (db, body, [id]) => {
+    const s = db.sessions.find((x) => x.sessionId === id && x.owner === db.sessionEmail)
+    if (!s) return fail(404, 'NOT_FOUND', '세션을 찾을 수 없어요')
+    const fieldErrors = {}
+    if (body.targetDate != null) {
+      const off = mockDayOffset(body.targetDate)
+      if (off == null || off < 0 || off > 365) fieldErrors.targetDate = '오늘부터 1년 뒤까지 고를 수 있어요'
+    }
+    if (body.situationCode != null && !MOCK_SITUATIONS.includes(body.situationCode)) fieldErrors.situationCode = '모르는 상황이에요'
+    if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
+    Object.assign(s, body, { status: s.status ?? 'DRAFT', updatedAt: new Date().toISOString() })
+    save(db)
+    const { owner: _owner, ...session } = s
+    return ok(session)
+  }],
+
+  // [초안] 날씨 미리보기. 설계 문서 4장에는 아직 없고, 추천 실행 때 서버가 같은 규칙으로 다시 조회한다.
+  // D+0~14 예보, D+15~ 평년 기온(강수 없음), 지역이 없으면 날짜의 월로 계절 레이어링만.
+  ['GET', /^\/weather(?:\?(.*))?$/, (_db, _b, [query]) => {
+    const q = new URLSearchParams(query ?? '')
+    const off = mockDayOffset(q.get('date'))
+    if (off == null || off < 0 || off > 365) return fail(400, 'VALIDATION_ERROR', '날짜를 확인해 주세요')
+    const month = Number(q.get('date').slice(5, 7)) - 1
+    const region = q.get('region')
+    if (!region) {
+      const m = month + 1
+      const [season, layers] = m >= 3 && m <= 5 ? ['봄', 2] : m >= 6 && m <= 8 ? ['여름', 1] : m >= 9 && m <= 11 ? ['가을', 2] : ['겨울', 3]
+      return ok({ source: 'SEASON', season, layers })
+    }
+    const NORM = [-2, 0, 6, 13, 18, 22, 25, 26, 21, 14, 7, 0]
+    const failForecast = localStorage.getItem('fitme-mock-weather-fail') === '1'
+    if (off >= 15 || failForecast) {
+      return ok({ source: 'NORMAL', region, minC: NORM[month] - 4, maxC: NORM[month] + 5, reason: off >= 15 ? 'BEYOND_FORECAST' : 'FORECAST_UNAVAILABLE' })
+    }
+    const rain = [10, 20, 60, 30, 0, 40, 10][off % 7]
+    return ok({
+      source: 'FORECAST', region,
+      minC: NORM[month] - 4 - ((off * 5) % 3), maxC: NORM[month] + 5 + ((off * 7) % 3),
+      precipitationProbability: rain, snow: rain >= 50 && (month <= 1 || month === 11),
+      attribution: 'Weather data by Open-Meteo.com',
+    })
   }],
 
   ['GET', /^\/share\/([^/]+)$/, (db, _b, [token], headers) => {

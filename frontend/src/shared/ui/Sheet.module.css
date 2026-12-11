@@ -24,6 +24,10 @@
   flex-direction: column;
 }
 
+.tall {
+  height: 86%;
+}
+
 .head {
   display: flex;
   justify-content: space-between;

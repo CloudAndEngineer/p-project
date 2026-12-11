@@ -28,6 +28,8 @@ export function useLogout({ onSuccess } = {}) {
       onSuccess?.()
       queryClient.setQueryData(queryKeys.me, null)
       queryClient.removeQueries({ queryKey: queryKeys.myAvatar })
+      // 최근 확정 지역은 기기에 저장하고 로그아웃하면 지운다(코디 준비 2-1S).
+      localStorage.removeItem('fitme-recent-regions')
     },
   })
 }

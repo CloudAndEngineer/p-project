@@ -27,8 +27,9 @@ export default function SessionStartPage() {
 
   const start = useMutation({
     mutationFn: () => sessionApi.create(purpose),
-    // 세션 입력 화면(/sessions/{id}/input/*)은 다음 단계에서 만든다.
-    onSuccess: () => toast(`‘${picked.label}’ 세션을 시작했어요`),
+    // 코디 추천은 코디 준비 화면으로 간다. 구매 고민 화면은 다음 단계에서 만든다.
+    onSuccess: (session) =>
+      purpose === 'RECOMMEND' ? navigate(`/sessions/${session.sessionId}/input`) : toast(`‘${picked.label}’ 세션을 시작했어요`),
   })
 
   const logout = useLogout({
