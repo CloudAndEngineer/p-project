@@ -68,6 +68,16 @@ export default function SessionStartPage() {
           바꾸기
         </Button>
       </div>
+      <div className={styles.avatarCard}>
+        <div className={styles.closetThumb} aria-hidden="true">👕</div>
+        <div className={styles.avatarText}>
+          <b className={styles.avatarName}>내 옷장</b>
+          <span className={styles.avatarSub}>{me?.garmentCount ? `옷 ${me.garmentCount}벌 · 사진으로 더 넣을 수 있어요` : '옷 사진을 올려 옷장을 채워 보세요'}</span>
+        </div>
+        <Button variant="outline" size="small" className={styles.avatarEdit} onClick={() => navigate('/closet')}>
+          열기
+        </Button>
+      </div>
       <div role="radiogroup" aria-label="세션 목적" className={styles.purposes}>
         {PURPOSES.map((p) => {
           const on = purpose === p.value

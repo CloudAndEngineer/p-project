@@ -1,24 +1,10 @@
 // 가짜 API의 옷장 · 구매 후보 · 구매 고민 추천. 실제로는 서버의 wardrobe · recommendation 모듈이 맡는다.
 // 자동 태깅은 흉내만 낸다: 색은 사진 픽셀로 실제로 읽고, 종류는 사진 비율로 짐작해 "확인 필요"로 돌려준다.
-// Design Ref: recommendation.md 9-4 (구매 고민 규칙 · 제안), result-sharing.md 4-4
+// Design Ref: recommendation.md 9-4 (구매 고민 규칙 · 제안), result-sharing.md 4-4, 시안 "FitMe 옷장 등록 설계 규칙" 5 · 11번
+import { GARMENT_TYPES, cellByName, isAttrValue, templateOf as pieceOf } from '../../model/garments.js'
 
-// 종류 → 템플릿(렌더러 kind). 서버가 템플릿 값을 정하므로 여기서 갖고 있다.
-const TYPES = {
-  TEE: { slot: 'TOP', kind: 'tee', formality: 2, seasons: ['SPRING', 'SUMMER', 'FALL'] },
-  KNIT: { slot: 'TOP', kind: 'knit', formality: 3, seasons: ['FALL', 'WINTER'] },
-  SHIRT: { slot: 'TOP', kind: 'shirt', formality: 4, seasons: ['SPRING', 'SUMMER', 'FALL'] },
-  DENIM: { slot: 'BOTTOM', kind: 'straight', denim: true, formality: 2, seasons: ['SPRING', 'FALL', 'WINTER'] },
-  SLACKS: { slot: 'BOTTOM', kind: 'straight', formality: 4, seasons: ['SPRING', 'FALL', 'WINTER'] },
-  SLIM: { slot: 'BOTTOM', kind: 'slim', formality: 3, seasons: ['SPRING', 'FALL', 'WINTER'] },
-  SHORTS: { slot: 'BOTTOM', kind: 'shorts', formality: 1, seasons: ['SUMMER'] },
-  SKIRT: { slot: 'BOTTOM', kind: 'skirt', formality: 3, seasons: ['SPRING', 'SUMMER', 'FALL'] },
-  COAT: { slot: 'OUTER', kind: 'coat', formality: 4, seasons: ['FALL', 'WINTER'] },
-  PADDING: { slot: 'OUTER', kind: 'padding', formality: 2, seasons: ['WINTER'] },
-  JACKET: { slot: 'OUTER', kind: 'jacket', formality: 3, seasons: ['SPRING', 'FALL'] },
-  SNEAKERS: { slot: 'SHOES', kind: 'sneaker', formality: 2, seasons: ['SPRING', 'SUMMER', 'FALL', 'WINTER'] },
-  LOAFERS: { slot: 'SHOES', kind: 'loafer', formality: 4, seasons: ['SPRING', 'FALL', 'WINTER'] },
-  BOOTS: { slot: 'SHOES', kind: 'boots', formality: 3, seasons: ['FALL', 'WINTER'] },
-}
+// 종류 → 템플릿 표는 화면과 같은 shared/model/garments.js를 쓴다(실제로는 서버가 정한다).
+const TYPES = Object.fromEntries(GARMENT_TYPES.map((t) => [t.code, t]))
 
 export const MOCK_COLORS = [
   ['화이트', '#F4F2EC', true], ['크림', '#EDE2CC', true], ['베이지', '#C9B99A', true], ['그레이', '#9A9A98', true],
@@ -27,15 +13,14 @@ export const MOCK_COLORS = [
   ['레드', '#B5352F', false], ['핑크', '#E8B4BC', false], ['옐로', '#E9C85A', false], ['그린', '#4F7A55', false],
 ].map(([name, hex, neutral]) => ({ name, hex, neutral }))
 
-const colorByName = (name) => MOCK_COLORS.find((c) => c.name === name) ?? MOCK_COLORS[0]
+// 구매 고민의 16색 이름과 옷장 등록의 60칸 색 이름을 함께 받는다
+const colorByName = (name) => MOCK_COLORS.find((c) => c.name === name) ?? cellByName(name) ?? MOCK_COLORS[0]
+export const isNeutral = (g) => g.colorNeutral ?? Boolean(colorByName(g.colorName).neutral)
 export const isMockType = (type) => Object.hasOwn(TYPES, type)
-export const isMockColor = (name) => MOCK_COLORS.some((c) => c.name === name)
+export const isMockColor = (name) => MOCK_COLORS.some((c) => c.name === name) || Boolean(cellByName(name))
 
 // 템플릿 값: 렌더러가 그리는 조각 (garment의 template 컬럼 자리)
-export function templateOf(type, colorHex) {
-  const t = TYPES[type]
-  return { kind: t.kind, color: colorHex, ...(t.denim ? { denim: true } : {}) }
-}
+export const templateOf = (type, colorHex, attrs, color2) => pieceOf(type, colorHex, attrs, color2)
 
 function makeGarment(id, owner, source, type, colorName, extra = {}) {
   const t = TYPES[type]
@@ -169,19 +154,55 @@ export function applyTagEdit(g, body) {
   } else if (body.colorName) vs.color = vs.color === 'AI_CHECK' ? 'AI' : vs.color
   if (body.seasons && body.seasons.join() !== g.seasons.join()) { g.seasons = body.seasons; vs.seasons = 'USER' }
   if (body.formality != null && body.formality !== g.formality) { g.formality = body.formality; vs.formality = 'USER' }
-  g.template = templateOf(g.type, g.colorHex)
+  if (body.color) {
+    Object.assign(g, { colorName: body.color.name, colorHex: body.color.hex, colorNeutral: body.color.neutral, color: body.color })
+    vs.color = 'USER'
+  }
+  if (body.attrs) {
+    g.attrs = { ...g.attrs, ...body.attrs }
+    g.attrSources = { ...g.attrSources, ...Object.fromEntries(Object.keys(body.attrs).map((k) => [k, 'USER'])) }
+    g.needsCheck = false
+  }
+  g.template = templateOf(g.type, g.colorHex, g.attrs, g.color2)
   g.valueSources = vs
+}
+
+// ── 옷장 등록(설계 규칙 1 · 5번). 사진 분석은 휴대폰(브라우저) 안에서 끝나고, 서버는 잘라 낸 사진과 속성만 받는다.
+// owner: mine → 내 옷(OWNED) · wish → 갖고 싶은 옷(구매 후보 CANDIDATE와 같은 자리)
+export function validateRegistered(it) {
+  const t = TYPES[it.type]
+  if (!t) return '종류를 골라 주세요'
+  if (!/^#[0-9A-Fa-f]{6}$/.test(it.color?.hex ?? '') || !it.color?.name) return '색을 확인해 주세요'
+  if (!['mine', 'wish'].includes(it.owner)) return '이미 있는 옷인지 사고 싶은 옷인지 골라 주세요'
+  if (it.image != null && (!/^data:image\/(png|jpeg|webp);base64,/.test(it.image) || it.image.length > 600_000)) return '옷 사진을 확인해 주세요'
+  for (const [k, v] of Object.entries(it.attrs ?? {})) if (v != null && !isAttrValue(it.type, k, v)) return '속성 값을 확인해 주세요'
+  return null
+}
+
+export function newRegistered(id, owner, it) {
+  const t = TYPES[it.type]
+  const wish = it.owner === 'wish'
+  return {
+    garmentId: id, owner, source: wish ? 'CANDIDATE' : 'OWNED', slot: t.slot, type: it.type,
+    colorName: it.color.name, colorHex: it.color.hex, colorNeutral: Boolean(it.color.neutral), color: it.color, color2: it.color2 ?? null,
+    seasons: t.seasons, formality: t.formality,
+    attrs: it.attrs ?? {}, attrSources: it.attrSources ?? {}, needsCheck: Boolean(it.needsCheck),
+    template: templateOf(it.type, it.color.hex, it.attrs, it.color2), tagStatus: 'DONE',
+    valueSources: { type: it.typeSource ?? 'USER', color: it.color.source === 'photo' ? 'AI' : 'USER', seasons: 'AI', formality: 'AI' },
+    imageUrl: it.image ?? null, registeredAt: new Date().toISOString(),
+    ...(wish ? { candidate: { productUrl: null, priceKrw: null, memo: null, decision: null, decidedAt: null, createdAt: new Date().toISOString(), fromScreenshot: true } } : {}),
+  }
 }
 
 // ── 구매 고민 추천 (recommendation.md 9-4 제안) ────────────────────
 
-const SLOT_ORDER = ['OUTER', 'TOP', 'BOTTOM', 'SHOES']
+const SLOT_ORDER = ['OUTER', 'TOP', 'ONEPIECE', 'BOTTOM', 'SHOES']
 const SEASON_LABEL = { SPRING: '봄', SUMMER: '여름', FALL: '가을', WINTER: '겨울' }
 
 // 후보를 슬롯에 고정하고 나머지는 내 옷만으로 조합한다. 후보에는 계절 거르기(F2)를 하지 않고,
 // 나머지 옷은 후보의 계절 · 격식(±1)으로 거른다. 내 옷이 없는 슬롯만 기본 제공 의상으로 채운다.
 export function recommendForCandidate(cand, owned) {
-  const slots = cand.slot === 'OUTER' ? ['OUTER', 'TOP', 'BOTTOM', 'SHOES'] : ['TOP', 'BOTTOM', 'SHOES']
+  const slots = cand.slot === 'OUTER' ? ['OUTER', 'TOP', 'BOTTOM', 'SHOES'] : cand.slot === 'ONEPIECE' ? ['ONEPIECE', 'SHOES'] : ['TOP', 'BOTTOM', 'SHOES']
   const fits = (g) => g.seasons.some((s) => cand.seasons.includes(s)) && Math.abs(g.formality - cand.formality) <= 1
   const pools = {}
   for (const slot of slots) {
@@ -195,9 +216,8 @@ export function recommendForCandidate(cand, owned) {
     if (slot === cand.slot) continue
     combos = combos.flatMap((c) => pools[slot].map((g) => [...c, g]))
   }
-  const colorOf = (g) => colorByName(g.colorName)
   const score = (items) => {
-    const accents = items.filter((g) => !colorOf(g).neutral).map((g) => g.colorName)
+    const accents = items.filter((g) => !isNeutral(g)).map((g) => g.colorName)
     const accentScore = accents.length <= 1 ? 20 : new Set(accents).size < accents.length ? 2 : 8
     const formalScore = 20 - 6 * (items.reduce((s, g) => s + Math.abs(g.formality - cand.formality), 0) / items.length)
     const mineScore = (10 * items.filter((g) => g.source === 'OWNED').length) / (items.length - 1)
@@ -232,7 +252,7 @@ export function recommendForCandidate(cand, owned) {
 function reasonsOf(items, cand) {
   const rest = items.filter((g) => g !== cand)
   const reasons = []
-  if (rest.every((g) => colorByName(g.colorName).neutral)) reasons.push(`무채색 옷과 맞춰 ${cand.colorName} 색이 돋보여요`)
+  if (rest.every((g) => isNeutral(g))) reasons.push(`무채색 옷과 맞춰 ${cand.colorName} 색이 돋보여요`)
   else reasons.push('색이 서로 부딪히지 않게 골랐어요')
   if (rest.every((g) => Math.abs(g.formality - cand.formality) === 0)) reasons.push('후보와 격식이 같은 옷이에요')
   else reasons.push('후보와 격식이 비슷한 옷이에요')
@@ -273,7 +293,7 @@ export function recommendForSession(session, owned) {
   for (const top of pool('TOP')) for (const bottom of pool('BOTTOM')) for (const shoes of pool('SHOES')) for (const outer of outers.length ? outers : [null]) combos.push([outer, top, bottom, shoes].filter(Boolean))
 
   const score = (items) => {
-    const accents = items.filter((g) => !colorByName(g.colorName).neutral).map((g) => g.colorName)
+    const accents = items.filter((g) => !isNeutral(g)).map((g) => g.colorName)
     const accentScore = accents.length <= 1 ? 20 : new Set(accents).size < accents.length ? 2 : 8
     const formalScore = 30 - 8 * (items.reduce((s, g) => s + Math.abs(g.formality - rule.formality), 0) / items.length)
     const mineScore = 10 * (items.filter((g) => g.source === 'OWNED').length / items.length)
@@ -301,7 +321,7 @@ function sessionReasons(items, rule, season) {
   const reasons = [rule.phrase]
   const outer = items.find((g) => g.slot === 'OUTER')
   if (outer) reasons.push(`${SEASON_LABEL[season]}엔 ${outer.colorName} ${outer.type === 'COAT' ? '코트' : outer.type === 'PADDING' ? '패딩' : '재킷'}까지 걸치기 좋아요`)
-  const accents = items.filter((g) => !colorByName(g.colorName).neutral)
+  const accents = items.filter((g) => !isNeutral(g))
   reasons.push(accents.length ? `${accents[0].colorName} 색 하나만 포인트로 두었어요` : '무채색끼리 맞춰 차분해 보여요')
   if (items.some((g) => g.source === 'CATALOG')) reasons.push('맞는 내 옷이 없는 자리는 기본 제공 의상으로 채웠어요')
   return reasons

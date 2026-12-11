@@ -20,6 +20,8 @@ import ResultPage from '../features/result/pages/ResultPage.jsx'
 import SessionInputPage from '../features/session/pages/SessionInputPage.jsx'
 import SessionStartPage from '../features/session/pages/SessionStartPage.jsx'
 import VotePage from '../features/share/pages/VotePage.jsx'
+import ClosetPage from '../features/wardrobe/pages/ClosetPage.jsx'
+import RegisterPage from '../features/wardrobe/pages/RegisterPage.jsx'
 
 // 로그인해야 들어갈 수 있는 화면
 function RequireAuth({ children }) {
@@ -52,6 +54,8 @@ export function AppRoutes() {
       <Route path="/home" element={<RequireAuth><AvatarCheckPage /></RequireAuth>} />
       <Route path="/avatar/new" element={<RequireAuth><AvatarCreatePage /></RequireAuth>} />
       <Route path="/avatar/edit" element={<RequireAuth><AvatarEditPage /></RequireAuth>} />
+      <Route path="/closet" element={<RequireAuth><ClosetPage /></RequireAuth>} />
+      <Route path="/closet/new" element={<RequireAuth><RegisterPage /></RequireAuth>} />
       <Route path="/sessions/new" element={<RequireAuth><SessionStartPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/input" element={<RequireAuth><SessionInputPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/purchase" element={<RequireAuth><PurchasePage /></RequireAuth>} />

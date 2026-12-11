@@ -1,6 +1,8 @@
 // 시안(FitAvatar)의 아바타 그림을 그대로 옮긴 SVG 생성기. React 밖 순수 모듈이다.
 // Design Ref: §2.1-1 — 실제 렌더러는 PixiJS 부품 조립 + 메시 변형(0-7 검증 후). 그전까지 화면 자리를 채운다.
-// outfit: { top, bottom, shoes, outer } — 각 값은 { kind, color, stripe?, denim?, trim? }
+// outfit: { top, bottom, shoes, outer } — 각 값은 { kind, color, stripe?, denim?, trim?, pattern?, color2?, print?, printHex?, length?, long? }
+// 옷장 등록(shared/model/garments.js templateOf)이 만드는 조각: 상의 tee · longtee · shirt · knit · hoodie, 하의 straight · slim · wide · shorts · skirt(length),
+// 아우터 jacket · coat · padding(long), 신발 sneaker · loafer · boots. 무늬는 반복 타일, 프린트는 보조색 도형으로만 그린다(설계 규칙 8번).
 // look: 아바타 선택값(look.js). 머리(얼굴·헤어·안경)는 head.js가 그리고, 키·체격·부위 보정은 부위별 배율로 늘이고 줄인다.
 
 import { buildHead } from './head.js'
@@ -12,11 +14,31 @@ const darken = (hex, f) => {
   return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v) => m(v).toString(16).padStart(2, '0')).join('')
 }
 
+// 반복 무늬 타일(옷 색 바탕 + 보조색). 옷 전체에 되풀이한다.
+function patternDefs(id, piece) {
+  if (!piece?.pattern) return ''
+  const c = piece.color, c2 = piece.color2 || '#3A3A3A'
+  const tile = {
+    STRIPE: `<pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="${c}"/><rect width="6" height="1.8" fill="${c2}"/></pattern>`,
+    CHECK: `<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${c}"/><rect width="10" height="3" fill="${c2}" opacity=".55"/><rect width="3" height="10" fill="${c2}" opacity=".55"/></pattern>`,
+    DOT: `<pattern id="${id}" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="${c}"/><circle cx="3.5" cy="3.5" r="1.2" fill="${c2}"/></pattern>`,
+    FLORAL: `<pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="${c}"/><g fill="${c2}"><circle cx="4" cy="4" r="1.3"/><circle cx="6.2" cy="4" r="1.3"/><circle cx="5.1" cy="2.2" r="1.3"/><circle cx="5.1" cy="5.8" r="1.3"/><circle cx="10" cy="10" r="1"/></g></pattern>`,
+  }
+  return tile[piece.pattern] ?? ''
+}
+
 const PANTS = {
   straight: 'M69 202 L131 202 L133 234 L129 402 L104 402 L101.5 252 L100 246 L98.5 252 L96 402 L71 402 L67 234Z',
   slim: 'M69 202 L131 202 L132 234 L124.5 401 L105 401 L101.5 252 L100 246 L98.5 252 L95 401 L75.5 401 L68 234Z',
   shorts: 'M69 202 L131 202 L135 290 L103 293 L100.5 250 L99.5 250 L97 293 L65 290Z',
-  skirt: 'M69.5 202 L130.5 202 L141 334 Q100 342 59 334Z',
+  wide: 'M68 202 L132 202 L136 234 L139 402 L104 402 L101.5 252 L100 246 L98.5 252 L96 402 L61 402 L64 234Z',
+}
+// 스커트 · 원피스 치마 기장: 끝나는 높이(무릎 약 300, 발목 약 400)
+const SKIRT_END = { mini: 262, knee: 300, midi: 334, long: 385 }
+const skirtPath = (len) => {
+  const e = SKIRT_END[len] ?? SKIRT_END.midi
+  const k = (e - 202) * 0.08
+  return `M69.5 202 L130.5 202 L${(130.5 + k).toFixed(1)} ${e} Q100 ${e + 8} ${(69.5 - k).toFixed(1)} ${e}Z`
 }
 const SLEEVES = {
   short: ['M73 93 Q62 96 59.5 110 L56 142 L72.5 146 L77 118Z', 'M127 93 Q138 96 140.5 110 L144 142 L127.5 146 L123 118Z'],
@@ -62,6 +84,7 @@ export function buildAvatarSvg(outfit = {}, look) {
 ${hd.defs}
 <pattern id="rib" width="3" height="6" patternUnits="userSpaceOnUse"><rect width="1.1" height="6" fill="#000" opacity=".1"/></pattern>
 <pattern id="stp" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="${top.color}"/><rect width="1.6" height="5" fill="${top.stripe || '#6F8DBF'}"/></pattern>
+${patternDefs('tp', top)}${patternDefs('bp', bot)}
 </defs>`)
   begin()
   cur.push(`<ellipse cx="100" cy="425" rx="46" ry="5" fill="#000" opacity=".09"/>`)
@@ -80,14 +103,17 @@ ${hd.defs}
 
   // 하의
   begin()
-  const bc = bot.color, bp = PANTS[bot.kind] || PANTS.straight
-  cur.push(`<path d="${bp}" fill="${bc}"/>`)
+  const bc = bot.color, bp = bot.kind === 'skirt' ? skirtPath(bot.length) : PANTS[bot.kind] || PANTS.straight
+  cur.push(`<path d="${bp}" fill="${bot.pattern ? 'url(#bp)' : bc}"/>`)
   if (bot.denim) cur.push(`<path d="${bp}" fill="url(#wash)"/>`)
   cur.push(`<path d="M69 202 L131 202 L131.4 211 L68.6 211Z" fill="${darken(bc, -0.1)}"/>`)
   if (bot.kind !== 'skirt') cur.push(line('M100 211 L100 238 Q103 242 106 238 L106 214', darken(bc, -0.3), 0.8))
   cur.push(line('M71 214 Q82 215 87 228 M129 214 Q118 215 113 228', darken(bc, -0.28), 0.8))
   if (bot.denim) cur.push(`<path d="M71.5 216 Q82 217 86 228 M128.5 216 Q118 217 114 228 M101.5 212 L101.5 236" stroke="#E2B66E" stroke-width=".6" stroke-dasharray="1.6 1.2" fill="none" opacity=".75"/>`)
-  if (bot.kind === 'skirt') cur.push(line('M86 213 L79 333 M100 213 L100 338 M114 213 L121 333', darken(bc, -0.22), 0.9, 0.55))
+  if (bot.kind === 'skirt') {
+    const e = (SKIRT_END[bot.length] ?? SKIRT_END.midi) - 1
+    cur.push(line(`M86 213 L${86 - (e - 213) * 0.055} ${e} M100 213 L100 ${e + 4} M114 213 L${114 + (e - 213) * 0.055} ${e}`, darken(bc, -0.22), 0.9, 0.55))
+  }
   else if (bot.kind !== 'shorts') cur.push(line('M79 300 Q85 304 91 300 M109 300 Q115 304 121 300 M80 362 Q86 365 92 362 M108 362 Q114 365 120 362 M83 250 Q88 262 86 276', darken(bc, -0.25), 0.9, 0.5))
   else cur.push(line('M75 282 L94 285 M106 285 L125 282', darken(bc, -0.2), 1.2, 0.7))
   cur.push(sh(bp))
@@ -112,21 +138,38 @@ ${hd.defs}
   // 상의
   begin()
   const tc = top.color
-  if (top.kind === 'tee') {
-    SLEEVES.short.forEach((d) => cur.push(`<path d="${d}" fill="${tc}"/>${sh(d)}`))
-    cur.push(`<path d="${TORSO.fit}" fill="${tc}"/>${sh(TORSO.fit)}`)
+  const tf = top.pattern ? 'url(#tp)' : tc
+  if (top.kind === 'hoodie') {
+    // 후드: 목 뒤 후드 + 끈 + 캥거루 주머니
+    cur.push(`<path d="M80 92 Q78 70 100 66 Q122 70 120 92 Q100 84 80 92Z" fill="${darken(tc, -0.12)}"/>`)
+    SLEEVES.long.forEach((d) => cur.push(`<path d="${d}" fill="${tf}"/>${sh(d)}`))
+    cur.push(`<path d="M48 247 L61.8 250.5 L61.5 257.5 L47.5 254Z M152 247 L138.2 250.5 L138.5 257.5 L152.5 254Z" fill="${darken(tc, -0.08)}"/>`)
+    cur.push(`<path d="${TORSO.loose}" fill="${tf}"/>${sh(TORSO.loose)}`)
+    cur.push(`<path d="M66 222 Q100 228 134 222 L134 231 Q100 237 66 231Z" fill="${darken(tc, -0.07)}"/>`)
+    cur.push(`<path d="M84 90 Q100 101 116 90" stroke="${darken(tc, -0.2)}" stroke-width="3" fill="none"/>`)
+    cur.push(line('M95 96 L94 122 M105 96 L106 122', '#F4F2EC', 1.1))
+    cur.push(`<path d="M80 176 L120 176 L126 214 L74 214Z" fill="none" stroke="${darken(tc, -0.22)}" stroke-width=".9"/>`)
+  } else if (top.kind === 'longtee') {
+    SLEEVES.long.forEach((d) => cur.push(`<path d="${d}" fill="${tf}"/>${sh(d)}`))
+    cur.push(`<path d="M48 247 L61.8 250.5 L61.5 257.5 L47.5 254Z M152 247 L138.2 250.5 L138.5 257.5 L152.5 254Z" fill="${darken(tc, -0.08)}"/>`)
+    cur.push(`<path d="${TORSO.fit}" fill="${tf}"/>${sh(TORSO.fit)}`)
+    cur.push(line('M88 88 Q100 97 112 88', darken(tc, -0.14), 2.6))
+    cur.push(line('M80 198 Q86 206 84 218 M120 194 Q114 204 117 216 M71 120 Q76 124 77 132 M129 120 Q124 124 123 132', darken(tc, -0.2), 0.8, 0.55))
+  } else if (top.kind === 'tee') {
+    SLEEVES.short.forEach((d) => cur.push(`<path d="${d}" fill="${tf}"/>${sh(d)}`))
+    cur.push(`<path d="${TORSO.fit}" fill="${tf}"/>${sh(TORSO.fit)}`)
     cur.push(line('M88 88 Q100 97 112 88', top.trim || darken(tc, -0.14), 2.4))
     if (top.trim) cur.push(line('M56.6 140 L72.4 144 M143.4 140 L127.6 144', top.trim, 2.4))
     cur.push(line('M80 198 Q86 206 84 218 M120 194 Q114 204 117 216 M92 140 Q97 150 95 160 M71 120 Q76 124 77 132 M129 120 Q124 124 123 132', darken(tc, -0.2), 0.8, 0.55))
   } else if (top.kind === 'knit') {
     SLEEVES.long.forEach((d) => cur.push(`<path d="${d}" fill="${tc}"/><path d="${d}" fill="url(#rib)"/>${sh(d)}`))
     cur.push(`<path d="M48 247 L61.8 250.5 L61.5 257.5 L47.5 254Z M152 247 L138.2 250.5 L138.5 257.5 L152.5 254Z" fill="${darken(tc, -0.08)}"/>`)
-    cur.push(`<path d="${TORSO.loose}" fill="${tc}"/><path d="${TORSO.loose}" fill="url(#rib)"/>${sh(TORSO.loose)}`)
+    cur.push(`<path d="${TORSO.loose}" fill="${tf}"/><path d="${TORSO.loose}" fill="url(#rib)"/>${sh(TORSO.loose)}`)
     cur.push(`<path d="M66 222 Q100 228 134 222 L134 231 Q100 237 66 231Z" fill="${darken(tc, -0.07)}"/><path d="M66 222 Q100 228 134 222 L134 231 Q100 237 66 231Z" fill="url(#rib)"/>`)
     cur.push(line('M88 89 Q100 98 112 89', darken(tc, -0.1), 4.2))
     cur.push(line('M78 150 Q84 170 80 196 M122 150 Q116 170 120 196 M56 196 Q60 200 64 198 M144 196 Q140 200 136 198', darken(tc, -0.18), 0.9, 0.5))
   } else {
-    const fill = top.stripe ? 'url(#stp)' : tc
+    const fill = top.pattern ? 'url(#tp)' : top.stripe ? 'url(#stp)' : tc
     SLEEVES.long.forEach((d) => cur.push(`<path d="${d}" fill="${fill}"/>${sh(d)}`))
     cur.push(`<path d="M48.2 246 L62 249.5 L61.5 257.5 L47.5 254Z M151.8 246 L138 249.5 L138.5 257.5 L152.5 254Z" fill="${tc}" stroke="${darken(tc, -0.18)}" stroke-width=".5"/>`)
     cur.push(`<path d="${TORSO.shirt}" fill="${fill}"/>${sh(TORSO.shirt)}`)
@@ -136,16 +179,23 @@ ${hd.defs}
     cur.push(line('M78 140 Q83 160 80 190 M121 140 Q117 160 120 190 M70 118 Q75 122 76 130 M130 118 Q125 122 124 130', darken(tc, -0.25), 0.8, 0.5))
   }
 
+  // 프린트: 사진을 붙이지 않고 자리와 보조색만(작은 로고 = 왼가슴 작은 도형, 가운데 그래픽 = 가슴 가운데 블록)
+  if (top.print === 'LOGO') cur.push(`<rect x="107" y="112" width="8" height="6" rx="1.2" fill="${top.printHex || '#3A3A3A'}"/>`)
+  else if (top.print === 'GRAPHIC') cur.push(`<rect x="85" y="118" width="30" height="30" rx="3" fill="${top.printHex || '#3A3A3A'}" opacity=".92"/>`)
+
   // 겉옷
   if (out) {
     const oc = out.color
     SLEEVES.wide.forEach((d) => cur.push(`<path d="${d}" fill="${oc}"/>${sh(d)}`))
     if (out.kind === 'padding') {
-      const body = 'M86 82 L114 82 L114 90 L130 92 Q143 98 143 118 L143 242 Q100 250 57 242 L57 118 Q57 98 70 92 L86 90Z'
+      // 롱패딩: 종아리 중간까지 내려오는 A라인(하의를 대부분 덮는다)
+      const B = out.long ? 350 : 242, W = out.long ? 8 : 0
+      const body = `M86 82 L114 82 L114 90 L130 92 Q143 98 143 118 L${143 + W} ${B} Q100 ${B + 8} ${57 - W} ${B} L57 118 Q57 98 70 92 L86 90Z`
       cur.push(`<path d="${body}" fill="${oc}"/>${sh(body)}`)
-      cur.push(line('M58 122 Q100 128 142 122 M58 150 Q100 156 142 150 M58 178 Q100 184 142 178 M58 206 Q100 212 142 206 M58 232 Q100 238 142 232', darken(oc, -0.2), 1.1, 0.7))
+      const rows = out.long ? [122, 150, 178, 206, 234, 262, 290, 318] : [122, 150, 178, 206, 232]
+      cur.push(line(rows.map((y) => `M${58 - (y - 118) * W / 232} ${y} Q100 ${y + 6} ${142 + (y - 118) * W / 232} ${y}`).join(' '), darken(oc, -0.2), 1.1, 0.7))
       cur.push(line('M54 140 L69 142 M51 180 L67 181 M48 220 L65 220 M146 140 L131 142 M149 180 L133 181 M152 220 L135 220', darken(oc, -0.2), 1.1, 0.7))
-      cur.push(line('M100 84 L100 246', darken(oc, -0.32), 1.1))
+      cur.push(line(`M100 84 L100 ${B + 4}`, darken(oc, -0.32), 1.1))
       cur.push(`<path d="M86 80 L114 80 L114 91 Q100 96 86 91Z" fill="${darken(oc, -0.06)}"/>`)
       cur.push(`<path d="${body}" fill="#fff" opacity=".07"/>`)
     } else {

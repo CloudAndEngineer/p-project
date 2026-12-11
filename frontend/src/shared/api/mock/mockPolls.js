@@ -1,6 +1,7 @@
 // 가짜 API의 친구 투표. 실제로는 서버의 share 모듈이 맡는다.
 // 디자인 시안 "FitMe 친구 공유 v6 (투표 설정·피드백)"의 규칙을 따른다.
 // Design Ref: result-sharing.md 4-1 (투표) · 5 (방문자에게 주는 데이터)
+import { outfitOf } from '../../model/garments.js'
 
 const MIN = 60_000
 export const LETTERS = ['A', 'B', 'C']
@@ -16,7 +17,10 @@ const SLOT_KEY = { TOP: 'top', BOTTOM: 'bottom', OUTER: 'outer', SHOES: 'shoes' 
 // 핏(옷 목록) → 렌더러가 그리는 착장. 방문자에게는 이것만 준다(옷 ID · 옷장 정보 없음).
 export function outfitOfFit(fit) {
   const outfit = { top: null, bottom: null, shoes: null, outer: null }
-  for (const g of fit.items) outfit[SLOT_KEY[g.slot]] = g.template
+  for (const g of fit.items) {
+    if (g.slot !== 'ONEPIECE') outfit[SLOT_KEY[g.slot]] = g.template
+    else Object.assign(outfit, outfitOf([g], outfit))
+  }
   return outfit
 }
 

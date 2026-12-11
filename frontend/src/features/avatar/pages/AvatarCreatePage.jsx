@@ -286,7 +286,7 @@ export default function AvatarCreatePage({ initialAvatar }) {
         />
       )}
       {step === 'adjust' && <AdjustStep draft={draft} dispatch={dispatch} saving={save.isPending} saveError={save.isError} onSkip={finishWithoutAdjust} onFinish={finish} />}
-      {step === 'done' && <DoneStep draft={draft} editing={editing} onFix={fix} onNext={() => startCoordi.mutate()} />}
+      {step === 'done' && <DoneStep draft={draft} editing={editing} onFix={fix} onNext={() => startCoordi.mutate()} onCloset={() => navigate('/closet/new')} />}
     </Screen>
   )
 }

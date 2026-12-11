@@ -4,37 +4,8 @@
 // 분석 방식은 디자인 시안 "아바타 생성 흐름 v2"의 mp-analyze.js를 옮기고, 결과를 설계 문서의 코드값으로 바꿨다.
 // 시안 v5: 키는 사진으로 알 수 없어 추정하지 않는다. 성별도 추정하지 않는다.
 // 사진 품질 문제(옆얼굴·어두움·여러 명·발끝 잘림·헐렁한 옷)는 issues로 돌려주고, 화면이 [다시 올리기]/[이대로 진행]을 묻는다.
-import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
-import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
+import { FACE_MODEL, POSE_MODEL, SEG_MODEL, fileToCanvas, fileset, loader } from '../../../shared/vision/mediapipe.js'
 
-const MODELS = 'https://storage.googleapis.com/mediapipe-models/'
-const FACE_MODEL = MODELS + 'face_landmarker/face_landmarker/float16/1/face_landmarker.task'
-const POSE_MODEL = MODELS + 'pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task'
-const SEG_MODEL = MODELS + 'image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite'
-
-let visionP
-const vision = () => (visionP ??= import('@mediapipe/tasks-vision'))
-const fileset = { wasmLoaderPath, wasmBinaryPath }
-const cache = {}
-
-// 모델 파일을 받지 못하면 한 번만 자동으로 다시 받는다(onRetry로 화면에 알림). 그래도 안 되면 MODEL_DOWNLOAD.
-function loader(key, create) {
-  return async (onRetry) => {
-    if (!cache[key]) cache[key] = vision().then(create)
-    try {
-      return await cache[key]
-    } catch {
-      onRetry?.()
-      cache[key] = vision().then(create)
-      try {
-        return await cache[key]
-      } catch {
-        cache[key] = null
-        throw new Error('MODEL_DOWNLOAD')
-      }
-    }
-  }
-}
 const faceLandmarker = loader('face', (m) => m.FaceLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: FACE_MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 2 }))
 const poseLandmarker = loader('pose', (m) =>
   m.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: POSE_MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', numPoses: 1, outputSegmentationMasks: true }),
@@ -42,18 +13,6 @@ const poseLandmarker = loader('pose', (m) =>
 const segmenter = loader('seg', (m) =>
   m.ImageSegmenter.createFromOptions(fileset, { baseOptions: { modelAssetPath: SEG_MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', outputCategoryMask: true, outputConfidenceMasks: false }),
 )
-
-// 사진 파일 → 긴 변 900px 이하 캔버스. 원본은 메모리에서만 쓴다.
-async function fileToCanvas(file) {
-  const bitmap = await createImageBitmap(file)
-  const k = Math.min(1, 900 / Math.max(bitmap.width, bitmap.height))
-  const c = document.createElement('canvas')
-  c.width = Math.round(bitmap.width * k)
-  c.height = Math.round(bitmap.height * k)
-  c.getContext('2d', { willReadFrequently: true }).drawImage(bitmap, 0, 0, c.width, c.height)
-  bitmap.close()
-  return c
-}
 
 const toLab = ([r, g, b]) => {
   const f = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))

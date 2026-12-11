@@ -6,7 +6,7 @@ import { AvatarFull, Progress, StepHead } from './parts.jsx'
 import styles from './avatar.module.css'
 
 // 1-10 완성. 모르는 값은 요약 줄에서 뺀다. 기본값으로 둔 항목은 [수정하기]로 그 항목부터 채울 수 있다.
-export function DoneStep({ draft, editing, onFix, onNext }) {
+export function DoneStep({ draft, editing, onFix, onNext, onCloset }) {
   const v = draft.values
   const defaults = defaultItems(draft)
   const parts = [
@@ -40,6 +40,11 @@ export function DoneStep({ draft, editing, onFix, onNext }) {
       <Spacer />
       <div className={styles.buttons}>
         <Button onClick={onNext}>코디 준비하기</Button>
+        {onCloset && (
+          <Button variant="ghost" onClick={onCloset}>
+            옷장에 옷 넣기
+          </Button>
+        )}
       </div>
     </>
   )

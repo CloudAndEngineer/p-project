@@ -2,7 +2,8 @@
 // 로그인 방식은 D-06에서 아직 정하지 않았다. 아래 /auth 경로와 오류 코드는 시안 흐름을 따른 초안이다.
 // 데이터는 localStorage에 두어, 메일 링크를 열거나 새로고침해도 이어진다.
 
-import { applyTagEdit, garmentView, isMockColor, isMockType, newCandidate, recommendForCandidate, recommendForSession, runMockTagging, seedGarments } from './mockGarments.js'
+import { isAttrValue } from '../../model/garments.js'
+import { applyTagEdit, garmentView, isMockColor, isMockType, newCandidate, newRegistered, recommendForCandidate, recommendForSession, runMockTagging, seedGarments, validateRegistered } from './mockGarments.js'
 import { NOTE_MAX, NOTES_PER_VOTER, outfitOfFit, ownerPollView, pollInputErrors, refreshPoll, seedPolls, visitorPollView, voteInputError } from './mockPolls.js'
 
 const DB_KEY = 'fitme-mock-db'
@@ -263,10 +264,29 @@ const routes = [
     return ok({ candidate: garmentView(cand), ...recommendForCandidate(cand, owned) })
   }],
 
-  // 옷 등록(설계 문서 4.2). 실제 API는 multipart 사진이고, 가짜 API는 줄인 사진(data URL)을 받는다. 구매 후보만 만든다.
+  // 옷 등록(설계 문서 4.2). 실제 API는 multipart 사진이고, 가짜 API는 줄인 사진(data URL)을 받는다.
+  // kind=REGISTER: 옷장 등록. 사진 분석은 브라우저 안에서 끝났으므로 잘라 낸 사진 + 속성을 받아 바로 저장한다(작업 없음).
+  // kind=CANDIDATE: 구매 고민 후보. 태깅 작업을 만든다.
   ['POST', /^\/me\/garments$/, (db, body) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
-    if (body.kind !== 'CANDIDATE') return fail(400, 'VALIDATION_ERROR', '가짜 API는 구매 후보 등록만 돼요')
+    if (body.kind === 'REGISTER') {
+      const items = Array.isArray(body.items) ? body.items : []
+      if (!items.length || items.length > 30) return fail(400, 'VALIDATION_ERROR', '넣을 옷을 골라 주세요')
+      const errors = items.map(validateRegistered)
+      const bad = errors.findIndex(Boolean)
+      if (bad >= 0) return fail(400, 'VALIDATION_ERROR', errors[bad], { fieldErrors: { [`items[${bad}]`]: errors[bad] } })
+      let id = Math.max(0, ...db.garments.map((g) => g.garmentId))
+      const saved = items.map((it) => newRegistered(++id, db.sessionEmail, it))
+      db.garments.push(...saved)
+      try {
+        save(db)
+      } catch {
+        db.garments.splice(-saved.length)
+        return fail(507, 'STORAGE_FULL', '가짜 저장소가 꽉 찼어요. 개발용 데이터를 지워 주세요')
+      }
+      return ok({ items: saved.map(garmentView) }, 201)
+    }
+    if (body.kind !== 'CANDIDATE') return fail(400, 'VALIDATION_ERROR', '등록 종류를 확인해 주세요')
     if (!/^data:image\//.test(body.image ?? '')) return fail(400, 'VALIDATION_ERROR', '상품 사진을 올려 주세요', { fieldErrors: { image: '상품 사진을 올려 주세요' } })
     if (body.image.length > 1_500_000) return fail(413, 'PAYLOAD_TOO_LARGE', '사진이 너무 커요')
     const fieldErrors = {}
@@ -302,6 +322,8 @@ const routes = [
     if (body.colorName != null && !isMockColor(body.colorName)) fieldErrors.colorName = '모르는 색이에요'
     if (body.seasons != null && !(Array.isArray(body.seasons) && body.seasons.length && body.seasons.every((s) => ['SPRING', 'SUMMER', 'FALL', 'WINTER'].includes(s)))) fieldErrors.seasons = '계절을 하나 이상 골라 주세요'
     if (body.formality != null && !(Number.isInteger(body.formality) && body.formality >= 1 && body.formality <= 5)) fieldErrors.formality = '격식은 1~5예요'
+    if (body.color != null && !(/^#[0-9A-Fa-f]{6}$/.test(body.color.hex ?? '') && body.color.name)) fieldErrors.color = '색을 확인해 주세요'
+    if (body.attrs != null && Object.entries(body.attrs).some(([k, v]) => v != null && !isAttrValue(body.type ?? g.type, k, v))) fieldErrors.attrs = '속성 값을 확인해 주세요'
     if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
     applyTagEdit(g, body)
     save(db)

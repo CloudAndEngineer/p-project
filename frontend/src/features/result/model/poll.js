@@ -1,4 +1,5 @@
 // 투표 준비(시안 v6): 기본 질문 · 자동 마감 · 마감 결과 요약
+import { outfitOf } from '../../../shared/model/garments.js'
 import { NEITHER, neitherLabel, percent } from '../../../shared/model/poll.js'
 
 const MIN = 60_000
@@ -82,6 +83,9 @@ export const itemText = (g) => `${TYPE_LABEL[g.type] ?? '옷'} · ${g.colorName}
 const SLOT_KEY = { TOP: 'top', BOTTOM: 'bottom', OUTER: 'outer', SHOES: 'shoes' }
 export function outfitOfFit(fit) {
   const outfit = { top: null, bottom: null, shoes: null, outer: null }
-  for (const g of fit.items) outfit[SLOT_KEY[g.slot]] = g.template
+  for (const g of fit.items) {
+    if (g.slot !== 'ONEPIECE') outfit[SLOT_KEY[g.slot]] = g.template
+    else Object.assign(outfit, outfitOf([g], outfit))
+  }
   return outfit
 }
