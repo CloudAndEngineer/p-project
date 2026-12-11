@@ -241,3 +241,68 @@ function reasonsOf(items, cand) {
   if (rest.some((g) => g.source === 'CATALOG')) reasons.push('맞는 내 옷이 없는 자리는 기본 제공 의상으로 채웠어요')
   return reasons
 }
+
+// ── 코디 추천 (가짜 엔진) ──────────────────────────────────────────
+// 실제 엔진은 서버의 recommendation 모듈이 맡는다(recommendation.md 5~7장). 여기서는 투표 흐름을 시험하려고
+// 상황의 격식과 날짜의 계절만 보고 내 옷으로 핏 3개를 고른다. 날씨 · 보완 · 체형 규칙은 넣지 않는다.
+
+const SITUATION_RULE = {
+  DAILY: { formality: 2, phrase: '일상에 편하게 입기 좋아요' },
+  DATE: { formality: 3, phrase: '데이트에 깔끔해 보이는 조합이에요' },
+  PRESENTATION_INTERVIEW: { formality: 4, phrase: '발표·면접 자리에 단정하게 어울려요' },
+  TRAVEL_FESTIVAL: { formality: 2, phrase: '여행·축제에 가볍게 입기 좋아요' },
+  EXERCISE: { formality: 1, phrase: '움직이기 편한 조합이에요' },
+  CEREMONY: { formality: 4, phrase: '하객·행사 자리에 단정하게 어울려요' },
+}
+
+const seasonOfDate = (iso) => {
+  const m = Number(String(iso ?? '').slice(5, 7)) || new Date().getMonth() + 1
+  return m <= 2 || m === 12 ? 'WINTER' : m <= 5 ? 'SPRING' : m <= 8 ? 'SUMMER' : 'FALL'
+}
+
+export function recommendForSession(session, owned) {
+  const rule = SITUATION_RULE[session.situationCode] ?? SITUATION_RULE.DAILY
+  const season = seasonOfDate(session.targetDate)
+  const pool = (slot) => {
+    const mine = owned.filter((g) => g.slot === slot && g.seasons.includes(season))
+    return mine.length ? mine : CATALOG.filter((g) => g.slot === slot)
+  }
+  // 겨울엔 외투를 꼭, 봄·가을엔 골라서, 여름엔 빼고 조합한다
+  const outers = season === 'WINTER' ? pool('OUTER') : season === 'SUMMER' ? [null] : [null, ...pool('OUTER')]
+  const combos = []
+  for (const top of pool('TOP')) for (const bottom of pool('BOTTOM')) for (const shoes of pool('SHOES')) for (const outer of outers.length ? outers : [null]) combos.push([outer, top, bottom, shoes].filter(Boolean))
+
+  const score = (items) => {
+    const accents = items.filter((g) => !colorByName(g.colorName).neutral).map((g) => g.colorName)
+    const accentScore = accents.length <= 1 ? 20 : new Set(accents).size < accents.length ? 2 : 8
+    const formalScore = 30 - 8 * (items.reduce((s, g) => s + Math.abs(g.formality - rule.formality), 0) / items.length)
+    const mineScore = 10 * (items.filter((g) => g.source === 'OWNED').length / items.length)
+    return accentScore + formalScore + mineScore
+  }
+  const ranked = combos.map((items) => ({ items, score: score(items) })).sort((a, b) => b.score - a.score)
+  const bySlot = (c) => Object.fromEntries(c.items.map((g) => [g.slot, g.garmentId]))
+  const diff = (a, b) => SLOT_ORDER.filter((s) => bySlot(a)[s] !== bySlot(b)[s]).length
+  const chosen = []
+  for (const need of [2, 1]) {
+    for (const c of ranked) {
+      if (chosen.length >= 3) break
+      if (!chosen.includes(c) && chosen.every((x) => diff(x, c) >= need)) chosen.push(c)
+    }
+  }
+  return chosen.map((c, i) => ({
+    fitId: `F${i + 1}`,
+    rank: i + 1,
+    items: [...c.items].sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot)).map(garmentView),
+    reasons: sessionReasons(c.items, rule, season),
+  }))
+}
+
+function sessionReasons(items, rule, season) {
+  const reasons = [rule.phrase]
+  const outer = items.find((g) => g.slot === 'OUTER')
+  if (outer) reasons.push(`${SEASON_LABEL[season]}엔 ${outer.colorName} ${outer.type === 'COAT' ? '코트' : outer.type === 'PADDING' ? '패딩' : '재킷'}까지 걸치기 좋아요`)
+  const accents = items.filter((g) => !colorByName(g.colorName).neutral)
+  reasons.push(accents.length ? `${accents[0].colorName} 색 하나만 포인트로 두었어요` : '무채색끼리 맞춰 차분해 보여요')
+  if (items.some((g) => g.source === 'CATALOG')) reasons.push('맞는 내 옷이 없는 자리는 기본 제공 의상으로 채웠어요')
+  return reasons
+}

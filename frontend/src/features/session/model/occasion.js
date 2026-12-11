@@ -1,15 +1,6 @@
-// 코디 준비 ① 어떤 날: 상황 · 날짜.
-// 상황 칩은 디자인 시안 "FitMe 코디 준비"(2026-12-11)의 6개를 따른다. 코드값은 서버 상황표가 생기면 맞춘다.
+// 코디 준비 ① 어떤 날: 상황 · 날짜. 상황 칩 목록은 결과 화면도 쓰므로 shared에 둔다.
 
-export const SITUATIONS = [
-  { code: 'DAILY', label: '일상' },
-  { code: 'DATE', label: '데이트·소개팅' },
-  { code: 'PRESENTATION_INTERVIEW', label: '발표·면접' },
-  { code: 'TRAVEL_FESTIVAL', label: '여행·축제' },
-  { code: 'EXERCISE', label: '운동' },
-  { code: 'CEREMONY', label: '하객·행사', guide: '결혼식, 돌잔치, 기념식 등 단정한 자리 기준' },
-]
-export const DEFAULT_SITUATION = 'DAILY'
+export { DEFAULT_SITUATION, SITUATIONS } from '../../../shared/model/situations.js'
 
 export const MAX_DAYS = 365 // 오늘부터 1년 뒤까지 (FR-11)
 const DOW = '일월화수목금토'

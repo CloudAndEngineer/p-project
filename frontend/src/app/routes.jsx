@@ -14,8 +14,10 @@ import AvatarCheckPage from '../features/avatar/pages/AvatarCheckPage.jsx'
 import AvatarCreatePage from '../features/avatar/pages/AvatarCreatePage.jsx'
 import AvatarEditPage from '../features/avatar/pages/AvatarEditPage.jsx'
 import PurchasePage from '../features/purchase/pages/PurchasePage.jsx'
+import PollPage from '../features/result/pages/PollPage.jsx'
+import PollSetupPage from '../features/result/pages/PollSetupPage.jsx'
+import ResultPage from '../features/result/pages/ResultPage.jsx'
 import SessionInputPage from '../features/session/pages/SessionInputPage.jsx'
-import SessionResultPage from '../features/session/pages/SessionResultPage.jsx'
 import SessionStartPage from '../features/session/pages/SessionStartPage.jsx'
 import VotePage from '../features/share/pages/VotePage.jsx'
 
@@ -53,7 +55,9 @@ export function AppRoutes() {
       <Route path="/sessions/new" element={<RequireAuth><SessionStartPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/input" element={<RequireAuth><SessionInputPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/purchase" element={<RequireAuth><PurchasePage /></RequireAuth>} />
-      <Route path="/sessions/:sessionId/result" element={<RequireAuth><SessionResultPage /></RequireAuth>} />
+      <Route path="/sessions/:sessionId/result" element={<RequireAuth><ResultPage /></RequireAuth>} />
+      <Route path="/sessions/:sessionId/poll/new" element={<RequireAuth><PollSetupPage /></RequireAuth>} />
+      <Route path="/sessions/:sessionId/poll" element={<RequireAuth><PollPage /></RequireAuth>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -2,7 +2,8 @@
 // 로그인 방식은 D-06에서 아직 정하지 않았다. 아래 /auth 경로와 오류 코드는 시안 흐름을 따른 초안이다.
 // 데이터는 localStorage에 두어, 메일 링크를 열거나 새로고침해도 이어진다.
 
-import { applyTagEdit, garmentView, isMockColor, isMockType, newCandidate, recommendForCandidate, runMockTagging, seedGarments } from './mockGarments.js'
+import { applyTagEdit, garmentView, isMockColor, isMockType, newCandidate, recommendForCandidate, recommendForSession, runMockTagging, seedGarments } from './mockGarments.js'
+import { NOTE_MAX, NOTES_PER_VOTER, outfitOfFit, ownerPollView, pollInputErrors, refreshPoll, seedPolls, visitorPollView, voteInputError } from './mockPolls.js'
 
 const DB_KEY = 'fitme-mock-db'
 const MIN = 60_000
@@ -13,16 +14,6 @@ const FAIL_LIMIT = 5 // 5번 틀리면
 const LOCK_MS = 5 * MIN // 5분 동안 이메일 로그인 제한
 const VERIFY_TTL_MS = 24 * 60 * MIN // 인증 링크 24시간
 const RESET_TTL_MS = 30 * MIN // 재설정 링크 30분, 1회용
-
-const outfit = {
-  knit: { kind: 'knit', color: '#EDE2CC' },
-  stripe: { kind: 'shirt', color: '#F3F6FB', stripe: '#6C8BC0' },
-  denim: { kind: 'straight', color: '#4E6C93', denim: true },
-  beige: { kind: 'straight', color: '#C9B99A' },
-  brownLoafer: { kind: 'loafer', color: '#6A3F22' },
-  blackLoafer: { kind: 'loafer', color: '#222120' },
-  navyCoat: { kind: 'coat', color: '#272D3F' },
-}
 
 function seed() {
   return {
@@ -39,36 +30,7 @@ function seed() {
     sessions: [],
     garments: seedGarments(['minji@fitme.app', 'minji@kakao.com']),
     jobs: {},
-    shares: {
-      '7Kq2xM': {
-        ownerNickname: '민지',
-        occasion: '발표',
-        poll: {
-          pollId: 'p1',
-          candidates: [
-            {
-              id: 'A',
-              outfit: { top: outfit.knit, bottom: outfit.denim, shoes: outfit.brownLoafer, outer: null },
-              items: [
-                { name: '니트 · 크림', swatch: '#EDE2CC' },
-                { name: '데님 · 미디엄 블루', swatch: '#4E6C93' },
-                { name: '로퍼 · 브라운', swatch: '#6A3F22' },
-              ],
-            },
-            {
-              id: 'B',
-              outfit: { top: outfit.stripe, bottom: outfit.beige, shoes: outfit.blackLoafer, outer: outfit.navyCoat },
-              items: [
-                { name: '코트 · 네이비', swatch: '#272D3F' },
-                { name: '셔츠 · 스트라이프', swatch: '#9DB0D3' },
-                { name: '슬랙스 · 베이지', swatch: '#C9B99A' },
-              ],
-            },
-          ],
-          votes: { 'seed-a1': 'A', 'seed-a2': 'A', 'seed-a3': 'A', 'seed-a4': 'A', 'seed-a5': 'A', 'seed-b1': 'B', 'seed-b2': 'B', 'seed-b3': 'B' },
-        },
-      },
-    },
+    ...seedPolls(),
   }
 }
 
@@ -79,6 +41,8 @@ function load() {
       const db = JSON.parse(raw)
       // 옷장이 생기기 전에 만든 가짜 DB면 옷장 12벌을 채운다
       if (!db.garments) Object.assign(db, { garments: seedGarments(Object.keys(db.accounts)), jobs: {} })
+      // 친구 투표 v6 이전의 공유 데이터면 예시 투표로 바꾼다
+      if (!db.polls) Object.assign(db, seedPolls())
       return db
     }
   } catch {
@@ -273,6 +237,9 @@ const routes = [
     // 구매 고민 세션의 대상 후보는 내 구매 후보여야 한다(style_session.candidate_garment_id)
     if (body.candidateGarmentId != null && !myGarment(db, body.candidateGarmentId, 'CANDIDATE')) fieldErrors.candidateGarmentId = '구매 후보를 찾을 수 없어요'
     if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
+    // 입력이 바뀌면 추천을 다시 만든다. 투표를 연 세션은 투표 후보가 핏을 가리키므로 그대로 둔다.
+    const inputs = ['situationCode', 'targetDate', 'regionCode', 'concernChips']
+    if (inputs.some((k) => k in body && JSON.stringify(body[k]) !== JSON.stringify(s[k])) && !pollOfSession(db, id)) delete s.fits
     Object.assign(s, body, { status: s.status ?? 'DRAFT', updatedAt: new Date().toISOString() })
     save(db)
     const { owner: _owner, ...session } = s
@@ -283,7 +250,13 @@ const routes = [
   ['POST', /^\/sessions\/([^/?]+)\/recommendations$/, (db, _b, [id]) => {
     const s = db.sessions.find((x) => x.sessionId === id && x.owner === db.sessionEmail)
     if (!s) return fail(404, 'NOT_FOUND', '세션을 찾을 수 없어요')
-    if (s.purpose !== 'PURCHASE') return fail(501, 'NOT_IMPLEMENTED', '코디 추천은 아직 가짜 API에 없어요')
+    if (s.purpose === 'RECOMMEND') {
+      if (!s.fits) {
+        s.fits = recommendForSession(s, db.garments.filter((g) => g.owner === db.sessionEmail && g.source === 'OWNED'))
+        save(db)
+      }
+      return ok({ fits: s.fits })
+    }
     const cand = myGarment(db, s.candidateGarmentId, 'CANDIDATE') ?? myGarment(db, s.candidateGarmentId, 'OWNED')
     if (!cand || cand.tagStatus !== 'DONE') return fail(409, 'CONFLICT', '구매 후보를 먼저 확인해 주세요')
     const owned = db.garments.filter((g) => g.owner === db.sessionEmail && g.source === 'OWNED' && g !== cand)
@@ -397,21 +370,106 @@ const routes = [
     })
   }],
 
+  // ── 친구 투표 · 소유자 (시안 v6) ──
+  ['GET', /^\/sessions\/([^/?]+)\/poll$/, (db, _b, [id]) => {
+    const s = mySession(db, id)
+    if (!s) return fail(404, 'NOT_FOUND', '세션을 찾을 수 없어요')
+    const poll = pollOfSession(db, id)
+    if (!poll) return ok({ poll: null })
+    if (refreshPoll(poll)) save(db)
+    return ok({ poll: ownerPollView(poll) })
+  }],
+
+  // 투표는 코디 세션당 한 번만 열 수 있다(마감 뒤 다시 열 수 없음)
+  ['POST', /^\/sessions\/([^/?]+)\/polls$/, (db, body, [id]) => {
+    const s = mySession(db, id)
+    if (!s) return fail(404, 'NOT_FOUND', '세션을 찾을 수 없어요')
+    if (!s.fits?.length) return fail(409, 'CONFLICT', '코디 추천을 먼저 받아 주세요')
+    if (pollOfSession(db, id)) return fail(409, 'POLL_EXISTS', '이 코디 세션의 투표는 이미 열었어요')
+    const fieldErrors = pollInputErrors(body, s.fits)
+    if (fieldErrors) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
+    const pollId = 'p' + newToken().slice(0, 8)
+    const shareToken = newToken().slice(0, 8)
+    db.polls[pollId] = {
+      pollId, sessionId: id, owner: db.sessionEmail, ownerNickname: db.accounts[db.sessionEmail].nickname, shareToken,
+      question: body.question.trim(), status: 'OPEN', createdAt: new Date().toISOString(), closesAt: new Date(Date.parse(body.closesAt)).toISOString(), closedAt: null,
+      candidates: body.fitIds.map((fitId, i) => {
+        const fit = s.fits.find((x) => x.fitId === fitId)
+        return { letter: 'ABC'[i], fitId, best: fit.rank === 1, outfit: outfitOfFit(fit) }
+      }),
+      votes: {}, notes: [], notesSent: {},
+    }
+    db.shares[shareToken] = pollId
+    save(db)
+    return ok({ poll: ownerPollView(db.polls[pollId]) }, 201)
+  }],
+
+  ['PATCH', /^\/sessions\/([^/?]+)\/polls\/([^/?]+)$/, (db, body, [id, pollId]) => {
+    const poll = mySession(db, id) && db.polls[pollId]
+    if (!poll || poll.sessionId !== id) return fail(404, 'NOT_FOUND', '투표를 찾을 수 없어요')
+    if (body.status !== 'CLOSED') return fail(400, 'VALIDATION_ERROR', '투표는 마감만 할 수 있어요')
+    refreshPoll(poll)
+    if (poll.status === 'OPEN') Object.assign(poll, { status: 'CLOSED', closedAt: new Date().toISOString() })
+    save(db)
+    return ok({ poll: ownerPollView(poll) })
+  }],
+
+  // ── 친구 투표 · 방문자 (로그인 없음, X-Voter-Token) ──
   ['GET', /^\/share\/([^/]+)$/, (db, _b, [token], headers) => {
-    const share = db.shares[token]
-    if (!share) return fail(404, 'NOT_FOUND', '공유가 끝났거나 없는 링크예요')
-    return ok(shareView(share, headers['X-Voter-Token']))
+    const poll = pollOfShare(db, token)
+    if (!poll) return fail(404, 'NOT_FOUND', '공유가 끝났거나 없는 링크예요')
+    if (refreshPoll(poll)) save(db)
+    return ok(visitorPollView(poll, headers['X-Voter-Token']))
   }],
 
   ['PUT', /^\/share\/([^/]+)\/polls\/([^/]+)\/vote$/, (db, body, [token, pollId], headers) => {
-    const share = db.shares[token]
-    if (!share || share.poll.pollId !== pollId) return fail(404, 'NOT_FOUND', '투표를 찾을 수 없어요')
-    if (!share.poll.candidates.some((c) => c.id === body.candidateId)) return fail(400, 'VALIDATION_ERROR', '후보를 다시 골라 주세요')
+    const poll = pollOfShare(db, token)
+    if (!poll || poll.pollId !== pollId) return fail(404, 'NOT_FOUND', '투표를 찾을 수 없어요')
     const voter = headers['X-Voter-Token']
     if (!voter) return fail(400, 'VALIDATION_ERROR', '투표자 토큰이 없어요')
-    share.poll.votes[voter] = body.candidateId
+    if (refreshPoll(poll) || poll.status !== 'OPEN') {
+      save(db)
+      return fail(409, 'POLL_CLOSED', '투표가 마감됐어요')
+    }
+    const error = voteInputError(body, poll)
+    if (error) return fail(400, 'VALIDATION_ERROR', error)
+    // 같은 브라우저(토큰)는 1표. 다시 내면 이전 표가 바뀐다.
+    poll.votes[voter] = { choice: body.choice, reasonCodes: body.reasonCodes ?? [], updatedAt: new Date().toISOString() }
     save(db)
-    return ok(shareView(share, voter))
+    return ok(visitorPollView(poll, voter))
+  }],
+
+  // 한마디: 투표마다 3번까지, 소유자에게만 간다. 지워도 횟수는 돌아오지 않는다.
+  ['POST', /^\/share\/([^/]+)\/polls\/([^/]+)\/notes$/, (db, body, [token, pollId], headers) => {
+    const poll = pollOfShare(db, token)
+    if (!poll || poll.pollId !== pollId) return fail(404, 'NOT_FOUND', '투표를 찾을 수 없어요')
+    const voter = headers['X-Voter-Token']
+    if (!voter || !poll.votes[voter]) return fail(403, 'VOTE_REQUIRED', '투표한 뒤에 한마디를 보낼 수 있어요')
+    if (refreshPoll(poll) || poll.status !== 'OPEN') {
+      save(db)
+      return fail(409, 'POLL_CLOSED', '투표가 마감됐어요')
+    }
+    const text = String(body.text ?? '').trim()
+    if (!text || text.length > NOTE_MAX) return fail(400, 'VALIDATION_ERROR', `한마디는 1~${NOTE_MAX}자로 써 주세요`)
+    if ((poll.notesSent[voter] ?? 0) >= NOTES_PER_VOTER) return fail(409, 'NOTE_LIMIT', '한마디는 투표마다 3번까지 보낼 수 있어요')
+    poll.notes.push({ noteId: 'n' + newToken().slice(0, 8), voter, text, createdAt: new Date().toISOString() })
+    poll.notesSent[voter] = (poll.notesSent[voter] ?? 0) + 1
+    save(db)
+    return ok(visitorPollView(poll, voter), 201)
+  }],
+
+  ['DELETE', /^\/share\/([^/]+)\/polls\/([^/]+)\/notes\/([^/]+)$/, (db, _b, [token, pollId, noteId], headers) => {
+    const poll = pollOfShare(db, token)
+    const voter = headers['X-Voter-Token']
+    const note = poll?.pollId === pollId && poll.notes.find((n) => n.noteId === noteId && n.voter === voter)
+    if (!note) return fail(404, 'NOT_FOUND', '한마디를 찾을 수 없어요')
+    if (refreshPoll(poll) || poll.status !== 'OPEN') {
+      save(db)
+      return fail(409, 'POLL_CLOSED', '마감된 투표의 한마디는 지울 수 없어요')
+    }
+    poll.notes = poll.notes.filter((n) => n !== note)
+    save(db)
+    return ok(visitorPollView(poll, voter))
   }],
 ]
 
@@ -420,23 +478,9 @@ function myGarment(db, id, source) {
   return g && (!source || g.source === source) ? g : null
 }
 
-function shareView(share, voter) {
-  const { poll } = share
-  const myVote = voter ? poll.votes[voter] ?? null : null
-  const counts = Object.fromEntries(poll.candidates.map((c) => [c.id, 0]))
-  Object.values(poll.votes).forEach((id) => { counts[id] += 1 })
-  return {
-    ownerNickname: share.ownerNickname,
-    occasion: share.occasion,
-    poll: {
-      pollId: poll.pollId,
-      candidates: poll.candidates.map(({ id, outfit: o, items }) => ({ id, outfit: o, items })),
-      myVote,
-      // Design Ref: result-sharing.md 4-1 — 결과는 투표한 사람에게만 준다.
-      result: myVote ? { total: Object.keys(poll.votes).length, counts } : null,
-    },
-  }
-}
+const mySession = (db, id) => db.sessions.find((x) => x.sessionId === id && x.owner === db.sessionEmail)
+const pollOfSession = (db, sessionId) => Object.values(db.polls).find((p) => p.sessionId === sessionId) ?? null
+const pollOfShare = (db, token) => (Object.hasOwn(db.shares, token) ? db.polls[db.shares[token]] ?? null : null)
 
 export async function handleMockRequest(method, path, body = {}, headers = {}) {
   await new Promise((r) => setTimeout(r, LATENCY_MS))
