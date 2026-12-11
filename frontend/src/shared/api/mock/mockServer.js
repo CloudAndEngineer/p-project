@@ -199,7 +199,7 @@ const routes = [
     const h = body?.body?.heightCm
     if (h != null && !(Number.isInteger(h) && h >= 140 && h <= 210)) fieldErrors['body.heightCm'] = '키는 140~210cm로 입력해 주세요'
     for (const [k, n] of Object.entries(body?.body?.adjustments ?? {})) if (!(Number.isInteger(n) && n >= -2 && n <= 2)) fieldErrors['body.adjustments.' + k] = '보정값은 −2~+2예요'
-    if (!['OVAL', 'ROUND', 'LONG', 'SQUARE'].includes(body?.parts?.faceShape)) fieldErrors['parts.faceShape'] = '모르는 얼굴형이에요'
+    if (!['OVAL', 'ROUND', 'LONG', 'SQUARE', 'INVERTED_TRIANGLE'].includes(body?.parts?.faceShape)) fieldErrors['parts.faceShape'] = '모르는 얼굴형이에요'
     if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
     const acc = db.accounts[db.sessionEmail]
     acc.hasAvatar = true

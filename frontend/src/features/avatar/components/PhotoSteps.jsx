@@ -1,192 +1,363 @@
-import { useId } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Spacer } from '../../../shared/ui/Screen.jsx'
-import { labelOf, SKIN_TONES, FACE_SHAPES, BUILD_LEVELS } from '../model/options.js'
-import { PhotoOverlay, StepHeader } from './FlowParts.jsx'
-import styles from './flow.module.css'
+import { Sheet } from '../../../shared/ui/Sheet.jsx'
+import { DEFAULT_LOOK } from '../../../shared/renderer/look.js'
+import { AvatarBust, Progress, StepHead } from './parts.jsx'
+import styles from './avatar.module.css'
 
-function PhotoSlot({ name, hint, photo, onPick }) {
-  const id = useId()
+const PRIVACY = '사진은 휴대폰 안에서만 분석하고 저장하지 않아요'
+
+// 1-1 시작
+export function StartStep({ onPhoto, onNoPhoto }) {
   return (
-    <div className={styles.photoSlot}>
-      <label htmlFor={id} className={`${styles.photoPick} ${photo ? styles.photoPickFilled : ''}`}>
-        <input id={id} className={styles.photoInput} type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && onPick(e.target.files[0])} />
+    <>
+      <AvatarBust look={DEFAULT_LOOK} width={180} height={200} alt="아바타 예시" />
+      <StepHead title={'나를 닮은 아바타부터\n만들어요'} sub="얼굴 → 몸 → 다듬기 순서로 진행해요" />
+      <Spacer />
+      <div className={styles.buttons}>
+        <Button onClick={onPhoto}>사진으로 만들기</Button>
+        <button type="button" className={styles.link} onClick={onNoPhoto}>
+          사진 없이 직접 고를게요
+        </button>
+      </div>
+      <p className={styles.note}>{PRIVACY}</p>
+    </>
+  )
+}
+
+const KIND = {
+  face: {
+    stage: 0,
+    title: '얼굴 사진을 올려 주세요',
+    slot: 190,
+    tips: ['정면', '밝은 곳', '이마 보이게'],
+    bad: '모자 · 마스크 · 필터 · 여러 명',
+    note: '이 사진으로 얼굴형 · 피부톤 · 머리색을 알아봐요',
+    sheet: '얼굴 사진 올리기',
+    capture: 'user',
+    declined: '기본 얼굴로 시작해요. 다음 화면에서 얼굴형 · 피부톤을 직접 고르면 돼요.',
+  },
+  body: {
+    stage: 1,
+    title: '전신 사진을 올려 주세요',
+    slot: 210,
+    tips: ['머리~발끝', '정면 · 팔 살짝 떼기', '몸 선 보이는 옷', '거울 셀카 OK'],
+    bad: '두꺼운 외투 · 앉은 자세 · 여러 명',
+    note: '이 사진으로 체격 · 체형을 알아봐요 · 키는 다음 단계에서 입력',
+    sheet: '전신 사진 올리기',
+    capture: 'environment',
+    declined: '기본 체형으로 시작해요. 다음 화면에서 체격 · 체형을 직접 고르면 돼요.',
+  },
+}
+
+const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif'
+
+// 1-2 얼굴 사진 / 1-6 전신 사진. 처음 사진을 고를 때 한 번만 동의를 받는다(두 사진에 함께 적용).
+export function PhotoStep({ kind, photo, onPick, onRemove, consent, onConsent, onNext, onSkip }) {
+  const k = KIND[kind]
+  const [sheet, setSheet] = useState(null) // source · consent · declined · camera
+  const cameraRef = useRef(null)
+  const albumRef = useRef(null)
+
+  const openSlot = () => setSheet(consent ? 'source' : 'consent')
+  const takePhoto = async () => {
+    // 카메라 권한이 꺼져 있으면 안내한다(브라우저가 알려 줄 때만).
+    try {
+      const st = await navigator.permissions?.query({ name: 'camera' })
+      if (st?.state === 'denied') return setSheet('camera')
+    } catch {
+      // 권한 상태를 알 수 없으면 그대로 연다.
+    }
+    setSheet(null)
+    cameraRef.current?.click()
+  }
+  const fromAlbum = () => {
+    setSheet(null)
+    albumRef.current?.click()
+  }
+  const onFile = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (file) onPick(file)
+  }
+
+  return (
+    <>
+      <Progress stage={k.stage} />
+      <StepHead title={k.title} />
+      <div
+        className={styles.slot}
+        style={{ height: k.slot }}
+        role="button"
+        tabIndex={0}
+        onClick={openSlot}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openSlot()}
+        aria-label={photo ? '사진 바꾸기' : '사진 올리기'}
+      >
         {photo ? (
           <>
-            <img className={styles.photoImg} src={photo.url} alt={`선택한 ${name}`} />
-            <span className={styles.photoCheck} aria-hidden="true">
-              ✓
-            </span>
+            <img src={photo.url} alt="올린 사진" />
+            <span className={styles.slotChange}>바꾸기</span>
+            <button
+              type="button"
+              className={styles.slotRemove}
+              aria-label="사진 지우기"
+              onClick={(e) => {
+                e.stopPropagation()
+                onRemove()
+              }}
+            >
+              ✕
+            </button>
           </>
         ) : (
-          <>
-            <span className={styles.photoPlus} aria-hidden="true">
-              +
+          '+ 사진 올리기'
+        )}
+      </div>
+      <input ref={cameraRef} type="file" accept={ACCEPT} capture={k.capture} className={styles.hidden} onChange={onFile} data-testid={`${kind}-camera`} />
+      <input ref={albumRef} type="file" accept={ACCEPT} className={styles.hidden} onChange={onFile} data-testid={`${kind}-album`} />
+      <div className={styles.section}>
+        <b className={styles.sectionTitle}>이런 사진이 잘 나와요</b>
+        <div className={styles.tips}>
+          {k.tips.map((t) => (
+            <span key={t} className={styles.tip}>
+              ✓ {t}
             </span>
-            <span>{name} 고르기</span>
-          </>
-        )}
-      </label>
-      <b className={styles.photoName}>{name}</b>
-      <span className={styles.photoHint}>{hint}</span>
-    </div>
-  )
-}
-
-// A0 · 사진 넣기. 사진 이용 동의(FR-02) 뒤에만 분석을 시작한다.
-export function PhotoStep({ photos, onPick, consent, onConsent, onAnalyze, onManual }) {
-  const hasPhoto = Boolean(photos.face || photos.body)
-  return (
-    <>
-      <StepHeader step="1 / 4 · 내 아바타 만들기" title={'사진 2장이면\n나와 닮은 아바타가 돼요'} />
-      <div className={styles.photos}>
-        <PhotoSlot name="얼굴 사진" hint="정면 · 자연광 · 화장 연하게" photo={photos.face} onPick={(f) => onPick('face', f)} />
-        <PhotoSlot name="전신 사진" hint="머리~발끝 · 몸에 붙는 옷" photo={photos.body} onPick={(f) => onPick('body', f)} />
+          ))}
+        </div>
+        <span className={styles.tipBad}>✕ {k.bad}</span>
       </div>
-      <label className={styles.consent}>
-        <input type="checkbox" checked={consent} onChange={(e) => onConsent(e.target.checked)} />
-        <span>
-          <b>사진 분석에 동의해요</b>
-          <br />
-          사진은 이 기기 안에서만 분석하고 서버로 보내지 않아요. 아바타를 만들면 바로 지워요. 분석 결과는 다음 화면에서 고칠 수 있어요.
-        </span>
-      </label>
+      <p className={styles.noteLeft}>{k.note}</p>
       <Spacer />
-      <div className={styles.stack}>
-        <Button inactive={!consent || !hasPhoto} onClick={onAnalyze}>
-          분석 시작
+      <div className={styles.pair}>
+        <Button variant="outline" onClick={onSkip}>
+          건너뛰기
         </Button>
-        {(!consent || !hasPhoto) && (
-          <p className={styles.note}>{!hasPhoto ? '사진을 한 장 이상 골라 주세요' : '사진 분석에 동의해야 시작할 수 있어요'}</p>
-        )}
-        <Button variant="ghost" size="small" onClick={onManual}>
-          사진 없이 직접 입력할게요
+        <Button inactive={!photo} onClick={onNext}>
+          다음
         </Button>
       </div>
-    </>
-  )
-}
 
-function ScanBadge({ status, okText }) {
-  const cls = status === 'ok' ? styles.scanBadgeOk : status === 'fail' ? styles.scanBadgeFail : ''
-  const text = status === 'ok' ? okText : status === 'fail' ? '분석 실패 · 기본값' : 'MediaPipe 분석 중…'
-  return (
-    <span className={`${styles.scanBadge} ${cls}`} role="status">
-      {text}
-    </span>
-  )
-}
-
-const pct = (v) => `${(v * 100).toFixed(2)}%`
-
-// F1 · 얼굴 분석 중
-export function FaceScanStep({ photo, scan, onNext }) {
-  const r = scan.result
-  const v = r?.values
-  const done = scan.status !== 'busy'
-  return (
-    <>
-      <StepHeader step="2 / 4 · 얼굴" title="얼굴을 살펴보고 있어요" />
-      <PhotoOverlay
-        src={photo.url}
-        aspect={r?.aspect ?? scan.aspect}
-        height={320}
-        lines={r?.overlay.lines}
-        dashed
-        dots={r?.overlay.points}
-        badge={<ScanBadge status={scan.status} okText="MediaPipe · 478점" />}
-      >
-        {r?.overlay.cheeks.map(([x, y], i) => (
-          <span key={i} className={styles.scanRing} style={{ left: pct(x), top: pct(y) }} />
-        ))}
-        {r && (
-          <span className={styles.skinMeasured}>
-            <i style={{ background: r.metrics.skinHex }} />
-            <span>볼 피부색 측정</span>
-          </span>
-        )}
-      </PhotoOverlay>
-      <div className={styles.metrics}>
-        <div className={styles.metric}>
-          <span>얼굴형{r ? ` · 길이/폭 ${r.metrics.ratio.toFixed(2)}` : ''}</span>
-          <b className={styles.metricDone}>{v ? labelOf(FACE_SHAPES, v.faceShape) : done ? '기본값' : '진행 중…'}</b>
-        </div>
-        <div className={styles.metric}>
-          <span>피부톤{r ? ` · ITA ${Math.round(r.metrics.ita)}°` : ''}</span>
-          <b className={styles.metricDone}>{v ? labelOf(SKIN_TONES, v.skinTone) : done ? '기본값' : '진행 중…'}</b>
-        </div>
-        <div className={styles.metric}>
-          <span>퍼스널 컬러 · 머리색 대비</span>
-          <b>{v ? (v.personalColor === 'UNKNOWN' ? '확인 필요' : '완료') : done ? '기본값' : '진행 중…'}</b>
-        </div>
-      </div>
-      {scan.status === 'fail' && <p className={styles.error}>얼굴을 찾지 못했어요. 기본값으로 시작하고 다음 화면에서 고칠 수 있어요.</p>}
-      <Spacer />
-      <p className={styles.note}>조명이 노랗거나 어두우면 피부톤이 다르게 나올 수 있어요.</p>
-      <Button inactive={!done} onClick={onNext}>
-        {done ? '결과 확인하기' : '분석하고 있어요'}
-      </Button>
-    </>
-  )
-}
-
-// B0 · 전신 분석 중
-export function BodyScanStep({ photo, scan, onNext }) {
-  const r = scan.result
-  const m = r?.metrics
-  const done = scan.status !== 'busy'
-  return (
-    <>
-      <StepHeader step="3 / 4 · 몸" title="몸의 비율을 재고 있어요" />
-      <PhotoOverlay
-        src={photo.url}
-        aspect={r?.aspect ?? scan.aspect}
-        height={340}
-        lines={r ? [...r.overlay.bones, [[0.06, r.overlay.topY], [0.06, r.overlay.bottomY]]] : []}
-        extraLines={r?.overlay.rows.map(([, l]) => l)}
-        badge={<ScanBadge status={scan.status} okText="MediaPipe · 33점" />}
-      >
-        {r?.overlay.rows.map(([t, l]) => (
-          <span key={t} className={styles.rowLabel} style={{ left: pct(l[1][0]), top: pct(l[1][1]) }}>
-            {t}
-          </span>
-        ))}
-      </PhotoOverlay>
-      <div className={styles.metrics}>
-        {m ? (
-          <>
-            <div className={styles.metric}>
-              <span>머리 대비 키</span>
-              <b>
-                {m.headsTall.toFixed(1)}등신 → 약 {r.values.heightCm}cm
-              </b>
-            </div>
-            <div className={styles.metric}>
-              <span>어깨 폭 / 키</span>
-              <b>{Math.round(m.shoulderR * 100)}%</b>
-            </div>
-            <div className={styles.metric}>
-              <span>허리 / 어깨</span>
-              <b>{Math.round(m.waistR * 100)}%</b>
-            </div>
-            <div className={styles.metric}>
-              <span>체격</span>
-              <b>{labelOf(BUILD_LEVELS, r.values.buildLevel)}</b>
-            </div>
-          </>
-        ) : (
-          <div className={styles.metric}>
-            <span>상태</span>
-            <b>{done ? '기본값 사용' : '분석 중…'}</b>
+      {sheet === 'source' && (
+        <Sheet
+          title={k.sheet}
+          onClose={() => setSheet(null)}
+          footer={
+            <Button variant="neutral" size="medium" onClick={() => setSheet(null)}>
+              취소
+            </Button>
+          }
+        >
+          <div className={styles.sheetButtons}>
+            <Button variant="outline" size="medium" onClick={takePhoto}>
+              사진 찍기
+            </Button>
+            <Button variant="outline" size="medium" onClick={fromAlbum}>
+              앨범에서 고르기
+            </Button>
           </div>
-        )}
+        </Sheet>
+      )}
+      {sheet === 'consent' && (
+        <Sheet
+          title="얼굴 · 전신 사진을 이렇게 써요"
+          onClose={() => setSheet(null)}
+          footer={
+            <div className={styles.pairEven}>
+              <Button variant="neutral" size="medium" onClick={() => setSheet('declined')}>
+                동의 안 함
+              </Button>
+              <Button
+                size="medium"
+                onClick={() => {
+                  onConsent()
+                  setSheet('source')
+                }}
+              >
+                동의하고 계속
+              </Button>
+            </div>
+          }
+        >
+          <div className={styles.consentRows}>
+            <div className={styles.consentRow}>
+              <b>쓰는 곳</b>
+              <span>아바타 얼굴 · 체형 분석에만</span>
+            </div>
+            <div className={styles.consentRow}>
+              <b>보관</b>
+              <span>휴대폰 안에서 분석하고, 사진은 저장하지 않아요</span>
+            </div>
+            <div className={styles.consentRow}>
+              <b>안 하면</b>
+              <span>사진 없이 기본 아바타로 만들어요</span>
+            </div>
+          </div>
+          <details className={styles.noteLeft}>
+            <summary>자세히 보기</summary>
+            사진은 이 기기의 브라우저 안에서만 분석해요. 서버로 보내지 않고, 분석이 끝나면 지워요. 처음 한 번은 분석 도구(모델 파일)를 내려받아요.
+          </details>
+        </Sheet>
+      )}
+      {sheet === 'declined' && (
+        <Sheet
+          title="사진 없이 만들게요"
+          onClose={() => setSheet(null)}
+          footer={
+            <div className={styles.buttons}>
+              <Button size="medium" onClick={onSkip}>
+                사진 없이 계속
+              </Button>
+              <button type="button" className={styles.link} onClick={() => setSheet(null)}>
+                다시 생각할게요
+              </button>
+            </div>
+          }
+        >
+          <p className={styles.sheetText}>{k.declined}</p>
+          <p className={styles.noteLeft}>사진은 나중에 아바타 수정에서도 올릴 수 있어요.</p>
+        </Sheet>
+      )}
+      {sheet === 'camera' && (
+        <Sheet
+          title="카메라 접근이 꺼져 있어요"
+          onClose={() => setSheet(null)}
+          footer={
+            <div className={styles.buttons}>
+              <Button size="medium" onClick={fromAlbum}>
+                앨범에서 고르기
+              </Button>
+              <button type="button" className={styles.link} onClick={onSkip}>
+                사진 없이 계속
+              </button>
+            </div>
+          }
+        >
+          <p className={styles.sheetText}>앨범에서 사진을 고르거나, 설정에서 카메라를 켜 주세요.</p>
+          <p className={styles.noteLeft}>브라우저 주소창 옆 사이트 설정에서 카메라 권한을 바꿀 수 있어요.</p>
+        </Sheet>
+      )}
+    </>
+  )
+}
+
+const ROWS = {
+  face: ['얼굴형 확인', '피부톤 확인', '눈·눈썹·입 확인'],
+  body: ['몸 윤곽 확인', '어깨·골반 비율 확인', '체형 확인'],
+}
+// 품질 문제 → 몇 번째 줄에 어떤 말을 보일지
+const ISSUES = {
+  SIDE: [0, '옆을 보고 있어요'],
+  MULTI: [0, '여러 명이에요'],
+  DARK: [1, '너무 어두워요'],
+  FEET_CUT: [0, '발끝이 잘렸어요'],
+  LOOSE: [2, '옷이 헐렁해서 정확하지 않을 수 있어요'],
+}
+
+// 1-3 얼굴 분석 중 / 1-7 몸 분석 중. scan.status: busy · retry · issue · timeout · fail · model
+// 뒤로 가기·건너뛰기는 없다. 문제가 없으면 화면이 알아서 다음으로 넘어간다.
+export function ScanStep({ kind, scan, onReupload, onProceed, onRetry, onSkip }) {
+  const rows = ROWS[kind]
+  const busy = scan.status === 'busy' || scan.status === 'retry'
+  const stopped = ['timeout', 'fail', 'model'].includes(scan.status)
+  const issueAt = {}
+  if (scan.status === 'issue')
+    for (const code of scan.issues ?? []) if (ISSUES[code]) (issueAt[ISSUES[code][0]] ??= []).push(ISSUES[code][1])
+  const doneCount = Math.min(rows.length - 1, Math.floor((scan.elapsed ?? 0) / 1200))
+
+  let title = '사진을 살펴보고 있어요'
+  let note = null
+  if (scan.status === 'retry') {
+    title = '분석을 준비하고 있어요'
+    note = '분석 도구를 받는 중에 연결이 끊겨 한 번 더 받고 있어요'
+  } else if (scan.status === 'model') {
+    title = '분석 도구를 내려받지 못했어요'
+    note = '인터넷 연결을 확인하고 다시 시도해 주세요. 한 번 받아 두면 다음부터는 바로 분석해요'
+  } else if (scan.status === 'timeout') {
+    title = '분석이 오래 걸려요'
+    note = '20초가 지나 분석을 멈췄어요. 다시 시도하거나 사진 없이 계속할 수 있어요'
+  } else if (scan.status === 'fail') {
+    title = '사진을 분석하지 못했어요'
+    note = '이 사진으로는 분석을 마치지 못했어요. 다시 시도하거나 사진 없이 계속할 수 있어요'
+  } else if (scan.status === 'issue') {
+    title = '사진을 확인해 주세요'
+  } else if ((scan.elapsed ?? 0) >= 8000) {
+    note = '조금만 기다려 주세요. 휴대폰 안에서 분석하느라 시간이 조금 더 걸려요'
+  }
+
+  const rowState = (i) => {
+    if (issueAt[i]) return ['issue', '확인 필요']
+    if (scan.status === 'issue') return ['done', '완료']
+    if (i < doneCount) return ['done', '완료']
+    if (stopped) return ['stop', '중단']
+    if (i === doneCount && busy) return ['busy', '확인 중']
+    return ['todo', '대기']
+  }
+
+  return (
+    <>
+      <Progress stage={kind === 'face' ? 0 : 1} />
+      <div className={styles.scanFigure} aria-hidden="true">
+        <svg viewBox="0 0 110 140">
+          {kind === 'face' ? (
+            <path d="M55 12 C80 12 88 34 88 58 C88 88 72 108 55 108 C38 108 22 88 22 58 C22 34 30 12 55 12 Z" fill="none" stroke="#424e35" strokeWidth="2" strokeDasharray="5 4" />
+          ) : (
+            <path
+              d="M55 6 a11 11 0 1 1 0 22 a11 11 0 1 1 0 -22 M40 34 h30 l8 40 h-8 l-3 60 h-9 l-3 -40 l-3 40 h-9 l-3 -60 h-8 Z"
+              fill="none"
+              stroke="#424e35"
+              strokeWidth="2"
+              strokeDasharray="5 4"
+            />
+          )}
+        </svg>
       </div>
-      {scan.status === 'fail' && <p className={styles.error}>몸을 찾지 못했어요. 기본값으로 시작하고 다음 화면에서 고칠 수 있어요.</p>}
+      <StepHead title={title} sub={busy ? PRIVACY : undefined} />
+      <ul className={styles.rows} aria-live="polite">
+        {scan.status === 'retry' && (
+          <li className={styles.row}>
+            <div className={styles.rowHead}>
+              <span>분석 도구 준비 (처음 한 번)</span>
+              <span className={styles.rowState} data-state="busy">
+                다시 받는 중 (자동 1회)
+              </span>
+            </div>
+          </li>
+        )}
+        {rows.map((r, i) => {
+          const [st, label] = rowState(i)
+          return (
+            <li key={r} className={styles.row}>
+              <div className={styles.rowHead}>
+                <span>{r}</span>
+                <span className={styles.rowState} data-state={st}>
+                  {label}
+                </span>
+              </div>
+              {issueAt[i] && <span className={styles.issue}>{issueAt[i].join(' · ')}</span>}
+            </li>
+          )
+        })}
+      </ul>
+      {note && <p className={styles.noteBox}>{note}</p>}
       <Spacer />
-      <p className={styles.note}>사진만으로는 실제 키를 알 수 없어요. 다음 화면에서 꼭 확인해 주세요.</p>
-      <Button inactive={!done} onClick={onNext}>
-        {done ? '결과 확인하기' : '분석하고 있어요'}
-      </Button>
+      {scan.status === 'issue' && (
+        <div className={styles.pairEven}>
+          <Button variant="outline" onClick={onReupload}>
+            다시 올리기
+          </Button>
+          <Button onClick={onProceed}>이대로 진행</Button>
+        </div>
+      )}
+      {stopped && (
+        <div className={styles.pairEven}>
+          <Button variant="outline" onClick={onSkip}>
+            사진 없이 계속
+          </Button>
+          <Button onClick={onRetry}>다시 시도</Button>
+        </div>
+      )}
     </>
   )
 }

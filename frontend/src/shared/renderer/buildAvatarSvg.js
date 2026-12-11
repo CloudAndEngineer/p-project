@@ -1,8 +1,9 @@
 // 시안(FitAvatar)의 아바타 그림을 그대로 옮긴 SVG 생성기. React 밖 순수 모듈이다.
 // Design Ref: §2.1-1 — 실제 렌더러는 PixiJS 부품 조립 + 메시 변형(0-7 검증 후). 그전까지 화면 자리를 채운다.
 // outfit: { top, bottom, shoes, outer } — 각 값은 { kind, color, stripe?, denim?, trim? }
-// look: 아바타 선택값(look.js). 피부색·얼굴형을 바꾸고, 키·체격·부위 보정은 부위별 배율로 늘이고 줄인다.
+// look: 아바타 선택값(look.js). 머리(얼굴·헤어·안경)는 head.js가 그리고, 키·체격·부위 보정은 부위별 배율로 늘이고 줄인다.
 
+import { buildHead } from './head.js'
 import { lookScales } from './look.js'
 
 const darken = (hex, f) => {
@@ -28,23 +29,22 @@ const TORSO = {
   shirt: 'M88 88 Q100 97 112 88 L127 93 Q135 97 134 110 L131.5 224 Q117 231 100 236 Q83 231 68.5 224 L66 110 Q65 97 73 93Z',
 }
 
-const FACES = {
-  OVAL: 'M79 40 Q79 16 100 16 Q121 16 121 40 Q121 58 112.5 66 Q106 71.5 100 71.5 Q94 71.5 87.5 66 Q79 58 79 40Z',
-  ROUND: 'M78.5 40 Q78.5 16 100 16 Q121.5 16 121.5 40 Q121.5 59.5 114.5 66.5 Q107.5 71 100 71 Q92.5 71 85.5 66.5 Q78.5 59.5 78.5 40Z',
-  LONG: 'M80 39 Q80 15 100 15 Q120 15 120 39 Q120 61 112 69.5 Q106 74 100 74 Q94 74 88 69.5 Q80 61 80 39Z',
-  SQUARE: 'M79 40 Q79 16 100 16 Q121 16 121 40 L120.5 59 Q119 65 111.5 69 Q105.5 71.5 100 71.5 Q94.5 71.5 88.5 69 Q81 65 79.5 59Z',
-}
-
-// 목(y 62) 아래 길이 378을 키 배율만큼 늘인다. 머리는 그대로다.
+// 목(y 62) 아래 길이를 키 배율만큼 늘인다. 머리는 그대로다. 다리(허리 y 202 아래)는 다리 길이 보정만큼 더 늘인다.
 const NECK_Y = 62
+const HIP_Y = 202
 export const AVATAR_VIEWBOX = { width: 140, height: 440 }
-export const avatarHeight = (look) => NECK_Y + (AVATAR_VIEWBOX.height - NECK_Y) * lookScales(look).sy
+const bodyHeight = (s) => NECK_Y + ((HIP_Y - NECK_Y) + (AVATAR_VIEWBOX.height - HIP_Y) * s.leg) * s.sy
+export const avatarHeight = (look) => bodyHeight(lookScales(look))
+// 시안 머리 좌표(얼굴 중심 x 75, 정수리 y 10) → 몸 좌표(x 100, y 16), 1.38배
+const HEAD_FIT = 'translate(100 16) scale(1.38) translate(-75 -10)'
 
 export function buildAvatarSvg(outfit = {}, look) {
   const s = lookScales(look)
-  const SK = s.skin, SK2 = darken(SK, -0.09), SK3 = darken(SK, -0.17), HR = '#2A201B', HR2 = '#4B3A2F'
+  const SK = s.skin, SK2 = darken(SK, -0.09), SK3 = darken(SK, -0.17)
   const at = (sx) => `translate(100 ${NECK_Y}) scale(${sx.toFixed(3)} ${s.sy.toFixed(3)}) translate(-100 -${NECK_Y})`
-  const UP = at(s.upper), LOW = at(s.lower), NECK = at(s.neck), HEAD = `translate(100 66) scale(${s.head.toFixed(3)}) translate(-100 -66)`
+  const UP = at(s.upper), NECK = at(s.neck), HEAD = `translate(100 66) scale(${s.head.toFixed(3)}) translate(-100 -66) ${HEAD_FIT}`
+  const LOW = `${at(s.lower)} translate(100 ${HIP_Y}) scale(1 ${s.leg.toFixed(3)}) translate(-100 -${HIP_Y})`
+  const hd = buildHead(s.look)
   const top = outfit.top || { kind: 'tee', color: '#DAD3C6' }
   const bot = outfit.bottom || { kind: 'straight', color: '#B9B2A5' }
   const sho = outfit.shoes || { kind: 'sneaker', color: '#EFECE6' }
@@ -59,7 +59,7 @@ export function buildAvatarSvg(outfit = {}, look) {
 <linearGradient id="sk" x1="0" x2="1"><stop offset="0" stop-color="${SK2}"/><stop offset=".4" stop-color="${SK}"/><stop offset=".7" stop-color="${SK}"/><stop offset="1" stop-color="${SK2}"/></linearGradient>
 <linearGradient id="sh" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".16"/><stop offset=".28" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>
 <linearGradient id="wash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff" stop-opacity=".17"/><stop offset=".55" stop-color="#fff" stop-opacity=".04"/><stop offset=".82" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${HR2}"/><stop offset=".5" stop-color="${HR}"/></linearGradient>
+${hd.defs}
 <pattern id="rib" width="3" height="6" patternUnits="userSpaceOnUse"><rect width="1.1" height="6" fill="#000" opacity=".1"/></pattern>
 <pattern id="stp" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="${top.color}"/><rect width="1.6" height="5" fill="${top.stripe || '#6F8DBF'}"/></pattern>
 </defs>`)
@@ -67,7 +67,7 @@ export function buildAvatarSvg(outfit = {}, look) {
   cur.push(`<ellipse cx="100" cy="425" rx="46" ry="5" fill="#000" opacity=".09"/>`)
   end(LOW)
   begin()
-  cur.push(`<path d="M73 42 Q71 12 100 11 Q129 12 127 42 L129 86 Q121 93 113 85 L112 62 L88 62 L87 85 Q79 93 71 86Z" fill="url(#hg)"/>`)
+  cur.push(hd.back)
   end(HEAD)
   begin()
   cur.push(`<path d="M71 222 L99 224 L97 401 L80 403 Q74 330 71 222Z" fill="url(#sk)"/><path d="M129 222 L101 224 L103 401 L120 403 Q126 330 129 222Z" fill="url(#sk)"/>`)
@@ -171,18 +171,7 @@ export function buildAvatarSvg(outfit = {}, look) {
 
   // 머리
   begin()
-  cur.push(`<ellipse cx="78.6" cy="47" rx="3.6" ry="6" fill="${SK2}"/><ellipse cx="121.4" cy="47" rx="3.6" ry="6" fill="${SK2}"/>`)
-  cur.push(`<path d="${FACES[s.faceShape] || FACES.OVAL}" fill="${SK}"/>`)
-  cur.push(`<path d="M112 22 Q121 30 121 42 Q121 58 112.5 66 Q107 70.5 102 71.3 Q114 60 115 40 Q115 30 112 22Z" fill="${SK3}" opacity=".22"/>`)
-  cur.push(`<ellipse cx="88.5" cy="55" rx="4.2" ry="2.4" fill="#E58F80" opacity=".22"/><ellipse cx="111.5" cy="55" rx="4.2" ry="2.4" fill="#E58F80" opacity=".22"/>`)
-  cur.push(line('M87.5 39.6 Q92 37.6 96 39 M104 39 Q108 37.6 112.5 39.6', '#3B2B22', 1.4))
-  cur.push(`<ellipse cx="92" cy="45.4" rx="2.6" ry="1.75" fill="#2A201B"/><ellipse cx="108" cy="45.4" rx="2.6" ry="1.75" fill="#2A201B"/><circle cx="92.8" cy="44.8" r=".6" fill="#fff"/><circle cx="108.8" cy="44.8" r=".6" fill="#fff"/>`)
-  cur.push(line('M88.8 44.3 Q92 42.4 95.2 44.3 M104.8 44.3 Q108 42.4 111.2 44.3', '#2A201B', 0.9))
-  cur.push(line('M100.4 47 Q98.6 53.5 99 55.4 Q100.4 56.6 102.2 55.6', SK3, 1))
-  cur.push(`<path d="M95.4 61 Q100 59.4 104.6 61 Q100 65 95.4 61Z" fill="#C7857A"/>` + line('M95.4 61 Q100 62 104.6 61', '#A9665C', 0.6))
-  cur.push(`<path d="M78 46 Q77 15 100 14 Q123 15 122 46 Q119 33 110 29 Q101 37 84 35 Q80 39 78 46Z" fill="url(#hg)"/>`)
-  cur.push(`<path d="M78 44 Q75.5 64 78.5 82 L84 82 Q81 62 83 44Z M122 44 Q124.5 64 121.5 82 L116 82 Q119 62 117 44Z" fill="${HR}"/>`)
-  cur.push(line('M90 19 Q103 16 114 23 M84 26 Q88 22 93 21', HR2, 1.6, 0.8))
+  cur.push(hd.front)
 
   end(HEAD)
 
@@ -190,6 +179,6 @@ export function buildAvatarSvg(outfit = {}, look) {
   begin()
   cur.push(`<ellipse cx="54.6" cy="279" rx="5.6" ry="8.6" fill="url(#sk)"/><ellipse cx="145.4" cy="279" rx="5.6" ry="8.6" fill="url(#sk)"/>`)
   end(UP)
-  const h = (NECK_Y + (AVATAR_VIEWBOX.height - NECK_Y) * s.sy).toFixed(1)
+  const h = bodyHeight(s).toFixed(1)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 0 140 ${h}">${p.join('')}</svg>`
 }
