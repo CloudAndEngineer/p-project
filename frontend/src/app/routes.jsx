@@ -12,6 +12,7 @@ import VerifyLinkPage from '../features/auth/pages/VerifyLinkPage.jsx'
 import VerifySentPage from '../features/auth/pages/VerifySentPage.jsx'
 import AvatarCheckPage from '../features/avatar/pages/AvatarCheckPage.jsx'
 import AvatarCreatePage from '../features/avatar/pages/AvatarCreatePage.jsx'
+import AvatarEditPage from '../features/avatar/pages/AvatarEditPage.jsx'
 import SessionStartPage from '../features/session/pages/SessionStartPage.jsx'
 import VotePage from '../features/share/pages/VotePage.jsx'
 
@@ -45,6 +46,7 @@ export function AppRoutes() {
 
       <Route path="/home" element={<RequireAuth><AvatarCheckPage /></RequireAuth>} />
       <Route path="/avatar/new" element={<RequireAuth><AvatarCreatePage /></RequireAuth>} />
+      <Route path="/avatar/edit" element={<RequireAuth><AvatarEditPage /></RequireAuth>} />
       <Route path="/sessions/new" element={<RequireAuth><SessionStartPage /></RequireAuth>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />

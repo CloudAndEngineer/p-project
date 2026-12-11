@@ -11,7 +11,23 @@ export const DEFAULT_VALUES = {
   adjustments: { head: 0, shoulder: 0, arm: 0, waist: 0 },
 }
 
-export const initialDraft = { values: DEFAULT_VALUES, ai: {}, touched: {} }
+export const initialDraft = { values: DEFAULT_VALUES, ai: {}, touched: {}, saved: {} }
+
+// 저장된 아바타를 고칠 때의 시작값. 저장할 때의 값 출처(saved)는 고치지 않은 항목에 그대로 남긴다.
+export function draftFromAvatar(avatar) {
+  if (!avatar?.parts) return initialDraft
+  const b = avatar.body ?? {}
+  const values = {
+    faceShape: avatar.parts.faceShape ?? DEFAULT_VALUES.faceShape,
+    skinTone: avatar.colors?.skinTone ?? DEFAULT_VALUES.skinTone,
+    personalColor: avatar.personalColor ?? DEFAULT_VALUES.personalColor,
+    heightCm: b.heightCm ?? DEFAULT_VALUES.heightCm,
+    buildLevel: b.buildLevel ?? DEFAULT_VALUES.buildLevel,
+    boneType: b.boneType ?? DEFAULT_VALUES.boneType,
+    adjustments: { ...DEFAULT_VALUES.adjustments, ...b.adjustments },
+  }
+  return { values, ai: {}, touched: {}, saved: avatar.valueSources ?? {} }
+}
 
 export function draftReducer(draft, action) {
   switch (action.type) {
@@ -38,7 +54,8 @@ export function draftReducer(draft, action) {
 export function sourceOf(draft, key) {
   const hasAi = key in draft.ai
   if (hasAi) return draft.values[key] === draft.ai[key] ? 'AI' : 'EDITED'
-  return draft.touched[key] ? 'USER' : 'DEFAULT'
+  if (draft.touched[key]) return 'USER'
+  return draft.saved?.[key] ?? 'DEFAULT'
 }
 
 export const toLook = (v) => ({ faceShape: v.faceShape, skinTone: v.skinTone, heightCm: v.heightCm, buildLevel: v.buildLevel, adjustments: v.adjustments })

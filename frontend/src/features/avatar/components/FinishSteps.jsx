@@ -61,7 +61,7 @@ export function AdjustStep({ draft, dispatch, saving, saveError, onNone, onFinis
 }
 
 // R · 아바타 완성
-export function DoneStep({ draft, onStart }) {
+export function DoneStep({ draft, onStart, editing }) {
   const v = draft.values
   const tags = [
     `${v.heightCm}cm`,
@@ -74,7 +74,7 @@ export function DoneStep({ draft, onStart }) {
   const adjustTags = ADJUST_PARTS.filter((p) => v.adjustments[p.key]).map((p) => `${p.label} ${p.options.find(([, n]) => n === v.adjustments[p.key])?.[0] ?? ''}`)
   return (
     <>
-      <StepHeader step="✓ 저장했어요" done title="내 아바타가 완성됐어요" />
+      <StepHeader step="✓ 저장했어요" done title={editing ? '내 아바타를 바꿨어요' : '내 아바타가 완성됐어요'} />
       <AvatarStage outfit={BASE_OUTFIT} look={toLook(v)} avatarWidth={86} height={340} radius={24} alt="완성한 내 아바타" />
       <ul className={styles.tags} aria-label="아바타 정보">
         {tags.map((t) => (
@@ -89,18 +89,18 @@ export function DoneStep({ draft, onStart }) {
         ))}
       </ul>
       <Spacer />
-      <Button onClick={onStart}>이 아바타로 시작</Button>
+      <Button onClick={onStart}>{editing ? '세션 시작으로 돌아가기' : '이 아바타로 시작'}</Button>
     </>
   )
 }
 
 // N0 · 사진 없이 바로 직접 입력(FR-34). 분석 없이 기본값에서 시작한다.
-export function ManualStep({ draft, dispatch, onNext }) {
+export function ManualStep({ draft, dispatch, onNext, editing, onPhoto }) {
   const v = draft.values
   const set = (key) => (value) => dispatch({ type: 'set', key, value })
   return (
     <>
-      <StepHeader step="사진 없이 만들기" title="나와 가까운 걸 골라 주세요" />
+      <StepHeader step={editing ? '내 아바타 바꾸기' : '사진 없이 만들기'} title={editing ? '바꿀 곳을 골라 주세요' : '나와 가까운 걸 골라 주세요'} />
       <AvatarStage outfit={BASE_OUTFIT} look={toLook(v)} avatarWidth={50} height={180} radius={20} alt="고른 값으로 그린 아바타">
         <span className={styles.stagePill}>고를 때마다 바뀌어요</span>
       </AvatarStage>
@@ -144,7 +144,14 @@ export function ManualStep({ draft, dispatch, onNext }) {
       </div>
       <Spacer />
       <p className={styles.note}>퍼스널 컬러를 모르면 '잘 모르겠어요'로 두세요</p>
-      <Button onClick={onNext}>다음 · 실제와 다른 부위</Button>
+      <div className={styles.stack}>
+        <Button onClick={onNext}>다음 · 실제와 다른 부위</Button>
+        {onPhoto && (
+          <Button variant="ghost" size="small" onClick={onPhoto}>
+            사진으로 다시 분석할게요
+          </Button>
+        )}
+      </div>
     </>
   )
 }

@@ -135,3 +135,11 @@
 .start {
   box-shadow: none;
 }
+
+.avatarEdit {
+  flex: none;
+  width: auto;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}

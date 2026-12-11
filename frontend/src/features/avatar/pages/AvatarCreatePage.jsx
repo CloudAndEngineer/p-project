@@ -9,7 +9,7 @@ import { avatarApi } from '../api/avatarApi.js'
 import { FaceDoneStep, FaceEditStep, BodyDoneStep, BodyEditStep } from '../components/EditSteps.jsx'
 import { AdjustStep, DoneStep, ManualStep } from '../components/FinishSteps.jsx'
 import { BodyScanStep, FaceScanStep, PhotoStep } from '../components/PhotoSteps.jsx'
-import { DEFAULT_VALUES, draftReducer, initialDraft, toPayload } from '../model/draft.js'
+import { DEFAULT_VALUES, draftFromAvatar, draftReducer, toPayload } from '../model/draft.js'
 import styles from './AvatarCreatePage.module.css'
 
 // 아바타 만들기. 화면 흐름은 디자인 시안 "아바타 생성 흐름 v2"를 따른다.
@@ -17,16 +17,18 @@ import styles from './AvatarCreatePage.module.css'
 //   사진 없음: photo → manual → adjust → done
 // 그림은 3D(LHM)가 아니라 2D 아바타이고, 사진은 이 기기 안에서만 분석한다(PRD v4 FR-32~FR-34·FR-45, NFR-01).
 // Design Ref: §2.4-1 아바타 생성 시퀀스, §4.2 PUT /api/me/avatar
-export default function AvatarCreatePage() {
+// initialAvatar가 있으면 바꾸기: 저장된 값으로 "직접 고르기" 화면에서 시작하고, 사진으로 다시 분석할 수도 있다.
+export default function AvatarCreatePage({ initialAvatar }) {
+  const editing = Boolean(initialAvatar)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { data: me } = useMe()
-  const [history, setHistory] = useState(['photo'])
+  const [history, setHistory] = useState([editing ? 'manual' : 'photo'])
   const step = history[history.length - 1]
   const go = (next) => setHistory((h) => [...h, next])
   const back = () => setHistory((h) => (h.length > 1 ? h.slice(0, -1) : h))
 
-  const [draft, dispatch] = useReducer(draftReducer, initialDraft)
+  const [draft, dispatch] = useReducer(draftReducer, initialAvatar, draftFromAvatar)
   const [photos, setPhotos] = useState({})
   const [consent, setConsent] = useState(false)
   const [scans, setScans] = useState({ face: { status: 'idle' }, body: { status: 'idle' } })
@@ -85,13 +87,14 @@ export default function AvatarCreatePage() {
     save.mutate(toPayload({ ...draft, values: { ...draft.values, adjustments: DEFAULT_VALUES.adjustments } }))
   }
 
-  const canGoBack = history.length > 1 && step !== 'done' && !save.isPending
+  const canGoBack = (history.length > 1 || editing) && step !== 'done' && !save.isPending
+  const onBack = history.length > 1 ? back : () => navigate('/sessions/new')
   const faceThumb = photos.face?.url
   const bodyThumb = photos.body?.url
 
   return (
     <Screen gap={14}>
-      <TopBar onBack={canGoBack ? back : undefined} backLabel="이전 단계" right={<span className={styles.user}>{me?.nickname || '핏미 회원'}님</span>} />
+      <TopBar onBack={canGoBack ? onBack : undefined} backLabel="이전 단계" right={<span className={styles.user}>{me?.nickname || '핏미 회원'}님</span>} />
       {step === 'photo' && (
         <PhotoStep photos={photos} onPick={pickPhoto} consent={consent} onConsent={setConsent} onAnalyze={startAnalysis} onManual={() => go('manual')} />
       )}
@@ -101,9 +104,9 @@ export default function AvatarCreatePage() {
       {step === 'bodyScan' && <BodyScanStep photo={photos.body} scan={scans.body} onNext={() => go('bodyEdit')} />}
       {step === 'bodyEdit' && <BodyEditStep draft={draft} dispatch={dispatch} thumb={bodyThumb} onConfirm={() => go('bodyDone')} />}
       {step === 'bodyDone' && <BodyDoneStep draft={draft} onEdit={back} onNext={() => go('adjust')} />}
-      {step === 'manual' && <ManualStep draft={draft} dispatch={dispatch} onNext={() => go('adjust')} />}
+      {step === 'manual' && <ManualStep draft={draft} dispatch={dispatch} editing={editing} onPhoto={editing ? () => go('photo') : undefined} onNext={() => go('adjust')} />}
       {step === 'adjust' && <AdjustStep draft={draft} dispatch={dispatch} saving={save.isPending} saveError={save.isError} onNone={finishWithoutAdjust} onFinish={finish} />}
-      {step === 'done' && <DoneStep draft={draft} onStart={() => navigate('/sessions/new', { replace: true })} />}
+      {step === 'done' && <DoneStep draft={draft} editing={editing} onStart={() => navigate('/sessions/new', { replace: true })} />}
     </Screen>
   )
 }

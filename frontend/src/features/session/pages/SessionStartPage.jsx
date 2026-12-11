@@ -64,6 +64,9 @@ export default function SessionStartPage() {
           <b className={styles.avatarName}>내 아바타</b>
           <span className={styles.avatarSub}>{avatarSub}</span>
         </div>
+        <Button variant="outline" size="small" className={styles.avatarEdit} onClick={() => navigate('/avatar/edit')}>
+          바꾸기
+        </Button>
       </div>
       <div role="radiogroup" aria-label="세션 목적" className={styles.purposes}>
         {PURPOSES.map((p) => {
