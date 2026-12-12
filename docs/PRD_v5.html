@@ -521,15 +521,16 @@ flowchart LR
                 <tr><td><code>screen_view</code></td><td>화면을 열 때</td><td>—</td></tr>
                 <tr><td><code>signup_completed</code></td><td>가입 완료</td><td>—</td></tr>
                 <tr><td><code>avatar_completed</code></td><td>1-10 도달</td><td>얼굴 · 전신 사진을 썼는지</td></tr>
-                <tr><td><code>wardrobe_item_added</code></td><td>옷 저장</td><td><code>source</code>(빠르게 · 사진) · <code>owner</code>(내 옷 · 갖고 싶은 옷)</td></tr>
-                <tr><td><code>color_confirmed</code></td><td>R3 ① 응답</td><td>맞아요 · 아니요</td></tr>
-                <tr><td><code>reco_shown</code></td><td>C3 결과 표시</td><td>결과 수(0~3) · 상황 칩 · 날씨 출처</td></tr>
-                <tr><td><code>reco_excluded</code></td><td>이번엔 빼기</td><td>—</td></tr>
-                <tr><td><code>outfit_saved</code></td><td>이 코디 저장</td><td>BEST · 2 · 3</td></tr>
+                <tr><td><code>quick_add</code> · <code>reg_save</code></td><td>빠르게 넣기 저장 · 사진 등록 저장</td><td>옷 수 · <code>to</code>(내 옷 · 갖고 싶은 옷) · <code>source</code></td></tr>
+                <tr><td><code>color_check</code></td><td>R3 ① 응답</td><td><code>answer</code>(맞아요 · 아니요)</td></tr>
+                <tr><td><code>reco_view</code></td><td>C3 결과 표시</td><td>결과 수(0~3) · 상황 칩 · 날씨 출처</td></tr>
+                <tr><td><code>reco_drop</code></td><td>이번엔 빼기</td><td>뺀 옷 · 자리 · 몇 번째(1~2)</td></tr>
+                <tr><td><code>reco_save</code></td><td>이 코디 저장</td><td>BEST · 2 · 3</td></tr>
                 <tr><td><code>poll_opened</code> · <code>vote_cast</code></td><td>투표 열기 · 방문자 투표</td><td>후보 수 · —</td></tr>
                 <tr><td><code>purchase_decided</code></td><td>구매 고민 판단</td><td>살게요 · 보류 · 안 살게요 · 샀어요</td></tr>
             </tbody>
         </table>
+        <p>퍼널 · KPI에 쓰는 이벤트만 적었다. 화면별 세부 이벤트(옷 찾기 결과, 색 고르기 단계 등)와 값 이름은 <code>docs/design/wardrobe.md</code> 1-13, <code>recommendation.md</code> 로그 표를 따른다. 이름은 두 곳이 같다.</p>
         <h3>11-3. 퍼널</h3>
         <p>첫 화면(<code>entry</code>) → 가입 완료 → 1-1 → 1-10 → 옷장 최소 조건 → 2-1 → C3 → 저장 또는 투표 열기. 단계마다 들어온 수 · 다음 단계로 간 비율 · 그 단계에서 끝난 방문 수를 센다.</p>
         <h3>11-4. 지표와 목표</h3>
@@ -542,7 +543,7 @@ flowchart LR
                 <tr><td>제품</td><td>첫 주 옷장 수</td><td>가입 7일 안에 넣은 내 옷 수 중앙값</td><td>10벌 이상</td></tr>
                 <tr><td>제품</td><td>코디 준비 진입률</td><td>1-10 도달 중 C3까지 간 비율</td><td>60% 이상</td></tr>
                 <tr><td>제품</td><td>색 확인 [맞아요] 비율</td><td>R3 ① 응답 중 맞아요</td><td>70% 이상</td></tr>
-                <tr><td>제품</td><td>추천 3개 충족률</td><td><code>reco_shown</code> 중 결과 3개</td><td>90% 이상</td></tr>
+                <tr><td>제품</td><td>추천 3개 충족률</td><td><code>reco_view</code> 중 결과 3개</td><td>90% 이상</td></tr>
                 <tr><td>제품</td><td>이번엔 빼기 사용 비율</td><td>C3 중 빼기를 한 번 이상 쓴 비율(낮을수록 추천이 맞음)</td><td>30% 이하</td></tr>
                 <tr><td>제품</td><td>공유 참여율</td><td>열린 투표 중 방문자 투표가 1건 이상</td><td>50% 이상</td></tr>
                 <tr><td>제품</td><td>7일 재사용률</td><td>C3를 본 사용자 중 7일 안에 다시 C3를 본 비율</td><td>30% 이상</td></tr>

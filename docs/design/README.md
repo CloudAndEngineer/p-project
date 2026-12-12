@@ -12,12 +12,13 @@ PRD(`docs/PRD_v5.html`, 판 기록은 [PRD_history.md](../PRD_history.md))는 **
 | [avatar.md](avatar.md) | 아바타 생성 1-1~1-10, 2D 부품 조립(3D·실사 가상 피팅은 구현 검토), 사진 동의·브라우저 MediaPipe 분석(LLM 없음), 값 출처 표시, 기본값, 헤어·피부톤·퍼스널컬러·체형·성별, ③ 보완 칩 입력 |
 | [wardrobe.md](wardrobe.md) | 옷장 등록 R0~R6: 빠르게 넣기(사진 없이, 1차 체크리스트 20개와 근거 출처) · 사진으로 넣기, 사진 종류별 처리, 저장 값, 확신 기준, 60칸 색 표, 겹치는 옷, 갖고 싶은 옷(스크린샷), 로그·검증 |
 | [recommendation.md](recommendation.md) | 추천 계산 순서, 날씨·상황(칩 6개)·③ 보완 규칙, 거르기·점수표, 체형 규칙, 서로 다른 3개 + BEST, 이번엔 빼기, 내 옷만, 갖고 싶은 옷, 구매 고민, 기준 출처 |
-| [result-sharing.md](result-sharing.md) | 결과 화면 C3(3개 + BEST, 챙기세요·피하는 게 좋아요 카드), 추천 이유 표시, 아바타 움직임, 이번엔 빼고 다시 고르기, 투표·공유 권한, 구매 고민 비교 화면 |
+| [result-sharing.md](result-sharing.md) | 결과 화면 C3(3개 + BEST, 챙기세요·피하는 게 좋아요 카드), 추천 이유 표시, 아바타 움직임, 이번엔 빼고 다시 고르기, 투표·공유 권한, 구매 고민 비교 화면. 아바타 움직임은 구현 검토 |
 | [llm.md](llm.md) | AI 사용 범위: MVP는 LLM·외부 이미지 AI 없음(브라우저 MediaPipe만). 외부 AI 후보는 Post-MVP 참고 |
-| [architecture.md](architecture.md) | 반응형 웹(React 19 + Vite) 등 기술 스택·DB·데이터 모델을 그렇게 정한 이유. 구조 자체는 설계 문서 |
+| [architecture.md](architecture.md) | 반응형 웹(React 19 + Vite) 등 기술 스택·DB·데이터 모델·이벤트 로그와 관리자 화면을 그렇게 정한 이유. 구조 자체는 설계 문서 |
 | [asset-spec.md](asset-spec.md) | 얼굴 부품·기준 몸·의상 템플릿(약 65개, 평면 + 입은 모습 한 쌍)·메시 정의 제작 규격, 렌더러 |
 | [references.md](references.md) | 외부 API와 기준 규칙의 출처 |
-| [changes-v1-to-v2.md](changes-v1-to-v2.md) | PRD v1 → v2 변경 기록 (PRD 13장에서 이동). 새 변경은 C 번호를 이어 덧붙인다 |
+| [changes-v4-to-v5.md](changes-v4-to-v5.md) | PRD v4 → v5: FR · NFR 번호가 F · N 어디로 갔는지, 뺀 것 · 새로 생긴 것, 확인할 것 |
+| [changes-v1-to-v2.md](changes-v1-to-v2.md) | PRD v1 → v2 변경 기록(지난 기록, 더 덧붙이지 않는다) |
 | [../glossary.md](../glossary.md) | 용어집 |
 
 ## 주제별 문서의 형식
@@ -38,7 +39,6 @@ PRD(`docs/PRD_v5.html`, 판 기록은 [PRD_history.md](../PRD_history.md))는 **
 - 외부 서비스의 요금·한도·라이선스는 확인일을 적고, 확인 못 한 것은 "확인 필요"로 둔다.
 - PRD에는 근거를 길게 쓰지 않고 주제 파일 이름만 남긴다.
 - 지난 판 PRD와 그림은 저장소에 두지 않는다. 판마다 날짜 · 커밋 · 바뀐 점을 [PRD_history.md](../PRD_history.md)에 남기고 파일은 지운다(2026-12-12). v4는 계획 · 설계 문서가 v5로 바뀔 때까지 둔다.
-- 이 브랜치에서 만든 파일은 새 판을 만들지 않고 직접 고친다.
 
 ## 이전 ADR 번호 찾기
 
@@ -54,7 +54,7 @@ PRD(`docs/PRD_v5.html`, 판 기록은 [PRD_history.md](../PRD_history.md))는 **
 | 005, 008, 014, 015, 020 | 렌더링 속도, 투표, 결과 화면, 바꿔 보기, 친구 기능 범위 | result-sharing.md |
 | 009, 021 | LLM | llm.md |
 
-## 판 기준 (2026-12-10)
+## 판 기준 (2026-12-12)
 
 - v3 때는 PRD v3 변경을 각 문서 끝의 **"v3 변경"** 장으로 따로 두었다(2026-12-07).
 - 2026-12-10에 모든 문서 본문을 **PRD v4와 설계 문서 기준으로 다시 쓰고** "v3 변경" 장과 `[v3에서 대체 예정]` 표시를 지웠다. v4에서 빠진 안(2D SVG 레이어, 실사 아바타 + 전체 Try-On, 드레스 코드, 보유 의류 종류 선택, 상품 검색 등록 등)은 각 문서의 "기각한 안"에 한 줄씩 남겼다.
@@ -67,5 +67,7 @@ PRD(`docs/PRD_v5.html`, 판 기록은 [PRD_history.md](../PRD_history.md))는 **
 | 대상 | 상태 |
 |---|---|
 | PRD 반영 | 주제 파일의 "제안" 항목을 팀이 정하면 `PRD_v5.html`을 고친다 |
-| 기술 검증 결과 | PRD 0-7 검증이 끝나면 avatar.md·asset-spec.md의 "검증 후 확정" 항목과 설계 문서 2.1을 고친다 |
-| 사용자 조사 결과 | 결과가 나오면 `docs/research/`에 두고 PRD 1-4에서 링크 |
+| 기술 검증 결과 | PRD v5 10-2 M0 검증이 끝나면 avatar.md·asset-spec.md의 "검증 후 확정" 항목과 설계 문서 2.1을 고친다 |
+| 사용자 조사 결과 | 설문 66명 결과를 `docs/survey.md`에 정리하고 PRD v5 3 · 4장과 숫자를 맞춘다 |
+| v4에서 빠진 항목 | [changes-v4-to-v5.md](changes-v4-to-v5.md) 5장(세션 삭제 · 임시 저장 · 직접 코디 만들기 · 업로드 이미지 검증)을 팀이 정한다 |
+| 구조 설계 문서 v5 | ERD 브랜치에서 `fit-me-mvp.plan.md` · `fit-me-mvp.design.md`를 v5로 다시 쓰고(빠르게 넣기 `source`, 갖고 싶은 옷, 강수량, 투표 조회 API, F2, `event_log` · 관리자 집계 API) `PRD_v4.html`을 지운다 |
