@@ -49,6 +49,7 @@ R1 사진 올리기(카메라 · 사진첩)
 | R3 색 확인 | 티셔츠 견본으로 ① 맞나요? → ② 더 밝게 · 어둡게 → ③ 견본 24개(1-9) |
 | R4 요약 · 속성 | 옷마다 요약 한 줄 + 확인 필요 칩(최대 2개). [수정]으로 세부 펼침. 스크린샷 옷은 안내 한 줄 + [N벌 갖고 싶은 옷에 넣기] |
 | R5 겹치는 옷 | 저장할 때 한 번. "이미 있는 옷" / "비슷한 옷" 두 단계 + 갖고 싶은 옷과 같으면 [옮기기](1-11) |
+| R1~R5 공통 | 왼쪽 위 ‹ 뒤로 · 오른쪽 위 [나중에 하기]. 하단 탭은 없다. [나중에 하기]는 하던 옷을 이 기기에 저장하고 홈으로 간다(1-17) |
 | R6 옷장 | 내 옷 / 갖고 싶은 옷 / **저장한 코디** 탭, 종류 칩(저장한 코디 탭에는 없음). 저장한 코디는 C3 [이 코디 저장]으로 남긴 코디를 최신순으로 보여 주고, 저장할 때의 옷 · 날씨를 그대로 쓴다(다시 계산하지 않음). 카드 → 옷 목록 + [저장 해제]. 지운 옷이 들어 있으면 "삭제된 옷 포함"(F-15). 카드 = 잘라 낸 사진(빠르게 넣은 옷은 평면 템플릿 그림). 갖고 싶은 옷 카드에 [샀어요 · 내 옷으로 옮기기]. 직접 입혀 보는 아바타는 없다 |
 
 ### 1-2. 넣는 옷 · 못 넣는 것
@@ -240,6 +241,7 @@ AI는 그림을 새로 그리지 않고 **템플릿을 고르는 값**만 뽑는
 | 체형 | 사진 속 체형은 아바타에 쓰지 않는다. Pose 기준점은 옷을 나누는 데만 쓰고 저장하지 않는다 |
 | 속옷 · 수영복 | 등록 · 저장하지 않는다 |
 | 안내 | R1 · 저장 토스트에 "원본은 바로 지워요" |
+| 이어 하기 저장 | 저장 전 옷도 잘라 낸 이미지 · 색 · 속성만 이 기기(IndexedDB)에 둔다. 원본 사진은 넣지 않는다. 7일 뒤 · 로그아웃 때 지운다(1-17) |
 
 필요한 만큼만 모으고 목적을 이루면 지우는 원칙(개인정보 보호법 제3조 · 제21조)을 따른다.
 
@@ -251,6 +253,7 @@ AI는 그림을 새로 그리지 않고 **템플릿을 고르는 값**만 뽑는
 |---|---|
 | R0·Q1·Q2 | garment_add_method_selected(quick \| photo) · quick_list_item_toggled · quick_list_color_selected · garment_saved(source = quick, via = list / single) · garment_photo_added(item) |
 | R1 | garment_add_started(entry) · garment_photo_selected(camera / gallery, n, screenshots) |
+| R0~R5 이어 하기 | garment_draft_saved(step, n, by = later / closed) · garment_draft_resumed(step, from = closet / home) · garment_draft_discarded |
 | R2 | garment_detected(photo_type = flat / worn / multi_person, found, excluded, flags, engine, ms) · garment_candidate_toggled · garment_tool_used(tap / cut, result, candidates) · photo_quality_flagged(flag, unknown_shape, answer = retake / keep / blocked) |
 | R3 | color_check_answered(answer, near) · color_step_changed · color_selected · color_confirmed(source) |
 | R4 | garment_attr_confirmed(attr, ai, user, conf) · garment_attr_edited |
@@ -432,6 +435,17 @@ AI는 그림을 새로 그리지 않고 **템플릿을 고르는 값**만 뽑는
 | 탭해서 추가 | Interactive Segmenter ∩ 몸 구간 | 분할 마스크 ∩ 몸 구간만 |
 | 겹치는 옷 | 사진 특징값 포함 | 특징값 없음(1-11) |
 | 색 칸 거리 | CIEDE2000 | ΔE76 |
+
+### 1-17. 이어 하기 (R1~R5, 채택 2026-12-13)
+
+- **왜:** 사진 등록은 R1 → R5까지 5화면이고, 옷이 여러 벌이면 R3 · R4를 옷마다 돈다. 지금은 옷이 R5에서 저장될 때 처음 남아서, 중간에 나가면 찾은 옷 · 고른 색이 모두 사라진다. 첫 사용 흐름(아바타 → 옷 → 첫 코디)에서 사용자를 가장 많이 잃을 수 있는 자리다. 아바타는 이미 이어 하기(F-16)가 있다.
+- **무엇을 남기나:** R2에서 찾은 옷마다 잘라 낸 이미지 · 체크 여부 · R3 색 · R4 속성과 멈춘 화면(`step`). 사진 원본 · Pose 기준점 · 분석 중간값은 넣지 않는다(1-12).
+- **어디에:** 이 기기의 IndexedDB(이미지가 있어 `localStorage`로는 부족하다). 서버에는 두지 않는다. 미완성 옷을 `garment`에 넣으면 추천 · 옷장 목록이 모두 상태를 따져야 한다.
+- **언제 저장:** 화면을 넘길 때마다 자동으로, 그리고 [나중에 하기]를 누를 때. R1에서 사진을 아직 고르지 않았으면 남길 것이 없어 저장하지 않는다.
+- **언제 지우나:** R5에서 옷장에 넣으면 · [지우고 새로 넣기] · 로그아웃 · 7일이 지나면.
+- **다시 들어오면:** R0(옷장 [+ 옷 넣기] · 홈)에서 "넣던 옷이 있어요" 시트. 찾은 옷 수와 어디까지 했는지를 보여 주고 [이어서 넣기](멈춘 화면으로) · [지우고 새로 넣기]. 홈의 큰 버튼도 [넣던 옷 n벌 이어서 넣기]로 바뀐다(UI 08).
+- **빠르게 넣기(Q1 · Q2)는 대상이 아니다.** 한 화면에서 체크하고 바로 저장해서 끊길 단계가 없다.
+- **확인할 것:** 이어 하기 시트를 본 사용자 중 [이어서 넣기] 뒤 R5 저장까지 간 비율. 아바타 이어 하기 비율(PRD 11-4)과 같은 방식으로 센다.
 
 ## 2. 미결정
 
