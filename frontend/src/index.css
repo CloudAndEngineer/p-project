@@ -1,0 +1,102 @@
+/* 디자인 토큰: FitMe 첫 화면·로그인·회원가입 v4 시안 기준 */
+:root {
+  --color-ink: #292822;
+  --color-ink-muted: #625d50;
+  --color-ink-disabled: #8a8474;
+  --color-placeholder: #9c9686;
+  --color-olive: #424e35;
+  --color-olive-light: #e6ebdb;
+  --color-page: #f8f5ed;
+  --color-card: #fffdfa;
+  --color-line: #ded8cb;
+  --color-line-soft: #efeae0;
+  --color-disabled-bg: #e4ded1;
+  --color-error: #b4441f;
+  --color-error-text: #a63a16;
+  --color-error-bg: #fbede8;
+  --color-error-line: #e8c2b6;
+  --color-error-soft: #f6e3da;
+  --color-avatar-bg-top: #f6f2ea;
+  --color-avatar-bg-bottom: #eae3d6;
+
+  --font-sans: 'IBM Plex Sans KR', system-ui, sans-serif;
+  --font-logo: 'DM Serif Display', Georgia, serif;
+
+  --radius-field: 14px;
+  --radius-card: 16px;
+  --shadow-primary: 0 2px 8px rgba(66, 78, 53, 0.2);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--color-olive);
+}
+
+a:hover {
+  color: var(--color-ink);
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--color-olive) !important;
+  box-shadow: 0 0 0 3px rgba(66, 78, 53, 0.2);
+}
+
+input::placeholder {
+  color: var(--color-placeholder);
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+@keyframes fm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fm-grow {
+  from {
+    width: 8%;
+  }
+  to {
+    width: 100%;
+  }
+}

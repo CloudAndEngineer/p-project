@@ -100,7 +100,7 @@
 | 비동기 작업 | **DB 작업 표(`ai_job`) + Spring 스케줄러 + 스레드 풀** | 제안 | `SELECT … FOR UPDATE SKIP LOCKED`로 작업을 가져간다. 큐 서버 없이 재시도·상태 조회가 된다. 2.3-4 |
 | 배경 제거 | 외부 API, 백엔드 어댑터 뒤 | 제안 (D-07, D-15) | 서버에 모델을 띄우면 Python·GPU가 필요하다(B안). 후보와 비교 기준은 2.1-2 |
 | 의상 속성 태깅 | 비전 LLM API(JSON 스키마 출력), 백엔드 어댑터 뒤. **대표색은 서버가 픽셀로 계산** | 제안 (D-15) | 색은 모델보다 픽셀 계산이 정확하고 같은 결과가 나온다. 종류·넥라인·소매 같은 형태만 모델에 맡긴다 |
-| 텍스트 해석 (FR-46, Q-14) | LLM API(JSON 스키마 출력), 백엔드 어댑터 뒤, 실패 시 키워드 사전 | 제안 (D-15) | PRD v4가 보완 특징 자유 입력의 LLM 해석을 "임시 확정"했다. 후보는 2.1-2 |
+| 텍스트 해석 (FR-46) | LLM API(JSON 스키마 출력), 백엔드 어댑터 뒤, 실패 시 키워드 사전 | 제안 (D-15) | PRD v4가 보완 특징 자유 입력의 LLM 해석을 "임시 확정"했다. 후보는 2.1-2 |
 | 날씨 | **Open-Meteo 예보 API** + 기상청 일별 평년값(DB) | 확정 | [weather.md](../../design/weather.md). v4: 날짜 +1년, 강수는 14일 이내만(FR-12), 예보 밖 기온은 Q-11 |
 | 로그인 | Spring Security **세션 쿠키** + 로그인 방식은 D-06 | 제안 (D-06) | SPA와 API를 같은 도메인으로 배포하면(2.2-3) HttpOnly 쿠키 세션이 JWT보다 단순하고 탈취 위험이 작다. 소셜 로그인이면 OAuth2 Client를 붙인다 |
 | 테스트 | 백엔드: JUnit 5, Spring Boot Test, **Testcontainers**(PostgreSQL), **WireMock**(외부 API). 프론트: **Vitest** + React Testing Library. E2E: **Playwright** | 제안 | 외부 API 없이 FIXTURE로 전체 추천을 돌린다(Plan 4.2) |
@@ -114,7 +114,7 @@
 |---|---|---|---|
 | 배경 제거 (FR-37) | `BackgroundRemovalPort` | 상용 배경 제거 API / 오픈 모델(BiRefNet 등)을 브라우저에서 실행 | 브라우저 실행이면 비용이 없지만 휴대폰 성능·모델 라이선스를 확인해야 한다 |
 | 속성 태깅 (FR-38) | `GarmentTaggingPort` | 비전 LLM API(예: Claude Haiku 계열, Gemini, GPT 계열) / Kanana-1.5-v 3B 자체 호스팅 | 출력은 템플릿 선택에 필요한 값까지(Q-25). 옷 이미지만 보낸다 |
-| 텍스트 해석 (FR-46, Q-14) | `TextInterpretationPort` | 위 LLM API 중 하나 / Kanana-2 3B 자체 호스팅 | 짧은 한국어 입력 → JSON. 실패하면 키워드 사전 |
+| 텍스트 해석 (FR-46) | `TextInterpretationPort` | 위 LLM API 중 하나 / Kanana-2 3B 자체 호스팅 | 짧은 한국어 입력 → JSON. 실패하면 키워드 사전 |
 
 - 무료 등급 API는 개발·시험에만 쓴다(llm.md 1장).
 - 호출마다 `ai_job`에 제공처·소요 시간·추정 비용을 남긴다(NFR-14).
@@ -178,7 +178,7 @@ flowchart LR
     WORKER --> OBJ
     WORKER --> AIIMG
     WORKER --> VLM
-    API -->|보완 특징 · 기타 상황 해석| VLM
+    API -->|보완 특징 해석| VLM
     API -->|일 최고·최저 · 강수 확률 · 적설| OM
 ```
 
@@ -211,7 +211,7 @@ flowchart TB
         b_session[session]
         b_rec[recommendation]
         b_share[share<br/>공유 · 투표 · 사용자 핏]
-        b_interp[interpretation<br/>보완 특징 · 기타 상황]
+        b_interp[interpretation<br/>보완 특징]
         b_job[job<br/>작업 표 · 실행기]
         b_media[media<br/>저장소 · 만료 주소]
         b_common[common<br/>오류 · 보안 · 시간]
@@ -252,7 +252,7 @@ flowchart TB
 | `session` | 세션 생성·임시 저장·삭제, 입력값, 상태 전환, 추천 실행 요청 | FR-01, FR-06, FR-11, FR-24, FR-25, FR-46, FR-50 |
 | `recommendation` | 거르기 → 조합 → 점수 → 서로 다른 3개 → 이유. 순수 계산(입출력 객체만) | FR-13~FR-17, FR-28, FR-31, FR-42 |
 | `share` | 공유 토큰, 방문자 권한, 투표, 사용자 추천 핏 | FR-18, FR-19, FR-29, NFR-03, NFR-06, NFR-08 |
-| `interpretation` | 자유 입력 → 부위 칩·정도(FR-46), "기타" 상황 → 가까운 상황·격식(Q-14) | FR-06, FR-46 |
+| `interpretation` | 자유 입력 → 부위 칩·정도(FR-46) | FR-46 |
 | `job` | 작업 표, 실행기, 재시도, 비용 기록 | NFR-14, NFR-15 |
 | `media` | 업로드 검증·EXIF 제거·저장, 만료 주소, 삭제 | NFR-10, NFR-11 |
 
@@ -449,7 +449,6 @@ sequenceDiagram
 ```
 
 - 외부 AI를 부르지 않으므로 추천 요청 전체 목표는 3초 이내(제안)다. 대부분은 날씨 API 시간이다.
-- 상황이 "기타"면 세션 저장 시점에 이미 해석해 `situation_interpreted`에 넣어 둔다(4.2 `POST /api/interpretations/situation`). 추천 시점에는 LLM을 부르지 않는다.
 
 #### 2.4-4. 공유와 투표
 
@@ -601,8 +600,6 @@ erDiagram
         text purpose "OUTFIT PURCHASE"
         text status "DRAFT RECOMMENDED"
         text situation_code FK "nullable"
-        text situation_other_text "기타 입력"
-        jsonb situation_interpreted
         date target_date "nullable, 오늘 ~ +1년"
         text region_code FK "nullable"
         text item_scope "MINE_FIRST MINE_ONLY"
@@ -715,11 +712,11 @@ erDiagram
 | `garment` | **내 옷, 구매 후보, 기본 제공 의상을 한 테이블에** 둔다(3.4). 템플릿 값(형태·부품·표면)과 추천 속성(계절·격식)을 함께 가진다 | CHECK (`source = 'CATALOG'`) = (`owner_user_id IS NULL`). `formality` CHECK 1~5. `seasons` 1개 이상. `template_code`가 NULL이면 이미지로만 표시(신발·가방, PRD 0-7). 삭제는 `deleted_at` 표시 | FR-20, FR-36~FR-39, FR-41, FR-47 |
 | `garment_template` | 의상 템플릿 정의. 기준 몸판 에셋과 메시 정의 파일 위치, 고를 수 있는 핏·기장·부품 | 시드 데이터. 에셋 파일과 같은 판(`version`)으로 관리 | FR-47, FR-53, Q-26 |
 | `purchase_candidate` | 구매 후보만의 정보 | `garment.source = 'CANDIDATE'`인 행에만(앱 검증) | FR-41, FR-43 |
-| `style_session` | 코디 추천·구매 고민 한 번 | `situation_code`·`target_date`·`region_code` 모두 NULL 허용(FR-11 선택 입력). `situation_code = 'OTHER'`이면 `situation_other_text` 필수. `share_token` UNIQUE. `purpose = 'PURCHASE'`이면 `candidate_garment_id` 필수 | FR-01, FR-06, FR-11, FR-25, FR-46, FR-50 |
+| `style_session` | 코디 추천·구매 고민 한 번 | `situation_code`·`target_date`·`region_code` 모두 NULL 허용(FR-11 선택 입력). `share_token` UNIQUE. `purpose = 'PURCHASE'`이면 `candidate_garment_id` 필수 | FR-01, FR-06, FR-11, FR-25, FR-46, FR-50 |
 | `weather_result` | 추천에 쓴 날씨와 계절, 출처 | 세션당 0..1. 지역을 건너뛰면 `source = 'NONE'`, 기온 NULL | FR-12, FR-13, NFR-09 |
 | `outfit`, `outfit_item` | 핏과 슬롯별 옷 | `origin = 'AI'`일 때만 순위·점수·이유. `outfit_item` PK(outfit_id, slot). 슬롯과 `garment.category` 일치. `DRESS`가 있으면 `TOP`·`BOTTOM` 없음(앱 검증). 방문자 핏(`USER`)은 `source = 'CATALOG'` 옷만(NFR-08) | FR-14~FR-19, FR-28 |
 | `poll`, `vote` | A/B 투표 | 세션당 `OPEN` 1개(부분 UNIQUE 인덱스). `vote` PK(poll_id, voter_token_hash). `reason_codes` 0~2개, 앱 상수 목록 안 | FR-29 |
-| `situation` | 상황 칩과 격식 범위·목표. `OTHER` 행 포함 | 시드. 대학생 기준 7개 + 기타(D-03) | FR-06, recommendation.md 3-2 |
+| `situation` | 상황 칩과 격식 범위·목표 | 시드. 대학생 기준 7개(D-03) | FR-06, recommendation.md 3-2 |
 | `region` | 광역 → 기초 2단계. 좌표는 시·군·구청 | 시드. 특별자치시는 하위 없음. 전남광주통합특별시는 `display_group`으로 둘로 나눠 표시. 일반구 제외, 제주 행정시 포함(Q-13 제안) | FR-11 |
 | `climate_station`, `climate_normal` | 기상청 일별 평년값(1991~2020) | 시드 약 8만 행. Open-Meteo 실패·예보 범위 밖에서만 읽음 | FR-12, Q-11 |
 | `ai_job` | 비동기 작업과 외부 AI 호출 기록 | 실행기 조회용 인덱스 (`status`, `run_after`) | NFR-14, NFR-15 |
@@ -745,7 +742,7 @@ erDiagram
 | 착장 결과 | `TRYON_RESULT`(조합 캐시) | **삭제** | 템플릿 착장은 브라우저에서 즉시 그린다. FR-52를 넣으면 다시 추가 |
 | 옷 테이블 | `WARDROBE_ITEM` + `CATALOG_ITEM`, `OUTFIT_ITEM`은 둘 중 하나(XOR) | **`GARMENT` 하나** + `source` | 속성 목록이 같고(asset-spec 7-2) 추천 후보 조회·`OUTFIT_ITEM` 외래 키가 하나로 단순해진다. 구매 후보 전용 값은 `PURCHASE_CANDIDATE`로 분리 |
 | 의상 속성 | 대표색, 형태 속성 | + **템플릿 값**(`template_code`, 핏·기장·넥라인·카라·소매·여밈·주머니·무늬·소재) | FR-47 |
-| 세션 입력 | 상황·날짜·지역 필수, 드레스 코드 | 셋 다 NULL 허용, `situation_other_text`, 보완 특징(`concern_*`), 드레스 코드 컬럼 삭제 | FR-06, FR-11, FR-46, C-74 |
+| 세션 입력 | 상황·날짜·지역 필수, 드레스 코드 | 셋 다 NULL 허용, 보완 특징(`concern_*`), 드레스 코드 컬럼 삭제 | FR-06, FR-11, FR-46, C-74, C-84 |
 | 세션 상태 | DRAFT → AVATAR_READY → RECOMMENDED | **DRAFT → RECOMMENDED** | 아바타가 계정 단위라 세션에 아바타 단계가 없다 |
 | 날씨 | 출처 3종 | + `NONE`(지역 건너뜀), `precip_applied` | FR-11, FR-12 |
 | 지역 | `sido`, `sigungu` 문자열 컬럼 | 자기 참조 2단계(`parent_code`, `level`) + 평년값 지점 분리 | FR-11 2단계 필터 |
@@ -768,7 +765,7 @@ erDiagram
 
 | 데이터 | 양 | 출처 | 비고 |
 |---|---|---|---|
-| `situation` | 7 + 기타 | recommendation.md 3-2 | 대학생 기준(Q-21) |
+| `situation` | 7 | recommendation.md 3-2 | 대학생 기준(Q-21) |
 | `region` | 광역 17 + 기초 약 250 | 행정안전부 행정구역 코드 + 청사 주소 좌표(Q-13 제안) | 좌표 변환 스크립트를 `infra/seed/`에 둔다 |
 | `climate_station`, `climate_normal` | 지점 수십 × 366 | 기상청 일별 평년값 | weather.md 1-2 |
 | `garment_template` | MVP 종류 수 | PRD 0-7 제안 표(상의 3·하의 3·아우터 3·원피스 1) | Q-26 확정 후 |
@@ -810,7 +807,6 @@ erDiagram
 | PATCH | `/api/sessions/{sessionId}/polls/{pollId}` | 투표 마감 | FR-29 |
 | DELETE | `/api/sessions/{sessionId}/outfits/{outfitId}` | 사용자 핏 삭제 | FR-19 |
 | POST | `/api/interpretations/concerns` | 보완 특징 자유 입력 해석 | FR-46 |
-| POST | `/api/interpretations/situation` | "기타" 상황 해석 | FR-06, Q-14 |
 
 #### 방문자 (로그인 없음)
 
@@ -875,7 +871,7 @@ erDiagram
 
 ```json
 {
-  "situationCode": "OTHER", "situationOtherText": "동아리 OB 모임",
+  "situationCode": "PRESENTATION",
   "targetDate": "2027-03-14", "regionCode": "11680",
   "itemScope": "MINE_FIRST",
   "concernChips": ["SHOULDER", "LEGS"], "concernText": "어깨가 좀 넓어 보였으면"
@@ -949,7 +945,7 @@ erDiagram
 | 아바타 확인 | `/avatar/confirm` | `PUT /api/me/avatar` | FR-34 |
 | 옷장 목록 | `/wardrobe` | `GET /api/me/garments` | FR-39 |
 | 옷 등록 · 처리 중 · 확인 | `/wardrobe/new`, `/wardrobe/{id}/confirm` | `POST /api/me/garments`, `GET /api/jobs/{id}`, `PATCH` | FR-36~FR-38 |
-| 세션 입력: 상황 · 날짜·지역 · 보완 특징 · 범위 | `/sessions/{id}/input/*` | `PATCH /api/sessions/{id}`, `/api/situations`, `/api/regions`, `/api/interpretations/*` | FR-06, FR-11, FR-46, FR-50 |
+| 세션 입력: 상황 · 날짜·지역 · 보완 특징 · 범위 | `/sessions/{id}/input/*` | `PATCH /api/sessions/{id}`, `/api/situations`, `/api/regions`, `/api/interpretations/concerns` | FR-06, FR-11, FR-46, FR-50 |
 | 결과 | `/sessions/{id}/result` | `POST …/recommendations`, `GET /api/sessions/{id}` | FR-14~FR-17, FR-28, FR-31 |
 | 공유 설정 · 투표 열기 | 결과 화면 안 | `PUT …/share`, `POST …/polls` | FR-18, FR-29 |
 | 공유 화면(방문자) | `/s/{shareToken}` | `GET /api/share/{token}`, 투표 API | FR-18, FR-19, FR-29 |
@@ -981,8 +977,7 @@ erDiagram
 > 시안을 받으면 화면마다 요소를 채운다. 지금 확정할 수 있는 요소만 적는다.
 
 #### 세션 입력 (상황)
-- [ ] 칩: 상황 7개 + "기타" (FR-06)
-- [ ] 입력란: "기타"를 누르면 나타남, 해석 결과 "이렇게 이해했어요" (Q-14)
+- [ ] 칩: 상황 7개 중 하나 선택, 직접 입력 없음 (FR-06, C-84)
 
 #### 세션 입력 (날짜·지역)
 - [ ] 달력: 오늘 ~ +1년만 선택 가능, 건너뛰기 버튼 (FR-11)
@@ -1213,7 +1208,7 @@ p-project/
 6. [ ] 옷장: 업로드·검증·저장소, 작업 실행기, 배경 제거·태깅 어댑터, 확인 화면
 7. [ ] 세션·결과: 입력 화면, 추천 API 연결, 결과 렌더링, 이유·챙길 것
 8. [ ] 공유·투표·사용자 핏, 권한 매트릭스 테스트
-9. [ ] 해석(LLM): 보완 특징·"기타" 상황, 사전 폴백
+9. [ ] 해석(LLM): 보완 특징, 사전 폴백
 10. [ ] 구매 고민 도우미
 
 ### 11.3 Session Guide
@@ -1273,3 +1268,4 @@ p-project/
 |---|---|---|---|
 | 0.1 | 2026-12-10 | 첫 초안: PRD v4 기준, 설계안 C(실용 균형) 선택. 기술 스택, 시스템·모듈·배포 다이어그램, 모듈 간 통신, ERD(v3 대비 변경 포함), API 초안. UI는 시안 대기 | CloudAndEngineer |
 | 0.2 | 2026-12-10 | Plan v2.0(PRD v4 기준)에 맞춰 Context Anchor와 머리말 갱신 | CloudAndEngineer |
+| 0.3 | 2026-12-11 | 상황 "기타" 직접 입력 제외(PRD C-84): `situation_other_text`·`situation_interpreted` 컬럼, `OTHER` 상황 행, `POST /api/interpretations/situation` 삭제 | CloudAndEngineer |

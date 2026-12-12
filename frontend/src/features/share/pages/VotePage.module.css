@@ -1,0 +1,495 @@
+/* 친구 화면(링크로 열기, 로그인 없음). 디자인 시안 "FitMe 친구 공유 v6 (투표 설정·피드백)"의 오른쪽 화면. */
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.left {
+  font-size: 11.5px;
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.owner {
+  font-size: 12.5px;
+  color: var(--color-ink-muted);
+}
+
+.title {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+.sub {
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: #4a463f;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grid {
+  display: grid;
+  gap: 8px;
+}
+
+.cand {
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  background: var(--color-card);
+}
+
+.on {
+  border-color: var(--color-olive);
+  background: var(--color-olive-light);
+}
+
+.stage {
+  position: relative;
+  border-radius: 12px;
+  background: linear-gradient(var(--color-avatar-bg-top), var(--color-avatar-bg-bottom));
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.stage > :first-child {
+  margin-bottom: 5px;
+  line-height: 0;
+}
+
+.dim {
+  opacity: 0.85;
+}
+
+.badge {
+  position: absolute;
+  left: 7px;
+  top: 7px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.badgeOn {
+  background: var(--color-olive);
+  color: #fff;
+}
+
+.none {
+  cursor: pointer;
+  height: 46px;
+  border-radius: 14px;
+  border: 2px solid var(--color-line);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.none.on {
+  border-color: var(--color-olive);
+}
+
+.reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--color-card);
+  border-radius: 14px;
+  padding: 12px 10px;
+}
+
+.reasonsHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.reasonsCount {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(136px, calc(50% - 3px)), 1fr));
+  gap: 6px;
+}
+
+.chip {
+  cursor: pointer;
+  min-width: 0;
+  width: 100%;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 7px 8px 7px 10px;
+  border-radius: 18px;
+  border: 1.5px solid var(--color-line);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.chipOn {
+  border-color: var(--color-olive);
+  background: var(--color-olive);
+  color: #fff;
+}
+
+.warn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #9a3b2e;
+}
+
+.warnIcon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #9a3b2e;
+  color: #fff;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.note {
+  margin-top: -6px;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+/* ── 투표 결과 ── */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--color-card);
+  border-radius: 18px;
+  padding: 14px;
+}
+
+.cardQ {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.cardHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 16px;
+}
+
+.cardHead span {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.resCard {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 4px 4px 9px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  background: var(--color-page);
+}
+
+.resMine {
+  border-color: var(--color-olive);
+}
+
+.resBody {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 5px;
+}
+
+.resLabel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.resNum {
+  font-size: 12.5px;
+  color: #4a463f;
+  font-variant-numeric: tabular-nums;
+}
+
+.resNum b,
+.noneRow b {
+  color: var(--color-ink);
+}
+
+.mine {
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--color-olive);
+  color: #fff;
+  border-radius: 99px;
+  padding: 1px 7px;
+}
+
+.noneRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: var(--color-page);
+  font-size: 13.5px;
+}
+
+.noneRow > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.noneRow > span:last-child {
+  color: #4a463f;
+  font-variant-numeric: tabular-nums;
+}
+
+.link {
+  align-self: flex-start;
+  border: none;
+  background: transparent;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-olive);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ── 한마디 ── */
+
+.noteCard {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  background: var(--color-card);
+  border-radius: 18px;
+  padding: 14px;
+}
+
+.noteHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.noteHead span,
+.noteSub,
+.noteLimit {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.noteHead span {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.noteSub {
+  margin-top: -4px;
+}
+
+.form {
+  display: flex;
+  gap: 8px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-page);
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--color-ink);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-olive);
+}
+
+.input:disabled {
+  cursor: not-allowed;
+  background: var(--color-line-soft);
+  color: var(--color-ink-muted);
+}
+
+.send {
+  width: auto;
+  padding: 0 16px;
+}
+
+.myNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-line-soft);
+}
+
+.myNotesTitle {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.myNote {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--color-page);
+  border-radius: 10px;
+  padding: 8px 8px 8px 11px;
+}
+
+.myNoteRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.myNoteText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.myNoteText span {
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+.smallButton,
+.smallPrimary {
+  flex: none;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.smallButton {
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  color: #4a463f;
+}
+
+.smallPrimary {
+  border: none;
+  background: var(--color-olive);
+  color: #fff;
+}
+
+.delConfirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #e4ded1;
+}
+
+.delConfirm span {
+  flex: 1;
+  font-size: 12px;
+  color: #4a463f;
+}
+
+/* ── 마감 · 없는 링크 ── */
+
+.closedTitle {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.thanks {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--color-ink-muted);
+}
+
+.missingTitle {
+  font-size: 15px;
+}

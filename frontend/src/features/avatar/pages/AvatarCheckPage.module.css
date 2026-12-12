@@ -1,0 +1,8 @@
+.greeting {
+  font-size: 17px;
+}
+
+.status {
+  font-size: 13px;
+  color: var(--color-ink-muted);
+}

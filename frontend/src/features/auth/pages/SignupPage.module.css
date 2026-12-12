@@ -1,0 +1,19 @@
+.submit {
+  margin-top: 4px;
+}
+
+.consent {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--color-ink-muted);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.consent a {
+  color: var(--color-olive);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
