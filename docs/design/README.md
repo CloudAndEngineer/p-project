@@ -1,8 +1,8 @@
 # 설계 문서 (docs/design)
 
-PRD(`docs/PRD_v4.html`, 0장이 1~14장보다 우선)는 **무엇을 만드는지**(요구사항, 인수 기준)를 적는다.
+PRD(`docs/PRD_v5.html`, 판 기록은 [PRD_history.md](../PRD_history.md))는 **무엇을 만드는지**(요구사항, 인수 기준)를 적는다.
 [설계 문서](../02-design/features/fit-me-mvp.design.md)는 **어떤 구조로 만드는지**(기술 스택, 구성도, 모듈 간 통신, ERD, API)를 적는다.
-이 폴더는 **무엇으로 정했고 왜 그런지**를 주제별로 적는다. 모든 문서는 PRD v5(작성 중, `docs/PRD_v5.html` 예정)와 설계 문서 기준이다(2026-12-12). 근거는 팀 UI 설계 문서(화면 정의·설계 근거, 2026-12-10~12)와 구현(PR #23)이다.
+이 폴더는 **무엇으로 정했고 왜 그런지**를 주제별로 적는다. 모든 문서는 PRD v5(`docs/PRD_v5.html`)와 설계 문서 기준이다(2026-12-12). 근거는 팀 UI 설계 문서(화면 정의·설계 근거, 2026-12-10~12)와 구현(PR #23)이다.
 
 ## 구성
 
@@ -37,12 +37,12 @@ PRD(`docs/PRD_v4.html`, 0장이 1~14장보다 우선)는 **무엇을 만드는�
 - **팀 UI 설계 문서(아티팩트 "FitMe UI")와 이 폴더는 같은 결정을 담는다.** 결정이 바뀌면 같은 날 두 곳을 함께 고친다. 말투·분량은 달라도 되고, 이 브랜치가 머지된 뒤에는 이 폴더가 기준이다.
 - 외부 서비스의 요금·한도·라이선스는 확인일을 적고, 확인 못 한 것은 "확인 필요"로 둔다.
 - PRD에는 근거를 길게 쓰지 않고 주제 파일 이름만 남긴다.
-- **main에 있던 파일**(`docs/PRD.html`, `flowchart.drawio`, `flowchart.jpg`, `ERD.drawio`, `survey.md`, `style.css`)은 고치지 않는다. 팀원과 git 충돌을 피하기 위해서다. 바꿀 내용은 이 브랜치에서 만든 파일(`PRD_v2.html`, `diagrams/*_v2.mermaid`, 이 폴더 문서)에 반영한다.
+- 지난 판 PRD와 그림은 저장소에 두지 않는다. 판마다 날짜 · 커밋 · 바뀐 점을 [PRD_history.md](../PRD_history.md)에 남기고 파일은 지운다(2026-12-12). v4는 계획 · 설계 문서가 v5로 바뀔 때까지 둔다.
 - 이 브랜치에서 만든 파일은 새 판을 만들지 않고 직접 고친다.
 
 ## 이전 ADR 번호 찾기
 
-2026-12-06에 결정 1건당 1파일이던 ADR 21개(`decisions/ADR-001`~`ADR-021`)와 요약 `DECISIONS.md`를 위 주제 파일로 합치고 지웠다. `PRD_v2.html`의 ADR 번호는 문서 이름으로 바꿨다. `changes-v1-to-v2.md`의 근거 문서 칸도 주제 문서 링크로 바꿨다. 커밋 메시지 등에 남은 ADR 번호는 아래 표로 찾는다. 원문은 커밋 `8d23c59`에서 볼 수 있다: `git show 8d23c59:docs/design/decisions/ADR-004-avatar-2d-composition.md`
+2026-12-06에 결정 1건당 1파일이던 ADR 21개(`decisions/ADR-001`~`ADR-021`)와 요약 `DECISIONS.md`를 위 주제 파일로 합치고 지웠다. `PRD_v2.html`(지금은 지움)의 ADR 번호는 문서 이름으로 바꿨다. `changes-v1-to-v2.md`의 근거 문서 칸도 주제 문서 링크로 바꿨다. 커밋 메시지 등에 남은 ADR 번호는 아래 표로 찾는다. 원문은 커밋 `8d23c59`에서 볼 수 있다: `git show 8d23c59:docs/design/decisions/ADR-004-avatar-2d-composition.md`
 
 | ADR | 내용 | 지금 문서 |
 |---|---|---|
@@ -66,7 +66,6 @@ PRD(`docs/PRD_v4.html`, 0장이 1~14장보다 우선)는 **무엇을 만드는�
 
 | 대상 | 상태 |
 |---|---|
-| PRD 반영 | 주제 파일의 "제안" 항목을 팀이 정하면 `PRD_v4.html`(0장 질문·결정)을 고친다 |
+| PRD 반영 | 주제 파일의 "제안" 항목을 팀이 정하면 `PRD_v5.html`을 고친다 |
 | 기술 검증 결과 | PRD 0-7 검증이 끝나면 avatar.md·asset-spec.md의 "검증 후 확정" 항목과 설계 문서 2.1을 고친다 |
-| 플로차트 | `diagrams/flowchart_v2.mermaid` 기준으로 flowchart.drawio 갱신 이슈 1건 (팀이 GitHub에서 생성) |
 | 사용자 조사 결과 | 결과가 나오면 `docs/research/`에 두고 PRD 1-4에서 링크 |
