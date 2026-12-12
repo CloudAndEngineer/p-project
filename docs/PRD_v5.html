@@ -73,13 +73,12 @@
                     <table>
                         <thead><tr><th>팀원</th><th>맡은 영역 <span class="tag prop">임시</span></th><th>연락처</th></tr></thead>
                         <tbody>
-                            <tr><td>팀원 A (<code>ji-hyeon-im</code>)</td><td>기획 · 문서 · 사용자 조사 · KPI 정의</td><td>GitHub</td></tr>
-                            <tr><td>팀원 B</td><td>프론트엔드</td><td>GitHub</td></tr>
-                            <tr><td>팀원 C</td><td>백엔드 · DB · 배포</td><td>GitHub</td></tr>
-                            <tr><td>팀원 D</td><td>에셋 · 옷장 · 코디 규칙 데이터</td><td>GitHub</td></tr>
+                            <tr><td>팀원 A (<code>ji-hyeon-im</code>)</td><td><b>주 담당</b> 기획 · 문서 · 사용자 조사 · KPI 정의 · 코디 규칙 표</td><td>GitHub</td></tr>
+                            <tr><td>팀원 B</td><td><b>주 담당</b> 프론트엔드 · 에셋(아바타 부품 · 옷 템플릿)</td><td>GitHub</td></tr>
+                            <tr><td>팀원 C</td><td><b>주 담당</b> 백엔드 · DB · 배포 · 추천 엔진 코드</td><td>GitHub</td></tr>
                         </tbody>
                     </table>
-                    <div class="todo"><b>확인 필요</b> Git 기록에 보이는 4명을 기준으로 지금까지 커밋한 영역에 맞춰 임시로 나눴다. 이름 · 전공 · 인원은 팀 회의에서 확정한다. 연락처는 GitHub 아이디만 적고 이메일 · 전화는 팀 안에서만 공유한다. 담당 섹션 · 기능 · 커밋 범위는 <a href="#s12">12장</a></div>
+                    <div class="todo"><b>확인 필요</b> 팀원은 3명이다(2026-12-13). 영역마다 주 담당 한 명을 두고, 결과물은 PR로 계속 올려 서로 리뷰한다(<a href="#s12">12장</a>). 예전 4명 기준의 "에셋 · 규칙 데이터"는 에셋을 B, 규칙 표를 A, FIXTURE 코드를 C로 나눴다. 이름 · 전공은 팀 회의에서 확정한다. 연락처는 GitHub 아이디만 적고 이메일 · 전화는 팀 안에서만 공유한다. 담당 섹션 · 기능 · 커밋 범위는 <a href="#s12">12장</a></div>
                 </td></tr>
             </tbody>
         </table>
@@ -577,18 +576,20 @@ flowchart LR
 
         <!-- ============================== 12 ============================== -->
         <h2 id="s12">12. 역할 분담 <span class="tag prop">임시</span></h2>
+        <p>팀원은 3명이다. 영역마다 <b>주 담당 한 명</b>이 결과물을 책임지고, 결과물은 작은 PR로 계속 올린다. 모든 PR은 <b>기본 리뷰어 1명</b>의 승인을 받고 병합한다(<code>docs/conventions/team-conventions.md</code>).</p>
         <table>
-            <thead><tr><th>담당</th><th>PRD 담당 섹션</th><th>담당 기능</th><th>Git 커밋 범위</th></tr></thead>
+            <thead><tr><th>주 담당</th><th>PRD 담당 섹션</th><th>결과물 (PR로 올리는 것)</th><th>Git 커밋 범위</th><th>기본 리뷰어</th></tr></thead>
             <tbody>
-                <tr><td>팀원 A · 기획 · 문서</td><td>01~06, 09, 11, 부록</td><td>F-13 이벤트 목록 정의, KPI 측정 · 보고, 설문 · 경쟁사 · 기능 투표</td><td><code>docs/PRD_v*.html</code>, <code>docs/design/</code>, <code>docs/survey.md</code>, 린캔버스</td></tr>
-                <tr><td>팀원 B · 프론트엔드</td><td>07, 8-4(N-02 · N-05 · N-08)</td><td>F-02 · F-03 · F-06 화면, F-09 · F-16, 이벤트 전송, A-1 화면</td><td><code>frontend/</code> (<code>frontend/src/shared/renderer/</code> 부품 파일 제외)</td></tr>
-                <tr><td>팀원 C · 백엔드 · DB · 배포</td><td>08, 10</td><td>F-01 · F-04~F-08 API, F-10~F-15 API, 날씨 연동, N-09~N-12</td><td><code>backend/</code>, <code>docs/02-design/</code>, <code>docs/diagrams/</code>, <code>.github/workflows/</code></td></tr>
-                <tr><td>팀원 D · 에셋 · 규칙 데이터</td><td>7-2, 9(옷 템플릿 · 빠르게 넣기)</td><td>옷 템플릿 약 65개 · 얼굴 · 헤어 부품, 빠르게 넣기 20개, 추천 규칙 FIXTURE</td><td><code>frontend/src/shared/renderer/</code> 부품, <code>docs/design/asset-spec.md</code>, FIXTURE 파일</td></tr>
+                <tr><td>팀원 A · 기획 · 문서 · 규칙 표</td><td>01~06, 09, 11, 부록</td><td>PRD · 설계 문서 · UI 설계 문서 동기화, F-13 이벤트 목록 · KPI 정의와 측정 보고, 설문 · 경쟁사 · 기능 투표, 추천 규칙 표 · 옷 템플릿 목록(값)</td><td><code>docs/PRD_v*.html</code>, <code>docs/design/</code>(asset-spec 제외), <code>docs/survey.md</code>, <code>docs/conventions/</code>, 린캔버스</td><td>B (화면으로 만들 수 있는지 · 문구)</td></tr>
+                <tr><td>팀원 B · 프론트엔드 · 에셋</td><td>07, 8-4(N-02 · N-05 · N-08)</td><td>F-02 · F-03 · F-06 화면, F-09 · F-16, 이벤트 전송, A-1 화면, 옷 템플릿 약 65개 · 얼굴 · 헤어 부품, 빠르게 넣기 20개</td><td><code>frontend/</code>, <code>docs/design/asset-spec.md</code></td><td>C (API 계약 · 이벤트 전송 · 보안)</td></tr>
+                <tr><td>팀원 C · 백엔드 · DB · 배포</td><td>08, 10</td><td>F-01 · F-04~F-08 API, F-10~F-15 API, 추천 엔진 코드 · 규칙 FIXTURE 파일, 날씨 연동, 관리자 집계 API, N-09~N-12</td><td><code>backend/</code>, <code>docs/02-design/</code>, <code>docs/diagrams/</code>, <code>.github/workflows/</code></td><td>A (PRD · 인수 조건 · 이벤트 · KPI 집계와 맞는지)</td></tr>
             </tbody>
         </table>
         <ul>
-            <li>남의 커밋 범위 파일을 고칠 때는 그 담당을 PR 리뷰어로 지정한다</li>
-            <li>추천 엔진은 C가 코드를, D가 규칙 · FIXTURE를 맡는다</li>
+            <li>리뷰는 A → B → C → A로 한 바퀴 돈다. 한 사람이 한 사람의 결과물만 기본으로 보므로 리뷰 부담이 고르고, 문서 → 화면 → 서버 → 문서 순서로 결정이 이어지는지 확인된다</li>
+            <li>남의 커밋 범위 파일을 고치면 그 주 담당을 리뷰어로 더한다</li>
+            <li>API 요청 · 응답, DB 스키마, 이벤트 이름을 바꾸는 PR은 세 명 모두 리뷰어로 지정한다</li>
+            <li>추천 엔진은 A가 규칙 표(<code>docs/design/recommendation.md</code>)를, C가 코드와 FIXTURE 파일을 맡는다. 규칙 표가 바뀌면 C의 FIXTURE PR이 뒤따른다</li>
         </ul>
         <div class="todo"><b>확인 필요</b> 지금까지의 Git 기록(PR #15 · #16 문서, #17 옷장 요구사항, #23 프론트 초안, ERD · Plan 문서)을 보고 임시로 나눴다. 팀 회의에서 이름과 함께 확정한다.</div>
 
