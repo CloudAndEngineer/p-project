@@ -68,5 +68,4 @@ PRD(`docs/PRD_v5.html`, 판 기록은 [PRD_history.md](../PRD_history.md))는 **
 |---|---|
 | PRD 반영 | 주제 파일의 "제안" 항목을 팀이 정하면 `PRD_v5.html`을 고친다 |
 | 기술 검증 결과 | PRD v5 10-2 M0 검증이 끝나면 avatar.md·asset-spec.md의 "검증 후 확정" 항목과 설계 문서 2.1을 고친다 |
-| 사용자 조사 결과 | 설문 66명 결과를 `docs/survey.md`에 정리하고 PRD v5 3 · 4장과 숫자를 맞춘다 |
 | 구조 설계 문서 v5 | ERD 브랜치에서 `fit-me-mvp.plan.md` · `fit-me-mvp.design.md`를 v5로 다시 쓰고(빠르게 넣기 `source`, 갖고 싶은 옷, 강수량, 투표 조회 API, F2, `event_log` · 관리자 집계 API) `PRD_v4.html`을 지운다 |
