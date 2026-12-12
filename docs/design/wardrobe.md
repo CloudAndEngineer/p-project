@@ -244,16 +244,18 @@ AI는 그림을 새로 그리지 않고 **템플릿을 고르는 값**만 뽑는
 
 ### 1-13. 로그 · 지표
 
+이벤트 이름은 PRD v5 11-2의 규칙(`대상_동작`, 과거형, 줄임말 없음)을 따른다.
+
 | 화면 | 이벤트 |
 |---|---|
-| R0·Q1·Q2 | reg_method(quick \| photo) · quick_check · quick_color · quick_add · quick_photo_added(item) |
-| R1 | reg_start(entry) · reg_source(camera / gallery, n, screenshots) |
-| R2 | reg_detect(photo_type = flat / worn / multi_person, found, excluded, flags, engine, ms) · reg_item_toggle · reg_tool(tap / cut, result, candidates) · reg_quality(flag, unknown_shape, answer = retake / keep / blocked) |
-| R3 | color_check(answer, near) · color_step · color_pick · color_done(source) |
-| R4 | reg_attr_confirm(attr, ai, user, conf) · reg_attr_edit |
-| R5 | reg_similar(level, attr_match, img_sim) · reg_dup(answer) · reg_save(count, edited, unknown_attrs, to = mine / wish, source) · reg_wish_match(item, answer = move / diff) · reg_photo_deleted |
-| R6 | closet_view(tab, type) · closet_item_open · reco_start(from) · wish_bought(item_id, via = button / photo) |
-| C3 | reco_view의 source별 옷 수(빠르게 넣은 옷이 추천에 쓰이는 비율) |
+| R0·Q1·Q2 | garment_add_method_selected(quick \| photo) · quick_list_item_toggled · quick_list_color_selected · garment_saved(source = quick, via = list / single) · garment_photo_added(item) |
+| R1 | garment_add_started(entry) · garment_photo_selected(camera / gallery, n, screenshots) |
+| R2 | garment_detected(photo_type = flat / worn / multi_person, found, excluded, flags, engine, ms) · garment_candidate_toggled · garment_tool_used(tap / cut, result, candidates) · photo_quality_flagged(flag, unknown_shape, answer = retake / keep / blocked) |
+| R3 | color_check_answered(answer, near) · color_step_changed · color_selected · color_confirmed(source) |
+| R4 | garment_attr_confirmed(attr, ai, user, conf) · garment_attr_edited |
+| R5 | garment_similar_found(level, attr_match, img_sim) · garment_duplicate_answered(answer) · garment_saved(count, edited, unknown_attrs, to = mine / wish, source) · wish_match_answered(item, answer = move / diff) · original_photo_deleted |
+| R6 | closet_viewed(tab, type) · garment_opened · style_session_started(from) · wish_bought(item_id, via = button / photo) |
+| C3 | recommendation_viewed의 source별 옷 수(빠르게 넣은 옷이 추천에 쓰이는 비율) |
 
 | 지표 | 처음 목표 (예시) |
 |---|---|

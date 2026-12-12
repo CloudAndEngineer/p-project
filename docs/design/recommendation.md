@@ -275,9 +275,9 @@
 
 | 로그 | 값 |
 |---|---|
-| `reco_view` | closet_count, combos, wx_source, situation, chips, best_score |
-| `reco_drop` · `reco_drop_blocked` · `reco_drop_undo` | item, slot, n(1~2) / reason = max · few / item · all |
-| `reco_save` · `wish_bought` | idx, score, dropped / item_id, via = button · photo |
+| `recommendation_viewed` | closet_count, combos, weather_source, situation, chips, best_score |
+| `outfit_item_dropped` · `outfit_item_drop_blocked` · `outfit_item_drop_undone` | item, slot, n(1~2) / reason = max · few / item · all |
+| `outfit_saved` · `wish_bought` | idx, score, dropped / item_id, via = button · photo |
 
 | 지표 · 검증 | 처음 목표 (예시) |
 |---|---|
