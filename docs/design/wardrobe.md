@@ -223,7 +223,8 @@ AI는 그림을 새로 그리지 않고 **템플릿을 고르는 값**만 뽑는
 | 비슷해요 | 같은 기본색(밝기 ±1) + 다른 속성 1~2개, 또는 유사도 중간 | "옷장에 비슷한 옷이 있어요 · 다른 점: 넥라인" [그래도 넣기] |
 | 안 겹침 | 그 밖 | 바로 저장 |
 
-- 확인 필요 · 모름 속성은 비교에서 빼고 표에 "?"로 보여 준다. 후보가 여럿이면 가장 비슷한 1개만.
+- 화면에 보이는 것(2026-12-12 정리): 두 옷 카드(이번 사진 · 옷장에 있는 옷)를 크게, 그 아래 "같은 점"(초록 칩)과 "다른 점"(주황 칩, 있을 때만), 버튼 2개. 7줄 비교표는 [자세히 비교 ▾]를 눌러야 펼친다. 기술 설명(특징값 등)은 화면에 쓰지 않는다.
+- 확인 필요 · 모름 속성은 비교에서 빼고 칩에 넣지 않는다. [자세히 비교] 표에만 "?"로 보여 준다. 후보가 여럿이면 가장 비슷한 1개만.
 - 갖고 싶은 옷을 넣을 때도 "옷장에 비슷한 옷이 있어요"를 보여 준다(살지 고를 때 도움).
 - 내 옷을 넣을 때는 갖고 싶은 옷도 비교한다. "거의 같아요"면 "갖고 싶은 옷에 있던 옷이에요 · 샀나요?" [옮기기 · 실물 사진으로 바꾸기] [다른 옷이에요]. 옮기면 갖고 싶은 옷에서 지운다.
 - 빠르게 넣은 옷은 사진 특징값 없이 종류 · 색 칸 · 알려진 속성만 비교한다. 빠르게 넣은 옷끼리는 같은 세부 종류 + 같은 색이면 "이미 있는 옷인가요?"
@@ -256,6 +257,8 @@ AI는 그림을 새로 그리지 않고 **템플릿을 고르는 값**만 뽑는
 | R5 | garment_similar_found(level, attr_match, img_sim) · garment_duplicate_answered(answer) · garment_saved(count, edited, unknown_attrs, to = mine / wish, source) · wish_match_answered(item, answer = move / diff) · original_photo_deleted |
 | R6 | closet_viewed(tab = mine / wish / outfits, type) · garment_opened · saved_outfit_opened(outfit_id) · outfit_unsaved(outfit_id, from = closet) · style_session_started(from) · wish_bought(item_id, via = button / photo) |
 | C3 | recommendation_viewed의 source별 옷 수(빠르게 넣은 옷이 추천에 쓰이는 비율) |
+
+> 목표값은 실제 사용 데이터 없이 정한 임의의 값이다. 파일럿 테스트 · 베타 운영으로 데이터를 모은 뒤 다시 정한다(PRD v5 11-4).
 
 | 지표 | 처음 목표 (예시) |
 |---|---|

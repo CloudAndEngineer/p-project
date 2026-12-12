@@ -280,6 +280,8 @@
 | `outfit_saved` · `wish_bought` | idx, score, dropped / item_id, via = button · photo |
 | `outfit_unsaved` · `saved_outfit_opened` | idx 또는 outfit_id, from = result · closet / outfit_id |
 
+> 목표값은 실제 사용 데이터 없이 정한 임의의 값이다. 파일럿 테스트 · 베타 운영으로 데이터를 모은 뒤 다시 정한다(PRD v5 11-4).
+
 | 지표 · 검증 | 처음 목표 (예시) |
 |---|---|
 | BEST 저장 비율 | 50% 이상이면 가중치 유지 |
