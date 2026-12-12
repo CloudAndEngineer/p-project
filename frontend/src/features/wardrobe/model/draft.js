@@ -1,6 +1,7 @@
 // 등록 중인 옷(사진에서 찾은 옷 한 벌)의 값과 판단 규칙. 화면에 보이지 않는 기준은 시안 "옷장 등록 설계 규칙"을 따른다.
 // 확신(conf): 0.6 이상 그대로 · 0.4~0.6 "확인 필요" 질문 · 0.4 미만 모름(기본 모양)  — 7번
 // 필수 속성 = 종류 · 대표색. 종류를 모르면(0.4 미만) 답해야 저장, 대표색은 색 확인(R3)에서 항상 확인 — 4번
+// 저장 대상(내 옷 · 구매 후보)은 등록 화면에 들어온 버튼이 정한다. 스크린샷인지로 정하지 않는다.
 import { attrLabel, attrsOfType, cellOf, nearestCell, typeLabel, typeOf, typesOfSlot, GARMENT_TYPES, SLOTS } from '../../../shared/model/garments.js'
 
 export const SURE = 0.6
@@ -10,6 +11,7 @@ export const MAX_ASKS = 2
 // 사진에서 찾은 옷 → 등록 초안
 export function draftOf(found, photo) {
   const cell = nearestCell(found.color.hex)
+  const t = found.type ? typeOf(found.type) : null
   return {
     id: found.id,
     photoId: photo.id,
@@ -25,10 +27,39 @@ export function draftOf(found, photo) {
     crop: found.crop,
     box: found.box,
     screenshot: photo.screenshot,
-    owner: photo.screenshot ? null : 'mine', // 스크린샷은 꼭 묻는다(기본값 없음) — 3번
+    // 계절 · 격식: 종류의 기본값으로 채우고, 사용자가 고치면 그 값을 쓴다
+    seasons: t?.seasons ?? [],
+    seasonsUser: false,
+    formality: t?.formality ?? null,
+    formalityUser: false,
     lowQuality: photo.quality.blur || photo.quality.dark,
     via: found.via,
   }
+}
+
+// ── 빠르게 넣기(사진 없이) ─────────────────────────────────────────────
+// 목록과 기본색 · 색은 model/quick.js. 사진 · 분석이 없으므로 아는 값은 종류 · 색 · 정해 둔 모양뿐이다.
+// 계절 · 격식은 종류의 기본값(recommendation.md W5 · 3-1), 나머지 모양은 템플릿 기본 모양을 쓰고
+// 출처를 DEFAULT로 남긴다(분석한 값처럼 보이지 않게). 저장 뒤 옷장 [수정]에서 고칠 수 있다.
+//  - preset: Q1 품목마다 정해 둔 모양(예: 와이드 청바지 = fit WIDE) → 출처 DEFAULT
+//  - picked: Q2에서 사용자가 고른 기장 · 핏 → 출처 USER
+// id: Q1은 품목 id(quick-jeans), Q2는 순번(quick-make-1)
+export function quickDraft(typeCode, color, id, { preset = {}, picked = {}, label = null } = {}) {
+  const t = typeOf(typeCode)
+  const attrs = {}
+  for (const [k, v] of Object.entries(preset)) attrs[k] = { v, conf: 1, preset: true }
+  for (const [k, v] of Object.entries(picked)) if (v) attrs[k] = { v, conf: 1, user: v }
+  return {
+    id, photoId: null, quick: true, quickLabel: label, on: true, tooSmall: false,
+    slot: t.slot, type: t.code, typeConf: 1, typeUser: true, attrs,
+    color, color2: null, crop: null, box: null, screenshot: false,
+    seasons: t.seasons, seasonsUser: false, formality: t.formality, formalityUser: false,
+    lowQuality: false, via: 'quick',
+  }
+}
+export function quickBlocker(items) {
+  if (!items.filter((i) => !i.savedId).length) return '가지고 있는 옷을 하나 이상 체크해 주세요'
+  return null
 }
 
 // ── 색(R3) ─────────────────────────────────────────────────────────
@@ -99,7 +130,12 @@ export function answer(item, key, value) {
   if (key === 'type') {
     if (value === 'UNKNOWN') return { ...item, typeConf: Math.max(item.typeConf, UNSURE), typeUser: true }
     const t = typeOf(value)
-    return { ...item, type: value, slot: t.slot, typeUser: true, attrs: keepAttrs(item.attrs, value) }
+    return {
+      ...item, type: value, slot: t.slot, typeUser: true, attrs: keepAttrs(item.attrs, value),
+      // 고치지 않은 계절 · 격식은 새 종류의 기본값을 따른다
+      seasons: item.seasonsUser ? item.seasons : t.seasons,
+      formality: item.formalityUser ? item.formality : t.formality,
+    }
   }
   const a = item.attrs[key] ?? { v: value, conf: 0 }
   // 잘 모르겠어요 = 모름(기본 모양)
@@ -113,28 +149,46 @@ function keepAttrs(attrs, type) {
   return Object.fromEntries(Object.entries(attrs).filter(([k]) => keys.has(k)))
 }
 
-// 저장할 수 있는지(켜진 옷마다 종류 · 주인이 정해져야 한다)
-export function blockerOf(items) {
-  const on = items.filter((i) => i.on)
+// 계절 · 격식 고치기(옷 정보 수정)
+export function setSeason(item, code) {
+  const has = item.seasons.includes(code)
+  const next = ['SPRING', 'SUMMER', 'FALL', 'WINTER'].filter((c) => (c === code ? !has : item.seasons.includes(c)))
+  return { ...item, seasons: next, seasonsUser: true }
+}
+export const setFormality = (item, n) => ({ ...item, formality: n, formalityUser: true })
+
+// 저장할 수 있는지. target: mine(내 옷) · wish(구매 후보)
+export function blockerOf(items, target) {
+  const on = items.filter((i) => i.on && !i.savedId)
   if (!on.length) return '넣을 옷을 하나 이상 골라 주세요'
   if (on.some((i) => !typeKnown(i))) return '종류를 골라 주세요'
-  if (on.some((i) => !i.owner)) return '스크린샷 옷은 이미 있는 옷인지 사고 싶은 옷인지 골라 주세요'
+  if (on.some((i) => !i.seasons.length)) return '계절을 하나 이상 골라 주세요'
+  if (target === 'wish' && on.some((i) => !i.crop)) return '구매 후보는 상품 사진이 있어야 저장할 수 있어요'
   return null
 }
 
-export function toPayload(item) {
+// clientRef: 같은 옷을 다시 보내도 서버가 한 번만 저장하게 하는 값(실패한 옷만 다시 저장할 때)
+export function toPayload(item, target, clientRef) {
   const attrs = drawnAttrs(item)
-  const attrSources = Object.fromEntries(Object.keys(attrs).map((k) => [k, item.attrs[k]?.user != null ? 'USER' : 'AI']))
+  const attrSources = Object.fromEntries(Object.keys(attrs).map((k) => [k, item.attrs[k]?.user != null ? 'USER' : item.quick ? 'DEFAULT' : 'AI']))
   const { photoHex: _p, checked: _c, ...color } = item.color
+  // 고치지 않은 계절 · 격식: 사진 흐름은 분석(AI) 기본값, 빠르게 넣기는 종류 기본값(DEFAULT)
+  const auto = item.quick ? 'DEFAULT' : 'AI'
   return {
-    owner: item.owner,
+    owner: target,
+    clientRef,
     type: item.type,
     typeSource: item.typeUser ? 'USER' : 'AI',
     color,
     color2: item.color2,
     attrs,
     attrSources,
+    seasons: item.seasons,
+    seasonsSource: item.seasonsUser ? 'USER' : auto,
+    formality: item.formality,
+    formalitySource: item.formalityUser ? 'USER' : auto,
     needsCheck: asksOf(item).length > 0,
+    entry: item.quick ? 'QUICK' : 'PHOTO',
     image: item.crop,
   }
 }

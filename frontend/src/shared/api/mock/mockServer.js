@@ -308,16 +308,25 @@ const routes = [
       const errors = items.map(validateRegistered)
       const bad = errors.findIndex(Boolean)
       if (bad >= 0) return fail(400, 'VALIDATION_ERROR', errors[bad], { fieldErrors: { [`items[${bad}]`]: errors[bad] } })
+      // 같은 clientRef로 이미 저장한 옷은 다시 만들지 않고 그 옷을 돌려준다(응답을 못 받고 다시 보낸 경우)
+      const done = (it) => it.clientRef && db.garments.find((g) => g.owner === db.sessionEmail && g.clientRef === it.clientRef)
       let id = Math.max(0, ...db.garments.map((g) => g.garmentId))
-      const saved = items.map((it) => newRegistered(++id, db.sessionEmail, it))
+      const saved = items.filter((it) => !done(it)).map((it) => newRegistered(++id, db.sessionEmail, it))
+      const again = items.map(done).filter(Boolean)
+      // 개발용: localStorage 'fitme-mock-save-fail'에 숫자 n을 넣으면 다음 n번의 저장 요청이 실패한다
+      const failLeft = Number(localStorage.getItem('fitme-mock-save-fail') ?? 0)
+      if (failLeft > 0 && saved.length) {
+        localStorage.setItem('fitme-mock-save-fail', String(failLeft - 1))
+        return fail(503, 'INTERNAL_ERROR', '잠시 뒤 다시 시도해 주세요')
+      }
       db.garments.push(...saved)
       try {
         save(db)
       } catch {
-        db.garments.splice(-saved.length)
+        if (saved.length) db.garments.splice(-saved.length)
         return fail(507, 'STORAGE_FULL', '가짜 저장소가 꽉 찼어요. 개발용 데이터를 지워 주세요')
       }
-      return ok({ items: saved.map(garmentView) }, 201)
+      return ok({ items: [...again, ...saved].map(garmentView) }, 201)
     }
     if (body.kind !== 'CANDIDATE') return fail(400, 'VALIDATION_ERROR', '등록 종류를 확인해 주세요')
     if (!/^data:image\//.test(body.image ?? '')) return fail(400, 'VALIDATION_ERROR', '상품 사진을 올려 주세요', { fieldErrors: { image: '상품 사진을 올려 주세요' } })
@@ -357,6 +366,8 @@ const routes = [
     if (body.formality != null && !(Number.isInteger(body.formality) && body.formality >= 1 && body.formality <= 5)) fieldErrors.formality = '격식은 1~5예요'
     if (body.color != null && !(/^#[0-9A-Fa-f]{6}$/.test(body.color.hex ?? '') && body.color.name)) fieldErrors.color = '색을 확인해 주세요'
     if (body.attrs != null && Object.entries(body.attrs).some(([k, v]) => v != null && !isAttrValue(body.type ?? g.type, k, v))) fieldErrors.attrs = '속성 값을 확인해 주세요'
+    // 사진 추가: 빠르게 넣은 옷에 잘라 낸 사진을 붙인다(같은 옷 id 유지)
+    if (body.image != null && (!/^data:image\/(png|jpeg|webp);base64,/.test(body.image) || body.image.length > 600_000)) fieldErrors.image = '옷 사진을 확인해 주세요'
     if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
     applyTagEdit(g, body)
     save(db)
