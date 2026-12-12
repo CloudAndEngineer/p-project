@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMe } from '../../../shared/api/useMe.js'
 import { Screen } from '../../../shared/ui/Screen.jsx'
+import { LEAVE_AVATAR, useLeaveGuard } from '../../../shared/ui/leaveGuard.js'
 import { TopBar } from '../../../shared/ui/TopBar.jsx'
 import { avatarApi } from '../api/avatarApi.js'
 import { AdjustStep, BodyStep } from '../components/BodySteps.jsx'
@@ -21,6 +22,7 @@ import styles from './AvatarCreatePage.module.css'
 // Design Ref: §2.4-1 아바타 생성 시퀀스, §4.2 PUT /api/me/avatar
 // initialAvatar가 있으면 바꾸기: 저장된 값으로 얼굴 확인(1-4)에서 시작한다.
 const TIMEOUT_MS = 20000
+const SCAN_STEPS = ['faceScan', 'bodyScan']
 const consentKey = (email) => `fitme-photo-consent:${email ?? ''}`
 
 export default function AvatarCreatePage({ initialAvatar }) {
@@ -31,10 +33,20 @@ export default function AvatarCreatePage({ initialAvatar }) {
   const [history, setHistory] = useState([editing ? 'faceCheck' : 'start'])
   const step = history[history.length - 1]
   const go = (next) => setHistory((h) => [...h, next])
-  const back = () => setHistory((h) => (h.length > 1 ? h.slice(0, -1) : h))
+  // 분석 중 화면은 돌아갈 곳이 아니다(끝난 분석 화면에는 버튼이 없다). 뒤로 가면 사진 화면까지 건너뛴다.
+  const back = () =>
+    setHistory((h) => {
+      if (h.length < 2) return h
+      let next = h.slice(0, -1)
+      while (next.length > 1 && SCAN_STEPS.includes(next[next.length - 1])) next = next.slice(0, -1)
+      return next
+    })
   const [editorTab, setEditorTab] = useState('face')
 
   const [draft, dispatch] = useReducer(draftReducer, initialAvatar, draftFromAvatar)
+  const [startDraft] = useState(draft)
+  // 수정 중 하단 탭으로 떠나면 묻는다(바꾼 값이 있을 때만)
+  useLeaveGuard(editing && step !== 'done' && draft !== startDraft ? LEAVE_AVATAR : null)
   const [noPhoto, setNoPhoto] = useState(editing)
   const [photos, setPhotos] = useState({})
   const [consent, setConsent] = useState(() => localStorage.getItem(consentKey(me?.email)) === 'yes')
@@ -151,7 +163,7 @@ export default function AvatarCreatePage({ initialAvatar }) {
   const startCoordi = useMutation({
     mutationFn: () => avatarApi.startCoordi(),
     onSuccess: (session) => navigate(`/sessions/${session.sessionId}/input`, { replace: true }),
-    onError: () => navigate('/sessions/new', { replace: true }),
+    onError: () => navigate('/home', { replace: true }),
   })
 
   // [수정하기]: 기본값으로 둔 첫 항목의 화면부터 다시 거친다.
@@ -165,16 +177,19 @@ export default function AvatarCreatePage({ initialAvatar }) {
 
   const noBack = ['faceScan', 'bodyScan', 'done'].includes(step) || save.isPending
   const canGoBack = !noBack && (history.length > 1 || editing)
-  const onBack = history.length > 1 ? back : () => navigate('/sessions/new')
+  const onBack = history.length > 1 ? back : () => navigate('/avatar')
 
   return (
-    <Screen gap={14}>
+    <Screen gap={14} tabs={editing}>
       {step !== 'editor' && (
         <TopBar onBack={canGoBack ? onBack : undefined} backLabel="이전 단계" right={<span className={styles.user}>{me?.nickname || '핏미 회원'}님</span>} />
       )}
       {step === 'start' && (
         <StartStep
-          onPhoto={() => go('facePhoto')}
+          onPhoto={() => {
+            setNoPhoto(false)
+            go('facePhoto')
+          }}
           onNoPhoto={() => {
             setNoPhoto(true)
             go('faceCheck')
@@ -286,7 +301,16 @@ export default function AvatarCreatePage({ initialAvatar }) {
         />
       )}
       {step === 'adjust' && <AdjustStep draft={draft} dispatch={dispatch} saving={save.isPending} saveError={save.isError} onSkip={finishWithoutAdjust} onFinish={finish} />}
-      {step === 'done' && <DoneStep draft={draft} editing={editing} onFix={fix} onNext={() => startCoordi.mutate()} onCloset={() => navigate('/closet/new')} />}
+      {step === 'done' && (
+        <DoneStep
+          draft={draft}
+          editing={editing}
+          onFix={fix}
+          onHome={() => navigate(editing ? '/avatar' : '/home', { replace: true })}
+          onNext={() => startCoordi.mutate()}
+          starting={startCoordi.isPending}
+        />
+      )}
     </Screen>
   )
 }

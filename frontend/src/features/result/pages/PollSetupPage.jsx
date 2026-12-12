@@ -60,7 +60,7 @@ export default function PollSetupPage() {
 
   if (rec.isPending || session.isPending || existing.isPending) {
     return (
-      <Screen align="center">
+      <Screen align="center" tabs>
         <Spinner size="large" />
       </Screen>
     )
@@ -69,7 +69,7 @@ export default function PollSetupPage() {
   if (existing.data?.poll) return <Navigate to={`/sessions/${sessionId}/poll`} replace />
   if (rec.isError || session.isError) {
     return (
-      <Screen align="center" gap={14}>
+      <Screen align="center" gap={14} tabs>
         <p role="alert" className={styles.error}>코디를 불러오지 못했어요.</p>
         <Button variant="outline" size="medium" onClick={() => navigate(`/sessions/${sessionId}/result`)}>
           코디 결과로
@@ -90,7 +90,7 @@ export default function PollSetupPage() {
     const n = picked.length
     const hint = n < MIN_CANDIDATES ? `${MIN_CANDIDATES - n}개 더 골라 주세요` : n === MAX_CANDIDATES ? '최대 개수예요' : '1개 더 고를 수 있어요'
     return (
-      <Screen width="wide" gap={12}>
+      <Screen width="wide" gap={12} tabs>
         <TitleRow onBack={toResult} backLabel="코디 결과로">
           투표 후보 고르기
         </TitleRow>
@@ -168,7 +168,7 @@ export default function PollSetupPage() {
   }
 
   return (
-    <Screen width="wide" gap={14}>
+    <Screen width="wide" gap={14} tabs>
       <TitleRow onBack={() => setStep('pick')} backLabel="후보 고르기로">
         투표 준비
       </TitleRow>

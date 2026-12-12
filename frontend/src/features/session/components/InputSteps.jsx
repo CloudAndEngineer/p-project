@@ -223,11 +223,10 @@ export function StyleWishStep({ look, wish, setWish, saving, saveError, onSkip, 
       <StepProgress current={1} />
       <div className={styles.heading}>
         <h1 className={styles.title}>어떻게 보이고 싶나요?</h1>
-        <span className={styles.sub}>아바타는 그대로 두고, 옷으로 보완할 곳을 골라요</span>
+        <span className={styles.sub}>아바타 몸은 그대로 두고, 옷으로 보완할 곳만 골라요</span>
       </div>
-      <AvatarStage outfit={BASE_OUTFIT} look={look} avatarWidth={64} height={190} radius={16} alt="내 아바타(기본 옷)">
-        <span className={styles.previewTag}>아바타 그대로 · 기본 옷</span>
-      </AvatarStage>
+      {/* 머리부터 신발까지: 판 높이에 맞춰 아바타 크기를 정하고 가운데에(칩을 골라도 아바타는 그대로) */}
+      <AvatarStage outfit={BASE_OUTFIT} look={look} avatarWidth={84} width="100%" height={260} radius={16} fit alt="내 아바타(기본 옷)" />
 
       <ul className={styles.summary} aria-label="고른 곳">
         <li>{chosen.length ? `고른 곳 ${chosen.length}개` : '고른 곳이 없어요'}</li>
@@ -250,7 +249,9 @@ export function StyleWishStep({ look, wish, setWish, saving, saveError, onSkip, 
             aria-selected={active === p.part}
             className={`${styles.part} ${wish[p.part] ? styles.partChosen : ''}`}
             onClick={() => setActive(p.part)}
+            aria-label={wish[p.part] ? `${p.label} (고름)` : p.label}
           >
+            {wish[p.part] && <span className={styles.partCheck} aria-hidden="true">✓</span>}
             {p.label}
           </button>
         ))}
@@ -277,17 +278,15 @@ export function StyleWishStep({ look, wish, setWish, saving, saveError, onSkip, 
         <span className={styles.hint}>부위마다 하나만 고를 수 있어요</span>
       </section>
 
-      <span className={styles.hint}>고른 건 옷 추천에만 써요. 아바타 몸은 바뀌지 않아요</span>
       {saveError && (
         <p role="alert" className={styles.error}>
           저장하지 못했어요. 다시 시도해 주세요.
         </p>
       )}
       <Spacer />
-      {!chosen.length && <p className={styles.footNote}>안 고르면 아바타 몸 그대로 기본 추천해요</p>}
       <div className={styles.buttons}>
         <Button variant="outline" size="medium" inactive={saving} onClick={onSkip}>
-          건너뛰기
+          보완 없이 보기
         </Button>
         <Button size="medium" loading={saving} onClick={onNext}>
           코디 보기

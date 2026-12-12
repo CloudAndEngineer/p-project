@@ -39,17 +39,17 @@ export default function ResultPage() {
 
   if (rec.isPending || session.isPending) {
     return (
-      <Screen align="center">
+      <Screen align="center" tabs>
         <Spinner size="large" />
       </Screen>
     )
   }
   if (rec.isError || session.isError) {
     return (
-      <Screen align="center" gap={14}>
+      <Screen align="center" gap={14} tabs>
         <p role="alert" className={styles.error}>코디를 불러오지 못했어요.</p>
-        <Button variant="outline" size="medium" onClick={() => navigate('/sessions/new')}>
-          세션 시작으로
+        <Button variant="outline" size="medium" onClick={() => navigate('/coordi')}>
+          코디 목록으로
         </Button>
       </Screen>
     )
@@ -67,7 +67,7 @@ export default function ResultPage() {
   const goMain = () => navigate(p ? `/sessions/${sessionId}/poll` : `/sessions/${sessionId}/poll/new`)
 
   return (
-    <Screen width="wide" gap={12}>
+    <Screen width="wide" gap={12} tabs>
       <div className={styles.header}>
         <Logo />
         <span className={styles.meta}>{meta}</span>
@@ -120,8 +120,8 @@ export default function ResultPage() {
       {p && <span className={styles.note}>{open ? `투표 진행 중 · ${leftText(remaining)} 남음` : '이 코디 세션의 투표는 마감됐어요.'}</span>}
       {p && <FeedbackPanel notes={p.notes} />}
       <Spacer />
-      <Button variant="plain" size="small" onClick={() => navigate('/sessions/new')}>
-        처음으로
+      <Button variant="plain" size="small" onClick={() => navigate('/coordi')}>
+        코디 목록으로
       </Button>
     </Screen>
   )

@@ -9,7 +9,7 @@ export default function AvatarEditPage() {
   const avatar = useMyAvatar()
   if (avatar.isPending) {
     return (
-      <Screen align="center" gap={14}>
+      <Screen align="center" gap={14} tabs>
         <Spinner size="large" />
         <span role="status">내 아바타를 불러오고 있어요…</span>
       </Screen>
@@ -17,7 +17,7 @@ export default function AvatarEditPage() {
   }
   if (avatar.isError) {
     return (
-      <Screen align="center" gap={14}>
+      <Screen align="center" gap={14} tabs>
         <span role="alert">아바타를 불러오지 못했어요. 새로고침해 주세요.</span>
       </Screen>
     )

@@ -5,6 +5,7 @@
 import { isAttrValue } from '../../model/garments.js'
 import { applyTagEdit, garmentView, isMockColor, isMockType, newCandidate, newRegistered, recommendForCandidate, recommendForSession, runMockTagging, seedGarments, validateRegistered } from './mockGarments.js'
 import { NOTE_MAX, NOTES_PER_VOTER, outfitOfFit, ownerPollView, pollInputErrors, refreshPoll, seedPolls, visitorPollView, voteInputError } from './mockPolls.js'
+import { seedDemoSessions } from './mockSessions.js'
 
 const DB_KEY = 'fitme-mock-db'
 const MIN = 60_000
@@ -17,7 +18,7 @@ const VERIFY_TTL_MS = 24 * 60 * MIN // 인증 링크 24시간
 const RESET_TTL_MS = 30 * MIN // 재설정 링크 30분, 1회용
 
 function seed() {
-  return {
+  const db = {
     accounts: {
       'minji@fitme.app': { password: 'fitme2026', nickname: '민지', verified: true, hasAvatar: true, garmentCount: 12 },
       'minji@kakao.com': { password: null, nickname: '민지', verified: true, hasAvatar: true, garmentCount: 12 },
@@ -33,6 +34,8 @@ function seed() {
     jobs: {},
     ...seedPolls(),
   }
+  seedDemoSessions(db, 'minji@fitme.app')
+  return db
 }
 
 function load() {
@@ -44,6 +47,8 @@ function load() {
       if (!db.garments) Object.assign(db, { garments: seedGarments(Object.keys(db.accounts)), jobs: {} })
       // 친구 투표 v6 이전의 공유 데이터면 예시 투표로 바꾼다
       if (!db.polls) Object.assign(db, seedPolls())
+      // 최근 코디 목록(코디 탭)을 보여 줄 예시 세션이 없던 가짜 DB면 채운다
+      if (!db.demoSessions) seedDemoSessions(db, 'minji@fitme.app')
       return db
     }
   } catch {
@@ -212,10 +217,34 @@ const routes = [
   ['POST', /^\/sessions$/, (db, body) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
     if (!['RECOMMEND', 'PURCHASE'].includes(body.purpose)) return fail(400, 'VALIDATION_ERROR', '세션 목적을 골라 주세요')
-    const session = { sessionId: newToken(), purpose: body.purpose }
+    const session = { sessionId: newToken(), purpose: body.purpose, createdAt: new Date().toISOString() }
     db.sessions.push({ ...session, owner: db.sessionEmail })
     save(db)
     return ok(session, 201)
+  }],
+
+  // 내 세션 목록(설계 문서 4.1 GET /api/sessions). 코디 탭의 "최근 코디"가 쓴다.
+  // [초안] 응답 모양은 설계 문서에 아직 없다. 추천을 받은 코디 세션만, 추천받은 시각 최신순으로 준다.
+  ['GET', /^\/sessions$/, (db) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    let changed = false
+    const items = db.sessions
+      .filter((s) => s.owner === db.sessionEmail && s.purpose === 'RECOMMEND' && s.fits?.length)
+      .map((s) => {
+        const poll = pollOfSession(db, s.sessionId)
+        if (poll && refreshPoll(poll)) changed = true
+        return {
+          sessionId: s.sessionId,
+          situationCode: s.situationCode ?? null,
+          targetDate: s.targetDate ?? null,
+          recommendedAt: s.recommendedAt ?? s.updatedAt ?? s.createdAt ?? null,
+          bestFit: s.fits.find((f) => f.rank === 1) ?? s.fits[0],
+          poll: poll && { pollId: poll.pollId, status: poll.status, closesAt: poll.closesAt, closedAt: poll.closedAt },
+        }
+      })
+      .sort((a, b) => Date.parse(b.recommendedAt ?? 0) - Date.parse(a.recommendedAt ?? 0))
+    if (changed) save(db)
+    return ok({ items })
   }],
 
   ['GET', /^\/sessions\/([^/?]+)$/, (db, _b, [id]) => {
@@ -240,7 +269,10 @@ const routes = [
     if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
     // 입력이 바뀌면 추천을 다시 만든다. 투표를 연 세션은 투표 후보가 핏을 가리키므로 그대로 둔다.
     const inputs = ['situationCode', 'targetDate', 'regionCode', 'concernChips']
-    if (inputs.some((k) => k in body && JSON.stringify(body[k]) !== JSON.stringify(s[k])) && !pollOfSession(db, id)) delete s.fits
+    if (inputs.some((k) => k in body && JSON.stringify(body[k]) !== JSON.stringify(s[k])) && !pollOfSession(db, id)) {
+      delete s.fits
+      delete s.recommendedAt
+    }
     Object.assign(s, body, { status: s.status ?? 'DRAFT', updatedAt: new Date().toISOString() })
     save(db)
     const { owner: _owner, ...session } = s
@@ -254,6 +286,7 @@ const routes = [
     if (s.purpose === 'RECOMMEND') {
       if (!s.fits) {
         s.fits = recommendForSession(s, db.garments.filter((g) => g.owner === db.sessionEmail && g.source === 'OWNED'))
+        s.recommendedAt = new Date().toISOString()
         save(db)
       }
       return ok({ fits: s.fits })
@@ -275,16 +308,25 @@ const routes = [
       const errors = items.map(validateRegistered)
       const bad = errors.findIndex(Boolean)
       if (bad >= 0) return fail(400, 'VALIDATION_ERROR', errors[bad], { fieldErrors: { [`items[${bad}]`]: errors[bad] } })
+      // 같은 clientRef로 이미 저장한 옷은 다시 만들지 않고 그 옷을 돌려준다(응답을 못 받고 다시 보낸 경우)
+      const done = (it) => it.clientRef && db.garments.find((g) => g.owner === db.sessionEmail && g.clientRef === it.clientRef)
       let id = Math.max(0, ...db.garments.map((g) => g.garmentId))
-      const saved = items.map((it) => newRegistered(++id, db.sessionEmail, it))
+      const saved = items.filter((it) => !done(it)).map((it) => newRegistered(++id, db.sessionEmail, it))
+      const again = items.map(done).filter(Boolean)
+      // 개발용: localStorage 'fitme-mock-save-fail'에 숫자 n을 넣으면 다음 n번의 저장 요청이 실패한다
+      const failLeft = Number(localStorage.getItem('fitme-mock-save-fail') ?? 0)
+      if (failLeft > 0 && saved.length) {
+        localStorage.setItem('fitme-mock-save-fail', String(failLeft - 1))
+        return fail(503, 'INTERNAL_ERROR', '잠시 뒤 다시 시도해 주세요')
+      }
       db.garments.push(...saved)
       try {
         save(db)
       } catch {
-        db.garments.splice(-saved.length)
+        if (saved.length) db.garments.splice(-saved.length)
         return fail(507, 'STORAGE_FULL', '가짜 저장소가 꽉 찼어요. 개발용 데이터를 지워 주세요')
       }
-      return ok({ items: saved.map(garmentView) }, 201)
+      return ok({ items: [...again, ...saved].map(garmentView) }, 201)
     }
     if (body.kind !== 'CANDIDATE') return fail(400, 'VALIDATION_ERROR', '등록 종류를 확인해 주세요')
     if (!/^data:image\//.test(body.image ?? '')) return fail(400, 'VALIDATION_ERROR', '상품 사진을 올려 주세요', { fieldErrors: { image: '상품 사진을 올려 주세요' } })
@@ -324,6 +366,8 @@ const routes = [
     if (body.formality != null && !(Number.isInteger(body.formality) && body.formality >= 1 && body.formality <= 5)) fieldErrors.formality = '격식은 1~5예요'
     if (body.color != null && !(/^#[0-9A-Fa-f]{6}$/.test(body.color.hex ?? '') && body.color.name)) fieldErrors.color = '색을 확인해 주세요'
     if (body.attrs != null && Object.entries(body.attrs).some(([k, v]) => v != null && !isAttrValue(body.type ?? g.type, k, v))) fieldErrors.attrs = '속성 값을 확인해 주세요'
+    // 사진 추가: 빠르게 넣은 옷에 잘라 낸 사진을 붙인다(같은 옷 id 유지)
+    if (body.image != null && (!/^data:image\/(png|jpeg|webp);base64,/.test(body.image) || body.image.length > 600_000)) fieldErrors.image = '옷 사진을 확인해 주세요'
     if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
     applyTagEdit(g, body)
     save(db)

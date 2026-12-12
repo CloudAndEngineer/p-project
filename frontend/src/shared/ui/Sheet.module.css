@@ -1,7 +1,7 @@
 .layer {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 30;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -16,7 +16,7 @@
 .sheet {
   position: relative;
   width: 100%;
-  max-width: 560px;
+  max-width: var(--app-width);
   max-height: 86%;
   background: var(--color-card);
   border-radius: 22px 22px 0 0;
