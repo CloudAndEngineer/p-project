@@ -278,6 +278,7 @@
 | `recommendation_viewed` | closet_count, combos, weather_source, situation, chips, best_score |
 | `outfit_item_dropped` · `outfit_item_drop_blocked` · `outfit_item_drop_undone` | item, slot, n(1~2) / reason = max · few / item · all |
 | `outfit_saved` · `wish_bought` | idx, score, dropped / item_id, via = button · photo |
+| `outfit_unsaved` · `saved_outfit_opened` | idx 또는 outfit_id, from = result · closet / outfit_id |
 
 | 지표 · 검증 | 처음 목표 (예시) |
 |---|---|

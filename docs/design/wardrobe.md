@@ -49,7 +49,7 @@ R1 사진 올리기(카메라 · 사진첩)
 | R3 색 확인 | 티셔츠 견본으로 ① 맞나요? → ② 더 밝게 · 어둡게 → ③ 견본 24개(1-9) |
 | R4 요약 · 속성 | 옷마다 요약 한 줄 + 확인 필요 칩(최대 2개). [수정]으로 세부 펼침. 스크린샷 옷은 안내 한 줄 + [N벌 갖고 싶은 옷에 넣기] |
 | R5 겹치는 옷 | 저장할 때 한 번. "이미 있는 옷" / "비슷한 옷" 두 단계 + 갖고 싶은 옷과 같으면 [옮기기](1-11) |
-| R6 옷장 | 내 옷 / 갖고 싶은 옷 탭, 종류 칩. 카드 = 잘라 낸 사진(빠르게 넣은 옷은 평면 템플릿 그림). 갖고 싶은 옷 카드에 [샀어요 · 내 옷으로 옮기기]. 직접 입혀 보는 아바타는 없다 |
+| R6 옷장 | 내 옷 / 갖고 싶은 옷 / **저장한 코디** 탭, 종류 칩(저장한 코디 탭에는 없음). 저장한 코디는 C3 [이 코디 저장]으로 남긴 코디를 최신순으로 보여 주고, 저장할 때의 옷 · 날씨를 그대로 쓴다(다시 계산하지 않음). 카드 → 옷 목록 + [저장 해제]. 지운 옷이 들어 있으면 "삭제된 옷 포함"(F-15). 카드 = 잘라 낸 사진(빠르게 넣은 옷은 평면 템플릿 그림). 갖고 싶은 옷 카드에 [샀어요 · 내 옷으로 옮기기]. 직접 입혀 보는 아바타는 없다 |
 
 ### 1-2. 넣는 옷 · 못 넣는 것
 
@@ -254,7 +254,7 @@ AI는 그림을 새로 그리지 않고 **템플릿을 고르는 값**만 뽑는
 | R3 | color_check_answered(answer, near) · color_step_changed · color_selected · color_confirmed(source) |
 | R4 | garment_attr_confirmed(attr, ai, user, conf) · garment_attr_edited |
 | R5 | garment_similar_found(level, attr_match, img_sim) · garment_duplicate_answered(answer) · garment_saved(count, edited, unknown_attrs, to = mine / wish, source) · wish_match_answered(item, answer = move / diff) · original_photo_deleted |
-| R6 | closet_viewed(tab, type) · garment_opened · style_session_started(from) · wish_bought(item_id, via = button / photo) |
+| R6 | closet_viewed(tab = mine / wish / outfits, type) · garment_opened · saved_outfit_opened(outfit_id) · outfit_unsaved(outfit_id, from = closet) · style_session_started(from) · wish_bought(item_id, via = button / photo) |
 | C3 | recommendation_viewed의 source별 옷 수(빠르게 넣은 옷이 추천에 쓰이는 비율) |
 
 | 지표 | 처음 목표 (예시) |
