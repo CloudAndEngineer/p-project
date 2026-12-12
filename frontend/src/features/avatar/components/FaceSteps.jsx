@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Button } from '../../../shared/ui/Button.jsx'
-import { Spacer } from '../../../shared/ui/Screen.jsx'
 import { sourceOf, toLook } from '../model/draft.js'
 import {
   BANGS,
@@ -36,22 +35,24 @@ export function FaceCheckStep({ draft, dispatch, fromPhoto, editing, hairLow, on
     <>
       <Progress stage={0} />
       <StepHead title={title} sub={sub} />
+      {/* 시안 1-4: 아바타와 안경 토글을 남는 높이의 가운데에 둔다. 토글 = 이름 · 스위치 · 상태 세로 묶음 */}
       <div className={styles.faceRow}>
         <AvatarBust look={toLook(v)} fade alt="얼굴을 반영한 아바타" />
         <button
           type="button"
           role="switch"
           aria-checked={glassesOn}
+          aria-label="안경"
           className={styles.toggle}
           onClick={() => dispatch({ type: 'set', values: { glasses: glassesOn ? 'NONE' : 'ROUND' } })}
         >
+          <b>안경</b>
           <span className={styles.toggleTrack} />
-          안경 {glassesOn ? '켜짐' : '꺼짐'}
+          {glassesOn ? '켜짐' : '꺼짐'}
         </button>
       </div>
       {hairLow && <p className={styles.warnBox}>머리 모양은 사진으로 알기 어려웠어요. 골라 주세요</p>}
-      <Spacer />
-      <div className={styles.buttons}>
+      <div className={`${styles.footer} ${styles.buttons}`}>
         <Button onClick={onNext}>좋아요, 다음</Button>
         <Button variant="outline" onClick={onEdit}>
           바꾸고 싶은 곳이 있어요
@@ -101,9 +102,6 @@ export function EditorStep({ draft, dispatch, initialTab = 'face', onDone }) {
         <div className={styles.editorBar}>
           <button type="button" className={styles.backLink} onClick={onDone}>
             ← 확인 화면
-          </button>
-          <button type="button" className={styles.doneButton} onClick={onDone}>
-            완료
           </button>
         </div>
         <AvatarBust look={toLook(v)} width={112} height={128} tag="즉시 반영 · 고정" alt="편집 중인 아바타" />
@@ -192,7 +190,12 @@ export function EditorStep({ draft, dispatch, initialTab = 'face', onDone }) {
           )}
         </>
       )}
-      <Spacer min={20} />
+      {/* 세 탭 공통 하단 버튼: 탭과 내용 길이에 상관없이 같은 자리. 하단 탭이 있으면 그 바로 위, 없으면 화면 바닥(안전 영역 포함).
+          버튼은 화면에 고정하고, 본문 끝에 같은 높이의 빈 공간을 두어 마지막 옵션까지 스크롤된다. */}
+      <div className={styles.editorFooterSpace} aria-hidden="true" />
+      <div className={styles.editorFooter}>
+        <Button onClick={onDone}>완료</Button>
+      </div>
     </>
   )
 }

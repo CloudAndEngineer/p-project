@@ -110,15 +110,15 @@ export function BodyStep({ draft, dispatch, fromPhoto, bodyPhoto, shapeText, onC
     <>
       <Progress stage={1} />
       <StepHead title={fromPhoto ? '사진으로 몸을 만들어 봤어요' : '기본 몸이에요'} sub={fromPhoto ? undefined : '바꾸고 싶은 곳이 있으면 눌러 주세요'} />
-      <div className={styles.bodyRow}>
-        <AvatarFull look={toLook(v)} height={300} width={170} ruler heightCm={h} tag="즉시 반영 · 고정" alt="몸을 반영한 아바타" />
+      {/* 시안 1-8: 본문 폭 미리보기(왼쪽 눈금 · 가운데 아바타 · 오른쪽 위 꼬리표 · 오른쪽 아래 원본 사진) */}
+      <AvatarFull look={toLook(v)} height={300} width="100%" ruler heightCm={h} tag="즉시 반영 · 고정" alt="몸을 반영한 아바타">
         {bodyPhoto && (
           <div className={styles.origin}>
             <img src={bodyPhoto.url} alt="올린 전신 사진" />
             원본 / 비교용
           </div>
         )}
-      </div>
+      </AvatarFull>
 
       {/* 키를 직접 고치지 않았으면 성별을 바꿀 때 평균 키(여성 161 · 남성 175 · 입력하지 않음 168)도 바뀐다. */}
       <Section title="성별">
@@ -161,7 +161,7 @@ export function BodyStep({ draft, dispatch, fromPhoto, bodyPhoto, shapeText, onC
       </Section>
 
       <Spacer />
-      <div className={styles.buttons}>
+      <div className={`${styles.footer} ${styles.buttons}`}>
         <Button onClick={onConfirm}>이 몸으로 확정</Button>
         <button type="button" className={styles.link} onClick={onSkip}>
           건너뛰기
@@ -183,7 +183,7 @@ export function AdjustStep({ draft, dispatch, saving, saveError, onSkip, onFinis
     <>
       <Progress stage={2} />
       <StepHead title="아바타가 내 몸과 다른 곳이 있나요?" sub="없으면 건너뛰어도 돼요" />
-      <AvatarFull look={toLook(v)} height={260} width={150} tag="즉시 변형 · 기본 옷" marks={marks} alt="부위 보정을 반영한 아바타" />
+      <AvatarFull look={toLook(v)} height={260} width="100%" tag="즉시 변형 · 기본 옷" tagAt="left" marks={marks} alt="부위 보정을 반영한 아바타" />
 
       <div className={styles.summary} aria-live="polite">
         {chosen.length === 0
@@ -238,7 +238,7 @@ export function AdjustStep({ draft, dispatch, saving, saveError, onSkip, onFinis
         </p>
       )}
       <Spacer />
-      <div className={styles.pair}>
+      <div className={`${styles.footer} ${styles.pair}`}>
         <Button variant="outline" onClick={onSkip} inactive={saving}>
           건너뛰기
         </Button>

@@ -6,22 +6,28 @@ import { DEFAULT_LOOK } from '../../../shared/renderer/look.js'
 import { AvatarBust, Progress, StepHead } from './parts.jsx'
 import styles from './avatar.module.css'
 
-const PRIVACY = '사진은 휴대폰 안에서만 분석하고 저장하지 않아요'
+// 사진은 MediaPipe로 이 기기의 브라우저 안에서만 분석한다(analyzePhotos.js). 내려받는 것은 분석 모델 파일뿐이다.
+const PRIVACY = '사진은 이 기기의 브라우저 안에서만 분석하고 저장하지 않아요'
 
-// 1-1 시작
+// 1-1 시작: 단계 표시(아직 시작 전) → 가운데 예시 아바타 · 제목 → 아래 [사진으로 만들기] · 링크 · 개인정보 한 줄
 export function StartStep({ onPhoto, onNoPhoto }) {
   return (
     <>
-      <AvatarBust look={DEFAULT_LOOK} width={180} height={200} alt="아바타 예시" />
-      <StepHead title={'나를 닮은 아바타부터\n만들어요'} sub="얼굴 → 몸 → 다듬기 순서로 진행해요" />
-      <Spacer />
+      <Progress stage={-1} />
+      <div className={styles.startBody}>
+        <AvatarBust look={DEFAULT_LOOK} width={150} height={200} alt="아바타 예시" />
+        <StepHead title={'나를 닮은 아바타부터\n만들어요'} sub="얼굴 → 몸 → 다듬기 순서로 진행해요" />
+      </div>
       <div className={styles.buttons}>
         <Button onClick={onPhoto}>사진으로 만들기</Button>
         <button type="button" className={styles.link} onClick={onNoPhoto}>
           사진 없이 직접 고를게요
         </button>
+        <p className={styles.privacyLine}>
+          <span aria-hidden="true" className={styles.lockIcon} />
+          {PRIVACY}
+        </p>
       </div>
-      <p className={styles.note}>{PRIVACY}</p>
     </>
   )
 }
@@ -130,7 +136,7 @@ export function PhotoStep({ kind, photo, onPick, onRemove, consent, onConsent, o
       </div>
       <p className={styles.noteLeft}>{k.note}</p>
       <Spacer />
-      <div className={styles.pair}>
+      <div className={`${styles.footer} ${styles.pair}`}>
         <Button variant="outline" onClick={onSkip}>
           건너뛰기
         </Button>
@@ -187,7 +193,7 @@ export function PhotoStep({ kind, photo, onPick, onRemove, consent, onConsent, o
             </div>
             <div className={styles.consentRow}>
               <b>보관</b>
-              <span>휴대폰 안에서 분석하고, 사진은 저장하지 않아요</span>
+              <span>이 기기의 브라우저 안에서 분석하고, 사진은 저장하지 않아요</span>
             </div>
             <div className={styles.consentRow}>
               <b>안 하면</b>
@@ -283,7 +289,7 @@ export function ScanStep({ kind, scan, onReupload, onProceed, onRetry, onSkip })
   } else if (scan.status === 'issue') {
     title = '사진을 확인해 주세요'
   } else if ((scan.elapsed ?? 0) >= 8000) {
-    note = '조금만 기다려 주세요. 휴대폰 안에서 분석하느라 시간이 조금 더 걸려요'
+    note = '조금만 기다려 주세요. 이 기기 안에서 분석하느라 시간이 조금 더 걸려요'
   }
 
   const rowState = (i) => {
@@ -343,7 +349,7 @@ export function ScanStep({ kind, scan, onReupload, onProceed, onRetry, onSkip })
       {note && <p className={styles.noteBox}>{note}</p>}
       <Spacer />
       {scan.status === 'issue' && (
-        <div className={styles.pairEven}>
+        <div className={`${styles.footer} ${styles.pairEven}`}>
           <Button variant="outline" onClick={onReupload}>
             다시 올리기
           </Button>
@@ -351,7 +357,7 @@ export function ScanStep({ kind, scan, onReupload, onProceed, onRetry, onSkip })
         </div>
       )}
       {stopped && (
-        <div className={styles.pairEven}>
+        <div className={`${styles.footer} ${styles.pairEven}`}>
           <Button variant="outline" onClick={onSkip}>
             사진 없이 계속
           </Button>

@@ -5,6 +5,8 @@
   display: flex;
   gap: 6px;
   list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .progress li {
@@ -12,6 +14,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+  text-align: center;
   font-size: 11.5px;
   color: var(--color-ink-disabled);
 }
@@ -584,22 +587,31 @@
 
 /* 1-4 얼굴 확인: 판 + 안경 토글 */
 .faceRow {
+  flex: 1;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   gap: 10px;
 }
 
 .toggle {
+  flex: none;
+  width: 44px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font: inherit;
+  font-size: 11.5px;
   color: var(--color-ink-muted);
   background: none;
   border: none;
+  padding: 0;
   cursor: pointer;
+}
+
+.toggle b {
+  color: var(--color-ink);
 }
 
 .toggleTrack {
@@ -656,17 +668,6 @@
   font-size: 13px;
   cursor: pointer;
   padding: 4px 0;
-}
-
-.doneButton {
-  background: var(--color-olive);
-  color: #fff;
-  border: none;
-  border-radius: 10px;
-  padding: 7px 16px;
-  font-size: 13.5px;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .tabs {
@@ -733,14 +734,17 @@
 
 .rulerLine span {
   position: absolute;
-  right: 6px;
-  top: -16px;
+  left: 30px;
+  top: 3px;
   font-size: 10.5px;
   font-weight: 700;
   color: var(--color-olive);
 }
 
 .origin {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -750,8 +754,8 @@
 }
 
 .origin img {
-  width: 64px;
-  height: 96px;
+  width: 48px;
+  height: 72px;
   object-fit: cover;
   border-radius: 10px;
 }
@@ -923,4 +927,77 @@
 
 .center {
   text-align: center;
+}
+
+/* ── 1-1 시작: 예시 아바타 · 제목은 남는 높이의 가운데, 버튼 묶음은 아래 */
+.startBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  min-height: 300px;
+}
+
+.privacyLine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+.lockIcon {
+  flex: none;
+  width: 10px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+}
+
+/* ── 아래 버튼 묶음: 시안의 하단 고정 줄. 내용이 길면 바닥에 붙고(sticky), 끝까지 내리면 제자리로 돌아가 마지막 입력을 덮지 않는다 */
+.footer {
+  position: sticky;
+  bottom: var(--bottom-reserve, 0px);
+  z-index: 3;
+  margin: 0 calc(var(--gutter) * -1) -14px;
+  padding: 10px var(--gutter) calc(14px + env(safe-area-inset-bottom));
+  background: var(--color-page);
+}
+
+.stageTagRight {
+  left: auto;
+  right: 8px;
+}
+
+.markBox {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* ── 1-5 편집기 하단 [완료]: 앱 폭(최대 480px) 가운데에 고정, 좌우는 본문 여백(gutter)에 맞춘다 */
+.editorFooter {
+  position: fixed;
+  left: 50%;
+  bottom: var(--bottom-reserve, 0px);
+  transform: translateX(-50%);
+  z-index: 15;
+  width: 100%;
+  max-width: var(--app-width);
+  padding: 10px var(--gutter) calc(14px + env(safe-area-inset-bottom));
+  background: var(--color-page);
+}
+
+/* 고정 버튼 높이(위 10 + 버튼 54 + 아래 14 + 안전 영역)만큼 본문 끝을 비운다 */
+.editorFooterSpace {
+  flex: none;
+  height: calc(78px + env(safe-area-inset-bottom));
 }
