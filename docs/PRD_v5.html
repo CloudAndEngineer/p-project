@@ -212,7 +212,7 @@ flowchart TD
     C3 --> S[저장 또는 친구 투표 열기]
     S -. 공유 링크 .-> V["방문자 투표 · 한마디<br/>로그인 없음"]
         </pre>
-        <p>옷장 단계는 강제하지 않는다. 별도 파일: <code>docs/diagrams/user-flow.mermaid</code>(작성 예정).</p>
+        <p>옷장 단계는 강제하지 않는다. 별도 파일: <code>docs/diagrams/user-flow.mermaid</code>(화면 단위 상세 흐름).</p>
         <h3>6-2. 재방문</h3>
         <pre class="mermaid">
 flowchart LR
@@ -419,7 +419,7 @@ flowchart LR
     S --> O[(S3 호환 저장소<br/>잘라 낸 옷 PNG)]
     S --> W[Open-Meteo · 기상청 평년값]
         </pre>
-        <p>별도 파일: <code>docs/diagrams/system-component_v2.mermaid</code>(갱신 예정). 사진 원본은 서버로 가지 않는다. 이벤트 로그는 같은 PostgreSQL에 두고 외부 분석 도구로 보내지 않는다.</p>
+        <p>별도 파일: <code>docs/diagrams/system-component_v2.mermaid</code>. 사진 원본은 서버로 가지 않는다. 이벤트 로그는 같은 PostgreSQL에 두고 외부 분석 도구로 보내지 않는다.</p>
         <h3>8-3. 기능 요구사항</h3>
         <p>인수 조건은 Given(상황) · When(동작) · Then(결과)으로 쓴다. 이 문장이 테스트 이름이 된다.</p>
         <table>
