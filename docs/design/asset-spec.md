@@ -4,7 +4,7 @@
 - **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). PRD v5 파일(`docs/PRD_v5.html`)은 아직 없다. 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)
 - **원본:** 팀 설계 문서 "아바타 · 옷 부품 구현 방식"(2026-12-11) · "옷장 등록 설계 규칙" 8번(2026-12-12). 구현 확인은 PR #23(`3210cf4`)의 `frontend/src/shared/renderer/`, `frontend/src/shared/model/garments.js`
 - **상태:** 제안. **검증 후 확정** 표시가 있는 것은 기술 검증(부품 규격서 + 시범 2개: 반팔 티 · 와이드 바지를 여성형 · 남성형으로 그려 체형 3단계 변형 · 색 곱하기 · 명암 3층 확인, 1~2주) 결과로 정한다
-- **관련 문서:** [avatar.md](avatar.md)(부품 조립, 기준 몸, 체형 입력, 3D·VTON 재검토), [wardrobe.md](wardrobe.md)(옷장 등록, 뽑는 값, 색 60칸), [recommendation.md](recommendation.md)(격식도, 계절, 체형 규칙)
+- **관련 문서:** [avatar.md](avatar.md)(부품 조립, 기준 몸, 체형 입력, 3D·VTON 구현 검토), [wardrobe.md](wardrobe.md)(옷장 등록, 뽑는 값, 색 60칸), [recommendation.md](recommendation.md)(격식도, 계절, 체형 규칙)
 - **용어:** `docs/glossary.md`
 
 이 문서는 에셋을 그리는 사람과 렌더러 코드를 쓰는 사람이 같이 보는 규격이다. 여기서 정한 것을 지키면 에셋마다 위치를 따로 맞추는 코드가 필요 없다.
@@ -49,7 +49,7 @@
 | 지금 렌더러 | 브라우저 SVG 문자열 조립(`frontend/src/shared/renderer/buildAvatarSvg.js`, `FitAvatar.jsx`). 옷 모양은 코드 안 경로(path)이고 체형은 구간별 배율 | 구현됨 (PR #23) | 화면 흐름 확인용. 같은 `outfit`·`look`이면 같은 그림 |
 | 메시 변형 렌더러 | Canvas 2D / WebGL 후보(예: PixiJS v8, MIT — 메시 변형·곱하기·스크린 블렌드) | **웹에서 검증 후 확정** | 체형·색을 바꿀 때마다 바로 다시 그려야 해 브라우저 안에서 그린다. 서버에서 그리면 느리고 비용이 든다 |
 | 움직임(Post-MVP) | Rive 런타임(MIT) | 제안 | 포즈 2~3개 상태 전환. MVP는 숨쉬기·눈 깜빡임만([avatar.md](avatar.md)) |
-| 3D | three.js(MIT) + 몸 모델 Anny(Apache 2.0) 또는 MakeHuman 자산(CC0), 3D 옷은 Blender | **재검토 중 (2026-12 교수님 피드백)** | 13-1 |
+| 3D | three.js(MIT) + 몸 모델 Anny(Apache 2.0) 또는 MakeHuman 자산(CC0), 3D 옷은 Blender | **구현 검토 (2026-12 교수님 피드백)** | 13-1 |
 
 ## 3. 색 칠하기 규칙
 
@@ -320,7 +320,7 @@ parts/neck/v.svg      ← 부품도 같은 레이어 규칙
 | 중간형 등 성별 기본 몸에 템플릿이 맞는지 | 메시 검증 ([avatar.md](avatar.md) 1-8) |
 | 지원 체형 범위와 범위 밖 처리 | 메시 검증 |
 | 기본 옷 구성(슬랙스 / 데님) | 8장. 확인 필요 |
-| 3D 아바타 · 실사 가상 피팅 | 재검토 중 (13-1) |
+| 3D 아바타 · 실사 가상 피팅 | 구현 검토 (13-1) |
 
 ## 13. 하지 않는 것·기각한 안
 
@@ -342,11 +342,11 @@ parts/neck/v.svg      ← 부품도 같은 레이어 규칙
 | Spine 런타임 | 편집기 구매가 필요한 자체 라이선스 |
 | 실사 기본 착장 아바타 + 옷 사진 Try-On 합성 (v3 12장) | 조합마다 생성 시간과 비용이 든다(2026-12-08, C-79). 3D · VTON 전체는 13-1 |
 
-### 13-1. 3D 아바타 · 실사 가상 피팅 (재검토 중)
+### 13-1. 3D 아바타 · 실사 가상 피팅 (구현 검토)
 
-**상태: 재검토 중 (2026-12 교수님 피드백).** MVP 구현은 2D 부품 조립(반실사 레이어) 그대로다. 근거와 후속 조사(`docs/jihyeon-virtual-fitting-research` 브랜치)는 [avatar.md](avatar.md) 1-1. 아래는 에셋 규격 쪽에서 재검토 시 확인할 점이다(이전 "하지 않음" 근거).
+**상태: 구현 검토 (2026-12 교수님 피드백).** MVP 구현은 2D 부품 조립(반실사 레이어) 그대로다. 근거와 후속 조사(`docs/jihyeon-virtual-fitting-research` 브랜치)는 [avatar.md](avatar.md) 1-1. 아래는 에셋 규격 쪽에서 구현 검토 시 확인할 점이다(이전 "하지 않음" 근거).
 
-| 안 | 재검토 시 확인할 점 |
+| 안 | 구현 검토 시 확인할 점 |
 |---|---|
 | 3D 스타일 아바타 | 옷마다 3D 모델(Blender) + 체형 맞춤(쉐이프 키)이 필요하고 7장 템플릿 표를 다시 만들어야 한다. 렌더러 · 모델 용량이 늘어난다. 외부 플랫폼 의존 위험(Ready Player Me 2026-01-31 공개 서비스 종료). 오픈소스 후보는 three.js + Anny(Apache 2.0) 또는 MakeHuman 자산(CC0, 코드 GPL/AGPL은 앱에 넣지 않음), VRM이면 three-vrm(MIT) |
 | 실사 가상 피팅(VTON) | 많이 쓰이는 IDM-VTON의 코드 · 체크포인트가 CC BY-NC-SA 4.0(비상업). CatVTON은 비상업으로 보고됨, OOTDiffusion · Leffa는 확인 못 함. GPU 서버가 필요하고 얼굴 · 몸 사진을 보내야 해 "브라우저 안 · 원본 저장 안 함" 원칙과 부딪힌다. 한 장에 몇 초~수십 초 |

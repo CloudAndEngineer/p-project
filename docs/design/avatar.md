@@ -14,14 +14,14 @@
 | 항목 | 결정 | 상태 | 핵심 근거 |
 |---|---|---|---|
 | 방식 | **2D 부품 조립 + 반실사 레이어.** 얼굴·헤어·안경 부품을 조립하고, 옷은 같은 몸 기준점에 맞춘 템플릿을 겹친다. 옷마다 명암 3층(바탕·그림자·하이라이트)과 몸에 떨어지는 그림자로 "종이 인형" 느낌을 줄인다 | 채택 (MVP) | 옷 템플릿·속성·색 규칙을 그대로 쓰고, 색·실루엣·비율을 가장 싸게 맞춘다. "바로 이 옷"은 실제 사진 카드가 맡는다 |
-| 3D 아바타 · 실사 가상 피팅(VTON) | MVP 구현은 2D 그대로 두고 3D 모델링과 실제 옷을 입혀 보는 가상 피팅을 다시 검토한다. 후속 조사는 `docs/jihyeon-virtual-fitting-research` 브랜치 | **재검토 중 (2026-12 교수님 피드백)** | 교수님 3주차 피드백: 경쟁사(예: 자라 AI 가상 도구)를 조사한 뒤 3D 아바타와 가상 피팅 고도화를 검토하라는 요청. 확인할 점은 아래 표 |
+| 3D 아바타 · 실사 가상 피팅(VTON) | MVP 구현은 2D 그대로 두고 3D 모델링과 실제 옷을 입혀 보는 가상 피팅을 다시 검토한다. 후속 조사는 `docs/jihyeon-virtual-fitting-research` 브랜치 | **구현 검토 (2026-12 교수님 피드백)** | 교수님 3주차 피드백: 경쟁사(예: 자라 AI 가상 도구)를 조사한 뒤 3D 아바타와 가상 피팅 고도화를 검토하라는 요청. 확인할 점은 아래 표 |
 | 얼굴 이미지 생성 | 하지 않는다. 1-10의 "AI로 더 닮게 만들기"도 두지 않는다 | 확정 | 같은 입력이면 같은 그림이 나와야 한다. MVP는 LLM·생성 모델을 연결하지 않는다 |
 | 그림체 | 반실사 1종. 캐릭터풍 선택은 두지 않는다 | 확정 (내부 결정) | 얼굴·헤어 템플릿이 약 2배가 되고, 2~3등신은 키 반영·옷 기장 cm 좌표와 맞지 않는다 |
 | 그리는 곳 | **브라우저 SVG** (`shared/renderer/buildAvatarSvg.js`). 성별 기본 몸 3종(여성·남성·중간형) 위에 키·체격·부위 보정을 부위별 배율로 반영한다 | 채택 (구현) | 의상 교체 0.5초를 서버 왕복 없이 지킨다. 렌더링 속도는 [result-sharing.md](result-sharing.md) |
 | 메시 변형 렌더러 | 기준점 약 16개(목·어깨 좌우·겨드랑이·가슴·허리·골반·엉덩이·무릎·발목)에 몸과 옷을 함께 묶는 2D 스키닝. Canvas 2D / WebGL 후보 | 웹에서 검증 후 확정 | 단추·로고·카라 끝은 변형하지 않는다. 규격은 [asset-spec.md](asset-spec.md) |
 | 저장하는 것 | **선택값만**(부품 코드, 색 코드, 몸 값, 보정 값, 값 출처, 에셋 판 `v5`). 이미지 파일은 만들지 않는다 | 채택 (구현 `toPayload`) | 그림은 선택값과 정적 에셋으로 브라우저가 다시 그린다 |
 
-**재검토 시 확인할 점** (이전 "하지 않음·기각" 근거. 재검토 결과가 나오기 전까지 지우지 않는다)
+**구현 검토 시 확인할 점** (이전 "하지 않음·기각" 근거. 구현 검토 결과가 나오기 전까지 지우지 않는다)
 
 | 대상 | 확인할 점 |
 |---|---|
@@ -221,7 +221,7 @@
 
 | 기능 | 판단 | 다시 볼 조건 |
 |---|---|---|
-| 3D 아바타 · 실사 가상 피팅 | 재검토 중 (1-1) | `docs/jihyeon-virtual-fitting-research` 조사 결과 |
+| 3D 아바타 · 실사 가상 피팅 | 구현 검토 (1-1) | `docs/jihyeon-virtual-fitting-research` 조사 결과 |
 | 사진으로 얼굴 이미지 생성 · "AI로 더 닮게 만들기" | 하지 않음 | 부품 조립의 표현 범위가 닮음 테스트에서 부족할 때. 얼굴 사진 서버 전송 예외·동의 문구·그림체를 먼저 정한다 |
 | 사진으로 키·성별 추정 | 하지 않음 | 정확도를 보장할 방법이 생길 때 |
 | 그림체 선택(캐릭터풍) | Post-MVP | 후보는 "얼굴만 캐릭터풍". 지금은 얼굴 부품 기준점을 그림체와 무관하게 고정해 둔다 |
@@ -295,6 +295,6 @@
 | 헤어: 보그 코리아 2026-01-05 https://www.vogue.co.kr/?p=739072 , 엘르 코리아 2026-06-08 https://www.elle.co.kr/article/1904074 (엘르 UK 번역, 본문 일부만 확인), W 코리아 2025-12-22 https://www.wkorea.com/2025/12/22/%ec%a0%95%ed%96%88%eb%8b%a4-2026-%ec%b6%94%ea%b5%ac%eb%af%b8%eb%8a%94-%eb%82%98%eb%82%98-%ec%88%8f-%ec%bb%b7/ , 얼루어 코리아 2026-05-10 https://www.allurekorea.com/2026/05/10/2026-%ed%97%a4%ec%96%b4-%ed%8a%b8%eb%a0%8c%eb%93%9c%ec%9d%98-%ed%95%b5%ec%8b%ac%ec%9d%80-%eb%a8%b8%eb%a6%ac-%ea%b8%b8%ec%9d%b4%ea%b0%80-%ec%95%84%eb%8b%8c-%ec%9d%b4%ea%b2%83%ec%9e%85/ , HOT PEPPER Beauty "한국풍 헤어"(2026-04-23 갱신) https://beauty.hotpepper.jp/magazine/225258/ , GQ 코리아 2026-01-26 https://www.gqkorea.co.kr/?p=356965 · 2026-01-30 https://www.gqkorea.co.kr/?p=357017 · 2026-02-10 https://www.gqkorea.co.kr/?p=359075 (뒤 두 건은 검색 요약으로 대조) | 2026-12-10~11 (아티팩트) |
 | 머리색: 보그 코리아 2026-01-02(컬러 멜팅, 검색 요약 대조) https://www.vogue.co.kr/2026/01/02/2026%EB%85%84-%EA%B0%80%EC%9E%A5-%EC%A3%BC%EB%AA%A9%ED%95%B4%EC%95%BC-%ED%95%A0-%ED%97%A4%EC%96%B4-%ED%8A%B8%EB%A0%8C%EB%93%9C-%EC%BB%AC%EB%9F%AC-%EB%A9%9C%ED%8C%85/ , 하퍼스 바자 코리아 2026-07 https://www.harpersbazaar.co.kr/article/1906374 , Refinery29 https://www.refinery29.com/en-us/mocha-mousse-hair-color-trend | 2026-12-10~11 (아티팩트) |
 | MediaPipe Tasks Vision(Face Landmarker, Pose Landmarker, Image Segmenter) 모델 파일: Google 저장소(구현 `mediapipe.js`). 정확도는 검증 전 | 확인 필요 |
-| IDM-VTON CC BY-NC-SA 4.0 https://github.com/yisol/IDM-VTON , Ready Player Me 종료 https://techcrunch.com/2025/12/19/netflix-acquires-gaming-avatar-maker-ready-player-me/ , Anny arXiv 2511.03589, MakeHuman 라이선스 https://static.makehumancommunity.org/about/license.html , LivePortrait https://github.com/KwaiVGI/LivePortrait , Wav2Lip https://github.com/Rudrabha/Wav2Lip (재검토·움직임 판단용) | 2026-12 검색 기준 (아티팩트), 출시 전 다시 확인 |
-| FASHN Try-On Max API https://docs.fashn.ai/api-reference/tryon-max , 요금 https://help.fashn.ai/plans-and-pricing/api-pricing , 데이터 보관 https://docs.fashn.ai/api-overview/data-retention-privacy (재검토용) | 2026-12-05 |
+| IDM-VTON CC BY-NC-SA 4.0 https://github.com/yisol/IDM-VTON , Ready Player Me 종료 https://techcrunch.com/2025/12/19/netflix-acquires-gaming-avatar-maker-ready-player-me/ , Anny arXiv 2511.03589, MakeHuman 라이선스 https://static.makehumancommunity.org/about/license.html , LivePortrait https://github.com/KwaiVGI/LivePortrait , Wav2Lip https://github.com/Rudrabha/Wav2Lip (구현 검토·움직임 판단용) | 2026-12 검색 기준 (아티팩트), 출시 전 다시 확인 |
+| FASHN Try-On Max API https://docs.fashn.ai/api-reference/tryon-max , 요금 https://help.fashn.ai/plans-and-pricing/api-pricing , 데이터 보관 https://docs.fashn.ai/api-overview/data-retention-privacy (구현 검토용) | 2026-12-05 |
 | 피부톤 호수와 HEX: 팀 임시값. 실제 파운데이션 색 측정값이 아니다 | 2026-12-12 (구현 `look.js`) |
