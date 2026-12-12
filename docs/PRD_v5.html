@@ -252,7 +252,7 @@ flowchart LR
             <tbody>
                 <tr><td>하단 탭</td><td>홈 · 코디 · 옷장 · 내 아바타 4칸. <b>돌아다니는 화면</b>(홈, C3 코디 결과, R6 옷장, 내 아바타)에만 보인다. <b>단계 화면</b>(가입 · 로그인, 1-1~1-10, R0~R5 · Q1 · Q2, 코디 준비 ① · ②, 투표 만들기 · 관리)에는 탭 없이 ‹ 뒤로와 진행 표시만 둔다. 친구 투표 화면(로그인 없음)과 관리자 A-1에도 없다</td><td><span class="tag ok">채택</span> UI 05 · 03 · 08 (2026-12-13)</td></tr>
                 <tr><td>탭을 나눈 이유</td><td>처음 사용자는 아바타 · 옷이 없어 단계 화면에서 탭을 눌러도 갈 곳이 빈 화면뿐이고, 한 바퀴를 끝내기 전 빠져나가는 출구만 늘어난다. 돌아다니는 화면끼리는 C3 → 저장한 코디 → 홈처럼 오가는 일이 잦다</td><td>—</td></tr>
-                <tr><td>단계 화면에서 나가기</td><td>왼쪽 위 ‹ 뒤로, 오른쪽 위 <b>[나중에 하기]</b>. 누르면 하던 값을 이 기기에 저장하고 홈으로 간다. 홈의 큰 버튼이 [아바타 이어 만들기] · [넣던 옷 이어서 넣기]로 바뀐다. 이름을 [홈으로]로 하지 않은 이유: 어디로 가는지보다 <b>하던 게 남는다</b>는 걸 알려야 나갔다가 돌아오고, [홈으로]는 지금 입력을 버리는 것처럼 읽힌다. 짧은 단계(코디 준비 ① ② · 투표 만들기)는 ‹ 뒤로만 둔다</td><td><span class="tag ok">채택</span> UI 03 · 08. 02 아바타 화면에는 아직 안 그림</td></tr>
+                <tr><td>단계 화면에서 나가기</td><td>왼쪽 위 ‹ 뒤로, 오른쪽 위 <b>[나중에 하기]</b>. 누르면 하던 값을 이 기기에 저장하고 홈으로 간다. 홈의 큰 버튼이 [아바타 이어 만들기] · [넣던 옷 이어서 넣기]로 바뀐다. 이름을 [홈으로]로 하지 않은 이유: 어디로 가는지보다 <b>하던 게 남는다</b>는 걸 알려야 나갔다가 돌아오고, [홈으로]는 지금 입력을 버리는 것처럼 읽힌다. 짧은 단계(코디 준비 ① ② · 투표 만들기)는 ‹ 뒤로만 둔다</td><td><span class="tag ok">채택</span> UI 02(1-2 · 1-4 · 1-5 · 1-6 · 1-8 · 1-9) · 03(R1~R5) · 08</td></tr>
                 <tr><td>홈 (H1)</td><td>로그인하면 오는 곳(아바타가 없으면 1-1로). 위에서부터 <b>처음 한 바퀴</b> 카드(아바타 → 옷 넣기 → 첫 코디 → 저장 또는 투표, 다 하면 사라짐) · 마감된 투표 결과 카드 · 큰 버튼 하나(옷장 최소 조건 미달이면 [옷 넣기], 아니면 [오늘 코디 추천 받기]) · 저장한 코디 최근 2개 · 옷장과 구매 고민 입구</td><td><span class="tag ok">채택</span> UI 08 · 처음 한 바퀴 카드는 <span class="tag prop">제안</span></td></tr>
                 <tr><td>내 아바타 (H2)</td><td>저장한 아바타와 값마다 출처(사진 · 직접 · 기본값). [다듬기] → 1-5, [사진으로 다시 만들기] → 1-1. 아래에 사진 이용 동의(철회) · 로그아웃 · 계정 삭제. 설정 화면은 따로 두지 않는다(MVP)</td><td><span class="tag ok">채택</span> UI 08</td></tr>
                 <tr><td>코디 탭</td><td>최근 코디 결과(C3)가 있으면 C3, 없으면 코디 준비 ①</td><td><span class="tag prop">제안</span></td></tr>
@@ -546,7 +546,7 @@ flowchart LR
                 <tr><td><code>outfit_item_dropped</code></td><td>이번엔 빼기</td><td>뺀 옷 · 자리 · 몇 번째(1~2)</td></tr>
                 <tr><td><code>outfit_saved</code> · <code>outfit_unsaved</code></td><td>이 코디 저장 · 저장 해제</td><td>BEST · 2 · 3 · <code>from</code>(result · closet)</td></tr>
                 <tr><td><code>saved_outfit_opened</code></td><td>저장한 코디 탭 · 홈에서 코디를 열 때</td><td>코디 ID · <code>from</code>(closet · home)</td></tr>
-                <tr><td><code>avatar_draft_resumed</code> · <code>avatar_draft_discarded</code></td><td>1-1 이어 하기 시트 응답</td><td>이어 갈 화면(<code>step</code>)</td></tr>
+                <tr><td><code>avatar_draft_saved</code> · <code>avatar_draft_resumed</code> · <code>avatar_draft_discarded</code></td><td>1-2~1-9 [나중에 하기] / 1-1 · 홈 이어 하기 시트 응답</td><td>멈춘 · 이어 갈 화면(<code>step</code>) · <code>by</code>(later) · <code>from</code>(avatar · home)</td></tr>
                 <tr><td><code>garment_draft_saved</code> · <code>garment_draft_resumed</code> · <code>garment_draft_discarded</code></td><td>R1~R5 [나중에 하기] · 창 닫기 / R0 · 홈 이어 하기 시트 응답</td><td><code>step</code> · 옷 수 · <code>by</code>(later · closed) · <code>from</code>(closet · home)</td></tr>
                 <tr><td><code>poll_opened</code> · <code>vote_cast</code></td><td>투표 열기 · 방문자 투표(선택 바꾸기 포함)</td><td>후보 수 · 마감 방식 / 고른 후보(A · B · C · none) · 이유 칩 수 · <code>changed</code></td></tr>
                 <tr><td><code>purchase_decided</code></td><td>구매 고민 판단</td><td>살게요 · 보류 · 안 살게요 · 샀어요</td></tr>
@@ -648,7 +648,7 @@ flowchart LR
                 <tr><td>코디 세션 목록 · 세션 하나 삭제</td><td><span class="tag no">Post-MVP</span></td><td>남겨 두고 싶은 코디는 저장한 코디(F-15)로 보고 [저장 해제]로 뺀다. 공유는 [지금 마감], 데이터 전체는 계정 삭제(F-12)</td><td>저장하지 않은 지난 결과를 찾는 요청이 많을 때</td></tr>
                 <tr><td>저장한 코디 확장(오늘 날씨로 다시 확인 · 옷 바꾸기 · 폴더 · 입은 날 기록 · 여기서 투표 열기)</td><td><span class="tag no">Post-MVP</span></td><td>MVP는 저장 당시 결과를 보여 주기만 한다. 날씨 재조회 · 재계산 · 편집이 붙으면 추천 엔진 · 투표와 얽힌다</td><td>저장한 코디 다시 보기 비율 측정 뒤</td></tr>
                 <tr><td>투표 결과 숨기기 설정 · 공유 중단(링크 끄기)</td><td><span class="tag no">Post-MVP</span></td><td>MVP는 마감 뒤 최종 득표를 링크를 연 누구나 보게 한다(2026-12-13). 이유 칩 집계 · 한마디는 소유자만 봐서 민망함은 작다</td><td>"결과를 숨기고 싶다"는 요청이 사용성 테스트에서 나오면</td></tr>
-                <tr><td>임시 저장 버튼 · 다른 기기에서 이어 하기</td><td><span class="tag no">Post-MVP</span></td><td>아바타는 화면마다 이 기기에 자동 저장한다(F-16). 옷 사진 등록도 이 기기에 저장한다(F-17, [나중에 하기]). 코디 준비는 두 화면이라 이어 하기가 필요 없다. 서버 저장은 미완성 상태 관리가 늘어난다</td><td>여러 기기 사용 요청 · 이어 하기 비율 측정 뒤</td></tr>
+                <tr><td>다른 기기에서 이어 하기</td><td><span class="tag no">Post-MVP</span></td><td>아바타는 화면마다 이 기기에 자동 저장한다(F-16). 옷 사진 등록도 이 기기에 저장한다(F-17). 단계 화면의 [나중에 하기]가 저장하고 나가는 버튼 역할을 한다(7-0). 코디 준비는 두 화면이라 이어 하기가 필요 없다. 서버 저장은 미완성 상태 관리가 늘어난다</td><td>여러 기기 사용 요청 · 이어 하기 비율 측정 뒤</td></tr>
                 <tr><td>직접 코디 만들기(옷장에서 골라 입히기)</td><td><span class="tag no">Post-MVP</span></td><td>앱이 내 옷으로 3개를 고르고, 사용자는 고르기 · 이번엔 빼기만 한다("옷장에서 직접 골라 입히지 않아요", UI 설계 문서 R6 · C3)</td><td>이번엔 빼기 2벌을 다 쓰는 비율이 높을 때</td></tr>
                 <tr><td>관리자 화면 확장(기간 비교 · 그룹별 · 실시간)</td><td><span class="tag no">Post-MVP</span></td><td>MVP는 한 화면으로 충분</td><td>첫 KPI 측정 뒤</td></tr>
                 <tr><td>수익 모델(게임화 · 광고)</td><td><span class="tag no">Post-MVP</span></td><td>MVP는 완성도 먼저</td><td>발표 자료의 확장 계획</td></tr>
