@@ -2,7 +2,7 @@
 
 - **최종 수정:** 2026-12-12
 - **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). PRD v5 파일은 아직 없다. 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)
-- **화면 ID:** 와이어프레임 "FitMe 아바타 생성 v5"의 1-1~1-10. 코디 준비 ③은 "FitMe 코디 준비"
+- **화면 ID:** 와이어프레임 "02 아바타 만들기"의 1-1~1-10. 코디 준비 ③은 "04 코디 준비"
 - **구현:** `frontend/src/features/avatar/`, `frontend/src/shared/vision/mediapipe.js`, `frontend/src/shared/renderer/` (PR #23, 3210cf4)
 - **합친 이전 기록:** ADR-004, ADR-007(입력), ADR-010, ADR-012, ADR-016, ADR-019 (원문은 커밋 `8d23c59`의 `docs/design/decisions/`). PRD v4 판 원문은 `git show 3210cf4:docs/design/avatar.md`
 - **관련 문서:** 에셋 규격 [asset-spec.md](asset-spec.md), 입력값이 점수에 쓰이는 방법 [recommendation.md](recommendation.md), 화면 표시 [result-sharing.md](result-sharing.md), AI 사용 범위 [llm.md](llm.md)
@@ -283,7 +283,7 @@
 
 | 출처 | 확인일 |
 |---|---|
-| 아티팩트 "FitMe 아바타 생성 설계 근거" (작성 2026-12-10, 수정 2026-12-11), 와이어프레임 "FitMe 아바타 생성 v5" | 2026-12-12 |
+| 아티팩트 "FitMe 아바타 생성 설계 근거" (작성 2026-12-10, 수정 2026-12-11), 와이어프레임 "02 아바타 만들기" | 2026-12-12 |
 | 아티팩트 "FitMe 코디 보완 규칙"(③ 칩, 1-9와의 관계, 체형 값이 없을 때), "FitMe 아바타 · 옷 부품 구현 방식"(1 어떤 실제처럼, 7 움직임) | 2026-12-12 |
 | 구현 `frontend/src/features/avatar/`, `frontend/src/shared/vision/mediapipe.js`, `frontend/src/shared/renderer/` (PR #23, 3210cf4) | 2026-12-12 |
 | 교수님 3주차 피드백 (3D 아바타·가상 피팅 고도화 검토 요청) | 2026-12 |
