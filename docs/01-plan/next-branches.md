@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|
 | 1 | `docs/jihyeon-competitor-analysis` | 경쟁 서비스를 실제로 조사하고, 설문 → 문제 → 기존 서비스 한계 → FitMe로 이어지는 "서비스 출발점"을 쓴다 | A → B | 준비됨 | 2장 · 3장 |
 | 2 | `docs/jihyeon-admin-kpi-benchmark` | 관리자 화면 · KPI 목표값을 다른 서비스 사례로 다시 정한다(지금 목표값은 임의) | A → B | 준비됨 | 11장 · UI 07 |
-| 3 | `docs/(C)-erd-update` | ERD에 저장한 코디 · 이벤트 로그를 반영한다 | C → A | 준비됨 | 8장 · 11-2 |
+| 3 | `docs/(C)-erd-update` | ERD에 저장한 코디 · 이벤트 로그를 반영하고, 구조 설계 · 구현 계획 문서를 v5로 다시 쓴다 | C → A | 준비됨 | 8장 · 11-2 |
 | 4 | ~~`docs/jihyeon-quick-loop`~~ | 이번 브랜치에서 반영함(2026-12-13). 남은 것: 장치별 효과 측정은 2번 KPI에서 | — | 끝남 | 7-0 |
 | 5 | `docs/jihyeon-c3-next-flow` | C3 다음 흐름(저장 · 투표 버튼 배치, 06 ① 정리, 쓰지 않는 용어 "AI 추천 핏")을 정한다 | A → B | 결정 대기 | 7-4 · 7-5 |
 | 6 | `docs/(B)-purchase-compare-ui` | 구매 고민 비교 화면(FR-42)을 UI에 그리거나 Post-MVP로 옮긴다 | B → C | 결정 대기 | 7-6 · 부록 B |
@@ -51,7 +51,8 @@
   - `outfit.saved_at`
   - `event_log`(`occurred_at` · `visit_key` · `user_id` · `screen_id` · 이벤트 값)
   - 아바타 · 옷 등록 이어 하기 값은 서버 테이블이 없다는 메모(기기 저장, `architecture.md`)
-- **끝났다는 기준:** `architecture.md`의 데이터 결정 표와 ERD가 한 줄씩 맞는다.
+  - `docs/01-plan/features/fit-me-mvp.plan.md` · `docs/02-design/features/fit-me-mvp.design.md`를 PRD v5 기준으로 다시 쓴다(지금은 PRD v4 기준 표시만 달려 있다). 설계 문서 7개 머리말의 "아직 PRD v4 기준" 표시도 이때 지운다
+- **끝났다는 기준:** `architecture.md`의 데이터 결정 표와 ERD가 한 줄씩 맞는다. 두 문서 머리말의 기준이 PRD v5다.
 
 ### 4. 빠른 한 바퀴 장치 — 끝남
 

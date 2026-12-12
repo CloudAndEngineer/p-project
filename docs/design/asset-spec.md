@@ -1,7 +1,7 @@
 # 아바타·의상 에셋 제작 규격
 
 - **최종 수정:** 2026-12-12
-- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). PRD v5 파일(`docs/PRD_v5.html`)은 아직 없다. 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)
+- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). 요구사항은 [PRD v5](../PRD_v5.html). 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)(아직 PRD v4 기준, ERD 브랜치에서 v5로 다시 씀)
 - **원본:** 팀 설계 문서 "아바타 · 옷 부품 구현 방식"(2026-12-11) · "옷장 등록 설계 규칙" 8번(2026-12-12). 구현 확인은 PR #23(`3210cf4`)의 `frontend/src/shared/renderer/`, `frontend/src/shared/model/garments.js`
 - **상태:** 제안. **검증 후 확정** 표시가 있는 것은 기술 검증(부품 규격서 + 시범 2개: 반팔 티 · 와이드 바지를 여성형 · 남성형으로 그려 체형 3단계 변형 · 색 곱하기 · 명암 3층 확인, 1~2주) 결과로 정한다
 - **관련 문서:** [avatar.md](avatar.md)(부품 조립, 기준 몸, 체형 입력, 3D·VTON 구현 검토), [wardrobe.md](wardrobe.md)(옷장 등록, 뽑는 값, 색 60칸), [recommendation.md](recommendation.md)(격식도, 계절, 체형 규칙)

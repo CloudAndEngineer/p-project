@@ -1,7 +1,7 @@
 # 옷장 등록 설계
 
 - **최종 수정:** 2026-12-12
-- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). PRD v5 파일(`docs/PRD_v5.html`)은 아직 없다. 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)
+- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). 요구사항은 [PRD v5](../PRD_v5.html). 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)(아직 PRD v4 기준, ERD 브랜치에서 v5로 다시 씀)
 - **원본:** 팀 설계 문서 "옷장 등록 설계 규칙"(2026-12-12, 5차) · "아바타 · 옷 부품 구현 방식"(2026-12-11). 구현 확인은 PR #23(`3210cf4`)의 `frontend/src/features/wardrobe/`, `frontend/src/shared/model/garments.js`
 - **관련 문서:** 템플릿·부품 표와 그림 규격은 [asset-spec.md](asset-spec.md) 7장, 점수 규칙은 [recommendation.md](recommendation.md), 화면 표시는 [result-sharing.md](result-sharing.md), 아바타 입력은 [avatar.md](avatar.md), AI 사용 범위는 [llm.md](llm.md)
 - **화면 ID:** R0·Q1·Q2·R1~R6(옷장 등록 와이어프레임), 1-10(아바타 완성), C3(코디 결과), F2(친구 꾸미기)

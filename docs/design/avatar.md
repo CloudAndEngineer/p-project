@@ -1,7 +1,7 @@
 # 아바타·사용자 입력 설계
 
 - **최종 수정:** 2026-12-12
-- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). PRD v5 파일은 아직 없다. 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)
+- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). 요구사항은 [PRD v5](../PRD_v5.html). 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)(아직 PRD v4 기준, ERD 브랜치에서 v5로 다시 씀)
 - **화면 ID:** 와이어프레임 "02 아바타 만들기"의 1-1~1-10. 코디 준비 ②은 "04 코디 준비"
 - **구현:** `frontend/src/features/avatar/`, `frontend/src/shared/vision/mediapipe.js`, `frontend/src/shared/renderer/` (PR #23, 3210cf4)
 - **합친 이전 기록:** ADR-004, ADR-007(입력), ADR-010, ADR-012, ADR-016, ADR-019 (원문은 커밋 `8d23c59`의 `docs/design/decisions/`). PRD v4 판 원문은 `git show 3210cf4:docs/design/avatar.md`

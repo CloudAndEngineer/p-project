@@ -1,7 +1,7 @@
 # 코디 추천 규칙 설계
 
 - **최종 수정:** 2026-12-12
-- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). PRD v5 파일(`docs/PRD_v5.html`)은 아직 없다. 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)를 따른다
+- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). 요구사항은 [PRD v5](../PRD_v5.html). 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)(아직 PRD v4 기준, ERD 브랜치에서 v5로 다시 씀)를 따른다
 - **따른 설계 문서(아티팩트):** "코디 추천 규칙"(C3, 2026-12-12), "상황 · 날씨 코디 규칙"(2026-12-11), "코디 보완 규칙"(②, 2026-12-12). 세 문서에 없는 값은 `내부 결정`이다
 - **관련 요구사항 (PRD v4 번호):** FR-06, FR-11~FR-17, FR-20, FR-28, FR-31, FR-41~FR-43, FR-46, FR-50, D-01, D-03, D-12, D-16, D-17, D-25, D-26, Q-11, Q-12, Q-05, Q-08
 - **합친 이전 기록:** ADR-006, ADR-007(체형 근거), ADR-011, ADR-017, ADR-018 (원문은 커밋 `8d23c59`의 `docs/design/decisions/`)

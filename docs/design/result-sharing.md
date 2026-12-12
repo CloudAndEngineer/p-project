@@ -1,7 +1,7 @@
 # 결과 화면·공유·친구 기능 설계
 
 - **최종 수정:** 2026-12-12
-- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). PRD v5 파일(`docs/PRD_v5.html`)은 아직 없다. 구조(API, ERD, 흐름)는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)
+- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). 요구사항은 [PRD v5](../PRD_v5.html). 구조(API, ERD, 흐름)는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)(아직 PRD v4 기준, ERD 브랜치에서 v5로 다시 씀)
 - **관련 요구사항 (PRD v4 번호):** FR-14~FR-19, FR-24, FR-28, FR-31, FR-42, FR-47, FR-50, FR-53, NFR-03~NFR-06, NFR-08~NFR-10, D-10, D-14, D-21
 - **합친 이전 기록:** ADR-005, ADR-007(이유 표시), ADR-008, ADR-014, ADR-015, ADR-017(이유 표시), ADR-020 (원문은 커밋 `8d23c59`의 `docs/design/decisions/`)
 - **화면 기준:** 아티팩트 설계 문서 "코디 추천 규칙"(C3, 2026-12-12)과 옷장 등록 와이어프레임(C3 · F2). 투표·공유는 구현 초안(`frontend/`, 3210cf4)의 화면 `/sessions/:id/result`, `/sessions/:id/poll/new`, `/sessions/:id/poll`, `/s/:shareToken`

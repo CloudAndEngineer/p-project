@@ -1,7 +1,7 @@
 # AI(LLM·이미지 AI) 사용 설계
 
 - **최종 수정:** 2026-12-12
-- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). PRD v5 파일(`docs/PRD_v5.html`)은 아직 없다. 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)를 따르지만, 설계 문서 2.1-2 · 2.3-4 · 4.2(`/api/interpretations/concerns`)는 아직 v4(LLM 사용) 기준이라 갱신 필요
+- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). 요구사항은 [PRD v5](../PRD_v5.html). 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)(아직 PRD v4 기준, ERD 브랜치에서 v5로 다시 씀)를 따르지만, 설계 문서 2.1-2 · 2.3-4 · 4.2(`/api/interpretations/concerns`)는 아직 v4(LLM 사용) 기준이라 갱신 필요
 - **관련 요구사항 (PRD v4 번호):** FR-28, FR-37, FR-38, FR-46, FR-52, NFR-01, NFR-07, NFR-15, D-07, D-15, Q-20, Q-25, Q-28
 - **합친 이전 기록:** ADR-009, ADR-021 (원문은 커밋 `8d23c59`의 `docs/design/decisions/`)
 - **이 문서가 다루는 것:** 무엇에 AI를 쓰고 쓰지 않는지와 그 이유. 사진 분석 입력 정의는 [avatar.md](avatar.md), 옷장 등록 흐름은 [wardrobe.md](wardrobe.md), 구조 이유는 [architecture.md](architecture.md)

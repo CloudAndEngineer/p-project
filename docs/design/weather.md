@@ -1,7 +1,7 @@
 # 날씨·계절 설계
 
 - **최종 수정:** 2026-12-12
-- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). PRD v5 파일(`docs/PRD_v5.html`)은 아직 없다. 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md) (`weather` 모듈 2.2-2, 추천 흐름 2.4-3, `weather_result`·`region`·`climate_normal` 3.1)
+- **기준:** PRD v5 · 설계 문서 기준 (2026-12-12). 요구사항은 [PRD v5](../PRD_v5.html). 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)(아직 PRD v4 기준, ERD 브랜치에서 v5로 다시 씀) (`weather` 모듈 2.2-2, 추천 흐름 2.4-3, `weather_result`·`region`·`climate_normal` 3.1)
 - **따른 설계 문서(아티팩트):** "상황 · 날씨 코디 규칙" 3~7장, **ADR-001 한국 지역 날씨 조회 계층화**(승인, 2026-12-10 작성 · 2026-12-11 개정)
 - **관련 요구사항 (PRD v4 번호):** FR-11, FR-12, FR-13, NFR-07, NFR-09, D-05, Q-11, Q-12, Q-13
 - **합친 이전 기록:** ADR-001, ADR-002, ADR-013 (원문은 커밋 `8d23c59`의 `docs/design/decisions/`)
