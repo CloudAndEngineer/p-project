@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../shared/api/client.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
@@ -22,6 +22,10 @@ const POLL_MS = 1500 // 설계 문서 2.3: 작업 상태 1.5초 폴링
 export default function PurchasePage() {
   const { sessionId } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  // 구매 후보는 공통 옷 등록에서 저장하고, 옷장의 구매 후보를 열면 이 화면의 비교 · 판단으로 바로 온다
+  const fromCloset = location.state?.from === 'closet'
+  const toCandidates = () => navigate('/closet', { state: { tab: 'CANDIDATE' } })
   const toast = useToast()
   const queryClient = useQueryClient()
   const { data: avatar } = useMyAvatar()
@@ -112,8 +116,9 @@ export default function PurchasePage() {
     setStep('register')
   }
   const back = () => {
-    if (view === 'compare' && garment.data?.source === 'CANDIDATE') setStep('confirm')
-    else if (view === 'register') navigate('/sessions/new')
+    if (view === 'compare' && fromCloset) toCandidates()
+    else if (view === 'compare' && garment.data?.source === 'CANDIDATE') setStep('confirm')
+    else if (view === 'register') toCandidates()
     else startOver()
   }
   const busy = register.isPending || confirm.isPending || reopen.isPending
@@ -166,15 +171,15 @@ export default function PurchasePage() {
         decision={garment.data.candidate?.decision}
         onDecide={(d) => decide.mutate(d)}
         deciding={decide.isPending}
-        onAnother={startOver}
-        onHome={() => navigate('/sessions/new')}
+        onAnother={() => navigate('/closet/new', { state: { from: '/closet' } })}
+        onHome={toCandidates}
       />
     )
   }
 
-  const backLabel = { register: '세션 시작으로', tagging: '다른 사진 고르기', confirm: '다른 사진 고르기', compare: '확인으로 돌아가기' }[view]
+  const backLabel = { register: '옷장으로', tagging: '다른 사진 고르기', confirm: '다른 사진 고르기', compare: fromCloset ? '구매 후보 목록으로' : '확인으로 돌아가기' }[view]
   return (
-    <Screen gap={14}>
+    <Screen gap={14} tabs>
       <TopBar onBack={busy ? undefined : back} backLabel={backLabel} />
       {body}
     </Screen>

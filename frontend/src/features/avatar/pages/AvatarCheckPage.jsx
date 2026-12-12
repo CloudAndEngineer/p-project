@@ -10,7 +10,7 @@ import styles from './AvatarCheckPage.module.css'
 
 const MIN_SHOW_MS = 1300
 
-// 로그인 직후: 아바타가 있으면 세션 시작, 없으면 아바타 만들기로 보낸다.
+// 로그인 직후: 아바타가 있으면 홈, 없으면 아바타 만들기(온보딩)로 보낸다.
 export default function AvatarCheckPage() {
   const navigate = useNavigate()
   const { data: me } = useMe()
@@ -24,7 +24,7 @@ export default function AvatarCheckPage() {
   })
 
   useEffect(() => {
-    if (avatar.isSuccess) navigate(avatar.data ? '/sessions/new' : '/avatar/new', { replace: true })
+    if (avatar.isSuccess) navigate(avatar.data ? '/home' : '/avatar/new', { replace: true })
   }, [avatar.isSuccess, avatar.data, navigate])
 
   return (

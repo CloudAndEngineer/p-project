@@ -11,3 +11,11 @@
 .figure {
   margin-bottom: 8px;
 }
+/* fit: 아바타를 판 가운데에(위아래 여백은 AvatarStage.jsx FIT_PAD) */
+.stageFit {
+  align-items: center;
+}
+
+.figureFit {
+  margin: 0;
+}

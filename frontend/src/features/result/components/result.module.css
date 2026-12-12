@@ -243,7 +243,7 @@
 
 .bottomBar {
   position: sticky;
-  bottom: 0;
+  bottom: var(--bottom-reserve, 0px);
   margin: 0 -18px -22px;
   display: flex;
   align-items: center;
@@ -851,48 +851,3 @@
   cursor: pointer;
 }
 
-/* ── 마감 확인 ── */
-
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: rgba(41, 40, 34, 0.42);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-}
-
-.dialog {
-  width: 100%;
-  max-width: 340px;
-  background: var(--color-card);
-  border-radius: 20px;
-  padding: 22px 18px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.dialogText {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.dialogText b {
-  font-size: 16px;
-}
-
-.dialogText span {
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: #4a463f;
-}
-
-.dialogButtons {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}

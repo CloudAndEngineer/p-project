@@ -1,27 +1,27 @@
+/* 중앙 정렬 앱 뷰: 모바일 배치를 그대로 쓰고, 모든 화면이 같은 앱 컨테이너(최대 480px)에 들어간다.
+   모바일에서는 화면 폭을 다 쓰고, PC에서는 가로 가운데. 배경은 브라우저 전체가 아이보리 한 색(테두리·프레임 없음). */
 .page {
   min-height: 100dvh;
-  display: flex;
-  justify-content: center;
   background: var(--color-page);
 }
 
 .column {
   width: 100%;
+  max-width: var(--app-width);
+  margin-inline: auto;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: 20px 22px 26px;
+  padding: 20px var(--gutter) 26px;
 }
 
-.narrow {
-  max-width: 400px;
+/* 하단 탭이 있는 화면: 고정 버튼(sticky)은 --bottom-reserve 위에 서고, 마지막 내용은 탭 위까지 스크롤된다 */
+.withTabs {
+  --bottom-reserve: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
 }
 
-.landing {
-  max-width: 440px;
-}
-
-.wide {
-  max-width: 520px;
+.withTabs .column {
+  padding-bottom: calc(var(--bottom-reserve) + 20px);
 }
 
 .main {
@@ -44,6 +44,11 @@
 
 @media (min-width: 600px) {
   .column {
-    padding: 40px 28px 36px;
+    padding-top: 36px;
+    padding-bottom: 36px;
+  }
+
+  .withTabs .column {
+    padding-bottom: calc(var(--bottom-reserve) + 28px);
   }
 }
