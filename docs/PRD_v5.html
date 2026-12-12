@@ -255,6 +255,16 @@ flowchart LR
                 <tr><td>단계 화면에서 나가기</td><td>왼쪽 위 ‹ 뒤로, 오른쪽 위 <b>[나중에 하기]</b>. 누르면 하던 값을 이 기기에 저장하고 홈으로 간다. 홈의 큰 버튼이 [아바타 이어 만들기] · [넣던 옷 이어서 넣기]로 바뀐다. 이름을 [홈으로]로 하지 않은 이유: 어디로 가는지보다 <b>하던 게 남는다</b>는 걸 알려야 나갔다가 돌아오고, [홈으로]는 지금 입력을 버리는 것처럼 읽힌다. 짧은 단계(코디 준비 ① ② · 투표 만들기)는 ‹ 뒤로만 둔다</td><td><span class="tag ok">채택</span> UI 02(1-2 · 1-4 · 1-5 · 1-6 · 1-8 · 1-9) · 03(R1~R5) · 08</td></tr>
                 <tr><td>홈 (H1)</td><td>로그인하면 오는 곳(아바타가 없으면 1-1로). 위에서부터 <b>처음 한 바퀴</b> 카드(아바타 → 옷 넣기 → 첫 코디 → 저장 또는 투표, 다 하면 사라짐) · 마감된 투표 결과 카드 · 큰 버튼 하나(옷장 최소 조건 미달이면 [옷 넣기], 아니면 [오늘 코디 추천 받기]) · 저장한 코디 최근 2개 · 옷장과 구매 고민 입구</td><td><span class="tag ok">채택</span> UI 08 · 처음 한 바퀴 카드는 <span class="tag prop">제안</span></td></tr>
                 <tr><td>내 아바타 (H2)</td><td>저장한 아바타와 값마다 출처(사진 · 직접 · 기본값). [다듬기] → 1-5, [사진으로 다시 만들기] → 1-1. 아래에 사진 이용 동의(철회) · 로그아웃 · 계정 삭제. 설정 화면은 따로 두지 않는다(MVP)</td><td><span class="tag ok">채택</span> UI 08</td></tr>
+                <tr><td>빠른 한 바퀴 장치</td><td>첫 사용자가 아바타 → 옷 → 첫 코디 → 저장 · 투표를 끝까지 돌도록 단계를 줄인다.
+                    <ul>
+                    <li><b>01:</b> 첫 화면 예시 카드를 누르면 가입 전에 <b>코디 결과 예시</b>를 보기만 한다(예시 옷장, 저장 · 투표는 가입 뒤)</li>
+                    <li><b>03 R3:</b> 첫 옷 색 확인 아래 [나머지 n벌도 사진 색 그대로 맞아요]로 남은 옷 색 확인을 한 번에 넘긴다</li>
+                    <li><b>03 저장:</b> 최소 조건(상의 · 하의 · 신발)을 막 채운 저장이면 토스트가 큰 버튼 [첫 코디 받기]가 된다</li>
+                    <li><b>04:</b> 새 장치 없음. ① [다음] · ② [건너뛰기] 두 번이면 C3. ② 보완 칩은 체형 고민에 답하는 자리라 숨기지 않는다</li>
+                    <li><b>05:</b> 첫 저장이면 "첫 코디를 저장했어요 · 처음 한 바퀴 끝!"과 [친구에게 투표 맡기기 →] 한 줄</li>
+                    <li><b>06:</b> 후보는 BEST · 코디 2 · 3이 미리 골라져 있고, [바로 투표 열기]로 기본 질문 · 마감(3시간 후)으로 연다. 바꾸려면 [질문 · 마감 바꾸기]</li>
+                    </ul>
+                    하지 않는 것: 가입 건너뛰기 · 샘플 옷장으로 추천 돌리기(내 옷으로 추천한다는 핵심이 흐려짐), 기본 옷 3벌 미리 체크(없는 옷이 섞이면 첫 추천이 틀림)</td><td><span class="tag ok">채택</span> UI 01 · 03 · 05 · 06 (2026-12-13)</td></tr>
                 <tr><td>코디 탭</td><td>최근 코디 결과(C3)가 있으면 C3, 없으면 코디 준비 ①</td><td><span class="tag prop">제안</span></td></tr>
                 <tr><td>데스크톱</td><td>폭 768px 이상에서는 같은 4칸을 화면 위쪽 메뉴로 둔다</td><td><span class="tag prop">제안</span></td></tr>
                 <tr><td>첫 화면(<code>entry</code>)</td><td>오른쪽 위 [로그인] · "오늘 뭐 입지? 내 옷장에서 골라 드려요" · 코디 결과 예시(BEST + 코디 2 · 3, 이유 칩) · 3단계(사진 없이도 · 목록에서 체크 · 3개 + BEST와 친구 투표) · "사진 원본은 서버로 보내지 않아요" · [시작하기]. 설문의 색 조합 · 체형 · 사진 제공 부담(3장)을 첫 화면 문구로 바로 답한다</td><td><span class="tag ok">채택</span> UI 01 (2026-12-13)</td></tr>
@@ -540,17 +550,17 @@ flowchart LR
             <thead><tr><th>이벤트</th><th>언제</th><th>추가 값</th></tr></thead>
             <tbody>
                 <tr><td><code>screen_viewed</code></td><td>화면을 열 때</td><td>—</td></tr>
-                <tr><td><code>signup_started</code> · <code>signup_completed</code></td><td>회원가입 시작 · 가입 완료. 투표 화면의 [나도 코디 추천받기]를 누를 때도 <code>signup_started</code></td><td><code>from</code>(entry · vote) · 투표에서 왔으면 투표 ID · <code>state</code>(result · closed)</td></tr>
+                <tr><td><code>signup_started</code> · <code>signup_completed</code></td><td>회원가입 시작 · 가입 완료. 투표 화면의 [나도 코디 추천받기]를 누를 때도 <code>signup_started</code></td><td><code>from</code>(entry · example · vote) · 투표에서 왔으면 투표 ID · <code>state</code>(result · closed)</td></tr>
                 <tr><td><code>avatar_completed</code></td><td>1-10 도달</td><td>얼굴 · 전신 사진을 썼는지</td></tr>
                 <tr><td><code>garment_saved</code></td><td>옷장에 옷 저장(빠르게 넣기 · 사진으로 넣기)</td><td>옷 수 · <code>source</code>(quick · photo) · <code>via</code>(list · single) · <code>to</code>(mine · wish)</td></tr>
-                <tr><td><code>color_check_answered</code></td><td>R3 ① 응답</td><td><code>answer</code>(맞아요 · 아니요)</td></tr>
+                <tr><td><code>color_check_answered</code></td><td>R3 ① 응답</td><td><code>answer</code>(맞아요 · 아니요 · 나머지도 모두 맞아요 <code>all_same</code>)</td></tr>
                 <tr><td><code>recommendation_viewed</code></td><td>C3 결과 표시</td><td>결과 수(0~3) · 상황 칩 · 날씨 출처</td></tr>
                 <tr><td><code>outfit_item_dropped</code></td><td>이번엔 빼기</td><td>뺀 옷 · 자리 · 몇 번째(1~2)</td></tr>
                 <tr><td><code>outfit_saved</code> · <code>outfit_unsaved</code></td><td>이 코디 저장 · 저장 해제</td><td>BEST · 2 · 3 · <code>from</code>(result · closet)</td></tr>
                 <tr><td><code>saved_outfit_opened</code></td><td>저장한 코디 탭 · 홈에서 코디를 열 때</td><td>코디 ID · <code>from</code>(closet · home)</td></tr>
                 <tr><td><code>avatar_draft_saved</code> · <code>avatar_draft_resumed</code> · <code>avatar_draft_discarded</code></td><td>1-2~1-9 [나중에 하기] / 1-1 · 홈 이어 하기 시트 응답</td><td>멈춘 · 이어 갈 화면(<code>step</code>) · <code>by</code>(later) · <code>from</code>(avatar · home)</td></tr>
                 <tr><td><code>garment_draft_saved</code> · <code>garment_draft_resumed</code> · <code>garment_draft_discarded</code></td><td>R1~R5 [나중에 하기] · 창 닫기 / R0 · 홈 이어 하기 시트 응답</td><td><code>step</code> · 옷 수 · <code>by</code>(later · closed) · <code>from</code>(closet · home)</td></tr>
-                <tr><td><code>poll_opened</code> · <code>vote_cast</code></td><td>투표 열기 · 방문자 투표(선택 바꾸기 포함)</td><td>후보 수 · 마감 방식 / 고른 후보(A · B · C · none) · 이유 칩 수 · <code>changed</code></td></tr>
+                <tr><td><code>poll_opened</code> · <code>vote_cast</code></td><td>투표 열기 · 방문자 투표(선택 바꾸기 포함)</td><td>후보 수 · 마감 방식 · <code>defaults</code>(바로 투표 열기) / 고른 후보(A · B · C · none) · 이유 칩 수 · <code>changed</code></td></tr>
                 <tr><td><code>purchase_decided</code></td><td>구매 고민 판단</td><td>살게요 · 보류 · 안 살게요 · 샀어요</td></tr>
             </tbody>
         </table>

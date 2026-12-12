@@ -46,9 +46,10 @@ R1 사진 올리기(카메라 · 사진첩)
 | Q2 한 벌씩 | 종류 → 세부 종류 → 기본색 12개 → 밝기(60칸) → 기장 · 핏(선택). 카드 미리보기에 "빠르게 넣음 · 템플릿 그림" |
 | R1 등록 방법 | 카메라 · 사진첩. 예시 4칸(펼친 옷 · 옷걸이 · 거울 셀카 · 전신), "쇼핑몰 스크린샷은 '갖고 싶은 옷'에 넣어요 · 코디에는 쓰지 않아요", 넣는 옷 5종 안내, 원본 삭제 안내 |
 | R2 옷 찾기 | 사진 종류 자동 판단(1-3). 찾은 옷마다 테두리 + 체크. [+ 빠진 옷 탭해서 추가] · [직접 자르기]. 품질이 나쁘면 다시 찍기 시트(1-4) |
-| R3 색 확인 | 티셔츠 견본으로 ① 맞나요? → ② 더 밝게 · 어둡게 → ③ 견본 24개(1-9) |
+| R3 색 확인 | 티셔츠 견본으로 ① 맞나요? → ② 더 밝게 · 어둡게 → ③ 견본 24개(1-9). 여러 벌이면 첫 옷 ① 아래 [나머지 n벌도 사진 색 그대로 맞아요]로 남은 옷을 한 번에 넘긴다(2026-12-13) |
 | R4 요약 · 속성 | 옷마다 요약 한 줄 + 확인 필요 칩(최대 2개). [수정]으로 세부 펼침. 스크린샷 옷은 안내 한 줄 + [N벌 갖고 싶은 옷에 넣기] |
 | R5 겹치는 옷 | 저장할 때 한 번. "이미 있는 옷" / "비슷한 옷" 두 단계 + 갖고 싶은 옷과 같으면 [옮기기](1-11) |
+| R4 · R5 저장 뒤 | 토스트 [옷장 보기] · [코디 추천 받기]. 이번 저장으로 최소 조건(상의 · 하의(또는 원피스) · 신발)을 처음 채웠으면 "코디 받을 준비가 끝났어요" + 큰 버튼 [첫 코디 받기] → 04 ①(2026-12-13) |
 | R1~R5 공통 | 왼쪽 위 ‹ 뒤로 · 오른쪽 위 [나중에 하기]. 하단 탭은 없다. [나중에 하기]는 하던 옷을 이 기기에 저장하고 홈으로 간다(1-17) |
 | R6 옷장 | 내 옷 / 갖고 싶은 옷 / **저장한 코디** 탭, 종류 칩(저장한 코디 탭에는 없음). 저장한 코디는 C3 [이 코디 저장]으로 남긴 코디를 최신순으로 보여 주고, 저장할 때의 옷 · 날씨를 그대로 쓴다(다시 계산하지 않음). 카드 → 옷 목록 + [저장 해제]. 지운 옷이 들어 있으면 "삭제된 옷 포함"(F-15). 카드 = 잘라 낸 사진(빠르게 넣은 옷은 평면 템플릿 그림). 갖고 싶은 옷 카드에 [샀어요 · 내 옷으로 옮기기]. 직접 입혀 보는 아바타는 없다 |
 
@@ -255,7 +256,7 @@ AI는 그림을 새로 그리지 않고 **템플릿을 고르는 값**만 뽑는
 | R1 | garment_add_started(entry) · garment_photo_selected(camera / gallery, n, screenshots) |
 | R0~R5 이어 하기 | garment_draft_saved(step, n, by = later / closed) · garment_draft_resumed(step, from = closet / home) · garment_draft_discarded |
 | R2 | garment_detected(photo_type = flat / worn / multi_person, found, excluded, flags, engine, ms) · garment_candidate_toggled · garment_tool_used(tap / cut, result, candidates) · photo_quality_flagged(flag, unknown_shape, answer = retake / keep / blocked) |
-| R3 | color_check_answered(answer, near) · color_step_changed · color_selected · color_confirmed(source) |
+| R3 | color_check_answered(answer = ok / slight / wrong / all_same, near, n) · color_step_changed · color_selected · color_confirmed(source) |
 | R4 | garment_attr_confirmed(attr, ai, user, conf) · garment_attr_edited |
 | R5 | garment_similar_found(level, attr_match, img_sim) · garment_duplicate_answered(answer) · garment_saved(count, edited, unknown_attrs, to = mine / wish, source) · wish_match_answered(item, answer = move / diff) · original_photo_deleted |
 | R6 | closet_viewed(tab = mine / wish / outfits, type) · garment_opened · saved_outfit_opened(outfit_id) · outfit_unsaved(outfit_id, from = closet) · style_session_started(from) · wish_bought(item_id, via = button / photo) |
