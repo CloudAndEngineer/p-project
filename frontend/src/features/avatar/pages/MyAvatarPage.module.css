@@ -1,0 +1,142 @@
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 24px 0;
+  font-size: 13px;
+  color: var(--color-ink-muted);
+}
+
+.center b {
+  font-size: 16px;
+  color: var(--color-ink);
+}
+
+.sub {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+/* 계정 메뉴 */
+.account {
+  position: relative;
+}
+
+.accountButton {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.accountButton svg {
+  fill: none;
+  stroke: var(--color-olive);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.accountButton[aria-expanded='true'] {
+  border-color: var(--color-olive);
+  background: var(--color-olive-light);
+}
+
+.caret {
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  min-width: 150px;
+  padding: 6px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-card);
+  box-shadow: 0 8px 24px rgba(41, 40, 34, 0.12);
+}
+
+.menuItem {
+  cursor: pointer;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+
+.menuItem:hover,
+.menuItem:focus-visible {
+  background: var(--color-olive-light);
+  outline: none;
+}
+
+/* 미리보기 + 수정 버튼 한 묶음: 같은 너비, 넓은 화면에서는 최대 너비로 가운데 */
+.preview {
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.empty b {
+  font-size: 16px;
+  color: var(--color-ink);
+}
+
+/* 미리보기 높이: 아바타(폭 96 → 약 300px)가 머리부터 신발까지 들어가는 높이. 세로가 짧은 화면에서는 줄여 수정 버튼이 첫 화면에 보이게 */
+.stage {
+  height: 372px;
+}
+
+@media (max-height: 640px) {
+  .stage {
+    height: 330px;
+  }
+}

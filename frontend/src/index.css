@@ -25,6 +25,10 @@
   --radius-field: 14px;
   --radius-card: 16px;
   --shadow-primary: 0 2px 8px rgba(66, 78, 53, 0.2);
+  --tabbar-height: 62px;
+  /* 중앙 정렬 앱 뷰: 모든 화면이 같은 앱 폭(최대 480px)을 쓰고, 안쪽 좌우 여백만 화면 크기에 따라 조금 다르다 */
+  --app-width: 480px;
+  --gutter: 18px;
 }
 
 *,
@@ -37,6 +41,13 @@ html,
 body,
 #root {
   min-height: 100%;
+}
+
+/* PC·태블릿: 본문에 가로 여유만 조금 더 */
+@media (min-width: 600px) {
+  :root {
+    --gutter: 24px;
+  }
 }
 
 body {

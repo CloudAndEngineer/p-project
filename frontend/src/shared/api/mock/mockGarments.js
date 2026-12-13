@@ -156,7 +156,11 @@ export function applyTagEdit(g, body) {
   if (body.formality != null && body.formality !== g.formality) { g.formality = body.formality; vs.formality = 'USER' }
   if (body.color) {
     Object.assign(g, { colorName: body.color.name, colorHex: body.color.hex, colorNeutral: body.color.neutral, color: body.color })
-    vs.color = 'USER'
+    vs.color = body.color.source === 'photo' ? 'AI' : 'USER'
+  }
+  if (body.image) {
+    g.imageUrl = body.image
+    g.entry = 'PHOTO'
   }
   if (body.attrs) {
     g.attrs = { ...g.attrs, ...body.attrs }
@@ -168,13 +172,22 @@ export function applyTagEdit(g, body) {
 }
 
 // ── 옷장 등록(설계 규칙 1 · 5번). 사진 분석은 휴대폰(브라우저) 안에서 끝나고, 서버는 잘라 낸 사진과 속성만 받는다.
-// owner: mine → 내 옷(OWNED) · wish → 갖고 싶은 옷(구매 후보 CANDIDATE와 같은 자리)
+// owner: mine → 내 옷(OWNED) · wish → 구매 후보(CANDIDATE). 사용자가 등록 화면에서 고른 저장 대상이다
 export function validateRegistered(it) {
   const t = TYPES[it.type]
   if (!t) return '종류를 골라 주세요'
   if (!/^#[0-9A-Fa-f]{6}$/.test(it.color?.hex ?? '') || !it.color?.name) return '색을 확인해 주세요'
-  if (!['mine', 'wish'].includes(it.owner)) return '이미 있는 옷인지 사고 싶은 옷인지 골라 주세요'
+  if (!['mine', 'wish'].includes(it.owner)) return '내 옷인지 구매 후보인지 골라 주세요'
   if (it.image != null && (!/^data:image\/(png|jpeg|webp);base64,/.test(it.image) || it.image.length > 600_000)) return '옷 사진을 확인해 주세요'
+  // 구매 후보는 상품 사진이 있어야 한다(PRD FR-41: 링크만으로는 등록하지 않는다)
+  if (it.owner === 'wish' && !it.image) return '구매 후보는 상품 사진이 있어야 저장할 수 있어요'
+  if (it.seasons != null && !(Array.isArray(it.seasons) && it.seasons.length && it.seasons.every((x) => ['SPRING', 'SUMMER', 'FALL', 'WINTER'].includes(x)))) return '계절을 하나 이상 골라 주세요'
+  if (it.formality != null && !(Number.isInteger(it.formality) && it.formality >= 1 && it.formality <= 5)) return '격식은 1~5예요'
+  if (it.owner === 'wish') {
+    if (it.productUrl && !/^https?:\/\/\S+$/.test(it.productUrl)) return 'http로 시작하는 상품 링크를 넣어 주세요'
+    if (it.priceKrw != null && !(Number.isInteger(it.priceKrw) && it.priceKrw >= 0 && it.priceKrw <= 100_000_000)) return '가격을 확인해 주세요'
+    if ((it.memo ?? '').length > 200) return '메모는 200자까지 쓸 수 있어요'
+  }
   for (const [k, v] of Object.entries(it.attrs ?? {})) if (v != null && !isAttrValue(it.type, k, v)) return '속성 값을 확인해 주세요'
   return null
 }
@@ -185,12 +198,15 @@ export function newRegistered(id, owner, it) {
   return {
     garmentId: id, owner, source: wish ? 'CANDIDATE' : 'OWNED', slot: t.slot, type: it.type,
     colorName: it.color.name, colorHex: it.color.hex, colorNeutral: Boolean(it.color.neutral), color: it.color, color2: it.color2 ?? null,
-    seasons: t.seasons, formality: t.formality,
+    seasons: it.seasons ?? t.seasons, formality: it.formality ?? t.formality,
     attrs: it.attrs ?? {}, attrSources: it.attrSources ?? {}, needsCheck: Boolean(it.needsCheck),
+    clientRef: it.clientRef ?? null,
     template: templateOf(it.type, it.color.hex, it.attrs, it.color2), tagStatus: 'DONE',
-    valueSources: { type: it.typeSource ?? 'USER', color: it.color.source === 'photo' ? 'AI' : 'USER', seasons: 'AI', formality: 'AI' },
+    valueSources: { type: it.typeSource ?? 'USER', color: it.color.source === 'photo' ? 'AI' : it.color.source === 'default' ? 'DEFAULT' : 'USER', seasons: it.seasonsSource ?? 'AI', formality: it.formalitySource ?? 'AI' },
+    // entry: QUICK(빠르게 넣기, 사진 없음) · PHOTO(사진 등록)
+    entry: it.entry === 'QUICK' ? 'QUICK' : 'PHOTO',
     imageUrl: it.image ?? null, registeredAt: new Date().toISOString(),
-    ...(wish ? { candidate: { productUrl: null, priceKrw: null, memo: null, decision: null, decidedAt: null, createdAt: new Date().toISOString(), fromScreenshot: true } } : {}),
+    ...(wish ? { candidate: { productUrl: it.productUrl || null, priceKrw: it.priceKrw ?? null, memo: it.memo || null, decision: null, decidedAt: null, createdAt: new Date().toISOString() } } : {}),
   }
 }
 

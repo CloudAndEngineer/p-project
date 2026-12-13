@@ -11,7 +11,8 @@ import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import { resultApi } from '../api/resultApi.js'
-import { CandidateStages, ConfirmDialog, FeedbackPanel, TitleRow } from '../components/PollParts.jsx'
+import { CandidateStages, FeedbackPanel, TitleRow } from '../components/PollParts.jsx'
+import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog.jsx'
 import { useSessionPoll } from '../hooks/useSessionPoll.js'
 import { candSize, summarize } from '../model/poll.js'
 import styles from '../components/result.module.css'
@@ -49,14 +50,14 @@ export default function PollPage() {
 
   if (query.isPending) {
     return (
-      <Screen align="center">
+      <Screen align="center" tabs>
         <Spinner size="large" />
       </Screen>
     )
   }
   if (query.isError) {
     return (
-      <Screen align="center" gap={14}>
+      <Screen align="center" gap={14} tabs>
         <p role="alert" className={styles.error}>투표를 불러오지 못했어요.</p>
       </Screen>
     )
@@ -90,7 +91,7 @@ export default function PollPage() {
       }
     }
     return (
-      <Screen width="wide" gap={14}>
+      <Screen width="wide" gap={14} tabs>
         <TitleRow onBack={toResult} backLabel="코디 결과로">
           진행 중인 투표
         </TitleRow>
@@ -155,7 +156,7 @@ export default function PollPage() {
     .sort((a, b) => b.n - a.n)
 
   return (
-    <Screen width="wide" gap={12}>
+    <Screen width="wide" gap={12} tabs>
       <TitleRow onBack={toResult} backLabel="코디 결과로">
         투표 결과
       </TitleRow>

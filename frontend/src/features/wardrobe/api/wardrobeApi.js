@@ -7,7 +7,6 @@ export const wardrobeApi = {
   register: (items) => api.post('/me/garments', { kind: 'REGISTER', items }),
   list: (kind) => api.get(`/me/garments?kind=${encodeURIComponent(kind)}`),
   update: (id, body) => api.patch(`/me/garments/${encodeURIComponent(id)}`, body),
-  startRecommend: () => api.post('/sessions', { purpose: 'RECOMMEND' }),
   // 갖고 싶은 옷으로 코디 보기: 구매 고민 세션을 열고 그 옷을 후보로 둔다
   startWish: async (garmentId) => {
     const session = await api.post('/sessions', { purpose: 'PURCHASE' })

@@ -3,6 +3,7 @@ export const queryKeys = {
   myAvatar: ['me', 'avatar'],
   share: (shareToken) => ['share', shareToken],
   session: (id) => ['sessions', id],
+  mySessions: ['me', 'sessions'],
   weather: (date, regionCode) => ['weather', date, regionCode ?? null],
   garments: (kind) => ['me', 'garments', kind ?? 'ALL'],
   garment: (id) => ['me', 'garments', 'one', id],

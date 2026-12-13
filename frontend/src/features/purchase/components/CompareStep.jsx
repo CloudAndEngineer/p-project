@@ -175,9 +175,9 @@ export function CompareStep({ look, reco, garment, loading, error, onRetry, deci
       <Spacer />
       <div className={styles.buttons}>
         <Button variant="outline" onClick={onHome}>
-          처음으로
+          구매 후보 목록
         </Button>
-        <Button onClick={onAnother}>다른 옷도 고민하기</Button>
+        <Button onClick={onAnother}>다른 옷 등록하기</Button>
       </div>
     </>
   )

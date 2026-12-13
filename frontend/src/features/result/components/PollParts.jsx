@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { sentAtText } from '../../../shared/model/poll.js'
 import { FitAvatar } from '../../../shared/renderer/FitAvatar.jsx'
-import { Button } from '../../../shared/ui/Button.jsx'
 import styles from './result.module.css'
 
 export function TitleRow({ onBack, backLabel, children }) {
@@ -66,31 +65,3 @@ export function FeedbackPanel({ notes }) {
   )
 }
 
-// 되돌릴 수 없는 동작 확인(지금 마감)
-export function ConfirmDialog({ title, body, confirmLabel, loading, onCancel, onConfirm }) {
-  const cancelRef = useRef(null)
-  useEffect(() => {
-    cancelRef.current?.focus()
-    const onKey = (e) => e.key === 'Escape' && onCancel()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onCancel])
-  return (
-    <div className={styles.backdrop}>
-      <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body" className={styles.dialog}>
-        <div className={styles.dialogText}>
-          <b id="confirm-title">{title}</b>
-          <span id="confirm-body">{body}</span>
-        </div>
-        <div className={styles.dialogButtons}>
-          <Button ref={cancelRef} variant="neutral" size="small" onClick={onCancel}>
-            취소
-          </Button>
-          <Button size="small" loading={loading} onClick={onConfirm}>
-            {confirmLabel}
-          </Button>
-        </div>
-      </div>
-    </div>
-  )
-}

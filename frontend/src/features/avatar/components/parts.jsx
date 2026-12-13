@@ -6,10 +6,11 @@ import styles from './avatar.module.css'
 
 const STAGES = ['얼굴', '몸', '다듬기']
 
-// ① 얼굴 / ② 몸 / ③ 다듬기. done이면 마지막에 ✓
+// ① 얼굴 / ② 몸 / ③ 다듬기. done이면 마지막에 ✓. stage -1 = 아직 시작 전(1-1 시작 화면)
 export function Progress({ stage, done = false }) {
+  const label = stage < 0 ? '3단계 · 얼굴 → 몸 → 다듬기' : `3단계 중 ${stage + 1}단계 · ${STAGES[stage]}`
   return (
-    <ol className={styles.progress} aria-label={`${stage + 1}단계 중 3단계 · ${STAGES[stage]}`}>
+    <ol className={styles.progress} aria-label={label}>
       {STAGES.map((s, i) => (
         <li key={s} data-state={i < stage || done ? 'done' : i === stage ? 'now' : 'todo'} aria-current={i === stage ? 'step' : undefined}>
           {'①②③'[i]} {s}
@@ -114,7 +115,8 @@ export function AvatarBust({ look, width = 206, height = 250, tag, fade = false,
 }
 
 // 전신. ruler: 실제 키 눈금(cm), marks: 빨간 부위 표시
-export function AvatarFull({ look, height = 300, width, tag, fade = false, ruler = false, heightCm, marks = [], alt = '아바타 전신' }) {
+// width: 숫자(px) 또는 '100%'(본문 폭). tagAt: 꼬리표 자리(left · right 위쪽)
+export function AvatarFull({ look, height = 300, width, tag, tagAt = 'right', fade = false, children, ruler = false, heightCm, marks = [], alt = '아바타 전신' }) {
   const units = avatarHeight(look)
   // 눈금을 쓸 때는 키 차이가 보이도록 200cm 기준으로 같은 축척을 쓴다.
   const scale = ruler ? (height - 16) / 200 : null
@@ -138,10 +140,17 @@ export function AvatarFull({ look, height = 300, width, tag, fade = false, ruler
       <div className={styles.fullFigure} style={{ bottom: 8 }}>
         <FitAvatar outfit={PLAIN_OUTFIT} look={look} width={figW} alt={alt} />
       </div>
-      {marks.map((m) => (
-        <div key={m.key} className={styles.mark} style={m.style} aria-hidden="true" />
-      ))}
-      {tag && <span className={`${styles.stageTag} ${styles.stageTagBottom}`}>{tag}</span>}
+      {/* 부위 표시(%)는 그림 둘레 상자 기준이다. 판을 넓혀도 가운데 상자(기본 폭) 안에 그린다. */}
+      {marks.length > 0 && (
+        <div className={styles.markBox} style={{ width: Math.round(height * 0.58) }}>
+          {marks.map((m) => (
+            <div key={m.key} className={styles.mark} style={m.style} aria-hidden="true" />
+          ))}
+        </div>
+      )}
+      {/* 전신은 발끝을 가리지 않게 꼬리표를 위쪽에 둔다(시안 1-8 오른쪽 · 1-9 왼쪽) */}
+      {tag && <span className={`${styles.stageTag} ${tagAt === 'right' ? styles.stageTagRight : ''}`}>{tag}</span>}
+      {children}
     </div>
   )
 }

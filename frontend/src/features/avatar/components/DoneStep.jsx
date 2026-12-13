@@ -6,7 +6,8 @@ import { AvatarFull, Progress, StepHead } from './parts.jsx'
 import styles from './avatar.module.css'
 
 // 1-10 완성. 모르는 값은 요약 줄에서 뺀다. 기본값으로 둔 항목은 [수정하기]로 그 항목부터 채울 수 있다.
-export function DoneStep({ draft, editing, onFix, onNext, onCloset }) {
+// 처음 만들었으면 홈으로, 고쳤으면 내 아바타 탭으로 돌아간다(onHome).
+export function DoneStep({ draft, editing, onFix, onHome, onNext, starting }) {
   const v = draft.values
   const defaults = defaultItems(draft)
   const parts = [
@@ -39,10 +40,10 @@ export function DoneStep({ draft, editing, onFix, onNext, onCloset }) {
       </div>
       <Spacer />
       <div className={styles.buttons}>
-        <Button onClick={onNext}>코디 준비하기</Button>
-        {onCloset && (
-          <Button variant="ghost" onClick={onCloset}>
-            옷장에 옷 넣기
+        <Button onClick={onHome}>{editing ? '내 아바타 보기' : '홈으로 가기'}</Button>
+        {!editing && (
+          <Button variant="ghost" loading={starting} onClick={onNext}>
+            바로 코디 추천받기
           </Button>
         )}
       </div>
