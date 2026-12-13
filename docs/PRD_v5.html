@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ko">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Team-Zero PRD v5 (작성 중)</title>
+        <link rel="stylesheet" href="style.css">
+        <style>
+            body { max-width: 1100px; margin: 0 auto; padding: 24px; line-height: 1.6; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+            table { margin-bottom: 16px; border-collapse: collapse; }
+            th, td { vertical-align: top; }
+            td ul { margin: 0; padding-left: 18px; }
+            .note { border-left: 4px solid #999; padding: 4px 12px; background: #fafafa; }
+            .todo { border: 1px dashed #d97706; background: #fffbeb; padding: 8px 14px; border-radius: 6px; }
+            .todo b { color: #92400e; }
+            .star { color: #d97706; }
+            .tag { display: inline-block; padding: 0 6px; border: 1px solid #999; border-radius: 4px; font-size: 12px; white-space: nowrap; }
+            .tag.ok { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+            .tag.part { background: #fef9c3; border-color: #ca8a04; color: #713f12; }
+            .tag.review { background: #eef2ff; border-color: #6366f1; color: #3730a3; }
+            .tag.no { background: #f3f4f6; border-color: #9ca3af; color: #374151; }
+            .tag.prop { background: #fff7ed; border-color: #ea580c; color: #9a3412; }
+            pre.mermaid { background: #fff; text-align: center; }
+            img { max-width: 100%; }
+            h3 { margin-top: 28px; }
+            .wires { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 12px 0 20px; }
+            .wires figure { margin: 0; border: 1px solid #d4d4d8; border-radius: 8px; background: #f8fafc; overflow: hidden; }
+            .wires figcaption { padding: 8px 14px; background: #e2e8f0; font-weight: 700; font-size: 14px; }
+            .wires pre { margin: 0; padding: 12px 14px; font-size: 14px; line-height: 1.65; white-space: pre-wrap; font-family: "D2Coding", "Nanum Gothic Coding", ui-monospace, Menlo, monospace; }
+        </style>
+    </head>
+    <body>
+        <h1>FitMe — AI 가상 피팅 서비스 PRD (v5 · 작성 중)</h1>
+
+        <table>
+            <tbody>
+                <tr><th>문서</th><td>Team-Zero PRD v5 (작성 중). 교수님이 제시한 12장 형식(PRD 강의 3주차)에 맞춰 v4를 다시 썼다. 끝의 부록에 교수님 피드백 반영 현황과 MVP 범위 밖 항목을 둔다. 작업 계획(브랜치 · 이슈)은 PRD에 넣지 않고 PR · 이슈에서 관리한다</td></tr>
+                <tr><th>작성일</th><td>2026-12-12 (v4: 2026-12-08)</td></tr>
+                <tr><th>기준 자료</th><td>팀 UI 설계 문서(아티팩트 "FitMe UI", 2026-12-10~12), 설계 근거 <code>docs/design/</code>(v5 기준 2026-12-12), 구현(<code>frontend/</code>, PR #23), 사용자 설문(2026-11-30~12-07, 66명), 교수님 피드백(2026-12, 3주차)</td></tr>
+                <tr><th>우선순위</th><td>UI 설계 문서 = <code>docs/design/</code> &gt; 이 PRD &gt; 구현. 결정의 이유는 이 문서에 길게 쓰지 않고 주제 파일 이름만 남긴다. 구현이 문서와 다른 곳은 별도 이슈로 고친다</td></tr>
+                <tr><th>표기</th><td><span class="tag ok">확정</span> 팀이 정함 · <span class="tag prop">제안</span> 팀 승인 대기 · <span class="tag review">구현 검토</span> 피드백 등으로 다시 보기로 했지만 아직 구현하지 않은 것(문서에만 두고 UI 화면과 구현에는 넣지 않는다) · <span class="tag no">Post-MVP · 제외</span> · <b>가정</b> 근거 없이 정한 값(확인 대상)</td></tr>
+                <tr><th>이전 판</th><td><a href="PRD_v4.html">PRD_v4.html</a> · 판 기록 <a href="PRD_history.md">PRD_history.md</a> · 바뀐 점은 <a href="design/changes-v4-to-v5.md">design/changes-v4-to-v5.md</a></td></tr>
+            </tbody>
+        </table>
+
+        <p class="note"><strong>한 줄 정의.</strong> 내 사진(선택)으로 만든 아바타에 <strong>내 옷장의 실제 옷</strong>을 입혀, 그날 날씨와 자리에 맞는 코디 3개를 추천하고 친구 의견까지 받는 서비스. 한 줄 요약: <strong>"내 옷장을 아는 아바타 코디 추천"</strong>.</p>
+
+        <h2>목차</h2>
+        <ol>
+            <li><a href="#s01">팀 소개</a></li>
+            <li><a href="#s02">도입 분야</a></li>
+            <li><a href="#s03">현재 문제</a></li>
+            <li><a href="#s04">사용자</a></li>
+            <li><a href="#s05">AI 기능</a></li>
+            <li><a href="#s06">업무 프로세스</a></li>
+            <li><a href="#s07">화면 정의</a> <span class="star">★</span></li>
+            <li><a href="#s08">기술 요구사항</a> <span class="star">★</span></li>
+            <li><a href="#s09">데이터 확보</a></li>
+            <li><a href="#s10">구현 방안 · 일정</a></li>
+            <li><a href="#s11">KPI</a></li>
+            <li><a href="#s12">역할 분담</a></li>
+            <li><a href="#s13">부록. 피드백 반영 현황 · MVP 범위 밖</a></li>
+        </ol>
+
+        <!-- ============================== 1 ============================== -->
+        <h2 id="s01">1. 팀 소개</h2>
+        <table>
+            <tbody>
+                <tr><th>팀</th><td>Team-Zero (저장소 <code>CloudAndEngineer/p-project</code>)</td></tr>
+                <tr><th>서비스</th><td>FitMe — 20대 초중반 대학생(취업준비생 포함)을 위한 아바타 코디 추천 반응형 웹</td></tr>
+                <tr><th>지금 단계</th><td>화면 구현(가짜 API, PR #23) 완료 · 백엔드 전 · 설문 완료 · 경쟁사 조사 전 (2026-12-12)</td></tr>
+                <tr><th>팀원 · 역할 · 연락처</th><td>
+                    <table>
+                        <thead><tr><th>팀원</th><th>맡은 영역 <span class="tag prop">임시</span></th><th>연락처</th></tr></thead>
+                        <tbody>
+                            <tr><td>팀원 A (<code>ji-hyeon-im</code>)</td><td><b>주 담당</b> 기획 · 문서 · 사용자 조사 · KPI 정의 · 코디 규칙 표</td><td>GitHub</td></tr>
+                            <tr><td>팀원 B</td><td><b>주 담당</b> 프론트엔드 · 에셋(아바타 부품 · 옷 템플릿)</td><td>GitHub</td></tr>
+                            <tr><td>팀원 C</td><td><b>주 담당</b> 백엔드 · DB · 배포 · 추천 엔진 코드</td><td>GitHub</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="todo"><b>확인 필요</b> 팀원은 3명이다(2026-12-13). 영역마다 주 담당 한 명을 두고, 결과물은 PR로 계속 올려 서로 리뷰한다(<a href="#s12">12장</a>). 연락처는 GitHub 아이디만 적고 이메일 · 전화는 팀 안에서만 공유한다. 담당 섹션 · 기능 · 커밋 범위는 <a href="#s12">12장</a></div>
+                </td></tr>
+            </tbody>
+        </table>
+
+        <!-- ============================== 2 ============================== -->
+        <h2 id="s02">2. 도입 분야</h2>
+        <table>
+            <thead><tr><th>구분</th><th>내용</th></tr></thead>
+            <tbody>
+                <tr><td>분야</td><td>패션 · 개인 스타일링. 매일 "오늘 뭐 입지?"를 정하는 일과, 면접 · 하객처럼 차려입는 자리의 옷 고르기</td></tr>
+                <tr><td>쓰는 곳</td><td>등교 전, 약속 전날, 면접 · 발표 · 결혼식 전. 친구에게 "이거 어때?"를 묻는 순간</td></tr>
+                <tr><td>왜 지금</td><td>쇼핑몰 · 브랜드의 AI 가상 피팅은 <em>팔려는 옷</em>을 입혀 본다. FitMe는 <em>이미 가진 옷</em>을 기준으로 해서 매일 쓸 이유가 있다(가설, 경쟁사 조사로 확인 예정)</td></tr>
+                <tr><td>확장 방향</td><td><span class="tag review">구현 검토</span> 대형 플랫폼(카카오 등)의 부가 모듈 · 카카오 로그인 · 공유 연계(교수님 피드백 1 · 8). 사용자 10만 명 이상이 모인 뒤 검토. <a href="#s13">부록 B</a></td></tr>
+            </tbody>
+        </table>
+
+        <!-- ============================== 3 ============================== -->
+        <h2 id="s03">3. 현재 문제</h2>
+        <p>사용자 설문(대학생 패션 · 코디 인식 및 수요 조사, 2026-11-30~12-07, <strong>66명</strong>, 편의 표본이라 방향 참고용). 복수 선택 문항은 합이 100%를 넘는다.</p>
+        <table>
+            <thead><tr><th>문제</th><th>근거</th><th>FitMe가 하는 일</th></tr></thead>
+            <tbody>
+                <tr><td>상의 · 하의 <strong>색 조합</strong>이 어렵다</td><td>45.5% (가장 큰 문제)</td><td>색 60칸으로 옷 색을 기록하고 색 점수(20점)로 조합을 고른다</td></tr>
+                <tr><td>내 <strong>체형</strong>에 맞는 옷을 찾기 어렵다</td><td>43.9%</td><td>아바타 체형 + ② "어떻게 보이고 싶나요" 칩으로 몸 보완 점수(20점)</td></tr>
+                <tr><td>나에게 <strong>어울리는 색</strong>을 모른다</td><td>33.3%. 퍼스널컬러를 알아도 적극 활용 15.2%, 모르지만 알아보고 싶다 36.4%</td><td>얼굴 사진 분석의 퍼스널컬러(참고)를 색 점수에 반영</td></tr>
+                <tr><td><strong>날씨 · 계절</strong>에 맞는 옷 고르기</td><td>27.3%</td><td>지역 예보(D+0~14) · 평년값으로 겹 수 · 겉옷 · 비를 먼저 거른다</td></tr>
+                <tr><td>친구와 꾸밈 정도 맞추기</td><td>24.2%</td><td>친구 투표 링크(로그인 없이 한 번에)</td></tr>
+                <tr><td>옷 고르는 데 시간이 걸린다</td><td>1~10분 63.6%, 10분 이상 28.8% → 시간보다 "고르기 어려움"이 문제</td><td>내 옷으로 만든 코디 3개 중 고르기</td></tr>
+                <tr><td>지금 추천은 추상적인 코디라 실제 옷과 동떨어져 효용이 낮다</td><td>교수님 피드백(핵심)</td><td>내 옷 사진에서 종류 · 색을 뽑아 아바타에 입히고, "바로 이 옷"은 실제 사진 카드로 보여 준다. 실사형 가상 피팅은 <span class="tag review">구현 검토</span></td></tr>
+            </tbody>
+        </table>
+        <h3>3-1. 지금 쓰는 대안과 한계</h3>
+        <ul>
+            <li>패션 · 메이크업 고민에 플랫폼을 쓴다 51.5% (설문). SNS · 커뮤니티 코디 사진, 날씨 앱 옷차림 안내, 친구에게 사진 보내서 묻기(팀 추정)</li>
+            <li>한계: 남의 몸 · 남의 옷이다. 내 옷장에 있는 옷으로 바꿔 생각해야 하고, 날씨 · 자리 · 체형을 한 번에 따져 주지 않는다</li>
+            <li>AI 가상 피팅 앱(Jedid 등) · 브랜드 가상 피팅(자라 등)은 경쟁사 조사 뒤 이 장에 비교표로 보강한다</li>
+        </ul>
+        <h3>3-2. 설문으로 확인한 진입 장벽</h3>
+        <p>스타일 87.9% · 키/몸무게 84.8% · 체형 74.2%는 낼 수 있지만, <strong>얼굴 사진 15.2% · 전신 사진 13.6%</strong>만 낼 수 있다. 그래서 사진은 선택이고, 사진 없이도 끝까지 쓸 수 있어야 한다. 아바타에 추천 옷을 입혀 보는 기능의 이용 의향은 4~5점 74.2%.</p>
+
+        <!-- ============================== 4 ============================== -->
+        <h2 id="s04">4. 사용자</h2>
+        <h3>4-1. 주 사용자와 페르소나</h3>
+        <p><strong>주 사용자: 20대 초중반 대학생(취업준비생 포함).</strong> v5는 이 한 집단만 본다. 옷 고르기에 신경 쓰지만 색 조합 · 체형에서 막히는 사람. 패션 · 메이크업 관심 4~5점 59.1%(설문).</p>
+        <p>그 안에서 기능 우선순위와 인수 조건을 시험할 <strong>페르소나 한 명</strong>을 둔다. "서연이라면 이 단계를 넘길까?"로 범위를 자른다. 페르소나는 판단 기준이지 사용자를 제한하지 않는다. 성별 · 학년이 달라도 흐름은 같다(성별은 1-8에서 고른다).</p>
+        <table>
+            <thead><tr><th>항목</th><th>서연 (가상 인물)</th><th>근거</th></tr></thead>
+            <tbody>
+                <tr><td>누구</td><td>23세 · 대학교 4학년 · 하반기 취업 준비</td><td>주 사용자 정의. 성별 · 나이는 <b>가정</b>(설문에 성별 문항 없음)</td></tr>
+                <tr><td>하루</td><td>평일 수업 → 도서관 · 스터디 → 주 1~2회 저녁 약속. 아침마다 5~10분 옷을 고른다</td><td>옷 고르는 시간 1~10분 63.6%. 일과는 <b>가정</b></td></tr>
+                <tr><td>고민</td><td>상의 · 하의 색 조합이 늘 같다. 허리 · 배가 신경 쓰여 바지 핏을 고르기 어렵다</td><td>색 조합 45.5% · 체형 43.9%</td></tr>
+                <tr><td>꺼리는 것</td><td>얼굴 · 전신 사진을 앱에 올리는 것. 옷을 한 벌씩 찍는 수고</td><td>사진 제공 가능 얼굴 15.2% · 전신 13.6%. 찍는 수고는 <b>가정</b></td></tr>
+                <tr><td>사용 의사</td><td>아바타에 입혀 보는 기능은 써 보고 싶다. 애매하면 친구에게 묻고 싶다</td><td>이용 의향 4~5점 74.2% · 친구와 꾸밈 맞추기 24.2%</td></tr>
+                <tr><td>이번 상황</td><td>다음 주 첫 면접. 정장 말고 가진 옷으로 단정하게</td><td><b>가정</b>([발표·면접] 칩 시나리오를 시험하려는 설정)</td></tr>
+                <tr><td>FitMe에서</td><td>[빠르게 넣기]로 옷 10여 벌 체크 → 아침 [일상] 코디 BEST → 면접 전날 [발표·면접] + ② "허리·배 · 가리게" → 친구 투표 → 사고 싶던 셔츠는 [구매 고민]</td><td>6-1 흐름, F-04 · F-06 · F-10 · F-11 인수 조건의 시나리오</td></tr>
+            </tbody>
+        </table>
+        <p class="note"><b>가정</b> 항목은 사용성 테스트 참가자에게 확인한다. 가정이 틀리면 페르소나를 고치고, 그에 기대는 결정(예: 사진 선택, 빠르게 넣기 우선)을 다시 본다.</p>
+        <h3>4-2. 사용자 사전 조사와 설계에 반영한 것</h3>
+        <table>
+            <thead><tr><th>조사</th><th>알게 된 것</th><th>설계에 반영</th></tr></thead>
+            <tbody>
+                <tr><td>설문 66명</td><td>스타일 · 키 · 체형은 내지만 얼굴 15.2% · 전신 13.6%만 사진을 낼 수 있다</td><td>사진은 선택, 사진 없이 끝까지. 사진은 브라우저 안에서만 분석</td></tr>
+                <tr><td>설문 66명</td><td>가장 큰 문제는 색 조합(45.5%) · 체형(43.9%)</td><td>색 60칸 · 색 점수 20 · R3 색 확인, 1-9 부위 칩 · ② 보완 칩</td></tr>
+                <tr><td>설문 66명</td><td>친구와 꾸밈 정도 맞추기 24.2%</td><td>로그인 없는 투표 링크</td></tr>
+                <tr><td>20대 대학생 · 취준생 옷 자료 9개 출처(2025~2026)</td><td>많이 가진 기본 품목 · 기본색</td><td>빠르게 넣기 20개 품목 · 기본색(<code>wardrobe.md</code> 1-16)</td></tr>
+                <tr><td>국내 매거진 · 기상 자료 · 취업 플랫폼</td><td>상황별 격식 · 날씨별 겹 수</td><td>상황 칩 6개와 코디 규칙(<code>recommendation.md</code> 6장)</td></tr>
+                <tr><td><span class="tag no">아직</span> 그림체 · 화면 분위기 레퍼런스</td><td>20대가 좋아하는 아바타 그림체 · 화면 톤은 아직 조사하지 않았다</td><td>경쟁 앱 · 레퍼런스 조사 뒤 반실사 1종을 유지할지 정한다(그림체 선택은 부록 B)</td></tr>
+            </tbody>
+        </table>
+        <h3>4-3. 사용 상황 (상황 칩 6개)</h3>
+        <table>
+            <thead><tr><th>칩</th><th>포함하는 자리</th><th>격식 · 활동성 (1~5)</th></tr></thead>
+            <tbody>
+                <tr><td>일상</td><td>등교 · 수업 · 카페 · 장보기</td><td>2 · 3</td></tr>
+                <tr><td>데이트·소개팅</td><td>첫 만남 · 식사 · 전시</td><td>3 · 2</td></tr>
+                <tr><td>발표·면접</td><td>면접 · 수업 발표 · 공모전 · 인턴 첫 출근</td><td>5 · 1</td></tr>
+                <tr><td>여행·축제</td><td>여행 · 대학 축제 · 페스티벌 · 나들이</td><td>1 · 5</td></tr>
+                <tr><td>운동</td><td>헬스 · 러닝 · 요가 · 가벼운 등산</td><td>1 · 5</td></tr>
+                <tr><td>하객·행사</td><td>결혼식 하객 · 돌잔치 · 기념식 · 졸업식 · 가족 행사</td><td>4 · 2</td></tr>
+            </tbody>
+        </table>
+        <p>하나만 고르고, 안 고르면 일상. [기타] · 자유 입력은 없다(LLM 없이 표로만 규칙을 고르기 위해). 근거: <code>docs/design/recommendation.md</code> 3-2.</p>
+        <h3>4-4. 역할과 권한</h3>
+        <table>
+            <thead><tr><th>동작</th><th>소유자 (로그인)</th><th>방문자 (공유 링크, 로그인 없음)</th></tr></thead>
+            <tbody>
+                <tr><td>아바타 · 옷장 · 코디 세션 만들기 · 수정 · 삭제</td><td>O</td><td>X</td></tr>
+                <tr><td>코디 열람</td><td>O (3개 + BEST)</td><td>투표 후보만</td></tr>
+                <tr><td>이번엔 빼기 · 코디 저장 · 구매 고민</td><td>O</td><td>X</td></tr>
+                <tr><td>투표 열기 · 마감 · 링크 복사</td><td>O</td><td>X</td></tr>
+                <tr><td>투표하기 · 선택 바꾸기</td><td>X</td><td>O (진행 중)</td></tr>
+                <tr><td>득표 열람</td><td>마감 뒤</td><td>진행 중: 자기 투표 뒤 · 마감 뒤: 누구나(이유 칩 집계 · 한마디 제외)</td></tr>
+                <tr><td>한마디 보내기 / 읽기</td><td>X / O</td><td>O / 자기 것만</td></tr>
+                <tr><td>옷장 · 갖고 싶은 옷 목록</td><td>O</td><td>X</td></tr>
+            </tbody>
+        </table>
+        <p>권한은 서버 한 곳에서 검사한다. 근거: <code>docs/design/result-sharing.md</code> 5장. 관리자 화면(7-7)은 운영자 역할 계정만 열 수 있다 <span class="tag ok">확정</span>.</p>
+
+        <!-- ============================== 5 ============================== -->
+        <h2 id="s05">5. AI 기능</h2>
+        <p class="note"><strong>원칙.</strong> MVP는 <strong>LLM과 외부 이미지 AI를 쓰지 않는다.</strong> 사진 분석은 이 기기의 브라우저 안(MediaPipe)에서 끝나고, 추천은 규칙과 점수로 한다. 같은 입력에 같은 결과가 나와 테스트할 수 있고, 사진을 외부로 보내지 않아 동의 · 비용 부담이 없다. 근거: <code>docs/design/llm.md</code>.</p>
+        <table>
+            <thead><tr><th>기능</th><th>방식</th><th>입력 → 출력</th><th>상태</th></tr></thead>
+            <tbody>
+                <tr><td>얼굴 분석</td><td>MediaPipe Face Landmarker + 비율 · 색 규칙 (브라우저)</td><td>얼굴 사진(선택) → 얼굴형 · 피부톤 · 퍼스널컬러(참고) · 헤어 길이 · 머리색 · 안경</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>전신 분석</td><td>Pose Landmarker + Image Segmenter + 비율 규칙 (브라우저)</td><td>전신 사진(선택) → 어깨/골반 비율 · 체격 · 체형. 키 · 성별은 추정하지 않음</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>옷 찾기 · 속성</td><td>Pose + 멀티클래스 셀피 분할, 탭해서 추가는 Interactive Segmenter, 대표색은 k-means → 60칸 (브라우저)</td><td>옷 사진 → 옷 영역 · 종류 · 대표색 · 부품. 모르는 속성은 R4 질문으로</td><td><span class="tag ok">확정</span> · 속성 분류 모델 <span class="tag prop">확인 필요</span></td></tr>
+                <tr><td>코디 추천</td><td>규칙 기반: 조합 → 빼기 → 100점(날씨 25 · 상황 25 · 색 20 · 몸 보완 20 · 새 옷 10) → 서로 2자리 이상 다른 3개, 1등 BEST</td><td>상황 칩 · 날씨 · ② 칩 · 아바타 · 내 옷 → 코디 최대 3개 + 근거 + 챙기세요 · 피하는 게 좋아요</td><td>방식 <span class="tag ok">확정</span> · 가중치 <span class="tag prop">제안</span></td></tr>
+                <tr><td>이번엔 빼고 다시 고르기</td><td>코디 속 옷을 탭해 이번 추천에서만 빼고 다시 계산(최대 2벌)</td><td>뺀 옷 → 새 3개</td><td><span class="tag ok">확정</span> · 구현 전</td></tr>
+                <tr><td>구매 고민 도우미</td><td>후보 1벌을 슬롯에 고정하고 나머지를 내 옷으로 조합, 비슷한 옷 찾기</td><td>후보 → 함께 입을 코디 + "비슷한 옷이 이미 있어요"</td><td><span class="tag prop">제안</span> · 구현 초안</td></tr>
+            </tbody>
+        </table>
+        <p>실사형 가상 피팅 · 3D 아바타 · 트렌드 분석 · LLM은 MVP에서 만들지 않는다. 다시 볼 조건은 <a href="#s13">부록 B</a>.</p>
+
+        <!-- ============================== 6 ============================== -->
+        <h2 id="s06">6. 업무 프로세스</h2>
+        <h3>6-1. 첫 사용</h3>
+        <p>큰 단계만 그린다. 화면마다 어느 버튼이 어디로 가는지는 7장 표에 있다. 단계 순서는 11-3 퍼널과 같다.</p>
+        <pre class="mermaid">
+flowchart TD
+    A[첫 화면] --> B[가입 · 로그인]
+    B --> C["아바타 만들기 1-1~1-10<br/>사진은 선택"]
+    C --> G{"옷장 최소 조건<br/>상의 + 하의(원피스) + 신발"}
+    G -->|미충족: 옷 넣기| R["옷장 R0<br/>빠르게 넣기 또는 사진으로 넣기"]
+    R --> G
+    G -->|충족: 코디 준비하기| P["코디 준비<br/>2-1 상황 · 날짜 · 지역<br/>② 어떻게 보이고 싶나요"]
+    P --> C3[C3 코디 3개 + BEST]
+    C3 -->|이번엔 빼고 다시 고르기| C3
+    C3 --> S[저장 또는 친구 투표 열기]
+    S -. 공유 링크 .-> V["방문자 투표 · 한마디<br/>로그인 없음"]
+        </pre>
+        <p>옷장 단계는 강제하지 않는다. 별도 파일: <code>docs/diagrams/user-flow.mermaid</code>(화면 단위 상세 흐름).</p>
+        <h3>6-2. 재방문</h3>
+        <pre class="mermaid">
+flowchart LR
+    A[로그인] --> H[홈]
+    H -->|코디 추천| J["2-1 → ② → C3<br/>옷장 미충족이면 옷 넣기"]
+    H -->|구매 고민| P["후보 1벌 → 함께 입을 코디<br/>살게요 · 보류 · 안 살게요"]
+    H -->|옷장| W["R6 내 옷 · 갖고 싶은 옷 · 저장한 코디"]
+    W -->|저장한 코디| S["저장할 때 코디 다시 보기<br/>저장 해제"]
+    H -->|아바타 수정| E[1-5 편집기]
+    P -->|샀어요| M[내 옷으로 옮김]
+    W -->|갖고 싶은 옷에서 샀어요| M
+        </pre>
+        <h3>6-3. 운영자: 측정과 개선</h3>
+        <pre class="mermaid">
+flowchart LR
+    U[사용자 · 방문자 화면] -->|이벤트 F-13| L[(event_log)]
+    L -->|서버 SQL 집계| AD[A-1 관리자 화면]
+    AD -->|이탈이 큰 화면을 다음 판에서 고침| U
+        </pre>
+        <h3>6-4. 추천 계산 순서</h3>
+        <ol>
+            <li>후보 = 내 옷(갖고 싶은 옷 · 이번에 뺀 옷 제외)</li>
+            <li>날씨: 예보(D+0~14) · 평년값(D+15~1년) · 계절(지역 없음) 중 하나로 겹 수 · 겉옷 두께 · 비 · 눈을 정한다</li>
+            <li>상황: 격식 · 활동성으로 피할 옷을 빼고 가중치를 준다</li>
+            <li>② 보완 칩: 남은 후보 안에서 핏 · 기장 · 색 점수</li>
+            <li>100점 점수 → 서로 2자리 이상 다른 3개, 1등 BEST</li>
+            <li>챙기세요(우산 · 장화 · 목도리 · 장갑) · 피하는 게 좋아요 카드</li>
+        </ol>
+        <p>근거: <code>docs/design/recommendation.md</code> 2장, <code>weather.md</code>.</p>
+
+        <!-- ============================== 7 ============================== -->
+        <h2 id="s07">7. 화면 정의 <span class="star">★</span></h2>
+        <p>화면 ID는 팀 UI 설계 문서(와이어프레임) 기준이다. 반응형 웹이라 모바일 폭(390px) 우선, 데스크톱은 같은 화면을 가운데 정렬한다. 세부 규칙은 오른쪽 근거 문서에 있다.</p>
+
+        <h3>7-0. 공통: 하단 탭 · 첫 화면 · 홈 · 내 아바타</h3>
+        <table>
+            <thead><tr><th>항목</th><th>결정</th><th>상태</th></tr></thead>
+            <tbody>
+                <tr><td>하단 탭</td><td>홈 · 코디 · 옷장 · 내 아바타 4칸. <b>돌아다니는 화면</b>(홈, C3 코디 결과, R6 옷장, 내 아바타)에만 보인다. <b>단계 화면</b>(가입 · 로그인, 1-1~1-10, R0~R5 · Q1 · Q2, 코디 준비 ① · ②, 투표 만들기 · 관리)에는 탭 없이 ‹ 뒤로와 진행 표시만 둔다. 친구 투표 화면(로그인 없음)과 관리자 A-1에도 없다</td><td><span class="tag ok">채택</span> UI 05 · 03 · 08 (2026-12-13)</td></tr>
+                <tr><td>탭을 나눈 이유</td><td>처음 사용자는 아바타 · 옷이 없어 단계 화면에서 탭을 눌러도 갈 곳이 빈 화면뿐이고, 한 바퀴를 끝내기 전 빠져나가는 출구만 늘어난다. 돌아다니는 화면끼리는 C3 → 저장한 코디 → 홈처럼 오가는 일이 잦다</td><td>—</td></tr>
+                <tr><td>단계 화면에서 나가기</td><td>왼쪽 위 ‹ 뒤로, 오른쪽 위 <b>[나중에 하기]</b>. 누르면 하던 값을 이 기기에 저장하고 홈으로 간다. 홈의 큰 버튼이 [아바타 이어 만들기] · [넣던 옷 이어서 넣기]로 바뀐다. 이름을 [홈으로]로 하지 않은 이유: 어디로 가는지보다 <b>하던 게 남는다</b>는 걸 알려야 나갔다가 돌아오고, [홈으로]는 지금 입력을 버리는 것처럼 읽힌다. 짧은 단계(코디 준비 ① ② · 투표 만들기)는 ‹ 뒤로만 둔다</td><td><span class="tag ok">채택</span> UI 02(1-2 · 1-4 · 1-5 · 1-6 · 1-8 · 1-9) · 03(R1~R5) · 08</td></tr>
+                <tr><td>홈 (H1)</td><td>로그인하면 오는 곳(아바타가 없으면 1-1로). 위에서부터 <b>처음 한 바퀴</b> 카드(아바타 → 옷 넣기 → 첫 코디 → 저장 또는 투표, 다 하면 사라짐) · 마감된 투표 결과 카드 · 큰 버튼 하나(옷장 최소 조건 미달이면 [옷 넣기], 아니면 [오늘 코디 추천 받기]) · 저장한 코디 최근 2개 · 옷장과 구매 고민 입구</td><td><span class="tag ok">채택</span> UI 08 · 처음 한 바퀴 카드는 <span class="tag prop">제안</span></td></tr>
+                <tr><td>내 아바타 (H2)</td><td>저장한 아바타와 값마다 출처(사진 · 직접 · 기본값). [다듬기] → 1-5, [사진으로 다시 만들기] → 1-1. 아래에 사진 이용 동의(철회) · 로그아웃 · 계정 삭제. 설정 화면은 따로 두지 않는다(MVP)</td><td><span class="tag ok">채택</span> UI 08</td></tr>
+                <tr><td>빠른 한 바퀴 장치</td><td>첫 사용자가 아바타 → 옷 → 첫 코디 → 저장 · 투표를 끝까지 돌도록 단계를 줄인다.
+                    <ul>
+                    <li><b>01:</b> 첫 화면 예시 카드를 누르면 가입 전에 <b>코디 결과 예시</b>를 보기만 한다(예시 옷장, 저장 · 투표는 가입 뒤)</li>
+                    <li><b>03 R3:</b> [맞아요]를 누르면 바로 다음 옷으로 넘어간다(확인을 두 번 누르지 않음). [이 옷과 나머지 n벌도 모두 사진 색 그대로 맞아요]로 남은 옷 색 확인을 한 번에 넘긴다</li>
+                    <li><b>03 저장:</b> 최소 조건(상의 · 하의 · 신발)을 막 채운 저장이면 토스트가 큰 버튼 [첫 코디 받기]가 된다</li>
+                    <li><b>04:</b> 새 장치 없음. ① [다음] · ② [건너뛰기] 두 번이면 C3. ② 보완 칩은 체형 고민에 답하는 자리라 숨기지 않는다</li>
+                    <li><b>05:</b> 첫 저장이면 "첫 코디를 저장했어요 · 처음 한 바퀴 끝!"과 [친구에게 투표 맡기기 →] 한 줄</li>
+                    <li><b>06:</b> 후보는 BEST · 코디 2 · 3이 미리 골라져 있고, [바로 투표 열기]로 기본 질문 · 마감(3시간 후)으로 연다. 바꾸려면 [질문 · 마감 바꾸기]</li>
+                    </ul>
+                    하지 않는 것: 가입 건너뛰기 · 샘플 옷장으로 추천 돌리기(내 옷으로 추천한다는 핵심이 흐려짐), 기본 옷 3벌 미리 체크(없는 옷이 섞이면 첫 추천이 틀림)</td><td><span class="tag ok">채택</span> UI 01 · 03 · 05 · 06 (2026-12-13)</td></tr>
+                <tr><td>코디 탭</td><td>최근 코디 결과(C3)가 있으면 C3, 없으면 코디 준비 ①</td><td><span class="tag prop">제안</span></td></tr>
+                <tr><td>데스크톱</td><td>폭 768px 이상에서는 같은 4칸을 화면 위쪽 메뉴로 둔다</td><td><span class="tag prop">제안</span></td></tr>
+                <tr><td>첫 화면(<code>entry</code>)</td><td>오른쪽 위 [로그인] · "오늘 뭐 입지? 내 옷장에서 골라 드려요" · 코디 결과 예시(BEST + 코디 2 · 3, 이유 칩) · 3단계(사진 없이도 · 목록에서 체크 · 3개 + BEST와 친구 투표) · "사진 원본은 서버로 보내지 않아요" · [시작하기]. 설문의 색 조합 · 체형 · 사진 제공 부담(3장)을 첫 화면 문구로 바로 답한다</td><td><span class="tag ok">채택</span> UI 01 (2026-12-13)</td></tr>
+            </tbody>
+        </table>
+
+        <h3>7-1. 아바타 생성 (1-1~1-10) — <code>docs/design/avatar.md</code></h3>
+        <table>
+            <thead><tr><th>ID</th><th>화면</th><th>주요 요소</th><th>버튼 → 다음</th><th>예외</th></tr></thead>
+            <tbody>
+                <tr><td>1-1</td><td>시작</td><td>얼굴 → 몸 → 다듬기 3단계 안내</td><td>[사진으로 만들기] → 1-2 · [사진 없이 직접 고를게요] → 1-4(기본값)</td><td>만들던 값이 이 기기에 있으면 "만들던 아바타가 있어요" 시트 → [이어서 만들기] · [처음부터 만들기] (F-16)</td></tr>
+                <tr><td>1-2</td><td>얼굴 사진</td><td>사진 칸 → [사진 찍기] [앨범에서 고르기]. 처음이면 사진 이용 동의 시트(계정당 한 번). "사진은 이 기기의 브라우저 안에서만 분석하고 저장하지 않아요"</td><td>[다음] → 1-3 · [건너뛰기] → 1-4</td><td>동의 거부 → [사진 없이 계속]. 카메라 거부 → 사이트 설정 안내 + [앨범에서 고르기] [사진 없이 계속]</td></tr>
+                <tr><td>1-3</td><td>얼굴 분석 중</td><td>진행 표시. 뒤로 가기 · 건너뛰기 없음</td><td>끝나면 자동 1-4</td><td>8초 지연 안내, 20초 중단 → [사진 없이 계속]. 모델 받기 실패는 자동 재시도 1회</td></tr>
+                <tr><td>1-4</td><td>얼굴 확인</td><td>상반신 아바타, 안경 토글, 신뢰도 낮은 항목만 안내 한 줄</td><td>[좋아요, 다음] → 1-6 · [바꾸고 싶은 곳이 있어요] → 1-5</td><td>—</td></tr>
+                <tr><td>1-5</td><td>편집기</td><td>탭 3개: 얼굴(얼굴형 5 · 피부톤 7 · 퍼스널컬러) / 헤어 / 꾸미기. 미리보기 고정, 즉시 반영</td><td>[완료] → 1-4</td><td>—</td></tr>
+                <tr><td>1-6 · 1-7</td><td>전신 사진 · 분석 중</td><td>1-2 · 1-3과 같은 흐름. 동의했으면 다시 묻지 않음</td><td>[다음] → 1-7 → 1-8 · [건너뛰기] → 1-8</td><td>발끝 잘림 · 헐렁한 옷 안내</td></tr>
+                <tr><td>1-8</td><td>몸 확인</td><td>성별 · 키(150~190cm 눈금) · 어깨/골반(읽기 전용) · 체격 · 체형</td><td>[이 몸으로 확정] → 1-9 · [건너뛰기] → 168cm · 보통 · 체형 모름</td><td>—</td></tr>
+                <tr><td>1-9</td><td>내 몸과 다른 곳</td><td>부위 7칩 × 3단계(머리 크기 · 어깨 · 팔뚝 · 허리 · 골반·엉덩이 · 허벅지 · 다리 길이), 즉시 변형</td><td>[아바타 완성] · [건너뛰기] → 1-10</td><td>—</td></tr>
+                <tr><td>1-10</td><td>완성</td><td>0.4초 등장(처음 한 번, 동작 줄이기면 생략). 요약 줄 + [수정하기]</td><td>옷장 최소 조건 충족 → [코디 준비하기] → 2-1 · 미충족 → [옷 넣기] → R0</td><td>MVP 아바타는 정지 상태(움직임 <span class="tag review">구현 검토</span>)</td></tr>
+            </tbody>
+        </table>
+
+        <h3>7-2. 옷장 등록 (R0 · Q1 · Q2 · R1~R6) — <code>docs/design/wardrobe.md</code></h3>
+        <table>
+            <thead><tr><th>ID</th><th>화면</th><th>주요 요소</th><th>버튼 → 다음</th><th>예외</th></tr></thead>
+            <tbody>
+                <tr><td>R0</td><td>넣는 방법</td><td>"코디 추천에 필요한 옷: 상의 · 하의(또는 원피스) · 신발" 진행 표시</td><td>[빠르게 넣기] → Q1 · [사진으로 넣기] → R1</td><td>—</td></tr>
+                <tr><td>Q1</td><td>목록 체크</td><td>20대 대학생 · 취준생 자료로 고른 20개(상의 5 · 하의 5 · 아우터 5 · 원피스 1 · 신발 4) 체크 + 10색. 모양은 품목마다 정해 둠</td><td>[N벌 옷장에 넣기] → R6 · [목록에 없는 옷] → Q2</td><td>—</td></tr>
+                <tr><td>Q2</td><td>한 벌씩 만들기</td><td>종류 → 세부 종류 → 기본색 12 → 밝기 5(60칸) → 기장 · 핏(선택). "빠르게 넣음 · 템플릿 그림"</td><td>저장 → R6</td><td>—</td></tr>
+                <tr><td>R1</td><td>등록 방법</td><td>카메라 · 사진첩, 예시 4칸, "쇼핑몰 스크린샷은 '갖고 싶은 옷'에 넣어요", 원본 삭제 안내</td><td>사진 고르기 → R2</td><td>카메라 거부 → 사이트 설정 안내 + [사진첩에서 고르기]</td></tr>
+                <tr><td>R2</td><td>옷 찾기</td><td>사진 종류 자동 판단, 찾은 옷마다 테두리 + 체크, [+ 빠진 옷 탭해서 추가] · [직접 자르기]</td><td>[다음] → R3</td><td>흐림 · 어두움이면 다시 찍기 시트(강제 아님). 여러 명이면 "내 옷을 탭해 주세요"</td></tr>
+                <tr><td>R3</td><td>색 확인</td><td>티셔츠 견본 ① 맞나요? → ② 더 밝게 · 어둡게 → ③ 견본 24개</td><td>[맞아요] → R4</td><td>—</td></tr>
+                <tr><td>R4</td><td>요약 · 속성</td><td>옷마다 요약 한 줄 + 확인 필요 칩(최대 2개), [수정]으로 세부</td><td>저장 → R5(겹칠 때만) → R6</td><td>스크린샷 옷은 [N벌 갖고 싶은 옷에 넣기]</td></tr>
+                <tr><td>R5</td><td>겹치는 옷</td><td>"이미 있는 옷" / "비슷한 옷", 갖고 싶은 옷과 같으면 [옮기기]</td><td>저장할 때 한 번</td><td>—</td></tr>
+                <tr><td>R6</td><td>옷장</td><td>내 옷 / 갖고 싶은 옷 / 저장한 코디 탭, 종류 칩, 카드 = 잘라 낸 사진(빠르게 넣은 옷은 템플릿 그림). 저장한 코디 카드 = 작은 아바타 + 날짜 · 상황 · 그때 날씨 + 옷 이름</td><td>갖고 싶은 옷 [샀어요 · 내 옷으로 옮기기] · 저장한 코디 [저장 해제]</td><td>저장한 코디에 지운 옷이 있으면 "삭제된 옷 포함"</td></tr>
+            </tbody>
+        </table>
+
+        <h3>7-3. 코디 준비 (2-1 · ②) — <code>docs/design/recommendation.md</code> · <code>weather.md</code></h3>
+        <table>
+            <thead><tr><th>ID</th><th>화면</th><th>주요 요소</th><th>버튼 → 다음</th><th>예외</th></tr></thead>
+            <tbody>
+                <tr><td>2-1</td><td>상황 · 날짜 · 지역</td><td>상황 칩 6개(하나), 날짜(오늘~1년 뒤), 지역(광역 → 시·군). 모두 선택. 날씨 줄에 출처(예보 / 평년 / 날씨 미반영)</td><td>[다음] → ②</td><td>안 고르면 일상 · 오늘 · 최근 지역. 지역이 하나도 없으면 계절 기준. [하객·행사]는 "결혼식, 돌잔치, 기념식 등 단정한 자리 기준" 안내</td></tr>
+                <tr><td>②</td><td>어떻게 보이고 싶나요</td><td>부위 8(4열 × 2줄) · 방향 12, 부위마다 하나. 지난번 [적용하기] 값이 선택된 채로 나옴</td><td>[적용하기] → C3(저장) · [건너뛰기] → C3(이번만 반영 안 함)</td><td>칩을 바꿔도 아바타는 그대로(1-9와 다름)</td></tr>
+            </tbody>
+        </table>
+
+        <h3>7-4. 코디 결과 (C3) — <code>docs/design/result-sharing.md</code></h3>
+        <table>
+            <thead><tr><th>영역</th><th>내용</th></tr></thead>
+            <tbody>
+                <tr><td>아바타 · 탭</td><td>BEST · 코디 2 · 코디 3 탭, 바꾸면 아바타 옷이 바뀐다(0.5초 이내, 권장 0.2초)</td></tr>
+                <tr><td>날씨 줄</td><td>기온 + 출처(예보 / 평년 / 날씨 미반영)</td></tr>
+                <tr><td>아바타 옆 카드</td><td>챙기세요(우산 · 장화 · 목도리 · 장갑), 피하는 게 좋아요(이번에 뺀 내 옷 · 피할 차림). 묶음마다 최대 3개</td></tr>
+                <tr><td>사진 카드</td><td>코디의 실제 옷 사진(상의 또는 원피스 · 하의 · 아우터 · 신발). 아바타는 "함께 입으면 어떤 느낌", 사진은 "바로 이 옷"</td></tr>
+                <tr><td>근거</td><td>고른 입력과 결과만(점수 · 체형 이름 · 몸 평가 말은 숨김). [왜 이 코디예요?]</td></tr>
+                <tr><td>버튼</td><td>옷 탭 → [이번엔 빼고 다시 고르기](최대 2벌) · [이 코디 저장](누르면 "저장했어요 ✓", 다시 누르면 해제. 옷장 › 저장한 코디에서 다시 본다) · [친구에게 투표 맡기기]</td></tr>
+                <tr><td>예외</td><td>1~2개면 있는 만큼. 0개면 "상의 + 하의(또는 원피스)와 신발이 1벌 이상 있어야 해요" + [옷 넣기]</td></tr>
+            </tbody>
+        </table>
+
+        <h3>7-5. 친구 공유 · 투표 · F2 — <code>docs/design/result-sharing.md</code> 4~5장</h3>
+        <table>
+            <thead><tr><th>화면</th><th>주요 요소</th><th>상태</th></tr></thead>
+            <tbody>
+                <tr><td>투표 만들기 <code>/sessions/:id/poll/new</code></td><td>후보 2~3개(A · B · C) → 질문(40자) · 자동 마감(1시간 · 3시간 · 오늘 밤 12시 · 직접) → [투표 열기]. 처음 공유 때 "친구가 나를 닮은 아바타를 볼 수 있어요"</td><td><span class="tag ok">확정</span> · 구현 초안</td></tr>
+                <tr><td>진행 중 (소유자) <code>/sessions/:id/poll</code></td><td>링크 복사 · 공유, 참여 수, 남은 시간, [지금 마감]. 득표는 마감 뒤에만</td><td>구현 초안</td></tr>
+                <tr><td>투표 (방문자) <code>/s/:shareToken</code></td><td>로그인 없이 A · B(· C) · "다 아쉬워요"(이유 칩 0~2개), 한마디(소유자만 봄). 진행 중에는 자기 투표 뒤에만 득표, 마감 뒤에는 누구나 최종 득표 · 비율 · 1위</td><td>구현 초안</td></tr>
+                <tr><td>가입 유도 (방문자)</td><td>투표 뒤 결과 화면 · 마감 화면 아래 [나도 코디 추천받기] → 01 소개 화면 "○○님 투표에서 왔어요"(링크 ID를 <code>ref</code>로 유지) → 회원가입 → 02 아바타 만들기</td><td><span class="tag ok">채택</span> UI 06 · 01 (2026-12-12)</td></tr>
+                <tr><td>마감 결과 (소유자)</td><td>요약 문구, 후보별 득표 · 비율, 이유 칩 집계, 받은 한마디. 투표는 BEST를 바꾸지 않음</td><td>구현 초안</td></tr>
+                <tr><td>F2 친구 꾸미기</td><td>친구가 옷 종류 · 색을 바꿔 제안. "{이름}에게 어울리는 색" 줄</td><td><span class="tag prop">미정</span> 저장 · 게시 · 권한 확인 필요</td></tr>
+            </tbody>
+        </table>
+
+        <h3>7-6. 홈 · 구매 고민</h3>
+        <table>
+            <thead><tr><th>화면</th><th>주요 요소</th><th>상태</th></tr></thead>
+            <tbody>
+                <tr><td>홈 <code>/sessions/new</code></td><td>[코디 추천] (옷장 최소 조건 미충족이면 [옷 넣기]) · [구매 고민] · [옷장] · [아바타 수정]</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>구매 고민 <code>/sessions/:id/purchase</code></td><td>후보 1벌 등록 → 함께 입을 코디 최대 3개 → "비슷한 옷이 이미 있어요" 나란히 비교 → 살게요 · 보류 · 안 살게요 · 샀어요(옷장으로 옮김)</td><td><span class="tag prop">제안</span> · 구현 초안. 갖고 싶은 옷과의 입구 관계 확인 필요</td></tr>
+            </tbody>
+        </table>
+
+        <h3>7-7. 관리자 화면 (A-1) <span class="tag ok">확정</span></h3>
+        <table>
+            <thead><tr><th>화면</th><th>주요 요소</th><th>상태</th></tr></thead>
+            <tbody>
+                <tr><td>A-1 관리자 <code>/admin</code> (운영자만)</td><td>기간(오늘 · 7일 · 30일) → 제품 KPI 숫자(11-4) → 퍼널 표(단계 · 들어온 수 · 다음 단계 비율 · 여기서 끝난 방문) → 마지막으로 본 화면 Top 5. 차트 라이브러리 없이 표 + 가로 막대</td><td><span class="tag ok">확정</span> (2026-12-12) · UI 설계 문서 "07 관리자 (운영자용)"</td></tr>
+            </tbody>
+        </table>
+
+        <h3>7-8. 핵심 화면 와이어프레임</h3>
+        <p>흐름이 갈리는 세 화면과 관리자 화면. 실제 배치가 아니라 <b>무엇이 어떤 순서로 있고, 버튼이 어디로 가는지</b>만 보여 준다. 배치 · 크기는 팀 UI 설계 문서를 따른다.</p>
+        <div class="wires">
+            <figure><figcaption>1-10 완성</figcaption><pre>
+( 아바타 전신 )
+  처음 한 번 0.4초 등장, 그 뒤 정지
+
+163cm · 보통 체격 · 웜톤
+[수정하기]
+--------------------------------
+옷장 최소 조건을 채웠으면
+  [코디 준비하기] → 2-1
+못 채웠으면
+  [옷 넣기] → R0
+</pre></figure>
+            <figure><figcaption>R0 옷 넣는 방법</figcaption><pre>
+코디 추천에 필요한 옷
+  [v] 상의
+  [ ] 하의 또는 원피스
+  [ ] 신발
+--------------------------------
+[빠르게 넣기]
+  목록 체크(Q1) · 한 벌씩(Q2) → R6
+[사진으로 넣기]
+  사진 → 옷 찾기 → 색 → 확인 → R6
+</pre></figure>
+            <figure><figcaption>C3 코디 결과</figcaption><pre>
+[BEST] [코디 2] [코디 3]
+12°C · 비 70% · 3mm · 예보
+--------------------------------
+( 아바타: 고른 코디를 입힘 )
+  탭을 바꾸면 0.5초 안에 다시 그림
+챙기세요: 우산
+피하는 게 좋아요: 흰 운동화
+--------------------------------
+사진 카드: 상의 · 하의 · 아우터 · 신발
+[왜 이 코디예요?]
+--------------------------------
+옷 탭 → [이번엔 빼고 다시 고르기]
+[이 코디 저장]
+[친구에게 투표 맡기기]
+</pre></figure>
+            <figure><figcaption>A-1 관리자 (운영자만)</figcaption><pre>
+기간: (오늘) (7일) (30일)
+--------------------------------
+제품 KPI
+  첫 화면 이탈률 · 아바타 완성률
+  옷장 최소 조건 달성률 · ...
+--------------------------------
+퍼널 (단계마다 들어옴 · 다음 단계
+      비율 · 여기서 끝난 방문)
+  첫 화면 → 가입 → 1-1 → 1-10
+  → 옷장 조건 → 2-1 → C3
+  → 저장 · 투표
+--------------------------------
+마지막으로 본 화면 Top 5
+</pre></figure>
+        </div>
+
+        <!-- ============================== 8 ============================== -->
+        <h2 id="s08">8. 기술 요구사항 <span class="star">★</span></h2>
+        <h3>8-1. 기술 스택</h3>
+        <table>
+            <thead><tr><th>영역</th><th>선정</th><th>이유</th><th>상태</th></tr></thead>
+            <tbody>
+                <tr><td>앱 형태</td><td>반응형 웹 하나(모바일 우선)</td><td>설치 없이 공유 링크로 바로 열린다. 앱 하나만 만든다</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>Frontend</td><td>React 19 · Vite 8 · React Router 7 · TanStack Query 5 · CSS Modules · oxlint</td><td>입력 단계가 많은 폼과 상태에 따라 다시 그리는 아바타. 가짜 API(<code>VITE_API_MOCK</code>)로 백엔드 없이 시연</td><td><span class="tag ok">확정</span> (구현)</td></tr>
+                <tr><td>사진 분석</td><td>MediaPipe <code>@mediapipe/tasks-vision</code> (브라우저)</td><td>사진이 기기를 떠나지 않는다. 모델 파일만 처음 한 번 받는다</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>렌더러</td><td>브라우저 SVG 부품 조립(<code>buildAvatarSvg.js</code>). 메시 변형 · 명암은 Canvas 2D / WebGL(PixiJS v8 후보)</td><td>코디 전환 0.5초를 네트워크와 무관하게 지킨다</td><td>SVG <span class="tag ok">확정</span> · 메시 <span class="tag prop">검증 후 확정</span></td></tr>
+                <tr><td>Backend</td><td>Spring Boot 모듈형 모놀리스</td><td>실행할 서버는 API와 DB 두 개. 학생 팀이 운영할 수 있다</td><td><span class="tag prop">채택(설계)</span></td></tr>
+                <tr><td>DB · 저장소</td><td>PostgreSQL · S3 호환 비공개 버킷 + 만료 주소</td><td>저장하는 이미지는 잘라 낸 옷 PNG뿐</td><td>DB <span class="tag ok">확정</span> · 저장소 <span class="tag prop">제안</span></td></tr>
+                <tr><td>날씨</td><td>Open-Meteo 예보(D+0~14, 강수 확률 · 강수량 · 적설) + 기상청 평년값(D+15~1년)</td><td>예보 · 평년 경계를 하나로(ADR-001). 무료는 비상업 조건</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>인증</td><td>세션 쿠키(HttpOnly) + CSRF 토큰</td><td>SPA와 API를 같은 도메인으로</td><td><span class="tag prop">제안</span></td></tr>
+                <tr><td>배포</td><td>서버 1대 + Docker Compose(Nginx · 앱 · PostgreSQL), GitHub Actions</td><td>CORS · 쿠키 문제 없음</td><td><span class="tag prop">제안</span></td></tr>
+                <tr><td>LLM · 외부 이미지 AI</td><td>없음</td><td>5장 원칙</td><td><span class="tag ok">확정</span> (MVP)</td></tr>
+            </tbody>
+        </table>
+        <p>근거: <code>docs/design/architecture.md</code>. 모듈 · ERD · API는 구조 설계 문서(<code>docs/02-design/features/fit-me-mvp.design.md</code>)에 있다. 그 문서는 아직 PRD v4 기준이라 이 PRD가 머지된 뒤 v5로 갱신한다(이벤트 로그 · 관리자 API 포함).</p>
+        <h3>8-2. 시스템 구성</h3>
+        <pre class="mermaid">
+flowchart LR
+    U[사용자 브라우저<br/>React SPA · MediaPipe · SVG 렌더러] -->|/api HTTPS| N[Nginx]
+    V[방문자 브라우저<br/>/s/shareToken] --> N
+    AD[운영자 브라우저<br/>/admin] --> N
+    N --> S[Spring Boot<br/>auth · avatar · wardrobe · session · recommendation · share · analytics]
+    S --> D[(PostgreSQL<br/>업무 데이터 · event_log)]
+    S --> O[(S3 호환 저장소<br/>잘라 낸 옷 PNG)]
+    S --> W[Open-Meteo · 기상청 평년값]
+        </pre>
+        <p>별도 파일: <code>docs/diagrams/system-component_v2.mermaid</code>. 사진 원본은 서버로 가지 않는다. 이벤트 로그는 같은 PostgreSQL에 두고 외부 분석 도구로 보내지 않는다.</p>
+        <h3>8-3. 기능 요구사항</h3>
+        <p>인수 조건은 Given(상황) · When(동작) · Then(결과)으로 쓴다. 이 문장이 테스트 이름이 된다.</p>
+        <table>
+            <thead><tr><th>ID</th><th>요구사항</th><th>인수 조건 (Given · When · Then)</th><th>화면</th></tr></thead>
+            <tbody>
+                <tr><td>F-01</td><td>로그인한 사용자만 아바타 · 옷장 · 세션을 만든다</td><td>G 로그인하지 않은 사람 · W 소유자 화면 주소로 들어가면 · T 로그인 화면으로 간다</td><td>—</td></tr>
+                <tr><td>F-02</td><td>사진(선택)으로 얼굴 · 전신을 브라우저 안에서 분석해 아바타 값을 채운다</td><td>G 사진 이용에 동의한 사용자 · W 얼굴 · 전신 사진을 고르면 · T 20초 안에 값이 채워지거나 중단 안내가 뜨고, 사진은 서버 요청에 실리지 않는다</td><td>1-2~1-8</td></tr>
+                <tr><td>F-03</td><td>사진 없이도 기본값과 편집기로 아바타를 완성한다</td><td>G 1-1 · W [사진 없이 직접 고를게요]를 누르면 · T 기본값으로 1-10까지 간다</td><td>1-1 · 1-5</td></tr>
+                <tr><td>F-04</td><td>옷장에 빠르게 넣기(목록 · 한 벌씩)와 사진으로 넣기를 둔다</td><td>G 옷이 0벌 · W 빠르게 넣기에서 상의 · 하의 · 신발을 체크하면 · T 사진 없이 최소 조건을 채우고 홈 버튼이 [코디 추천]이 된다</td><td>R0~R6</td></tr>
+                <tr><td>F-05</td><td>쇼핑몰 스크린샷은 갖고 싶은 옷으로 넣고 코디에 쓰지 않는다. [샀어요]로 옮긴다</td><td>G 갖고 싶은 옷이 있는 옷장 · W 추천을 받으면 · T 그 옷은 결과에 없다. [샀어요]를 누르면 내 옷으로 옮겨져 다음 추천부터 쓰인다</td><td>R4 · R6</td></tr>
+                <tr><td>F-06</td><td>상황 · 날짜 · 지역 · ② 칩은 모두 건너뛸 수 있다</td><td>G 2-1 · W 아무것도 고르지 않고 넘어가면 · T 일상 · 오늘 · 최근 지역(없으면 계절) 기준으로 C3까지 간다</td><td>2-1 · ②</td></tr>
+                <tr><td>F-07</td><td>내 옷으로 서로 2자리 이상 다른 코디 최대 3개와 BEST를 만든다</td><td>G 같은 옷장 · 같은 입력 · W 두 번 추천하면 · T 같은 3개와 BEST가 나오고 3개는 서로 2자리 이상 다르다. 만들 수 없으면 [옷 넣기]</td><td>C3</td></tr>
+                <tr><td>F-08</td><td>비 · 눈 날은 확률 60% 이상 그리고 1mm 이상일 때 흰 신발 · 스웨이드를 뺀다. 우산 카드는 둘 중 하나만 넘어도</td><td>G 비 60% · 1mm · W 추천하면 · T 흰 신발 · 스웨이드가 빠지고 우산 카드가 뜬다. G 비 60% · 0.5mm · T 옷은 그대로, 우산 카드만 (FIXTURE 경계값)</td><td>C3</td></tr>
+                <tr><td>F-09</td><td>코디 속 옷을 이번 추천에서만 빼고 다시 고른다(최대 2벌)</td><td>G C3 · W 옷 1벌을 빼면 · T 그 옷이 없는 새 3개가 나오고 칩을 누르면 되돌아온다. 3벌째는 뺄 수 없다</td><td>C3</td></tr>
+                <tr><td>F-10</td><td>코디 후보 2~3개로 투표를 열고, 방문자는 로그인 없이 한 표를 낸다</td><td>G 열린 투표 링크 · W 방문자가 투표하면 · T 브라우저당 1표만 세고, 진행 중에는 자기 투표 뒤에만 득표가 보인다. 마감 뒤에는 링크를 연 누구나 최종 득표를 본다(이유 칩 집계 · 한마디는 소유자만)</td><td>7-5</td></tr>
+                <tr><td>F-11</td><td>구매 후보 1벌을 내 옷과 함께 입혀 보고 판단을 기록한다</td><td>G 구매 후보 1벌 · W [샀어요]를 누르면 · T 후보가 내 옷으로 옮겨진다</td><td>7-6</td></tr>
+                <tr><td>F-12</td><td>계정을 지우면 아바타 · 옷장 · 세션 · 이미지가 모두 지워진다</td><td>G 옷 · 세션이 있는 계정 · W 계정을 지우면 · T 이미지 주소가 더는 열리지 않는다</td><td>—</td></tr>
+                <tr><td>F-15</td><td>저장한 코디를 옷장의 [저장한 코디] 탭에서 다시 보고 저장을 해제한다</td><td>G 코디 2개를 저장한 소유자 · W 옷장 › 저장한 코디를 열면 · T 최신순 2개가 저장할 때의 옷 · 날씨 그대로 보이고(다시 계산하지 않음), [저장 해제]하면 목록에서 빠진다. 지운 옷이 든 코디는 "삭제된 옷 포함"</td><td>R6 · C3</td></tr>
+                <tr><td>F-16</td><td>아바타를 만들다 나가도 이 기기에서 이어서 만든다</td><td>G 1-6까지 고르고 창을 닫은 소유자 · W 다시 1-1을 열면 · T "만들던 아바타가 있어요" 시트에서 [이어서 만들기]로 고른 값 그대로 1-6에 간다. 사진은 남지 않고, 1-10 저장 · 로그아웃이면 지워진다</td><td>1-1~1-10</td></tr>
+                <tr><td>F-17</td><td>옷 사진을 넣다 나가도 이 기기에서 이어서 넣는다</td><td>G R2에서 옷 3벌을 찾고 R3에서 [나중에 하기]를 누른 소유자 · W 홈 또는 옷장 [+ 옷 넣기]로 다시 들어오면 · T "넣던 옷이 있어요" 시트에서 [이어서 넣기]로 찾은 옷 · 고른 색 그대로 R3에 간다. 원본 사진은 남지 않고, 옷장 저장 · 로그아웃 · 7일 뒤 지워진다</td><td>R0 · R1~R5 · 홈</td></tr>
+                <tr><td>F-13 <span class="tag ok">확정</span></td><td>화면 열기와 핵심 동작을 이벤트 로그로 남긴다(로그인 전 포함)</td><td>G 로그인 전 방문자 · W 첫 화면을 열면 · T 익명 방문 키 · 화면 ID · 이벤트 이름 1건이 저장되고, 사진 · 한마디 내용 · 정확한 위치는 저장되지 않는다</td><td>전체</td></tr>
+                <tr><td>F-14 <span class="tag ok">확정</span></td><td>운영자가 관리자 화면에서 KPI · 퍼널 · 화면별 이탈을 본다</td><td>G 운영자 계정 · W <code>/admin</code>에서 기간을 고르면 · T 11장 지표와 퍼널 수가 이벤트 로그 집계와 같게 나온다. 일반 사용자는 들어갈 수 없다</td><td>A-1</td></tr>
+            </tbody>
+        </table>
+        <p class="note">v4의 FR 번호(FR-01~FR-53)와의 대응은 <code>docs/design/changes-v4-to-v5.md</code>에 둔다.</p>
+        <h3>8-4. 비기능 요구사항</h3>
+        <table>
+            <thead><tr><th>ID</th><th>요구사항</th><th>측정</th></tr></thead>
+            <tbody>
+                <tr><td>N-01 개인정보</td><td>사진은 브라우저 안에서만 분석하고 원본은 저장하지 않는다. 사진 이용 동의는 계정당 한 번, 철회할 수 있다</td><td>네트워크 기록에 사진 업로드 0건(잘라 낸 옷 PNG 제외)</td></tr>
+                <tr><td>N-02 응답성</td><td>코디 탭 전환 0.5초 이내(권장 0.2초), 서버를 다시 부르지 않는다</td><td>모바일 390×844, CPU 4배 감속, Playwright + Performance API</td></tr>
+                <tr><td>N-03 공유 범위</td><td>방문자는 투표 후보 코디에 쓰인 옷만 본다. 공유 토큰은 추측할 수 없는 값</td><td>권한 테스트</td></tr>
+                <tr><td>N-04 이미지 접근</td><td>옷 이미지는 비공개 저장, 권한 확인 뒤 만료 주소로만</td><td>만료 뒤 접근 차단</td></tr>
+                <tr><td>N-05 접근성</td><td>동작 줄이기(<code>prefers-reduced-motion</code>) 설정이면 등장 효과 없음. 칩 · 버튼에 글자 라벨(색만으로 구분하지 않음)</td><td>점검표</td></tr>
+                <tr><td>N-06 출처 표기</td><td>날씨 화면에 Open-Meteo 출처, 평년값이면 "평년"</td><td>화면 점검</td></tr>
+                <tr><td>N-07 입력 검증</td><td>방문자 입력(투표 · 이유 칩 · 한마디)은 서버에서 형식 · 목록을 검증한다. 옷 이미지는 브라우저가 잘라 낸 PNG만 받고 크기 상한(<span class="tag prop">제안</span> 한 장 2MB)을 넘으면 거절한다. 서버는 받은 PNG를 다시 저장해 위치 정보 같은 메타데이터를 남기지 않는다</td><td>테스트(목록 밖 값 · PNG가 아닌 파일 · 상한 초과는 거절)</td></tr>
+                <tr><td>N-08 브라우저 <span class="tag prop">제안</span></td><td>Chrome · Edge · Safari(iOS 포함) 최신 버전. 모바일 폭 390px 우선</td><td>브라우저별 핵심 흐름 수동 점검</td></tr>
+                <tr><td>N-09 테스트 <span class="tag prop">제안</span></td><td>추천 규칙 FIXTURE 100% 통과, 백엔드 테스트 커버리지 70% 이상</td><td>CI에서 매 PR</td></tr>
+                <tr><td>N-10 서버 응답 <span class="tag prop">제안</span></td><td>추천 API 2초 이내(요청의 95%)</td><td>서버 로그</td></tr>
+                <tr><td>N-11 동시 사용자 <span class="tag prop">제안</span></td><td>시연 기준 동시 접속 30명에서 N-02 · N-10 유지</td><td>부하 테스트</td></tr>
+                <tr><td>N-12 배포 <span class="tag prop">제안</span></td><td>main 머지 뒤 10분 안에 자동 배포</td><td>GitHub Actions 기록</td></tr>
+                <tr><td>N-13 비용 · 라이선스</td><td>유료 API 0개, 서버 1대. 쓰는 데이터 · 라이브러리는 9장의 라이선스를 지킨다</td><td>의존성 라이선스 목록</td></tr>
+                <tr><td>N-14 로그 보관 <span class="tag prop">제안</span></td><td>이벤트 로그에 이름 · 이메일 · 사진 · 글 내용을 넣지 않는다. 90일 뒤 원본을 지우고 집계만 남긴다</td><td>점검표</td></tr>
+            </tbody>
+        </table>
+
+        <!-- ============================== 9 ============================== -->
+        <h2 id="s09">9. 데이터 확보</h2>
+        <p>크롤링은 하지 않는다. 출처는 사용자 입력 · 공개 API · 팀 제작(합성) · 공개 자료 조사뿐이다. 난이도는 확보 · 가공에 드는 수고(상 · 중 · 하).</p>
+        <table>
+            <thead><tr><th>데이터</th><th>출처</th><th>저장 · 처리</th><th>난이도</th><th>저작권 · 라이선스</th><th>상태</th></tr></thead>
+            <tbody>
+                <tr><td>아바타 입력값</td><td>사용자 입력 · 브라우저 사진 분석</td><td>값만 저장(얼굴형 · 피부톤 · 키 · 체형 등), 값 출처(사진 · 직접 · 기본값) 표시. 사진 원본 저장 안 함</td><td>중 (휴대폰 속도 · 정확도)</td><td>MediaPipe Apache 2.0(모델 카드 확인). 사진은 사용자 것이고 남지 않는다</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>옷장</td><td>빠르게 넣기 · 사진으로 넣기</td><td>옷마다 종류 · 색(60칸 + hex) · 속성 · <code>owner</code>(내 옷 · 갖고 싶은 옷) · <code>source</code>(사진 · 빠르게). 사진이면 잘라 낸 PNG</td><td>중 (옷 영역 · 색 추출)</td><td>사용자 사진. 잘라 낸 PNG는 본인만 보고, 투표 후보에 쓰인 옷만 방문자가 본다</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>코디 기록 · 투표</td><td>서비스 안에서 생김</td><td>입력(상황 · 날짜 · 지역 · ②), 결과 3개 · BEST, 이번에 뺀 옷, 투표 · 한마디</td><td>하</td><td>한마디는 쓴 사람의 글, 소유자만 읽는다</td><td><span class="tag prop">제안</span> (ERD 갱신 예정)</td></tr>
+                <tr><td>이벤트 로그</td><td>서비스 안에서 생김</td><td>11-2의 이벤트만. 익명 방문 키 · 화면 ID · 시각</td><td>하</td><td>개인 식별 정보 없음. 개인정보 처리방침에 수집 사실 고지</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>날씨</td><td>공개 API: Open-Meteo 예보 · 기상청 평년값</td><td>지역당 15일치 한 번, 1시간 캐시</td><td>하</td><td>Open-Meteo 무료 API는 비상업 조건 · 출처 표기(N-06). 상업화하면 유료 요금제. 기상청 자료는 출처 표기</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>옷 템플릿 · 얼굴 부품</td><td>팀 제작(합성)</td><td>약 65개(몸판 + 변형 + 부품 + 표면 + 신발), 몸 형태 2. 지금은 규격 + 시범 2개(반팔 티 · 와이드 바지)</td><td>상 (개수 · 몸 형태별 제작)</td><td>팀 저작물. 브랜드 로고 · 남의 그림을 따라 그리지 않는다</td><td>규격 <span class="tag ok">확정</span> · 제작 시간 측정 중</td></tr>
+                <tr><td>코디 규칙 기준</td><td>국내 패션 매거진 · 기상 자료 · 취업 플랫폼 조사</td><td>규칙마다 출처와 확인일. 5년 넘은 자료는 보조로만</td><td>중</td><td>사실(규칙)만 쓰고 글 · 사진은 옮기지 않는다. 출처 · 확인일 표기</td><td><span class="tag ok">확정</span> (<code>recommendation.md</code> 6장)</td></tr>
+                <tr><td>빠르게 넣기 20개</td><td>대학내일 · 무신사 결산 · 기사 등 9개 출처(2025~2026)</td><td>품목 · 기본색 · 근거를 <code>wardrobe.md</code> 1-16에</td><td>하</td><td>위와 같음. 그림은 팀이 그린 템플릿</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>사용자 조사</td><td>설문 66명(2026-11-30~12-07)</td><td>문항 · 집계를 <code>docs/survey.md</code>에</td><td>하</td><td>집계만 공개. 개별 응답 · 연락처는 공개하지 않는다</td><td>완료</td></tr>
+            </tbody>
+        </table>
+        <p>트렌드 데이터 · 캘린더 · 지도는 MVP에서 쓰지 않는다(<a href="#s13">부록 B</a>).</p>
+
+        <!-- ============================== 10 ============================== -->
+        <h2 id="s10">10. 구현 방안 · 일정</h2>
+        <h3>10-1. 지금까지</h3>
+        <ul>
+            <li>프론트엔드 전체 화면 흐름(아바타 · 옷장 · 코디 준비 · 결과 · 투표 · 구매 고민)을 가짜 API로 구현(PR #23)</li>
+            <li>브라우저 MediaPipe 얼굴 · 전신 분석, SVG 아바타 렌더러</li>
+            <li>UI 설계 문서(와이어프레임 · 규칙 문서 6개), 설계 근거 <code>docs/design/</code> v5, 설문 66명</li>
+        </ul>
+        <h3>10-2. 단계</h3>
+        <table>
+            <thead><tr><th>단계</th><th>내용</th><th>끝났다는 기준</th></tr></thead>
+            <tbody>
+                <tr><td>M0 기술 검증 · 기준 데이터</td><td>옷 템플릿 시범 2개 · 메시 렌더러 검증, 휴대폰 브라우저 MediaPipe 속도, 규칙 FIXTURE</td><td>1개당 제작 시간 · fps 측정값</td></tr>
+                <tr><td>M1 계정 · 아바타 · 이벤트 로그</td><td>로그인, 1-1~1-10 API 연결, 아바타 이어 하기(기기 저장), 이벤트 로그 저장(첫 화면부터 퍼널을 세기 위해 처음에 넣는다)</td><td>F-01~F-03 · F-13 · F-16</td></tr>
+                <tr><td>M2 옷장</td><td>빠르게 넣기(구현 전) · 사진 등록 API, 갖고 싶은 옷 · [샀어요], 옷 등록 이어 하기(기기 저장)</td><td>F-04 · F-05 · F-17</td></tr>
+                <tr><td>M3 코디 준비 · 추천 · 결과</td><td>날씨 연동, 추천 엔진(백엔드), C3 카드 · 사진 카드 · 이번엔 빼기, 코디 저장 · 저장한 코디 탭</td><td>F-06~F-09 · F-15, N-02</td></tr>
+                <tr><td>M4 공유 · 투표</td><td>공유 토큰, 투표 · 한마디 API</td><td>F-10, N-03</td></tr>
+                <tr><td>M5 구매 고민 · 관리자 · 마무리</td><td>구매 고민 API, 계정 삭제, 관리자 화면, 사용성 테스트 → KPI 첫 측정</td><td>F-11 · F-12 · F-14, N-09~N-12</td></tr>
+            </tbody>
+        </table>
+        <div class="todo"><b>확인 필요</b> 단계별 날짜(주차)는 팀 일정 확인 뒤 채운다. 단계 구분은 <code>docs/01-plan/features/fit-me-mvp.plan.md</code>와 같다.</div>
+        <p>각 단계는 구현을 시작할 때 5~15분 단위 Phase(할 일 · 완료 조건)로 나눠 <code>docs/01-plan/</code>에 쓴다. 문서와 구현이 다른 곳은 GitHub 이슈로 관리한다.</p>
+        <h3>10-3. 다음 브랜치</h3>
+        <p>이번 문서 정리에서 넘긴 일(경쟁 서비스 분석과 서비스 출발점, KPI 벤치마킹, ERD 갱신, 빠른 한 바퀴 장치, C3 다음 흐름, 구매 고민 비교 화면, 가상 피팅 조사, 기능 투표 설문, 사업 모델, CODEOWNERS)은 <code>docs/01-plan/next-branches.md</code> 한 곳에서 관리한다. 맨 위 표에서 브랜치 · 담당 · 상태 · 관련 PRD 절을 한 번에 볼 수 있다. PRD는 정해진 기획만 적고 할 일 목록은 두지 않는다. 부록 B의 "구현 검토" 항목을 다룰 브랜치도 이 표의 "관련 PRD" 열에서 찾는다.</p>
+
+        <!-- ============================== 11 ============================== -->
+        <h2 id="s11">11. KPI</h2>
+        <h3>11-1. 원칙</h3>
+        <ul>
+            <li>사람이 판단하지 않고 <strong>기계가 세는 숫자</strong>만 쓴다. 제품 KPI는 이벤트 로그(F-13)로, 품질 KPI는 테스트 · 성능 측정으로 센다</li>
+            <li>운영자는 관리자 화면(A-1)에서 퍼널과 화면별 이탈을 보고, 그 결과로 다음 판의 우선순위를 정한다. 예: R0에서 이탈이 크면 빠르게 넣기를 앞에 둔다</li>
+            <li>목표값은 모두 <span class="tag prop">제안</span>이다. M5 사용성 테스트에서 첫 측정값을 얻은 뒤 팀이 다시 정한다</li>
+        </ul>
+        <h3>11-2. 이벤트 로그</h3>
+        <p>모든 이벤트에 공통으로 <code>occurred_at</code> · <code>visit_key</code>(브라우저 무작위 키, 로그인 전후 같음) · <code>user_id</code>(로그인 뒤) · <code>screen_id</code>(7장 화면 ID, 로그인 전 첫 화면은 <code>entry</code>)를 남긴다. 30분 동안 이벤트가 없으면 방문 하나가 끝난 것으로 보고, 그 방문의 마지막 <code>screen_viewed</code>를 이탈 화면으로 센다.</p>
+        <table>
+            <thead><tr><th>이벤트</th><th>언제</th><th>추가 값</th></tr></thead>
+            <tbody>
+                <tr><td><code>screen_viewed</code></td><td>화면을 열 때</td><td>—</td></tr>
+                <tr><td><code>signup_started</code> · <code>signup_completed</code></td><td>회원가입 시작 · 가입 완료. 투표 화면의 [나도 코디 추천받기]를 누를 때도 <code>signup_started</code></td><td><code>from</code>(entry · example · vote) · 투표에서 왔으면 투표 ID · <code>state</code>(result · closed)</td></tr>
+                <tr><td><code>avatar_completed</code></td><td>1-10 도달</td><td>얼굴 · 전신 사진을 썼는지</td></tr>
+                <tr><td><code>garment_saved</code></td><td>옷장에 옷 저장(빠르게 넣기 · 사진으로 넣기)</td><td>옷 수 · <code>source</code>(quick · photo) · <code>via</code>(list · single) · <code>to</code>(mine · wish)</td></tr>
+                <tr><td><code>color_check_answered</code></td><td>R3 ① 응답</td><td><code>answer</code>(맞아요 · 아니요 · 나머지도 모두 맞아요 <code>all_same</code>)</td></tr>
+                <tr><td><code>recommendation_viewed</code></td><td>C3 결과 표시</td><td>결과 수(0~3) · 상황 칩 · 날씨 출처</td></tr>
+                <tr><td><code>outfit_item_dropped</code></td><td>이번엔 빼기</td><td>뺀 옷 · 자리 · 몇 번째(1~2)</td></tr>
+                <tr><td><code>outfit_saved</code> · <code>outfit_unsaved</code></td><td>이 코디 저장 · 저장 해제</td><td>BEST · 2 · 3 · <code>from</code>(result · closet)</td></tr>
+                <tr><td><code>saved_outfit_opened</code></td><td>저장한 코디 탭 · 홈에서 코디를 열 때</td><td>코디 ID · <code>from</code>(closet · home)</td></tr>
+                <tr><td><code>avatar_draft_saved</code> · <code>avatar_draft_resumed</code> · <code>avatar_draft_discarded</code></td><td>1-2~1-9 [나중에 하기] / 1-1 · 홈 이어 하기 시트 응답</td><td>멈춘 · 이어 갈 화면(<code>step</code>) · <code>by</code>(later) · <code>from</code>(avatar · home)</td></tr>
+                <tr><td><code>garment_draft_saved</code> · <code>garment_draft_resumed</code> · <code>garment_draft_discarded</code></td><td>R1~R5 [나중에 하기] · 창 닫기 / R0 · 홈 이어 하기 시트 응답</td><td><code>step</code> · 옷 수 · <code>by</code>(later · closed) · <code>from</code>(closet · home)</td></tr>
+                <tr><td><code>poll_opened</code> · <code>vote_cast</code></td><td>투표 열기 · 방문자 투표(선택 바꾸기 포함)</td><td>후보 수 · 마감 방식 · <code>defaults</code>(바로 투표 열기) / 고른 후보(A · B · C · none) · 이유 칩 수 · <code>changed</code></td></tr>
+                <tr><td><code>purchase_decided</code></td><td>구매 고민 판단</td><td>살게요 · 보류 · 안 살게요 · 샀어요</td></tr>
+            </tbody>
+        </table>
+        <p>퍼널 · KPI에 쓰는 이벤트만 적었다. 화면별 세부 이벤트(옷 찾기 결과, 색 고르기 단계 등)와 값 이름은 <code>docs/design/wardrobe.md</code> 1-13, <code>recommendation.md</code> 로그 표, 팀 UI 설계 문서의 화면별 log 줄에 있고, 모두 아래 규칙을 따른다.</p>
+        <p><strong>이벤트 이름 규칙</strong></p>
+        <ul>
+            <li><code>대상_동작</code>, 영어 소문자 snake_case. 대상이 앞에 와서 이름순으로 정렬하면 같은 대상끼리 모인다(<code>outfit_saved</code> · <code>outfit_switched</code>)</li>
+            <li>동작은 과거형(<code>_viewed</code> · <code>_saved</code> · <code>_opened</code> · <code>_skipped</code> · <code>_failed</code>). 로그는 이미 일어난 일이고, 버튼 이름 · API 경로와 헷갈리지 않는다</li>
+            <li>대상은 용어집의 코드 이름(<code>garment</code> · <code>outfit</code> · <code>avatar</code> · <code>poll</code> · <code>vote</code> · <code>style_session</code>)을 쓰고 줄임말(reco · reg · coord · wx)은 쓰지 않는다. 값 이름도 같다(<code>weather_source</code>)</li>
+            <li>같은 일은 이름 하나에 값으로 나눈다. 예: 옷 저장은 입구와 관계없이 <code>garment_saved</code> + <code>source</code> · <code>via</code>, 코디 준비 시작은 <code>style_session_started</code> + <code>from</code></li>
+            <li>화면을 연 것만이면 <code>screen_viewed</code> 하나로 센다. 결과 값이 있을 때만 따로 둔다(<code>recommendation_viewed</code>: 결과 수 · 날씨 출처)</li>
+            <li>사진은 서버로 보내지 않으므로 <code>upload</code>라는 말을 쓰지 않는다(<code>face_photo_selected</code>)</li>
+        </ul>
+        <h3>11-3. 퍼널</h3>
+        <p>첫 화면(<code>entry</code>) → 가입 완료 → 1-1 → 1-10 → 옷장 최소 조건 → 2-1 → C3 → 저장 또는 투표 열기. 단계마다 들어온 수 · 다음 단계로 간 비율 · 그 단계에서 끝난 방문 수를 센다.</p>
+        <h3>11-4. 지표와 목표</h3>
+        <table>
+            <thead><tr><th>구분</th><th>지표</th><th>정의</th><th>목표 <span class="tag prop">제안</span></th></tr></thead>
+            <tbody>
+                <tr><td>제품</td><td>첫 화면 이탈률</td><td><code>entry</code>만 보고 끝난 방문 비율</td><td>50% 이하</td></tr>
+                <tr><td>제품</td><td>아바타 완성률</td><td>1-1을 연 사용자 중 1-10 도달 비율</td><td>70% 이상</td></tr>
+                <tr><td>제품</td><td>옷장 최소 조건 달성률</td><td>R0를 연 사용자 중 상의 + 하의(또는 원피스) + 신발을 채운 비율</td><td>70% 이상</td></tr>
+                <tr><td>제품</td><td>첫 주 옷장 수</td><td>가입 7일 안에 넣은 내 옷 수 중앙값</td><td>10벌 이상</td></tr>
+                <tr><td>제품</td><td>코디 준비 진입률</td><td>1-10 도달 중 C3까지 간 비율</td><td>60% 이상</td></tr>
+                <tr><td>제품</td><td>색 확인 [맞아요] 비율</td><td>R3 ① 응답 중 맞아요</td><td>70% 이상</td></tr>
+                <tr><td>제품</td><td>추천 3개 충족률</td><td><code>recommendation_viewed</code> 중 결과 3개</td><td>90% 이상</td></tr>
+                <tr><td>제품</td><td>이번엔 빼기 사용 비율</td><td>C3 중 빼기를 한 번 이상 쓴 비율(낮을수록 추천이 맞음)</td><td>30% 이하</td></tr>
+                <tr><td>제품</td><td>공유 참여율</td><td>열린 투표 중 방문자 투표가 1건 이상</td><td>50% 이상</td></tr>
+                <tr><td>제품</td><td>저장한 코디 다시 보기 비율 <span class="tag prop">제안</span></td><td>코디를 저장한 사용자 중 7일 안에 저장한 코디를 연 비율(<code>saved_outfit_opened</code>)</td><td>30% 이상</td></tr>
+                <tr><td>제품</td><td>아바타 이어 하기 비율 <span class="tag prop">제안</span></td><td>이어 하기 시트를 본 사용자 중 [이어서 만들기] 뒤 1-10까지 간 비율</td><td>50% 이상</td></tr>
+                <tr><td>제품</td><td>7일 재사용률</td><td>C3를 본 사용자 중 7일 안에 다시 C3를 본 비율</td><td>30% 이상</td></tr>
+                <tr><td>품질</td><td>추천 규칙 테스트 통과율</td><td>FIXTURE 통과 수 / 전체</td><td>100%</td></tr>
+                <tr><td>품질</td><td>백엔드 테스트 커버리지</td><td>CI 측정</td><td>70% 이상</td></tr>
+                <tr><td>품질</td><td>코디 전환 시간</td><td>탭 → 다시 그려질 때까지(N-02)</td><td>0.5초 이내</td></tr>
+                <tr><td>품질</td><td>추천 API 응답 시간</td><td>요청의 95%(N-10)</td><td>2초 이내</td></tr>
+                <tr><td>품질</td><td>사진 업로드 요청</td><td>네트워크 기록의 사진 원본 요청 수(N-01)</td><td>0건</td></tr>
+            </tbody>
+        </table>
+        <p class="note"><b>목표값은 임의의 값이다.</b> 지금 목표값은 실제 사용 데이터 없이 팀이 임의로 정한 값이다. 파일럿 테스트 · 베타 운영으로 실제 사용 데이터를 모은 뒤 지표와 목표값을 다시 정한다.</p>
+        <h3>11-5. 관리자 화면 범위</h3>
+        <p>MVP는 A-1 한 화면(제품 KPI 숫자 · 퍼널 표 · 마지막으로 본 화면 Top 5)만 만든다. 서버가 이벤트 로그를 SQL로 집계해 돌려준다. 품질 KPI는 CI · 측정 도구에서 보고 관리자 화면에 넣지 않는다. 운영자는 <code>app_user</code>의 역할 값으로 구분한다. 기간 비교 · 사용자 그룹별 보기 · 실시간 · 차트 꾸미기는 Post-MVP(<a href="#s13">부록 B</a>).</p>
+
+        <!-- ============================== 12 ============================== -->
+        <h2 id="s12">12. 역할 분담 <span class="tag prop">임시</span></h2>
+        <p>팀원은 3명이다. 영역마다 <b>주 담당 한 명</b>이 결과물을 책임지고, 결과물은 작은 PR로 계속 올린다. 모든 PR은 <b>기본 리뷰어 1명</b>의 승인을 받고 병합한다(<code>docs/conventions/team-conventions.md</code>).</p>
+        <table>
+            <thead><tr><th>주 담당</th><th>PRD 담당 섹션</th><th>결과물 (PR로 올리는 것)</th><th>Git 커밋 범위</th><th>기본 리뷰어</th></tr></thead>
+            <tbody>
+                <tr><td>팀원 A · 기획 · 문서 · 규칙 표</td><td>01~06, 09, 11, 부록</td><td>PRD · 설계 문서 · UI 설계 문서 동기화, F-13 이벤트 목록 · KPI 정의와 측정 보고, 설문 · 경쟁사 · 기능 투표, 추천 규칙 표 · 옷 템플릿 목록(값)</td><td><code>docs/PRD_v*.html</code>, <code>docs/design/</code>(asset-spec 제외), <code>docs/survey.md</code>, <code>docs/conventions/</code>, 린캔버스</td><td>B (화면으로 만들 수 있는지 · 문구)</td></tr>
+                <tr><td>팀원 B · 프론트엔드 · 에셋</td><td>07, 8-4(N-02 · N-05 · N-08)</td><td>F-02 · F-03 · F-06 화면, F-09 · F-16 · F-17, 이벤트 전송, A-1 화면, 옷 템플릿 약 65개 · 얼굴 · 헤어 부품, 빠르게 넣기 20개</td><td><code>frontend/</code>, <code>docs/design/asset-spec.md</code></td><td>C (API 계약 · 이벤트 전송 · 보안)</td></tr>
+                <tr><td>팀원 C · 백엔드 · DB · 배포</td><td>08, 10</td><td>F-01 · F-04~F-08 API, F-10~F-15 API, 추천 엔진 코드 · 규칙 FIXTURE 파일, 날씨 연동, 관리자 집계 API, N-09~N-12</td><td><code>backend/</code>, <code>docs/02-design/</code>, <code>docs/diagrams/</code>, <code>.github/workflows/</code></td><td>A (PRD · 인수 조건 · 이벤트 · KPI 집계와 맞는지)</td></tr>
+            </tbody>
+        </table>
+        <ul>
+            <li>리뷰는 A → B → C → A로 한 바퀴 돈다. 한 사람이 한 사람의 결과물만 기본으로 보므로 리뷰 부담이 고르고, 문서 → 화면 → 서버 → 문서 순서로 결정이 이어지는지 확인된다</li>
+            <li>남의 커밋 범위 파일을 고치면 그 주 담당을 리뷰어로 더한다</li>
+            <li>API 요청 · 응답, DB 스키마, 이벤트 이름을 바꾸는 PR은 세 명 모두 리뷰어로 지정한다</li>
+            <li>추천 엔진은 A가 규칙 표(<code>docs/design/recommendation.md</code>)를, C가 코드와 FIXTURE 파일을 맡는다. 규칙 표가 바뀌면 C의 FIXTURE PR이 뒤따른다</li>
+        </ul>
+        <div class="todo"><b>확인 필요</b> 지금까지의 Git 기록(PR #15 · #16 문서, #17 옷장 요구사항, #23 프론트 초안, ERD · Plan 문서)을 보고 임시로 나눴다. 팀 회의에서 이름과 함께 확정한다.</div>
+
+        <!-- ============================== 13 ============================== -->
+        <h2 id="s13">부록. 피드백 반영 현황 · MVP 범위 밖</h2>
+        <h3>A. 교수님 피드백 반영 현황 (2026-12, 3주차)</h3>
+        <table>
+            <thead><tr><th>받은 피드백</th><th>지금 상태</th><th>현재 구현 · 설계</th><th>다음 계획</th><th>근거 문서</th></tr></thead>
+            <tbody>
+                <tr><td>상황 · 날짜 · 지역 입력은 선택, 흐름이 막히지 않게</td><td><span class="tag ok">반영</span></td><td>모두 건너뛰기 가능. 지역이 없으면 최근 지역, 그것도 없으면 계절 기준</td><td>사용성 테스트로 확인</td><td>recommendation.md · weather.md</td></tr>
+                <tr><td>사진만 넣어도 체형 보완, 못 잡는 곳은 추가 입력</td><td><span class="tag ok">반영</span></td><td>전신 사진 분석 + 1-9 부위 칩(사실) + ② 보완 칩(희망). 체격은 선택</td><td>분석 정확도 측정</td><td>avatar.md 1-9</td></tr>
+                <tr><td>내 옷장 등록 · 구매 고민 · 친구 공유</td><td><span class="tag ok">반영</span></td><td>화면 구현(가짜 API). 빠르게 넣기 추가</td><td>백엔드 API 연결</td><td>wardrobe.md · result-sharing.md</td></tr>
+                <tr><td>실제 옷 형태로 입혀 보고 추천 (핵심)</td><td><span class="tag part">일부</span></td><td>옷 사진에서 종류 · 색 · 부품을 뽑아 템플릿으로 입히고 "바로 이 옷"은 사진 카드</td><td>실사형 가상 피팅 방식 · 라이선스 · 비용 조사</td><td>architecture.md 1-1</td></tr>
+                <tr><td>내 사진 기반 아바타, 실사형 / 만화형 선택</td><td><span class="tag part">일부</span></td><td>사진(선택) 분석 → 반실사 1종. 그림체 선택은 <span class="tag review">구현 검토</span></td><td>가상 피팅 조사에서 함께</td><td>avatar.md</td></tr>
+                <tr><td>3D 입체 모델링 · 움직이는 아바타</td><td><span class="tag review">구현 검토</span></td><td>MVP는 2D 부품 조립, 아바타는 정지 상태</td><td>3D 몸 모델(오픈소스) · 옷 3D화 비용, 움직임은 숨쉬기 · 눈 깜빡임부터</td><td>avatar.md 1-1 · 1-10, asset-spec.md 13-1</td></tr>
+                <tr><td>경쟁사 분석 · 차별성(Jedid · 자라 AI 가상 도구 등)</td><td><span class="tag no">아직</span></td><td>—</td><td>벤치마킹 표(기능 · 가격 · 사용 흐름)</td><td>—</td></tr>
+                <tr><td>트렌드 분석, 레퍼런스 이미지 · 브랜드 무드</td><td><span class="tag review">구현 검토</span></td><td>헤어 · 옷 템플릿 · 빠르게 넣기 20개 구성에만 트렌드 기사를 근거로 씀</td><td>트렌드 데이터 출처 조사</td><td>wardrobe.md 1-16</td></tr>
+                <tr><td>캘린더 · 네이버 지도 연동, 지역 분위기 코디</td><td><span class="tag review">구현 검토</span></td><td>날짜 · 지역 직접 선택(광역 → 시·군)</td><td>연동 API · 권한 · 비용 조사</td><td>weather.md</td></tr>
+                <tr><td>카카오 연계 · 내년 고도화 · 한 줄 정의</td><td><span class="tag part">일부</span></td><td>한 줄 정의는 이 문서 머리말</td><td>카카오 로그인 · 공유 API 조사</td><td>—</td></tr>
+                <tr><td>수익 확장(게임화 + 광고 / 10만 사용자 → 플랫폼 부가 모듈)</td><td><span class="tag no">MVP 밖</span></td><td>MVP는 수익보다 완성도</td><td>발표 자료에 확장 계획으로 정리</td><td>린캔버스 v2</td></tr>
+                <tr><td>고민되는 기능은 설문 투표로 정하기</td><td><span class="tag no">아직</span></td><td>—</td><td>기능 투표 설문(구현 검토 항목 우선순위)</td><td>—</td></tr>
+                <tr><td>KPI는 기계 측정 숫자, 관리자 화면에서 사용자 이동 · 이탈 분석</td><td><span class="tag ok">반영</span></td><td>이벤트 로그(F-13) · 퍼널 · 관리자 화면 한 장(F-14)을 MVP에 넣음</td><td>구조 설계 문서(ERD · API)에 추가. UI 설계 문서는 "07 관리자 (운영자용)"(2026-12-12)</td><td>11장</td></tr>
+                <tr><td>구체적 페르소나 · 사용자 사전 조사</td><td><span class="tag part">일부</span></td><td>페르소나 1명 · 설문 기반 사전 조사(4장)</td><td>그림체 · 화면 톤 레퍼런스 조사</td><td>4장</td></tr>
+                <tr><td>데이터 출처 · 난이도 · 저작권</td><td><span class="tag ok">반영</span></td><td>9장 표</td><td>라이선스 원문 확인</td><td>9장</td></tr>
+                <tr><td>PRD에 서비스 개요 · 기술 스택 · 비즈니스 스택</td><td><span class="tag ok">반영</span></td><td>이 문서 1~12장, 비즈니스는 린캔버스 v2</td><td>경쟁사 조사 뒤 2 · 3장 보강</td><td>—</td></tr>
+            </tbody>
+        </table>
+        <h3>B. MVP 범위 밖 (구현 검토 · Post-MVP)</h3>
+        <p>이번 판에서 만들지 않는다. 본문(1~12장)에는 만들 것만 쓰고, 다시 볼 항목은 여기에만 모은다.</p>
+        <table>
+            <thead><tr><th>항목</th><th>상태</th><th>지금 안 하는 이유</th><th>다시 볼 조건</th></tr></thead>
+            <tbody>
+                <tr><td>실사형 가상 피팅(VTON) · 3D 아바타</td><td><span class="tag review">구현 검토</span></td><td>후보 모델(IDM-VTON 등)이 비상업 라이선스, GPU 서버 비용, 사진을 외부로 보내야 함</td><td>가상 피팅 방식 · 라이선스 · 비용 조사</td></tr>
+                <tr><td>움직이는 아바타 · 그림체 선택(실사풍 · 캐릭터풍)</td><td><span class="tag review">구현 검토</span></td><td>부품 수가 늘어난다. MVP는 반실사 1종 · 정지</td><td>숨쉬기 · 눈 깜빡임부터 제작 시간 측정</td></tr>
+                <tr><td>트렌드 분석 · 브랜드 무드 추천</td><td><span class="tag review">구현 검토</span></td><td>데이터 출처 · 저작권 미확인</td><td>기능 투표 설문</td></tr>
+                <tr><td>LLM(자유 입력 해석 · 장소 분위기 코디)</td><td><span class="tag review">구현 검토</span></td><td>동의 문구 · 국외 이전 고지 · 비용</td><td>기능 투표 설문</td></tr>
+                <tr><td>캘린더 · 지도 연동</td><td><span class="tag review">구현 검토</span></td><td>권한 · API 조사 전. 지금은 날짜 · 지역 직접 선택</td><td>기능 투표 설문</td></tr>
+                <tr><td>카카오 로그인 · 공유, 플랫폼 부가 모듈</td><td><span class="tag review">구현 검토</span></td><td>사용자 10만 명 이후의 확장</td><td>MVP 시연 뒤</td></tr>
+                <tr><td>코디 세션 목록 · 세션 하나 삭제</td><td><span class="tag no">Post-MVP</span></td><td>남겨 두고 싶은 코디는 저장한 코디(F-15)로 보고 [저장 해제]로 뺀다. 공유는 [지금 마감], 데이터 전체는 계정 삭제(F-12)</td><td>저장하지 않은 지난 결과를 찾는 요청이 많을 때</td></tr>
+                <tr><td>저장한 코디 확장(오늘 날씨로 다시 확인 · 옷 바꾸기 · 폴더 · 입은 날 기록 · 여기서 투표 열기)</td><td><span class="tag no">Post-MVP</span></td><td>MVP는 저장 당시 결과를 보여 주기만 한다. 날씨 재조회 · 재계산 · 편집이 붙으면 추천 엔진 · 투표와 얽힌다</td><td>저장한 코디 다시 보기 비율 측정 뒤</td></tr>
+                <tr><td>투표 결과 숨기기 설정 · 공유 중단(링크 끄기)</td><td><span class="tag no">Post-MVP</span></td><td>MVP는 마감 뒤 최종 득표를 링크를 연 누구나 보게 한다(2026-12-13). 이유 칩 집계 · 한마디는 소유자만 봐서 민망함은 작다</td><td>"결과를 숨기고 싶다"는 요청이 사용성 테스트에서 나오면</td></tr>
+                <tr><td>다른 기기에서 이어 하기</td><td><span class="tag no">Post-MVP</span></td><td>아바타는 화면마다 이 기기에 자동 저장한다(F-16). 옷 사진 등록도 이 기기에 저장한다(F-17). 단계 화면의 [나중에 하기]가 저장하고 나가는 버튼 역할을 한다(7-0). 코디 준비는 두 화면이라 이어 하기가 필요 없다. 서버 저장은 미완성 상태 관리가 늘어난다</td><td>여러 기기 사용 요청 · 이어 하기 비율 측정 뒤</td></tr>
+                <tr><td>직접 코디 만들기(옷장에서 골라 입히기)</td><td><span class="tag no">Post-MVP</span></td><td>앱이 내 옷으로 3개를 고르고, 사용자는 고르기 · 이번엔 빼기만 한다("옷장에서 직접 골라 입히지 않아요", UI 설계 문서 R6 · C3)</td><td>이번엔 빼기 2벌을 다 쓰는 비율이 높을 때</td></tr>
+                <tr><td>관리자 화면 확장(기간 비교 · 그룹별 · 실시간)</td><td><span class="tag no">Post-MVP</span></td><td>MVP는 한 화면으로 충분</td><td>첫 KPI 측정 뒤</td></tr>
+                <tr><td>수익 모델(게임화 · 광고)</td><td><span class="tag no">Post-MVP</span></td><td>MVP는 완성도 먼저</td><td>발표 자료의 확장 계획</td></tr>
+            </tbody>
+        </table>
+
+        <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+        <script>
+            if (window.mermaid) { mermaid.initialize({ startOnLoad: true }); }
+        </script>
+    </body>
+</html>

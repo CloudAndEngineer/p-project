@@ -29,7 +29,7 @@
             <tbody>
                 <tr><th>문서</th><td>Team-Zero PRD v4 (작성 중). PRD v3에 2026-12-08 팀 추가 요구사항을 반영했다. v4 변경과 질문은 <a href="#section0">0장</a>에 모았다</td></tr>
                 <tr><th>작성일</th><td>2026-12-08 (v3: 2026-12-07)</td></tr>
-                <tr><th>기준 자료</th><td>docs/PRD_v3.html, 2026-12-08 팀원 추가 요구사항(아바타 사진 분석·지역 필터·보완 특징·옷장 등록·착장 방식), docs/PRD_v2.html, docs/survey.md</td></tr>
+                <tr><th>기준 자료</th><td>docs/PRD_v3.html(지움, <code>docs/PRD_history.md</code> 참고), 2026-12-08 팀원 추가 요구사항(아바타 사진 분석·지역 필터·보완 특징·옷장 등록·착장 방식), docs/PRD_v2.html, docs/survey.md</td></tr>
                 <tr class="v4"><th>이번 반영 범위</th><td><strong>v4</strong>: 얼굴·전신 사진 분석과 닮은 아바타, 날짜·지역 선택 입력과 2단계 지역 필터, 코디 전 보완 특징 입력, 옷장 등록 경로 정리, 부품 조립 얼굴·키 직접 입력·의상 템플릿과 2D 메시 변형(아바타·착장 구현 방식 이슈, <a href="#section0-7">0-7</a>)(<a href="#section0">0장</a>). <br>v3 범위: <strong>디지털 옷장·기본 제공 의상·가상 착장(Virtual Try-On)</strong>: 실제 옷 사진 등록, 기본 제공(built-in) 의상, 실사형 기본 착장 아바타, 등록한 옷으로 AI 코디 추천, 구매 고민 도우미, 향후 기능(직접 코디 만들기, 쇼핑 플랫폼 연계, 아바타 움직임·상호작용). 아바타 만들기 입력 흐름(얼굴 사진·자동 분석·미리보기·보정·스타일 선호), 날씨·투표·로그인 변경은 별도 PR에서 반영한다</td></tr>
                 <tr class="v3"><th>설계 근거</th><td>docs/design/ (주제별 설계 결정). v3 항목은 각 design 문서 끝의 "v3 변경" 장에 반영했다(목록 <a href="#section13">13-3</a>). PRD에는 근거 문서 이름만 남긴다 <span class="tag pending">v3</span></td></tr>
                 <tr><th>표기</th><td><span class="tag new">v2</span> 표시는 v1 대비 추가·변경 항목이다. <span class="tag pending">v3</span> 표시와 분홍 배경 행은 v2 대비 추가·변경한 항목이다. 바꾼 이유는 <a href="#section13">13-2</a>에 있다. <span class="tag v4t">v4</span> 표시와 파란 배경 행은 v3 대비 추가·변경이고, <span class="tag q">Q-xx</span>는 팀 확인이 필요한 질문이다(<a href="#section0-4">0-4</a>).</td></tr>
@@ -631,7 +631,7 @@ flowchart TD
         <!-- 8 -->
         <div id="section8">
             <h2>8. 핵심 사용 시나리오 흐름</h2>
-            <img src="flowchart.jpg" alt="핵심 사용 시나리오 플로차트">
+            <p class="note">이 자리의 v1 플로차트 그림(<code>flowchart.jpg</code>)은 2026-12-12에 지웠다. 그림은 main 커밋 <code>3210cf4</code>에 있고, 지금 흐름은 <code>docs/diagrams/user-flow.mermaid</code>와 PRD v5 6장이다. 판 기록: <code>docs/PRD_history.md</code></p>
             <h3>8-1. 플로차트 보완 사항 <span class="tag new">v2</span></h3>
             <p class="note">아래 흐름은 기능 요구사항에는 있으나 현재 flowchart.drawio에 없다. 다음 플로차트 수정 때 반영한다.</p>
             <ul>

@@ -1,30 +1,41 @@
+%% FitMe 시스템 구성 (PRD v5 기준, 2026-12-12). 근거: docs/design/architecture.md, weather.md
+%% 사진 원본은 브라우저를 떠나지 않는다. 서버에 저장하는 이미지는 잘라 낸 옷 PNG뿐이다
 flowchart LR
-    OWNER[세션 소유자]
-    VISITOR[친구 · 공유 링크 방문자]
+    OWNER[소유자 · 로그인]
+    VISITOR[방문자 · 공유 링크 · 로그인 없음]
+    OPERATOR[운영자 · 관리자 화면]
 
-    subgraph Browser[브라우저]
-        FE[React 프론트엔드<br/>JavaScript · JSX<br/>2D 레이어 합성 렌더링]
-        ASSET[정적 에셋<br/>기본 몸 · 얼굴 · 헤어 · 의상 레이어 SVG<br/>프론트엔드 빌드에 포함]
+    subgraph Browser[브라우저 · 반응형 웹]
+        FE[React SPA<br/>React 19 · Vite · React Router · TanStack Query]
+        VISION[MediaPipe tasks-vision<br/>얼굴 · 전신 · 옷 사진 분석<br/>WASM은 앱과 함께 배포]
+        RENDER[아바타 렌더러<br/>SVG 부품 조립 · 메시 렌더러는 검증 후]
+        TRACK[이벤트 전송<br/>visit_key · screen_id]
     end
 
-    subgraph Server[애플리케이션 서버]
-        APP[Spring Boot 백엔드 API<br/>Java]
+    MODELS[Google 저장소<br/>MediaPipe 모델 파일만 내려받음]
+
+    subgraph Server[서버 1대 · Docker Compose]
+        NGINX[Nginx<br/>정적 파일 · /api 같은 도메인]
+        APP[Spring Boot 모듈형 모놀리스<br/>auth · avatar · wardrobe · session<br/>recommendation · share · analytics]
+        CLIMATE[기상청 일별 평년값 파일<br/>서버가 뜰 때 메모리에]
+        DB[(PostgreSQL<br/>계정 · 아바타 선택값 · 옷장<br/>코디 세션 · 투표 · event_log)]
     end
 
-    subgraph Storage[저장소]
-        DB[(PostgreSQL<br/>세션 · 프로필 · 아바타 설정<br/>의상 정보 · 추천 · 투표<br/>기상청 일별 평년값 (폴백))]
-    end
-
-    subgraph External[외부 날씨 API · Open-Meteo]
-        OMF[예보 API<br/>오늘 ~ +14일 · 기온 · 강수 확률 · 적설]
-    end
-
+    STORE[(S3 호환 비공개 버킷<br/>잘라 낸 옷 PNG · 만료 주소)]
+    WEATHER[Open-Meteo 예보 API<br/>D+0~14 · 기온 · 강수 확률 · 강수량 · 적설]
 
     OWNER --> FE
-    VISITOR -->|공유 링크 접속| FE
-    FE -->|HTTP / REST| APP
+    VISITOR -->|/s/shareToken| FE
+    OPERATOR -->|/admin · 운영자 역할| FE
+    FE --- VISION
+    FE --- RENDER
+    FE --- TRACK
+    VISION -->|모델 파일| MODELS
 
-    APP -->|세션 · 설정 · 메타데이터 조회·저장| DB
-    FE -->|레이어 에셋| ASSET
-
-    APP -->|날짜·좌표 일별 날씨| OMF
+    FE -->|HTTPS /api · 세션 쿠키 + CSRF| NGINX
+    TRACK -->|POST /api/events| NGINX
+    NGINX --> APP
+    APP -->|조회 · 저장 · 집계 SQL| DB
+    APP -->|옷 PNG 저장 · 만료 주소 발급| STORE
+    APP -->|D+0~14 · 3초 넘으면 평년값| WEATHER
+    APP -->|D+15 이후 · 예보 장애| CLIMATE

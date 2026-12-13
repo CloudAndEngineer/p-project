@@ -1,0 +1,30 @@
+# PRD 판 기록
+
+- **지금 기준:** [PRD_v5.html](PRD_v5.html) (2026-12-12). 이전 판 [PRD_v4.html](PRD_v4.html)은 계획 · 설계 문서(`docs/01-plan`, `docs/02-design`)가 v5로 바뀔 때까지 둔다.
+- **지운 판을 보는 법:** 모두 main 커밋 `3210cf4`에 마지막 모습이 있다.
+  - 내려받기: `git show 3210cf4:docs/PRD_v3.html > PRD_v3.html` 뒤 브라우저로 연다
+  - GitHub: `https://github.com/CloudAndEngineer/p-project/blob/3210cf4/docs/PRD_v3.html` (HTML 원문이 보인다)
+- **왜 지웠나 (2026-12-12):** 기준이 아닌 PRD가 저장소에 여러 개 있으면 사람도 AI 도구도 옛 요구사항을 읽는다. 과정은 이 표와 Git 기록으로 남긴다.
+
+| 판 | 날짜 | 처음 올라온 main 커밋 | 무엇이 바뀌었나 | 파일 |
+|---|---|---|---|---|
+| v1 | 2026-11-28 ~ 12-06 | `00ca657` | 맞춤형 뷰티 · 스타일 추천 서비스. 배경, FR-01~25, NFR-01~05, 인수 기준, 플로차트(`flowchart.drawio` · `flowchart.jpg`) | 지움 (`docs/PRD.html`) |
+| v2 | 2026-12-05 ~ 06 | `3593a8d` (#15) | 린캔버스 반영, 2D 아바타 · 날씨 출처 · 투표 등 설계 결정, 바뀐 점은 [design/changes-v1-to-v2.md](design/changes-v1-to-v2.md). 흐름도 `diagrams/flowchart_v2.mermaid` | 지움 (`docs/PRD_v2.html`) |
+| v3 | 2026-12-07 ~ 08 | `ea53732` (#17) | 이름을 FitMe로. 디지털 옷장 · 기본 제공 의상 · 가상 착장 · 구매 고민 도우미 | 지움 (`docs/PRD_v3.html`) |
+| v4 | 2026-12-08 ~ 12 | `012a1a0` (#18), 이후 #20 · #21 | 얼굴 · 전신 사진 분석, 날짜 · 지역 선택, 보완 특징 입력, 옷장 등록 경로, 부품 조립 아바타 · 2D 메시. 드레스 코드 제외. 교수님 3주차 피드백을 받은 판 | [PRD_v4.html](PRD_v4.html) |
+| v5 | 2026-12-12 ~ | 이 브랜치 | 교수님 12장 형식으로 다시 씀. 반응형 웹, 상황 칩 6개, 내 옷만 추천, LLM 없음, 빠르게 넣기, 이벤트 로그 · 관리자 화면, 3D · 실사 가상 피팅은 구현 검토. 바뀐 점은 [design/changes-v4-to-v5.md](design/changes-v4-to-v5.md) | [PRD_v5.html](PRD_v5.html) |
+
+## 린캔버스
+
+| 판 | 날짜 | main 커밋 | 무엇이 바뀌었나 | 파일 |
+|---|---|---|---|---|
+| v1 | 2026-12-06 | `9147dd5` | 첫 린캔버스(PRD v2 기준) | 지움 (`FitMe 린캔버스.html`, 커밋 `3210cf4`에서 볼 수 있다) |
+| v2 | 2026-12-12 ~ | 이 브랜치 | 설문 66명 · 교수님 피드백 반영 현황, 범위(MVP · 구현 검토 · Post-MVP), 핵심 지표를 PRD v5 11장에 맞춤 | `FitMe 린캔버스_v2.html` (저장소 루트) |
+
+## 함께 지운 그림
+
+| 파일 | 내용 | 지금 대신 볼 것 |
+|---|---|---|
+| `flowchart.drawio` · `flowchart.jpg` | v1 사용 흐름 | [diagrams/user-flow.mermaid](diagrams/user-flow.mermaid), PRD v5 6장 |
+| `diagrams/flowchart_v2.mermaid` | v2 사용 흐름(세션 목록 · 드레스 코드) | 위와 같음 |
+| `diagrams/system-component.mermaid` | v1 시스템 구성(OpenWeather · NASA POWER) | [diagrams/system-component_v2.mermaid](diagrams/system-component_v2.mermaid) |

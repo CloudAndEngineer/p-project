@@ -1,5 +1,7 @@
 # fit-me-mvp Design Document
 
+> ⚠️ **PRD v4 기준 문서다 (2026-12-13 표시).** 요구사항은 [PRD v5](../../PRD_v5.html)와 [v4 → v5 변경 기록](../../design/changes-v4-to-v5.md)이 우선한다. 이 문서의 기본 제공 의상 · LLM 해석 · FR 번호 · 드레스 코드는 v5에서 바뀌었거나 없어졌다. 구조(모듈 · ERD · API)은 ERD 브랜치([next-branches.md](../../01-plan/next-branches.md) 3번)에서 v5로 다시 쓴다. 그때까지 링크가 많아 지우지 않는다.
+
 > **Summary**: PRD v4 기준 소프트웨어 구조 설계. 기술 스택, 시스템·컴포넌트·배포 다이어그램, 모듈 간 통신 방법, ERD와 테이블 명세, API 초안을 정한다. UI 화면은 디자이너 시안을 받은 뒤 5장에 채운다.
 >
 > **Project**: Fit Me (Team-Zero)
