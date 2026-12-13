@@ -3,11 +3,16 @@
 // 데이터는 localStorage에 두어, 메일 링크를 열거나 새로고침해도 이어진다.
 
 import { isAttrValue } from '../../model/garments.js'
-import { applyTagEdit, garmentView, isMockColor, isMockType, newCandidate, newRegistered, recommendForCandidate, recommendForSession, runMockTagging, seedGarments, validateRegistered } from './mockGarments.js'
+import { ADMIN_PERIODS, adminSummary } from './mockAdmin.js'
+import { applyTagEdit, garmentView, isCropImage, isMockColor, isMockType, newCandidate, newRegistered, recommendForCandidate, recommendForSession, runMockTagging, seedGarments, validateRegistered } from './mockGarments.js'
 import { NOTE_MAX, NOTES_PER_VOTER, outfitOfFit, ownerPollView, pollInputErrors, refreshPoll, seedPolls, visitorPollView, voteInputError } from './mockPolls.js'
 import { seedDemoSessions } from './mockSessions.js'
 
 const DB_KEY = 'fitme-mock-db'
+// 운영자 시드 계정(관리자 A-1). README에 적어 둔다.
+const ADMIN_EMAIL = 'admin@fitme.app'
+const ADMIN_ACCOUNT = { userId: 2, password: 'fitme2026', nickname: '운영자', verified: true, hasAvatar: true, garmentCount: 0, role: 'ADMIN', photoConsent: false }
+const nextUserId = (db) => Math.max(0, ...Object.values(db.accounts).map((a) => a.userId ?? 0)) + 1
 const MIN = 60_000
 const LATENCY_MS = 900
 
@@ -20,8 +25,9 @@ const RESET_TTL_MS = 30 * MIN // 재설정 링크 30분, 1회용
 function seed() {
   const db = {
     accounts: {
-      'minji@fitme.app': { password: 'fitme2026', nickname: '민지', verified: true, hasAvatar: true, garmentCount: 12 },
-      'minji@kakao.com': { password: null, nickname: '민지', verified: true, hasAvatar: true, garmentCount: 12 },
+      'minji@fitme.app': { userId: 1, password: 'fitme2026', nickname: '민지', verified: true, hasAvatar: true, garmentCount: 12 },
+      // 운영자(PRD v5 F-14 · 11-5: app_user 역할 값으로 구분)
+      [ADMIN_EMAIL]: { ...ADMIN_ACCOUNT },
     },
     sessionEmail: null,
     fails: {},
@@ -30,7 +36,7 @@ function seed() {
     verifyTokens: {},
     resetTokens: {},
     sessions: [],
-    garments: seedGarments(['minji@fitme.app', 'minji@kakao.com']),
+    garments: seedGarments(['minji@fitme.app']),
     jobs: {},
     ...seedPolls(),
   }
@@ -49,6 +55,14 @@ function load() {
       if (!db.polls) Object.assign(db, seedPolls())
       // 최근 코디 목록(코디 탭)을 보여 줄 예시 세션이 없던 가짜 DB면 채운다
       if (!db.demoSessions) seedDemoSessions(db, 'minji@fitme.app')
+      // 계정 번호를 고정한다(계정 삭제 뒤에도 이벤트의 user_id가 바뀌지 않게). 운영자 계정이 없던 가짜 DB면 넣는다.
+      Object.keys(db.accounts).forEach((email, i) => {
+        db.accounts[email].userId ??= i + 1
+      })
+      if (!db.accounts[ADMIN_EMAIL]) db.accounts[ADMIN_EMAIL] = { ...ADMIN_ACCOUNT, userId: nextUserId(db) }
+      // 카카오 로그인은 MVP 밖(PRD v5 부록 B)
+      delete db.accounts['minji@kakao.com']
+      if (db.sessionEmail && !db.accounts[db.sessionEmail]) db.sessionEmail = null
       return db
     }
   } catch {
@@ -79,7 +93,7 @@ const emailOk = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 function userOf(db, email) {
   const acc = db.accounts[email]
   const garmentCount = db.garments.filter((g) => g.owner === email && g.source === 'OWNED').length
-  return { email, nickname: acc.nickname, hasAvatar: acc.hasAvatar, garmentCount }
+  return { userId: acc.userId ?? Object.keys(db.accounts).indexOf(email) + 1, email, nickname: acc.nickname, role: acc.role ?? 'USER', hasAvatar: acc.hasAvatar, garmentCount, photoConsent: acc.photoConsent === true }
 }
 
 function sendMail(db, kind, to) {
@@ -93,7 +107,60 @@ function sendMail(db, kind, to) {
 }
 
 const routes = [
+  // 이벤트 로그(F-13 · 11-2). 로그인 전에도 받는다. 최근 5000개만 둔다. 개인 정보는 받지 않는다(화면이 넣지 않음).
+  ['POST', /^\/events$/, (db, body) => {
+    if (typeof body?.name !== 'string' || !/^[a-z]+(_[a-z]+)+$/.test(body.name)) return fail(400, 'VALIDATION_ERROR', '이벤트 이름은 대상_동작 snake_case예요')
+    db.events = [...(db.events ?? []), { name: body.name, occurred_at: body.occurred_at, visit_key: body.visit_key, user_id: body.user_id ?? null, screen_id: body.screen_id ?? null, props: body.props ?? {} }].slice(-5000)
+    save(db)
+    return ok({ ok: true }, 201)
+  }],
   ['GET', /^\/me$/, (db) => (db.sessionEmail ? ok(userOf(db, db.sessionEmail)) : fail(401, 'UNAUTHENTICATED', '로그인이 필요해요'))],
+
+  // 사진 이용 동의(PRD v5 N-01: 계정당 한 번, 철회 가능). 동의 기록은 계정에 둔다. [초안] 경로는 설계 문서 4장에 아직 없다.
+  ['PUT', /^\/me\/photo-consent$/, (db, body) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    if (typeof body.agreed !== 'boolean') return fail(400, 'VALIDATION_ERROR', '동의 여부를 보내 주세요')
+    const acc = db.accounts[db.sessionEmail]
+    acc.photoConsent = body.agreed
+    acc.photoConsentAt = new Date().toISOString()
+    save(db)
+    return ok(userOf(db, db.sessionEmail))
+  }],
+
+  // 계정 삭제(PRD v5 F-12): 계정 · 아바타 · 옷장(잘라 낸 사진 포함) · 세션 · 투표 · 저장한 코디를 모두 지우고 로그아웃 상태로.
+  // 이벤트 로그는 user_id 숫자만 남아 집계에 쓴다(개인 정보 없음).
+  ['DELETE', /^\/me$/, (db) => {
+    const email = db.sessionEmail
+    if (!email) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    const sessionIds = new Set(db.sessions.filter((s) => s.owner === email).map((s) => s.sessionId))
+    db.sessions = db.sessions.filter((s) => s.owner !== email)
+    db.garments = db.garments.filter((g) => g.owner !== email)
+    for (const [id, job] of Object.entries(db.jobs ?? {})) if (job.owner === email) delete db.jobs[id]
+    for (const [id, poll] of Object.entries(db.polls ?? {})) {
+      if (poll.owner !== email && !sessionIds.has(poll.sessionId)) continue
+      delete db.shares[poll.shareToken]
+      delete db.polls[id]
+    }
+    if (Array.isArray(db.savedOutfits)) db.savedOutfits = db.savedOutfits.filter((o) => o.owner !== email && !sessionIds.has(o.sessionId))
+    else if (db.savedOutfits) for (const [id, o] of Object.entries(db.savedOutfits)) if (o.owner === email || sessionIds.has(o.sessionId)) delete db.savedOutfits[id]
+    for (const t of [db.verifyTokens, db.resetTokens]) for (const [k, v] of Object.entries(t)) if (v.email === email) delete t[k]
+    db.mails = db.mails.filter((m) => m.to !== email)
+    delete db.fails[email]
+    delete db.locks[email]
+    delete db.accounts[email]
+    db.sessionEmail = null
+    save(db)
+    return ok({}, 200)
+  }],
+
+  // 관리자 A-1 집계(PRD v5 7-7 · F-14 · 11-5). 운영자만. [초안] 응답 모양은 구조 설계 문서 v5 갱신 때 확정한다.
+  ['GET', /^\/admin\/summary(?:\?(.*))?$/, (db, _b, [query]) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    if (db.accounts[db.sessionEmail].role !== 'ADMIN') return fail(403, 'FORBIDDEN', '운영자만 볼 수 있어요')
+    const period = new URLSearchParams(query ?? '').get('period') ?? 'today'
+    if (!ADMIN_PERIODS.includes(period)) return fail(400, 'VALIDATION_ERROR', '기간은 today · 7d · 30d 중 하나예요')
+    return ok(adminSummary(db, period))
+  }],
 
   ['POST', /^\/auth\/login$/, (db, body) => {
     const email = normalize(body.email)
@@ -120,8 +187,9 @@ const routes = [
     return fail(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호를 확인해 주세요')
   }],
 
-  ['POST', /^\/auth\/oauth\/(kakao|google)$/, (db) => {
-    db.sessionEmail = 'minji@kakao.com'
+  // 소셜 로그인은 Google만(카카오는 PRD v5 부록 B 구현 검토). 가짜 API는 테스트 계정으로 로그인한다.
+  ['POST', /^\/auth\/oauth\/google$/, (db) => {
+    db.sessionEmail = 'minji@fitme.app'
     save(db)
     return ok(userOf(db, db.sessionEmail))
   }],
@@ -139,7 +207,7 @@ const routes = [
     if (!body.password || body.password.length < 8) fieldErrors.password = 'TOO_SHORT'
     if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
     if (db.accounts[email]?.verified) return fail(409, 'EMAIL_TAKEN', '이미 가입된 이메일이에요')
-    db.accounts[email] = { password: body.password, nickname: String(body.nickname ?? '').trim(), verified: false, hasAvatar: false, garmentCount: 0 }
+    db.accounts[email] = { userId: db.accounts[email]?.userId ?? nextUserId(db), password: body.password, nickname: String(body.nickname ?? '').trim(), verified: false, hasAvatar: false, garmentCount: 0, photoConsent: false }
     sendMail(db, 'verify', email)
     save(db)
     return ok({ email }, 201)
@@ -200,11 +268,11 @@ const routes = [
 
   ['PUT', /^\/me\/avatar$/, (db, body) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
-    // 설계 문서 4.2: 키 140~210, 보정값 −2~+2, 모르는 코드면 400
+    // avatar.md 1-7(v5): 키 140~200, 보정값 −1·0·+1, 모르는 코드면 400
     const fieldErrors = {}
     const h = body?.body?.heightCm
-    if (h != null && !(Number.isInteger(h) && h >= 140 && h <= 210)) fieldErrors['body.heightCm'] = '키는 140~210cm로 입력해 주세요'
-    for (const [k, n] of Object.entries(body?.body?.adjustments ?? {})) if (!(Number.isInteger(n) && n >= -2 && n <= 2)) fieldErrors['body.adjustments.' + k] = '보정값은 −2~+2예요'
+    if (h != null && !(Number.isInteger(h) && h >= 140 && h <= 200)) fieldErrors['body.heightCm'] = '키는 140~200cm로 입력해 주세요'
+    for (const [k, n] of Object.entries(body?.body?.adjustments ?? {})) if (!(Number.isInteger(n) && n >= -1 && n <= 1)) fieldErrors['body.adjustments.' + k] = '보정값은 −1~+1이에요'
     if (!['OVAL', 'ROUND', 'LONG', 'SQUARE', 'INVERTED_TRIANGLE'].includes(body?.parts?.faceShape)) fieldErrors['parts.faceShape'] = '모르는 얼굴형이에요'
     if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
     const acc = db.accounts[db.sessionEmail]
@@ -280,16 +348,25 @@ const routes = [
   }],
 
   // 구매 고민 추천(9-4). 코디 추천 엔진은 아직 없다.
-  ['POST', /^\/sessions\/([^/?]+)\/recommendations$/, (db, _b, [id]) => {
+  // 코디 추천(가짜 엔진, recommendation.md). body.excludedIds = 이번엔 뺀 옷(F-09, 최대 2벌).
+  // excludedIds를 보내면 그 조건으로 다시 고르고, 안 보내면 저장된 결과를 준다. 결과 화면은 처음 열 때 []를 보내 원래대로 돌린다("이번 추천에만").
+  ['POST', /^\/sessions\/([^/?]+)\/recommendations$/, (db, body, [id]) => {
     const s = db.sessions.find((x) => x.sessionId === id && x.owner === db.sessionEmail)
     if (!s) return fail(404, 'NOT_FOUND', '세션을 찾을 수 없어요')
     if (s.purpose === 'RECOMMEND') {
-      if (!s.fits) {
-        s.fits = recommendForSession(s, db.garments.filter((g) => g.owner === db.sessionEmail && g.source === 'OWNED'))
-        s.recommendedAt = new Date().toISOString()
+      const asked = Array.isArray(body.excludedIds) ? [...new Set(body.excludedIds.map(Number).filter(Number.isFinite))] : null
+      if (asked && asked.length > 2) return fail(400, 'VALIDATION_ERROR', '이번 추천에선 2벌까지 뺄 수 있어요')
+      const want = asked ?? s.excludedIds ?? []
+      if (!s.fits || !s.reco || JSON.stringify(want) !== JSON.stringify(s.excludedIds ?? [])) {
+        const owned = db.garments.filter((g) => g.owner === db.sessionEmail && g.source === 'OWNED' && g.tagStatus === 'DONE' && !g.deleted && !g.deletedAt)
+        const { fits, ...reco } = recommendForSession(s, owned, { weather: sessionWeather(s), excludedIds: want, avatar: db.accounts[db.sessionEmail]?.avatar })
+        // 빼고 나서 3개가 안 되면 빼지 않는다(2-2). 화면은 dropOk로 미리 막는다.
+        if (asked?.length && asked.length > (s.excludedIds ?? []).length && fits.length < 3) return fail(409, 'DROP_TOO_FEW', '이 옷을 빼면 코디를 3개 만들 수 없어요')
+        Object.assign(s, { fits, reco, excludedIds: want })
+        s.recommendedAt ??= new Date().toISOString()
         save(db)
       }
-      return ok({ fits: s.fits })
+      return ok({ fits: s.fits, ...s.reco, excludedIds: s.excludedIds })
     }
     const cand = myGarment(db, s.candidateGarmentId, 'CANDIDATE') ?? myGarment(db, s.candidateGarmentId, 'OWNED')
     if (!cand || cand.tagStatus !== 'DONE') return fail(409, 'CONFLICT', '구매 후보를 먼저 확인해 주세요')
@@ -367,7 +444,7 @@ const routes = [
     if (body.color != null && !(/^#[0-9A-Fa-f]{6}$/.test(body.color.hex ?? '') && body.color.name)) fieldErrors.color = '색을 확인해 주세요'
     if (body.attrs != null && Object.entries(body.attrs).some(([k, v]) => v != null && !isAttrValue(body.type ?? g.type, k, v))) fieldErrors.attrs = '속성 값을 확인해 주세요'
     // 사진 추가: 빠르게 넣은 옷에 잘라 낸 사진을 붙인다(같은 옷 id 유지)
-    if (body.image != null && (!/^data:image\/(png|jpeg|webp);base64,/.test(body.image) || body.image.length > 600_000)) fieldErrors.image = '옷 사진을 확인해 주세요'
+    if (body.image != null && !isCropImage(body.image)) fieldErrors.image = '옷 사진을 확인해 주세요' // 잘라 낸 PNG만(N-07)
     if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
     applyTagEdit(g, body)
     save(db)
@@ -413,27 +490,8 @@ const routes = [
   // D+0~14 예보, D+15~ 평년 기온(강수 없음), 지역이 없으면 날짜의 월로 계절 레이어링만.
   ['GET', /^\/weather(?:\?(.*))?$/, (_db, _b, [query]) => {
     const q = new URLSearchParams(query ?? '')
-    const off = mockDayOffset(q.get('date'))
-    if (off == null || off < 0 || off > 365) return fail(400, 'VALIDATION_ERROR', '날짜를 확인해 주세요')
-    const month = Number(q.get('date').slice(5, 7)) - 1
-    const region = q.get('region')
-    if (!region) {
-      const m = month + 1
-      const [season, layers] = m >= 3 && m <= 5 ? ['봄', 2] : m >= 6 && m <= 8 ? ['여름', 1] : m >= 9 && m <= 11 ? ['가을', 2] : ['겨울', 3]
-      return ok({ source: 'SEASON', season, layers })
-    }
-    const NORM = [-2, 0, 6, 13, 18, 22, 25, 26, 21, 14, 7, 0]
-    const failForecast = localStorage.getItem('fitme-mock-weather-fail') === '1'
-    if (off >= 15 || failForecast) {
-      return ok({ source: 'NORMAL', region, minC: NORM[month] - 4, maxC: NORM[month] + 5, reason: off >= 15 ? 'BEYOND_FORECAST' : 'FORECAST_UNAVAILABLE' })
-    }
-    const rain = [10, 20, 60, 30, 0, 40, 10][off % 7]
-    return ok({
-      source: 'FORECAST', region,
-      minC: NORM[month] - 4 - ((off * 5) % 3), maxC: NORM[month] + 5 + ((off * 7) % 3),
-      precipitationProbability: rain, snow: rain >= 50 && (month <= 1 || month === 11),
-      attribution: 'Weather data by Open-Meteo.com',
-    })
+    const w = mockWeather(q.get('date'), q.get('region'))
+    return w ? ok(w) : fail(400, 'VALIDATION_ERROR', '날짜를 확인해 주세요')
   }],
 
   // ── 친구 투표 · 소유자 (시안 v6) ──
@@ -478,6 +536,38 @@ const routes = [
     if (poll.status === 'OPEN') Object.assign(poll, { status: 'CLOSED', closedAt: new Date().toISOString() })
     save(db)
     return ok({ poll: ownerPollView(poll) })
+  }],
+
+  // ── 저장한 코디(F-15). 계약은 shared/api/useSavedOutfits.js 머리 주석 ──
+  ['GET', /^\/me\/saved-outfits$/, (db) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    const alive = new Set(db.garments.filter((g) => g.owner === db.sessionEmail && !g.deleted && !g.deletedAt).map((g) => g.garmentId))
+    const items = (db.savedOutfits ?? [])
+      .filter((o) => o.owner === db.sessionEmail)
+      .sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt))
+      .map(({ owner: _owner, ...o }) => ({ ...o, garments: o.garments.map((g) => ({ ...g, deleted: !alive.has(g.garmentId) })) }))
+    return ok({ items })
+  }],
+
+  ['PUT', /^\/sessions\/([^/?]+)\/fits\/(\d)\/save$/, (db, _b, [id, rank]) => {
+    const s = mySession(db, id)
+    const fit = s?.fits?.find((f) => f.rank === Number(rank))
+    if (!fit) return fail(404, 'NOT_FOUND', '코디를 찾을 수 없어요')
+    const acc = db.accounts[db.sessionEmail]
+    const firstSave = !acc.savedOutfitOnce
+    acc.savedOutfitOnce = true
+    const now = new Date().toISOString()
+    // 같은 코디(세션 · 순위)를 다시 저장하면 지금 보이는 코디로 바꾼다
+    db.savedOutfits = [...(db.savedOutfits ?? []).filter((o) => !(o.owner === db.sessionEmail && o.sessionId === id && o.rank === fit.rank)), { ...savedOutfitCopy(s, fit, now), owner: db.sessionEmail }]
+    save(db)
+    return ok({ saved: true, savedAt: now, firstSave })
+  }],
+
+  ['DELETE', /^\/sessions\/([^/?]+)\/fits\/(\d)\/save$/, (db, _b, [id, rank]) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    db.savedOutfits = (db.savedOutfits ?? []).filter((o) => !(o.owner === db.sessionEmail && o.sessionId === id && o.rank === Number(rank)))
+    save(db)
+    return ok({ saved: false })
   }],
 
   // ── 친구 투표 · 방문자 (로그인 없음, X-Voter-Token) ──
@@ -545,6 +635,59 @@ function myGarment(db, id, source) {
 }
 
 const mySession = (db, id) => db.sessions.find((x) => x.sessionId === id && x.owner === db.sessionEmail)
+
+// 날씨(weather.md 1장 · ADR-001): D+0~14 예보(강수 확률 · 강수량 · 적설), D+15~ 또는 예보 장애면 평년(최저 · 최고만),
+// 지역이 없으면 날짜의 월로 계절 레이어링만. 예보는 FIXTURE처럼 날짜마다 정해 둔 값이고, 경계값 날짜를 넣었다(PRD v5 F-08).
+const NORM = [-2, 0, 6, 13, 18, 22, 25, 26, 21, 14, 7, 0]
+const RAIN_FIXTURE = [
+  [10, 0], // D+0 맑음
+  [60, 1], // D+1 경계: 비·눈 날(60% · 1mm) → 흰 신발 빼기 + 우산
+  [60, 0.5], // D+2 경계: 우산만(60% · 0.5mm), 옷은 그대로
+  [30, 0],
+  [70, 3], // D+4 비 70% · 3mm
+  [80, 8], // D+5 큰비(5mm 이상) → 레인부츠 · 장화 카드. 겨울이면 눈
+  [40, 0.2],
+]
+function mockWeather(date, region) {
+  const off = mockDayOffset(date)
+  if (off == null || off < 0 || off > 365) return null
+  const month = Number(date.slice(5, 7)) - 1
+  if (!region) {
+    const m = month + 1
+    const [season, layers] = m >= 3 && m <= 5 ? ['봄', 2] : m >= 6 && m <= 8 ? ['여름', 1] : m >= 9 && m <= 11 ? ['가을', 2] : ['겨울', 3]
+    return { source: 'SEASON', season, layers }
+  }
+  const failForecast = localStorage.getItem('fitme-mock-weather-fail') === '1'
+  if (off >= 15 || failForecast) {
+    return { source: 'NORMAL', region, minC: NORM[month] - 4, maxC: NORM[month] + 5, reason: off >= 15 ? 'BEYOND_FORECAST' : 'FORECAST_UNAVAILABLE' }
+  }
+  const [prob, mm] = RAIN_FIXTURE[off % 7]
+  const winter = month <= 1 || month === 11
+  return {
+    source: 'FORECAST', region,
+    minC: NORM[month] - 4 - ((off * 5) % 3), maxC: NORM[month] + 5 + ((off * 7) % 3),
+    precipitationProbability: prob, precipitationMm: mm, snowfallCm: winter && off % 7 === 5 ? 3 : 0,
+    attribution: 'Weather data by Open-Meteo.com',
+  }
+}
+const kstToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+// 세션의 날씨: 날짜가 없으면 오늘. 지난 날짜(예시 세션)는 계절 기준으로
+const sessionWeather = (s) => mockWeather(s.targetDate ?? kstToday(), s.regionCode) ?? mockWeather(kstToday(), null)
+
+// 저장한 코디(F-15): 저장할 때의 옷 · 날씨 · 상황 · 날짜를 그대로 복사해 둔다. 지운 옷은 deleted로 보인다.
+function savedOutfitCopy(s, fit, now) {
+  const w = s.reco?.weather ?? sessionWeather(s)
+  return {
+    savedOutfitId: `so-${s.sessionId}-${fit.rank}`,
+    sessionId: s.sessionId,
+    rank: fit.rank,
+    savedAt: now,
+    situationCode: s.situationCode ?? 'DAILY',
+    targetDate: s.targetDate ?? kstToday(),
+    weather: w && w.source !== 'SEASON' ? { tempMin: w.minC, tempMax: w.maxC, source: w.source } : { tempMin: null, tempMax: null, source: 'NONE' },
+    garments: fit.items.map((g) => ({ garmentId: g.garmentId, name: g.name, slot: g.slot, type: g.type, colorName: g.colorName, colorHex: g.colorHex, color2: g.color2 ?? null, attrs: g.attrs ?? {}, imageUrl: g.imageUrl ?? null, template: g.template })),
+  }
+}
 const pollOfSession = (db, sessionId) => Object.values(db.polls).find((p) => p.sessionId === sessionId) ?? null
 const pollOfShare = (db, token) => (Object.hasOwn(db.shares, token) ? db.polls[db.shares[token]] ?? null : null)
 

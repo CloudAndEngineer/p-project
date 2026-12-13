@@ -1,10 +1,10 @@
 // 빠르게 넣기(사진 없이) 목록 · 기본색 · 색.
-// Design Ref: 시안 "FitMe 옷장 등록 설계 규칙" 16번(1차 체크리스트 2026.12.12) · 9번(색 60칸) · 8번(템플릿)
+// wardrobe.md 1-16-2(1차 체크리스트 2026-12-12) · 1-9(색 60칸) · asset-spec.md 7장(템플릿)
 // Q1 목록 20개는 모두 앱에 템플릿(shared/model/garments.js의 종류 + 속성)이 있는 옷이다.
 //   품목마다 정해 둔 모양(예: 와이드 청바지 = 데님 팬츠 + 와이드 핏)은 attrs로 미리 채운다.
-//   경량 패딩 · 숏패딩은 앱 템플릿에 경량 변형이 없어 둘 다 패딩(PADDING)으로 그린다.
+//   경량 패딩(1-16-2 "패딩 경량")은 렌더러에 경량 변형이 아직 없어 숏패딩과 같은 패딩(PADDING)으로 그린다.
 // Q1 색 10개 · Q2 기본색 12개는 모두 9번 60칸의 이름이라 저장 값(base · step · hex)이 칸과 같다.
-import { SLOTS, cellByName } from '../../../shared/model/garments.js'
+import { PALETTE, SLOTS, cellByName } from '../../../shared/model/garments.js'
 
 // [묶음, [[id, 이름, 종류, 기본색, 정해 둔 모양]]]
 const LIST = [
@@ -46,19 +46,13 @@ export const QUICK_GROUPS = LIST.map(([slot, items]) => ({
 export const QUICK_ITEMS = QUICK_GROUPS.flatMap((g) => g.items)
 export const quickItemOf = (id) => QUICK_ITEMS.find((i) => i.id === id)
 
-// Q1 색 줄 10색(16번): 흰색 · 아이보리 · 베이지 · 카멜 · 회색 · 검정 · 남색 · 연청 · 진청 · 카키
+// Q1 색 줄 10색(1-16): 흰색 · 아이보리 · 베이지 · 카멜 · 회색 · 검정 · 남색 · 연청 · 진청 · 카키
 export const QUICK_PALETTE = ['흰색', '아이보리', '베이지', '카멜', '회색', '검정', '남색', '연청', '진청', '카키'].map(cellByName)
 
 // 칸 → 등록 초안의 색 값. source: default(기본색 그대로) · pick(사용자가 고름)
 export const quickColor = (cell, source) => ({ hex: cell.hex, name: cell.name, base: cell.base, step: cell.step, neutral: cell.neutral, source, checked: true })
 export const quickColorByName = (name, source) => quickColor(cellByName(name) ?? QUICK_PALETTE[0], source)
 
-// 코디 추천 최소 조건: 상의 · 하의(또는 원피스) · 신발이 1벌씩(16번 · R0)
-export function readinessOf(slots) {
-  const has = (s) => slots.includes(s)
-  return [
-    ['상의', has('TOP') || has('ONEPIECE')],
-    ['하의', has('BOTTOM') || has('ONEPIECE')],
-    ['신발', has('SHOES')],
-  ].map(([label, ok]) => ({ label, ok }))
-}
+// Q2 기본색 12개(밝기 0 칸)와 밝기 5칸(-2~+2) — wardrobe.md 1-16-1 · 1-9
+export const BASE_COLORS = PALETTE.filter((c) => c.step === 0)
+export const brightnessOf = (base) => PALETTE.filter((c) => c.base === base)

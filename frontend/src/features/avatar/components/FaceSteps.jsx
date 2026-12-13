@@ -25,10 +25,21 @@ import {
 import { AvatarBust, Chips, Progress, Section, SourceBadge, StepHead, Swatches } from './parts.jsx'
 import styles from './avatar.module.css'
 
-// 1-4 얼굴 확인
-export function FaceCheckStep({ draft, dispatch, fromPhoto, editing, hairLow, onNext, onEdit, onPhoto }) {
+// 1-4에서 "확인 필요"를 알릴 얼굴 항목. 퍼스널컬러는 사진 분석이면 늘 확인 필요라 뺀다(avatar.md 1-6).
+const CHECK_ITEMS = [
+  ['faceShape', '얼굴형'],
+  ['skinTone', '피부톤'],
+  ['hairLength', '머리 길이'],
+  ['hairColor', '머리색'],
+  ['glasses', '안경'],
+]
+
+// 1-4 얼굴 확인. fade: 처음 한 번만 0.4초 등장(avatar.md 1-10)
+export function FaceCheckStep({ draft, dispatch, fromPhoto, editing, fade, onNext, onEdit, onPhoto }) {
   const v = draft.values
   const glassesOn = v.glasses !== 'NONE'
+  // 신뢰도 낮은 항목이 하나라도 있을 때만 안내 한 줄(avatar.md 1-3 · PRD v5 7-1)
+  const lowItems = CHECK_ITEMS.filter(([k]) => sourceOf(draft, k) === 'CHECK').map(([, label]) => label)
   const title = editing ? '내 아바타예요' : fromPhoto ? '사진으로 만들어 봤어요' : '기본 아바타예요'
   const sub = editing || !fromPhoto ? '바꾸고 싶은 곳이 있으면 눌러 주세요' : undefined
   return (
@@ -37,7 +48,7 @@ export function FaceCheckStep({ draft, dispatch, fromPhoto, editing, hairLow, on
       <StepHead title={title} sub={sub} />
       {/* 시안 1-4: 아바타와 안경 토글을 남는 높이의 가운데에 둔다. 토글 = 이름 · 스위치 · 상태 세로 묶음 */}
       <div className={styles.faceRow}>
-        <AvatarBust look={toLook(v)} fade alt="얼굴을 반영한 아바타" />
+        <AvatarBust look={toLook(v)} fade={fade} alt="얼굴을 반영한 아바타" />
         <button
           type="button"
           role="switch"
@@ -51,7 +62,7 @@ export function FaceCheckStep({ draft, dispatch, fromPhoto, editing, hairLow, on
           {glassesOn ? '켜짐' : '꺼짐'}
         </button>
       </div>
-      {hairLow && <p className={styles.warnBox}>머리 모양은 사진으로 알기 어려웠어요. 골라 주세요</p>}
+      {lowItems.length > 0 && <p className={styles.warnBox}>{lowItems.join(' · ')}은(는) 사진으로 알기 어려웠어요. 확인해 주세요</p>}
       <div className={`${styles.footer} ${styles.buttons}`}>
         <Button onClick={onNext}>좋아요, 다음</Button>
         <Button variant="outline" onClick={onEdit}>
@@ -74,7 +85,8 @@ const TABS = [
 ]
 
 // 1-5 편집기: 위에 고정 미리보기, 아래 얼굴 · 헤어 · 꾸미기 탭. 고르면 미리보기가 바로 바뀐다.
-export function EditorStep({ draft, dispatch, initialTab = 'face', onDone }) {
+// onLater: 오른쪽 위 [나중에 하기](PRD v5 7-0). 처음 만들 때만 준다.
+export function EditorStep({ draft, dispatch, initialTab = 'face', onDone, onLater }) {
   const [tab, setTab] = useState(initialTab)
   const [moreColors, setMoreColors] = useState(() => MORE_HAIR_COLORS.some((c) => c.code === draft.values.hairColor))
   const [notice, setNotice] = useState('')
@@ -103,6 +115,11 @@ export function EditorStep({ draft, dispatch, initialTab = 'face', onDone }) {
           <button type="button" className={styles.backLink} onClick={onDone}>
             ← 확인 화면
           </button>
+          {onLater && (
+            <button type="button" className={styles.laterLink} onClick={onLater}>
+              나중에 하기
+            </button>
+          )}
         </div>
         <AvatarBust look={toLook(v)} width={112} height={128} tag="즉시 반영 · 고정" alt="편집 중인 아바타" />
         <div role="tablist" aria-label="편집 항목" className={styles.tabs}>

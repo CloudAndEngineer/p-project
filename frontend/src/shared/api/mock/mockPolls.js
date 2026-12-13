@@ -101,7 +101,8 @@ export function ownerPollView(poll) {
   }
 }
 
-// 방문자 화면. 이번 투표 후보의 착장만 준다. 집계는 투표한 뒤 진행 중일 때만(result-sharing.md 4-1).
+// 방문자 화면. 이번 투표 후보의 착장만 준다(result-sharing.md 4-1, PRD v5 F-10).
+// 득표 · 비율: 진행 중에는 자기가 투표한 뒤에만, 마감 뒤에는 링크를 연 누구나. 이유 칩 집계 · 한마디는 소유자만(넣지 않음).
 export function visitorPollView(poll, voter) {
   const mine = voter ? poll.votes[voter] ?? null : null
   const { total, counts } = tally(poll)
@@ -113,7 +114,7 @@ export function visitorPollView(poll, voter) {
     closesAt: poll.closesAt,
     candidates: poll.candidates.map(({ letter, outfit }) => ({ letter, outfit })),
     myVote: mine && { choice: mine.choice, reasonCodes: mine.reasonCodes },
-    result: mine && poll.status === 'OPEN' ? { total, counts } : null,
+    result: poll.status === 'CLOSED' || mine ? { total, counts } : null,
     myNotes: voter ? poll.notes.filter((n) => n.voter === voter).map(noteView) : [],
     notesSent: voter ? poll.notesSent[voter] ?? 0 : 0,
   }

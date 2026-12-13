@@ -1,14 +1,22 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { api } from '../../../shared/api/client.js'
+import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useLogout, useMe } from '../../../shared/api/useMe.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
+import { useSetPhotoConsent } from '../../../shared/api/usePhotoConsent.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { BASE_OUTFIT } from '../../../shared/renderer/outfits.js'
+import { clearDeviceDrafts } from '../../../shared/storage/drafts.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
+import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
+import { draftFromAvatar, effectiveHeight } from '../model/draft.js'
+import { BONE_TYPES, BUILD_LEVELS, FACE_SHAPES, GLASSES, HAIR_COLORS, HAIR_LENGTHS, labelOf, MORE_HAIR_COLORS, PERSONAL_COLORS, SKIN_TONES } from '../model/options.js'
 import styles from './MyAvatarPage.module.css'
 
 const updatedText = (iso) => {
@@ -16,52 +24,72 @@ const updatedText = (iso) => {
   return Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일에 저장`
 }
 
-// 헤더 오른쪽 계정 메뉴: 닉네임(없으면 "계정") 버튼 → [로그아웃]. 바깥을 누르거나 Esc로 닫는다.
-function AccountMenu({ nickname, onLogout, busy }) {
-  const [open, setOpen] = useState(false)
-  const box = useRef(null)
-  const button = useRef(null)
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e) => { if (!box.current?.contains(e.target)) setOpen(false) }
-    const onKey = (e) => { if (e.key === 'Escape') { setOpen(false); button.current?.focus() } }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    box.current?.querySelector('[role=menuitem]')?.focus()
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+// 값 출처(PRD v5 7-0 H2: 사진 · 직접 · 기본값). 저장 코드(avatar.md 1-3 valueSources): AI · CHECK → 사진, EDITED → 직접, DEFAULT → 기본값
+const SOURCE_TEXT = { AI: '사진', CHECK: '사진', EDITED: '직접', USER: '직접', DEFAULT: '기본값' }
+
+// H2에 보여 줄 값(1-4 · 1-5 · 1-8에서 고른 것 중 대표 항목)
+const ROWS = [
+  { key: 'faceShape', label: '얼굴형', text: (v) => labelOf(FACE_SHAPES, v.faceShape) },
+  { key: 'skinTone', label: '피부톤', text: (v) => labelOf(SKIN_TONES, v.skinTone) },
+  { key: 'personalColor', label: '퍼스널컬러', text: (v) => labelOf(PERSONAL_COLORS, v.personalColor) },
+  { key: 'hairLength', label: '머리 길이', text: (v) => labelOf(HAIR_LENGTHS, v.hairLength) || '기본 길이' },
+  { key: 'hairColor', label: '머리색', text: (v) => labelOf([...HAIR_COLORS, ...MORE_HAIR_COLORS], v.hairColor) },
+  { key: 'glasses', label: '안경', text: (v) => labelOf(GLASSES, v.glasses) },
+  { key: 'heightCm', label: '키', text: (v) => `${effectiveHeight(v)}cm` },
+  { key: 'buildLevel', label: '체격', text: (v) => labelOf(BUILD_LEVELS, v.buildLevel) },
+  { key: 'boneType', label: '체형', text: (v) => labelOf(BONE_TYPES, v.boneType) },
+]
+
+function ValueList({ avatar }) {
+  const { values } = draftFromAvatar(avatar)
+  const sources = avatar.valueSources ?? {}
   return (
-    <div className={styles.account} ref={box}>
-      <button ref={button} type="button" className={styles.accountButton} aria-haspopup="menu" aria-expanded={open} aria-controls="account-menu" onClick={() => setOpen(!open)}>
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M4.8 20.4a7.2 7.2 0 0 1 14.4 0" /></svg>
-        {nickname ? `${nickname}님` : '계정'}
-        <span className={styles.caret} aria-hidden="true">▾</span>
-      </button>
-      {open && (
-        <div id="account-menu" role="menu" className={styles.menu} aria-label="계정 메뉴">
-          <button type="button" role="menuitem" className={styles.menuItem} onClick={onLogout} disabled={busy}>
-            {busy ? '로그아웃 중…' : '로그아웃'}
-          </button>
-        </div>
-      )}
-    </div>
+    <dl className={styles.values}>
+      {ROWS.map((r) => {
+        const src = SOURCE_TEXT[sources[r.key]] ?? '기본값'
+        return (
+          <div key={r.key} className={styles.valueRow}>
+            <dt>{r.label}</dt>
+            <dd>
+              {r.text(values) || '—'}
+              <span className={`${styles.badge} ${src === '사진' ? styles.badgePhoto : src === '직접' ? styles.badgeUser : ''}`}>{src}</span>
+            </dd>
+          </div>
+        )
+      })}
+    </dl>
   )
 }
 
-// 내 아바타 탭: 전신 미리보기 + 바로 아래 같은 너비의 [아바타 수정]. 수정은 기존 편집 흐름(/avatar/edit)을 쓰고, 저장하면 여기로 돌아온다.
+// 내 아바타(H2, PRD v5 7-0 · 채택 UI 08): 저장한 아바타와 값마다 출처 · [다듬기](→ 1-5) · [사진으로 다시 만들기](→ 1-1).
+// 아래에 사진 이용 동의(철회, N-01) · 로그아웃 · 계정 삭제(F-12). 설정 화면은 따로 두지 않는다(MVP).
 export default function MyAvatarPage() {
   const navigate = useNavigate()
   const toast = useToast()
+  const queryClient = useQueryClient()
   const { data: me } = useMe()
   const avatar = useMyAvatar()
-  const logout = useLogout({
-    onSuccess: () => {
-      toast('로그아웃했어요')
-      navigate('/', { replace: true })
-    },
+  const consent = useSetPhotoConsent()
+  const [ask, setAsk] = useState(null) // 'consent' | 'delete'
+  const leaveTo = (message) => {
+    toast(message)
+    navigate('/', { replace: true })
+  }
+  const logout = useLogout({ onSuccess: () => leaveTo(ask === 'delete' ? '계정을 삭제했어요' : '로그아웃했어요') })
+
+  // 계정 삭제: DELETE /me → 로그아웃과 같은 정리(캐시 · 이 기기 값 삭제) → 첫 화면
+  const remove = useMutation({
+    mutationFn: () => api.delete('/me'),
+    onSuccess: () =>
+      logout.mutate(undefined, {
+        onError: () => {
+          // 세션이 이미 끝났으면 로그아웃 요청이 실패할 수 있다. 그래도 화면은 로그아웃 상태로 만든다.
+          clearDeviceDrafts()
+          leaveTo('계정을 삭제했어요')
+          queryClient.setQueryData(queryKeys.me, null)
+        },
+      }),
+    onError: () => toast('계정을 삭제하지 못했어요. 다시 시도해 주세요'),
   })
 
   let body
@@ -96,19 +124,78 @@ export default function MyAvatarPage() {
     body = (
       <div className={styles.preview}>
         <AvatarStage outfit={BASE_OUTFIT} look={lookFromAvatar(avatar.data)} avatarWidth={96} width="100%" className={styles.stage} alt="저장된 내 전신 아바타" />
-        <Button onClick={() => navigate('/avatar/edit')}>아바타 수정</Button>
         {avatar.data.updatedAt && <span className={styles.sub}>{updatedText(avatar.data.updatedAt)}</span>}
+        <ValueList avatar={avatar.data} />
+        <div className={styles.actions}>
+          <Button onClick={() => navigate('/avatar/edit')}>다듬기</Button>
+          <Button variant="outline" onClick={() => navigate('/avatar/new')}>
+            사진으로 다시 만들기
+          </Button>
+        </div>
       </div>
     )
   }
 
+  const agreed = me?.photoConsent === true
+
   return (
-    <Screen width="wide" gap={14} tabs>
+    <Screen gap={14} tabs>
       <div className={styles.head}>
         <h1 className={styles.title}>내 아바타</h1>
-        <AccountMenu nickname={me?.nickname?.trim()} onLogout={() => logout.mutate()} busy={logout.isPending} />
+        {me?.nickname?.trim() && <span className={styles.sub}>{me.nickname.trim()}님</span>}
       </div>
       {body}
+
+      <section className={styles.account} aria-label="계정">
+        <div className={styles.accountRow}>
+          <span className={styles.accountText}>
+            <b>사진 이용 동의</b>
+            <span className={styles.sub}>
+              {agreed ? '동의함 · 사진은 이 기기의 브라우저 안에서만 분석하고 저장하지 않아요' : '동의하지 않음 · 사진으로 만들 때 다시 물어봐요'}
+            </span>
+          </span>
+          {agreed && (
+            <Button variant="outline" size="small" onClick={() => setAsk('consent')}>
+              동의 철회
+            </Button>
+          )}
+        </div>
+        <button type="button" className={styles.accountLink} onClick={() => logout.mutate()} disabled={logout.isPending}>
+          {logout.isPending && ask !== 'delete' ? '로그아웃 중…' : '로그아웃'}
+        </button>
+        <button type="button" className={`${styles.accountLink} ${styles.danger}`} onClick={() => setAsk('delete')}>
+          계정 삭제
+        </button>
+      </section>
+
+      {ask === 'consent' && (
+        <ConfirmDialog
+          title="사진 이용 동의를 철회할까요?"
+          body="철회하면 사진으로 아바타를 만들 때 다시 동의를 물어봐요. 지금 아바타는 그대로예요."
+          confirmLabel="철회하기"
+          loading={consent.isPending}
+          onCancel={() => setAsk(null)}
+          onConfirm={() =>
+            consent.mutate(false, {
+              onSuccess: () => {
+                setAsk(null)
+                toast('사진 이용 동의를 철회했어요')
+              },
+              onError: () => toast('철회하지 못했어요. 다시 시도해 주세요'),
+            })
+          }
+        />
+      )}
+      {ask === 'delete' && (
+        <ConfirmDialog
+          title="계정을 삭제할까요?"
+          body="아바타 · 옷장(잘라 낸 옷 사진 포함) · 코디 · 친구 투표 · 저장한 코디가 모두 지워지고 되돌릴 수 없어요."
+          confirmLabel="삭제하기"
+          loading={remove.isPending || logout.isPending}
+          onCancel={() => setAsk(null)}
+          onConfirm={() => remove.mutate()}
+        />
+      )}
     </Screen>
   )
 }

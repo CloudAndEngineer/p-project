@@ -10,4 +10,5 @@ export const queryKeys = {
   job: (id) => ['jobs', id],
   recommendations: (sessionId) => ['sessions', sessionId, 'recommendations'],
   poll: (sessionId) => ['sessions', sessionId, 'poll'],
+  savedOutfits: ['me', 'saved-outfits'],
 }

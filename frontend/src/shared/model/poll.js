@@ -24,6 +24,28 @@ export function percent(n, total) {
   return `${Number.isInteger(v) ? v : v.toFixed(1)}%`
 }
 
+// 마감 결과 요약. 최다 · 동률은 반올림한 비율이 아니라 실제 표 수로 정한다. 비교 대상은 코디 후보 + "아쉬워요".
+// 소유자 마감 화면과 방문자 마감 화면(result-sharing.md 4-1: 마감 뒤 누구나 최종 득표 · 1위)이 함께 쓴다.
+export function summarize(poll) {
+  const { counts, total } = poll.result
+  const letters = poll.candidates.map((c) => c.letter)
+  const none = neitherLabel(letters.length)
+  const items = [...letters.map((k) => ({ k, v: counts[k], nm: k })), { k: NEITHER, v: counts[NEITHER], nm: `“${none}”` }]
+  if (!total) return { title: '아직 받은 표가 없어요', sub: '', tops: [], tag: '' }
+  const mx = Math.max(...items.map((x) => x.v))
+  const top = items.filter((x) => x.v === mx)
+  const tops = top.map((x) => x.k)
+  const noneTop = tops.includes(NEITHER)
+  const pct = percent(mx, total)
+  if (top.length > 1) {
+    const names = top.map((x) => x.nm)
+    const joined = `${names.slice(0, -1).join(', ')}와 ${names[names.length - 1]}`
+    return { title: `${joined}가 동률이에요`, sub: `각 ${mx}표 · ${pct}`, tops, tag: noneTop ? '공동 최다' : '공동 1위' }
+  }
+  if (noneTop) return { title: `${total}명 중 ${mx}명이 “${none}”를 골랐어요`, sub: `${mx}표 · ${pct}`, tops, tag: '최다' }
+  return { title: `${tops[0]} 코디가 가장 많은 표를 받았어요`, sub: `${mx}표 · ${pct}`, tops, tag: '1위' }
+}
+
 const pad = (n) => String(n).padStart(2, '0')
 
 export function clockText(ms) {

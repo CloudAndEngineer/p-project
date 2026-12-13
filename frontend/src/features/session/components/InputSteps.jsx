@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
+import { rainText, sourceLabel } from '../../../shared/model/weather.js'
 import { BASE_OUTFIT } from '../../../shared/renderer/outfits.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
@@ -48,7 +49,7 @@ function WeatherCard({ today, dayOffset, region, regionSource }) {
       <section className={`${styles.weather} ${styles.weatherSeason}`} aria-label="날씨">
         <b className={styles.weatherTitle}>{day} · 계절 기준 추천</b>
         <div className={styles.weatherMain}>
-          <span className={`${styles.weatherTag} ${styles.tagSeason}`}>계절</span>
+          <span className={`${styles.weatherTag} ${styles.tagSeason}`}>{sourceLabel(w)}</span>
           <b>
             {w.season} · {w.layers}단 레이어링 ({layers})
           </b>
@@ -65,15 +66,12 @@ function WeatherCard({ today, dayOffset, region, regionSource }) {
         {day} 날씨 반영 · {where}
       </b>
       <div className={styles.weatherMain}>
-        <span className={`${styles.weatherTag} ${normal ? styles.tagNormal : styles.tagForecast}`}>{normal ? '평년 기온' : '예보'}</span>
+        <span className={`${styles.weatherTag} ${normal ? styles.tagNormal : styles.tagForecast}`}>{sourceLabel(w)}</span>
         <b>
           {w.minC}° / {w.maxC}°
         </b>
-        {!normal && (
-          <span className={styles.hint}>
-            {w.snow ? '눈' : '강수'} {w.precipitationProbability}%
-          </span>
-        )}
+        {/* 강수 확률과 강수량을 함께(weather.md 1장): "비 70% · 3mm", 적설이 있으면 "눈" */}
+        {!normal && <span className={styles.hint}>{rainText(w)}</span>}
       </div>
       {normal && (
         <span className={styles.weatherNote}>
@@ -206,8 +204,9 @@ export function OccasionStep({ today, input, setInput, recent, onConfirmRegion, 
   )
 }
 
-// ② 어떻게 보이고 싶나요? 아바타는 그대로 두고 옷으로 보완할 곳만 고른다. 매번 빈 상태로 시작한다.
-export function StyleWishStep({ look, wish, setWish, saving, saveError, onSkip, onNext }) {
+// ② 어떻게 보이고 싶나요? 아바타는 그대로 두고 옷으로 보완할 곳만 고른다.
+// 지난번 [적용하기]로 저장한 칩이 선택된 채로 시작한다(recommendation.md 4-2, PRD v5 7-3).
+export function StyleWishStep({ look, wish, setWish, saving, saveError, onSkip, onApply }) {
   const [active, setActive] = useState('LEGS')
   const part = WISH_PARTS.find((p) => p.part === active)
   const chosen = Object.entries(wish)
@@ -286,10 +285,10 @@ export function StyleWishStep({ look, wish, setWish, saving, saveError, onSkip, 
       <Spacer />
       <div className={styles.buttons}>
         <Button variant="outline" size="medium" inactive={saving} onClick={onSkip}>
-          보완 없이 보기
+          건너뛰기
         </Button>
-        <Button size="medium" loading={saving} onClick={onNext}>
-          코디 보기
+        <Button size="medium" loading={saving} onClick={onApply}>
+          적용하기
         </Button>
       </div>
     </>

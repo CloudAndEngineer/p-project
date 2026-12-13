@@ -23,11 +23,11 @@ export const SEASONS = [
 
 export const FORMALITY = ['', '편한', '캐주얼', '깔끔한', '단정한', '격식'] // 1~5
 
-// FR-43 구매 판단. BOUGHT(샀어요)는 버튼 하나로 따로 둔다.
+// 구매 판단: 살게요 · 보류 · 안 살게요 · 샀어요(PRD v5 7-6, recommendation.md 9-4). BOUGHT(샀어요)는 버튼 하나로 따로 둔다.
 export const DECISIONS = [
-  { code: 'BUY', label: '살래요' },
+  { code: 'BUY', label: '살게요' },
   { code: 'HOLD', label: '보류' },
-  { code: 'SKIP', label: '안 살래요' },
+  { code: 'SKIP', label: '안 살게요' },
 ]
 export const decisionLabel = (code) => (code === 'BOUGHT' ? '샀어요' : DECISIONS.find((d) => d.code === code)?.label ?? '판단 전')
 

@@ -1,6 +1,6 @@
 // 아바타 선택값(look) → 그림에 쓰는 값. 저장 형식은 설계 문서 4.2 PUT /api/me/avatar의 코드값이다.
 // 색·체형 수치는 디자인 시안 "FitMe 아바타 생성 v5"(AvatarFig2)를 따른다.
-// Design Ref: docs/design/avatar.md 1-5(피부톤), 1-7(키 배율, 부위 보정 −2~+2)
+// Design Ref: docs/design/avatar.md 1-5(피부톤), 1-7(키 140~200 배율, 부위 보정 −1·0·+1)
 
 // 피부톤 호수 → 색. 22호·27호 이상은 예전 아바타를 그리려고 남겨 둔다(v5 선택지에는 없다).
 export const SKIN_HEX = {
@@ -89,14 +89,15 @@ const NECK_W = { FEMALE: 9.5, MALE: 12 }
 // 키 140cm → 0.92, 175cm → 1.00, 200cm → 1.06. 머리 크기는 그대로 두고 몸통·다리만 늘인다.
 export function heightScale(heightCm) {
   if (!heightCm) return 1
-  const cm = Math.min(210, Math.max(140, heightCm))
+  const cm = Math.min(200, Math.max(140, heightCm)) // avatar.md 1-7: 140~200cm
   return 1 + ((cm - 175) / 35) * 0.08
 }
 
 // 몸을 그릴 때 쓰는 배율. 체격·골격·부위 보정은 너비로, 다리 길이 보정은 다리 길이로 바꾼다.
 export function lookScales(look = {}) {
   const l = normalizeLook(look)
-  const a = (k) => Number(l.adjustments[k] ?? 0)
+  // avatar.md 1-7: 부위 보정 −1·0·+1, 범위 밖은 끝값
+  const a = (k) => Math.max(-1, Math.min(1, Number(l.adjustments[k] ?? 0) || 0))
   const base = GENDER_BASE[l.gender] ?? MID_BASE
   const bd = BUILD[l.buildLevel] ?? BUILD.REGULAR
   const fr = FRAME[l.boneType] ?? [0, 0, 0]

@@ -14,9 +14,9 @@ export const DEFAULT_VALUES = {
   hairTie: 'DOWN',
   bangs: 'NONE',
   hairColor: 'BLACK',
-  eyes: 'DEFAULT',
+  eyes: 'DEFAULT', // avatar.md 1-3 기본값 "중간형"(1-4 칩 목록에는 없음)
   lid: 'SINGLE',
-  brows: 'DEFAULT',
+  brows: 'DEFAULT', // 기본값 "중간"(칩 없음)
   mouth: 'MEDIUM',
   glasses: 'NONE',
   glassesColor: 'BLACK',
@@ -87,6 +87,8 @@ export function draftReducer(draft, action) {
       else delete adjustments[action.part]
       return { ...draft, values: { ...draft.values, adjustments }, touched: { ...draft.touched, adjustments: true } }
     }
+    case 'load':
+      return action.draft
     case 'clearAdjustments':
       return { ...draft, values: { ...draft.values, adjustments: {} } }
     case 'resetBody':
@@ -139,21 +141,22 @@ export function toLook(v) {
   })
 }
 
-// 완성 화면의 "기본값으로 만든 항목"
-export const DEFAULT_ITEMS = [
-  { key: 'faceShape', label: '얼굴형', where: { step: 'editor', tab: 'face' } },
-  { key: 'skinTone', label: '피부톤', where: { step: 'editor', tab: 'face' } },
-  { key: 'hairLength', label: '머리 길이', where: { step: 'editor', tab: 'hair' } },
-  { key: 'hairColor', label: '머리색', where: { step: 'editor', tab: 'hair' } },
-  { key: 'glasses', label: '안경', where: { step: 'editor', tab: 'deco' } },
-  { key: 'heightCm', label: '키', where: { step: 'body' } },
-  { key: 'buildLevel', label: '체격', where: { step: 'body' } },
-  { key: 'boneType', label: '체형', where: { step: 'body' } },
-]
-export const defaultItems = (draft) => DEFAULT_ITEMS.filter((i) => sourceOf(draft, i.key) === 'DEFAULT')
+// 이어 하기(F-16): 이 기기에 남긴 값 → 만들기 중의 값. 사진 · 분석 중간값은 남기지 않는다(avatar.md 1-3).
+export function draftFromSaved(saved) {
+  return {
+    ...initialDraft,
+    values: { ...DEFAULT_VALUES, ...saved?.values },
+    ai: saved?.ai ?? {},
+    touched: saved?.touched ?? {},
+    check: saved?.check ?? {},
+  }
+}
 
 export function toPayload(draft) {
   const v = draft.values
+  const gender = v.gender === 'NONE' ? null : v.gender
+  // avatar.md 1-3 헤어 기본값: 남성 기본 길이는 귀 위 + 댄디컷(렌더러 head.js와 같은 규칙)
+  const cut = v.hairLength == null && gender === 'MALE' ? 'DANDY' : v.hairCut
   return {
     parts: {
       faceShape: v.faceShape,
@@ -162,7 +165,7 @@ export function toPayload(draft) {
       eyebrows: v.brows,
       mouth: v.mouth,
       glasses: v.glasses,
-      hair: { length: v.hairLength ?? defaultHairLength(v.gender === 'NONE' ? null : v.gender), cut: v.hairCut, perm: v.hairPerm, tie: v.hairTie, bangs: v.bangs },
+      hair: { length: v.hairLength ?? defaultHairLength(gender), cut, perm: v.hairPerm, tie: v.hairTie, bangs: v.bangs },
     },
     colors: { skinTone: v.skinTone, hairColor: v.hairColor, glassesColor: v.glassesColor },
     personalColor: v.personalColor,

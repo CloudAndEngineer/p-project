@@ -40,7 +40,7 @@ export default function VerifySentPage() {
         <Button variant="outline" size="medium" inactive={cooldown.active} loading={resend.isPending} onClick={() => resend.mutate()}>
           {cooldown.active ? `메일 다시 보내기 (${cooldown.seconds}초)` : '메일 다시 보내기'}
         </Button>
-        <Button variant="ghost" size="small" onClick={() => navigate('/signup', { state: { form, focus: 'email' } })}>
+        <Button variant="ghost" size="small" onClick={() => navigate(`/signup${location.state?.query ?? ''}`, { state: { form, focus: 'email' } })}>
           이메일 주소 바꾸기
         </Button>
         <span className={text.small}>메일이 안 보이면 스팸함도 확인해 주세요.</span>

@@ -2,6 +2,9 @@
 // 자동 태깅은 흉내만 낸다: 색은 사진 픽셀로 실제로 읽고, 종류는 사진 비율로 짐작해 "확인 필요"로 돌려준다.
 // Design Ref: recommendation.md 9-4 (구매 고민 규칙 · 제안), result-sharing.md 4-4, 시안 "FitMe 옷장 등록 설계 규칙" 5 · 11번
 import { GARMENT_TYPES, cellByName, isAttrValue, templateOf as pieceOf } from '../../model/garments.js'
+// 코디 추천 가짜 엔진(아래 "코디 추천")이 쓰는 이름 · 날씨 판단
+import { typeLabel } from '../../model/garments.js'
+import { dayAverage, isHeavyRain, isRainDay, needsUmbrella, rainText, weatherCase } from '../../model/weather.js'
 
 // 종류 → 템플릿 표는 화면과 같은 shared/model/garments.js를 쓴다(실제로는 서버가 정한다).
 const TYPES = Object.fromEntries(GARMENT_TYPES.map((t) => [t.code, t]))
@@ -44,14 +47,6 @@ export function seedGarments(owners) {
   let id = 1000
   return owners.flatMap((owner) => SEED_WARDROBE.map(([type, color]) => makeGarment(++id, owner, 'OWNED', type, color)))
 }
-
-// 기본 제공 의상: 내 옷이 없는 슬롯만 채운다(9-4)
-const CATALOG = [
-  makeGarment(9001, null, 'CATALOG', 'TEE', '화이트'),
-  makeGarment(9002, null, 'CATALOG', 'SLACKS', '차콜'),
-  makeGarment(9003, null, 'CATALOG', 'SNEAKERS', '화이트'),
-  makeGarment(9004, null, 'CATALOG', 'LOAFERS', '블랙'),
-]
 
 export function garmentView(g) {
   const { owner: _owner, ...view } = g
@@ -162,7 +157,12 @@ export function applyTagEdit(g, body) {
     g.imageUrl = body.image
     g.entry = 'PHOTO'
   }
-  if (body.attrs) {
+  // [사진 추가] · 갖고 싶은 옷 [옮기기]: 사진과 함께 온 속성은 모양을 통째로 덮어쓴다(wardrobe.md 1-5 · 1-11)
+  if (body.image && body.attrs) {
+    g.attrs = { ...body.attrs }
+    g.attrSources = { ...(body.attrSources ?? {}) }
+    g.needsCheck = Boolean(body.needsCheck)
+  } else if (body.attrs) {
     g.attrs = { ...g.attrs, ...body.attrs }
     g.attrSources = { ...g.attrSources, ...Object.fromEntries(Object.keys(body.attrs).map((k) => [k, 'USER'])) }
     g.needsCheck = false
@@ -172,15 +172,21 @@ export function applyTagEdit(g, body) {
 }
 
 // ── 옷장 등록(설계 규칙 1 · 5번). 사진 분석은 휴대폰(브라우저) 안에서 끝나고, 서버는 잘라 낸 사진과 속성만 받는다.
-// owner: mine → 내 옷(OWNED) · wish → 구매 후보(CANDIDATE). 사용자가 등록 화면에서 고른 저장 대상이다
+// owner: mine → 내 옷(OWNED) · wish → 갖고 싶은 옷(CANDIDATE 출처를 그대로 쓴다). 화면이 스크린샷인지로 정한다(wardrobe.md 1-3-1)
+// 업로드 검사(PRD v5 N-07): 잘라 낸 PNG만, 크기 상한은 상수 하나. 2MB는 제안값이다.
+export const MAX_CROP_BYTES = 2 * 1024 * 1024
+export function isCropImage(image) {
+  const m = /^data:image\/png;base64,(.*)$/.exec(image ?? '')
+  return Boolean(m) && Math.floor((m[1].length * 3) / 4) <= MAX_CROP_BYTES
+}
 export function validateRegistered(it) {
   const t = TYPES[it.type]
   if (!t) return '종류를 골라 주세요'
   if (!/^#[0-9A-Fa-f]{6}$/.test(it.color?.hex ?? '') || !it.color?.name) return '색을 확인해 주세요'
-  if (!['mine', 'wish'].includes(it.owner)) return '내 옷인지 구매 후보인지 골라 주세요'
-  if (it.image != null && (!/^data:image\/(png|jpeg|webp);base64,/.test(it.image) || it.image.length > 600_000)) return '옷 사진을 확인해 주세요'
-  // 구매 후보는 상품 사진이 있어야 한다(PRD FR-41: 링크만으로는 등록하지 않는다)
-  if (it.owner === 'wish' && !it.image) return '구매 후보는 상품 사진이 있어야 저장할 수 있어요'
+  if (!['mine', 'wish'].includes(it.owner)) return '옷의 주인을 확인해 주세요'
+  if (it.image != null && !isCropImage(it.image)) return '옷 사진을 확인해 주세요'
+  // 갖고 싶은 옷은 스크린샷에서만 오므로 사진이 있어야 한다
+  if (it.owner === 'wish' && !it.image) return '갖고 싶은 옷은 사진이 있어야 넣을 수 있어요'
   if (it.seasons != null && !(Array.isArray(it.seasons) && it.seasons.length && it.seasons.every((x) => ['SPRING', 'SUMMER', 'FALL', 'WINTER'].includes(x)))) return '계절을 하나 이상 골라 주세요'
   if (it.formality != null && !(Number.isInteger(it.formality) && it.formality >= 1 && it.formality <= 5)) return '격식은 1~5예요'
   if (it.owner === 'wish') {
@@ -215,29 +221,27 @@ export function newRegistered(id, owner, it) {
 const SLOT_ORDER = ['OUTER', 'TOP', 'ONEPIECE', 'BOTTOM', 'SHOES']
 const SEASON_LABEL = { SPRING: '봄', SUMMER: '여름', FALL: '가을', WINTER: '겨울' }
 
-// 후보를 슬롯에 고정하고 나머지는 내 옷만으로 조합한다. 후보에는 계절 거르기(F2)를 하지 않고,
-// 나머지 옷은 후보의 계절 · 격식(±1)으로 거른다. 내 옷이 없는 슬롯만 기본 제공 의상으로 채운다.
+// 후보를 슬롯에 고정하고 나머지는 내 옷만으로 조합한다. 후보에는 계절 거르기를 하지 않고,
+// 나머지 옷은 후보의 계절 · 격식(±1)으로 거른다. 기본 제공 의상은 쓰지 않는다(recommendation.md 8 기각 · 9-1):
+// 맞는 내 옷이 없는 슬롯은 조합에서 빼고 missingSlots로 알린다("가진 옷과 맞추기 어려워요").
 export function recommendForCandidate(cand, owned) {
   const slots = cand.slot === 'OUTER' ? ['OUTER', 'TOP', 'BOTTOM', 'SHOES'] : cand.slot === 'ONEPIECE' ? ['ONEPIECE', 'SHOES'] : ['TOP', 'BOTTOM', 'SHOES']
   const fits = (g) => g.seasons.some((s) => cand.seasons.includes(s)) && Math.abs(g.formality - cand.formality) <= 1
   const pools = {}
+  const missingSlots = []
   for (const slot of slots) {
     if (slot === cand.slot) continue
     const mine = owned.filter((g) => g.slot === slot && fits(g))
-    const catalog = CATALOG.filter((g) => g.slot === slot)
-    pools[slot] = mine.length ? mine : [catalog.find(fits) ?? catalog[0]]
+    if (mine.length) pools[slot] = mine
+    else missingSlots.push(slot)
   }
   let combos = [[cand]]
-  for (const slot of slots) {
-    if (slot === cand.slot) continue
-    combos = combos.flatMap((c) => pools[slot].map((g) => [...c, g]))
-  }
+  for (const slot of Object.keys(pools)) combos = combos.flatMap((c) => pools[slot].map((g) => [...c, g]))
   const score = (items) => {
     const accents = items.filter((g) => !isNeutral(g)).map((g) => g.colorName)
     const accentScore = accents.length <= 1 ? 20 : new Set(accents).size < accents.length ? 2 : 8
     const formalScore = 20 - 6 * (items.reduce((s, g) => s + Math.abs(g.formality - cand.formality), 0) / items.length)
-    const mineScore = (10 * items.filter((g) => g.source === 'OWNED').length) / (items.length - 1)
-    return accentScore + formalScore + mineScore
+    return accentScore + formalScore
   }
   const ranked = combos.map((items) => ({ items, score: score(items) })).sort((a, b) => b.score - a.score)
   const others = (c) => c.items.filter((g) => g !== cand).map((g) => g.garmentId)
@@ -249,12 +253,10 @@ export function recommendForCandidate(cand, owned) {
       if (!chosen.includes(c) && chosen.every((x) => diff(x, c) >= need)) chosen.push(c)
     }
   }
-  const catalogCount = (c) => c.items.filter((g) => g.source === 'CATALOG').length
-  chosen.sort((a, b) => catalogCount(a) - catalogCount(b)) // 내 옷이 든 핏 먼저(FR-42)
 
-  const ownedComboCount = combos.filter((items) => items.every((g) => g.source !== 'CATALOG')).length
   return {
-    ownedComboCount,
+    ownedComboCount: missingSlots.length ? 0 : combos.length,
+    missingSlots,
     fits: chosen.map((c, i) => ({
       fitId: `F${i + 1}`,
       items: [...c.items].sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot)).map(garmentView),
@@ -274,71 +276,291 @@ function reasonsOf(items, cand) {
   else reasons.push('후보와 격식이 비슷한 옷이에요')
   const common = cand.seasons.filter((s) => rest.every((g) => g.seasons.includes(s)))
   if (common.length) reasons.push(`${common.map((s) => SEASON_LABEL[s]).join('·')}에 함께 입기 좋아요`)
-  if (rest.some((g) => g.source === 'CATALOG')) reasons.push('맞는 내 옷이 없는 자리는 기본 제공 의상으로 채웠어요')
   return reasons
 }
 
 // ── 코디 추천 (가짜 엔진) ──────────────────────────────────────────
-// 실제 엔진은 서버의 recommendation 모듈이 맡는다(recommendation.md 5~7장). 여기서는 투표 흐름을 시험하려고
-// 상황의 격식과 날짜의 계절만 보고 내 옷으로 핏 3개를 고른다. 날씨 · 보완 · 체형 규칙은 넣지 않는다.
+// 실제 엔진은 서버의 recommendation 모듈이 맡는다(recommendation.md 1장 "가짜 엔진"). 여기서는 문서 규칙을 근사한다:
+// 경우 A·B·C와 기온 구간표(2-1), 빼기 X1~X5(5-1), 100점 점수 P1~P5 근사(5-2 · 5-3), 서로 2자리 이상 다른 최대 3개(5-4),
+// 챙기세요(2-1), 이번엔 빼기(2-2). 후보는 내 옷만(9-1), 기본 제공 의상은 쓰지 않는다(8장 기각). 점수 값은 예시값이다.
 
+// 상황 칩 격식(3-2)과 근거 문구
 const SITUATION_RULE = {
-  DAILY: { formality: 2, phrase: '일상에 편하게 입기 좋아요' },
-  DATE: { formality: 3, phrase: '데이트에 깔끔해 보이는 조합이에요' },
-  PRESENTATION_INTERVIEW: { formality: 4, phrase: '발표·면접 자리에 단정하게 어울려요' },
-  TRAVEL_FESTIVAL: { formality: 2, phrase: '여행·축제에 가볍게 입기 좋아요' },
-  EXERCISE: { formality: 1, phrase: '움직이기 편한 조합이에요' },
-  CEREMONY: { formality: 4, phrase: '하객·행사 자리에 단정하게 어울려요' },
+  DAILY: { label: '일상', formality: 2, chip: '편하게', line: '편하게 입기 좋은 옷으로' },
+  DATE: { label: '데이트·소개팅', formality: 3, chip: '깔끔하게', line: '깔끔해 보이는 조합으로' },
+  PRESENTATION_INTERVIEW: { label: '발표·면접', formality: 5, chip: '단정하게', line: '셔츠 · 슬랙스처럼 단정한 옷으로' },
+  TRAVEL_FESTIVAL: { label: '여행·축제', formality: 1, chip: '편한 차림', line: '오래 걸어도 편한 옷으로' },
+  EXERCISE: { label: '운동', formality: 1, chip: '움직이기 편하게', line: '움직이기 편한 옷으로' },
+  CEREMONY: { label: '하객·행사', formality: 4, chip: '단정하게', line: '단정한 자리에 맞는 옷으로' },
+}
+// 상황별 피할 차림(3-3 · 5-1). 내 옷에서 뺀 것이 없을 때 "피하는 게 좋아요"에 차림으로 보인다.
+const SITUATION_AVOID = {
+  PRESENTATION_INTERVIEW: '반바지 · 후드 · 러닝화',
+  CEREMONY: '흰색 옷 · 찢어진 청바지',
+  DATE: '큰 로고 · 신경 안 쓴 차림',
 }
 
-const seasonOfDate = (iso) => {
-  const m = Number(String(iso ?? '').slice(5, 7)) || new Date().getMonth() + 1
-  return m <= 2 || m === 12 ? 'WINTER' : m <= 5 ? 'SPRING' : m <= 8 ? 'SUMMER' : 'FALL'
+// 보온 0~3(3-1). 옷마다 값이 없으면 종류 기본값
+const WARMTH = { TEE: 0, LONGTEE: 1, SHIRT: 1, HOODIE: 1, KNIT: 2, SHORTS: 0, SKIRT: 1, DENIM: 1, SLACKS: 1, SLIM: 1, DRESS: 1, JACKET: 1, COAT: 2, PADDING: 3, LONG_PADDING: 3 }
+const warmthOf = (g) => g.warmth ?? WARMTH[g.type] ?? 1
+
+// 기온 구간표(2-1, 내부 결정). top = 상의 보온 목표, outer = 겉옷 보온 목표, need = 겉옷 필요
+function bandOf(avg) {
+  if (avg >= 23) return { label: '반팔 · 얇은 소재, 겉옷 없이', chip: '얇게', top: 0, outer: null, need: 'none' }
+  if (avg >= 17) return { label: '긴팔 한 겹, 얇은 겉옷은 골라서', chip: '긴팔 한 겹', top: 1, outer: 1, need: 'optional' }
+  if (avg >= 10) return { label: '긴팔 + 가벼운 겉옷', chip: '가벼운 겉옷', top: 1, outer: 1, need: 'required' }
+  if (avg >= 4) return { label: '니트 + 코트 · 두꺼운 재킷', chip: '코트 · 니트', top: 2, outer: 2, need: 'required' }
+  return { label: '패딩 · 두꺼운 코트 + 보온 이너', chip: '두꺼운 겉옷', top: 2, outer: 3, need: 'required' }
+}
+// 계절 레이어링(경우 C): 봄·가을 2단 · 여름 1단 · 겨울 3단
+const seasonOfMonth = (m) => (m <= 2 || m === 12 ? ['겨울', 3] : m <= 5 ? ['봄', 2] : m <= 8 ? ['여름', 1] : ['가을', 2])
+
+// ② 보완 칩 이름(recommendation.md 4-2). 결과 근거에는 고른 칩 이름만 인용한다.
+const CHIP_LABEL = {
+  'HEAD:SMALLER': '머리 크기 작아 보이게', 'SHOULDER:WIDER': '어깨 넓어 보이게', 'SHOULDER:NARROWER': '어깨 좁아 보이게',
+  'ARM:SLIMMER': '팔뚝 가늘어 보이게', 'WAIST:COVER_BELLY': '배는 가리게', 'WAIST:WAISTLINE': '허리 라인 있게',
+  'LOWER:SLIMMER': '하체 가늘어 보이게', 'LOWER:VOLUME': '하체 볼륨 있어 보이게', 'CALF:SLIMMER': '종아리 가늘어 보이게',
+  'LEGS:LONGER': '키·다리 길어 보이게', 'BUILD:BIGGER': '체격 있어 보이게', 'BUILD:SLIMMER': '체격 슬림해 보이게',
 }
 
-export function recommendForSession(session, owned) {
-  const rule = SITUATION_RULE[session.situationCode] ?? SITUATION_RULE.DAILY
-  const season = seasonOfDate(session.targetDate)
-  const pool = (slot) => {
-    const mine = owned.filter((g) => g.slot === slot && g.seasons.includes(season))
-    return mine.length ? mine : CATALOG.filter((g) => g.slot === slot)
-  }
-  // 겨울엔 외투를 꼭, 봄·가을엔 골라서, 여름엔 빼고 조합한다
-  const outers = season === 'WINTER' ? pool('OUTER') : season === 'SUMMER' ? [null] : [null, ...pool('OUTER')]
-  const combos = []
-  for (const top of pool('TOP')) for (const bottom of pool('BOTTOM')) for (const shoes of pool('SHOES')) for (const outer of outers.length ? outers : [null]) combos.push([outer, top, bottom, shoes].filter(Boolean))
+const WHITE_NAMES = new Set(['화이트', '흰색', '아이보리', '크림', '연회색'])
+const luminance = (hex) => {
+  const [r, g, b] = hexRgb(hex ?? '#808080').map((v) => v / 255)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const isWhite = (g) => WHITE_NAMES.has(g.colorName) || luminance(g.colorHex) > 0.85
+const isDark = (g) => luminance(g.colorHex) < 0.25
 
-  const score = (items) => {
-    const accents = items.filter((g) => !isNeutral(g)).map((g) => g.colorName)
-    const accentScore = accents.length <= 1 ? 20 : new Set(accents).size < accents.length ? 2 : 8
-    const formalScore = 30 - 8 * (items.reduce((s, g) => s + Math.abs(g.formality - rule.formality), 0) / items.length)
-    const mineScore = 10 * (items.filter((g) => g.source === 'OWNED').length / items.length)
-    return accentScore + formalScore + mineScore
-  }
-  const ranked = combos.map((items) => ({ items, score: score(items) })).sort((a, b) => b.score - a.score)
-  const bySlot = (c) => Object.fromEntries(c.items.map((g) => [g.slot, g.garmentId]))
-  const diff = (a, b) => SLOT_ORDER.filter((s) => bySlot(a)[s] !== bySlot(b)[s]).length
-  const chosen = []
-  for (const need of [2, 1]) {
-    for (const c of ranked) {
-      if (chosen.length >= 3) break
-      if (!chosen.includes(c) && chosen.every((x) => diff(x, c) >= need)) chosen.push(c)
-    }
-  }
-  return chosen.map((c, i) => ({
-    fitId: `F${i + 1}`,
-    rank: i + 1,
-    items: [...c.items].sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot)).map(garmentView),
-    reasons: sessionReasons(c.items, rule, season),
-  }))
+// 화면에 보이는 옷 이름: "화이트 스니커즈"
+export const garmentName = (g) => `${g.colorName ?? ''} ${typeLabel(g.type).split('·')[0]}`.trim()
+// "○○을/를"
+const objectParticle = (word) => {
+  const code = word.charCodeAt(word.length - 1) - 0xac00
+  return code >= 0 && code <= 11171 && code % 28 ? '을' : '를'
 }
 
-function sessionReasons(items, rule, season) {
-  const reasons = [rule.phrase]
-  const outer = items.find((g) => g.slot === 'OUTER')
-  if (outer) reasons.push(`${SEASON_LABEL[season]}엔 ${outer.colorName} ${outer.type === 'COAT' ? '코트' : outer.type === 'PADDING' ? '패딩' : '재킷'}까지 걸치기 좋아요`)
+const DAY_MS = 86_400_000
+const isNew = (g, now) => g.candidate?.decision === 'BOUGHT' || (g.registeredAt && now - Date.parse(g.registeredAt) < 7 * DAY_MS)
+
+// ② 칩 규칙 일부(5-3 근사). 속성이 없는 옷은 건너뛴다. 맞으면 +3, 피하기면 −3. 문구는 근거 한 줄에 쓴다.
+function chipRules(chip, f) {
+  const plus = []
+  let minus = 0
+  const top = f.top ?? f.onepiece
+  if (chip === 'LEGS:LONGER') {
+    if (f.bottom?.attrs?.rise === 'HIGH') plus.push('허리선이 높은 하의')
+    if (f.bottom?.attrs?.rise === 'LOW') minus += 1
+    const lower = f.bottom ?? f.onepiece
+    if (lower && f.shoes && (lower.colorName === f.shoes.colorName || (isDark(lower) && isDark(f.shoes)))) plus.push('바지와 신발 색을 이어서')
+  } else if (chip === 'WAIST:COVER_BELLY' || chip === 'BUILD:SLIMMER') {
+    if (top && isDark(top)) plus.push('어두운 상의로 세로선을')
+    if (top?.attrs?.neck === 'V') plus.push('V넥')
+    if (chip === 'BUILD:SLIMMER' && top?.attrs?.neck === 'ROUND') minus += 1
+  } else if (chip === 'HEAD:SMALLER') {
+    if (top?.attrs?.neck === 'V') plus.push('V넥')
+    if (top?.attrs?.neck === 'TURTLE') minus += 1
+  } else if (chip === 'SHOULDER:WIDER') {
+    if (top?.attrs?.neck === 'BOAT') plus.push('보트넥')
+    if (f.outer?.type === 'JACKET') plus.push('형태 잡힌 재킷')
+  } else if (chip === 'SHOULDER:NARROWER') {
+    if (top?.attrs?.neck === 'BOAT') minus += 1
+    if (f.outer?.type === 'JACKET') plus.push('각 잡힌 재킷')
+  } else if (chip === 'LOWER:SLIMMER') {
+    if (f.bottom?.attrs?.rise === 'HIGH') plus.push('하이웨이스트 하의')
+    if (top?.attrs?.length === 'LONG' && f.bottom?.attrs?.fit === 'WIDE') minus += 1
+  } else if (chip === 'LOWER:VOLUME') {
+    if (f.bottom?.type === 'SKIRT' || f.bottom?.attrs?.fit === 'WIDE') plus.push('볼륨 있는 하의')
+    if (f.shoes?.type === 'BOOTS') plus.push('부츠 레이어드')
+  } else if (chip === 'CALF:SLIMMER') {
+    if (f.bottom?.attrs?.length === 'FLOOR') plus.push('발목 근처까지 오는 기장')
+    if (f.shoes?.type === 'BOOTS') plus.push('롱부츠')
+  } else if (chip === 'WAIST:WAISTLINE') {
+    if (f.outer?.type === 'COAT') plus.push('허리끈 있는 코트')
+  } else if (chip === 'BUILD:BIGGER') {
+    if (f.outer && f.top) plus.push('레이어드로 부피를 더해')
+  }
+  return { plus, minus }
+}
+
+function colorOf(items) {
   const accents = items.filter((g) => !isNeutral(g))
-  reasons.push(accents.length ? `${accents[0].colorName} 색 하나만 포인트로 두었어요` : '무채색끼리 맞춰 차분해 보여요')
-  if (items.some((g) => g.source === 'CATALOG')) reasons.push('맞는 내 옷이 없는 자리는 기본 제공 의상으로 채웠어요')
-  return reasons
+  const score = [15, 17, 11][accents.length] ?? 5
+  const chip = accents.length === 0 ? '무채색끼리' : accents.length === 1 ? `${accents[0].colorName} 포인트 하나` : '색 조합'
+  const line = accents.length === 0 ? '무채색끼리 맞춰 차분하게' : accents.length === 1 ? `${accents[0].colorName} 하나만 포인트로` : `${accents.map((g) => g.colorName).join(' · ')}을 함께`
+  return { score, chip, line }
+}
+
+// 입력 정리 → 빼기 → 조합 → 점수 → 2자리 이상 다른 3개(recommendation.md 2장)
+function runEngine(ctx, excludedIds) {
+  const { w, case: wcase, band, layers, rainDay, heavyRain, situation, chips, owned, now } = ctx
+  const excluded = new Set(excludedIds.map(Number))
+  const dropped = [] // { g, reason, order }
+  const drop = (g, reason, order) => dropped.push({ g, reason, order })
+  const avg = dayAverage(w)
+  const cold = wcase === 'C' ? layers === 3 : avg < 4
+  const pool = []
+  for (const g of owned) {
+    if (excluded.has(g.garmentId)) continue
+    if (rainDay && g.slot === 'SHOES' && isWhite(g)) drop(g, '비·눈 날이라 흰 신발은 젖기 쉬워요', 0) // X1
+    else if (cold && g.type === 'SHORTS') drop(g, '추운 날이라 반바지는 빼요', 0) // X4
+    else if (wcase !== 'C' && avg >= 23 && g.slot === 'OUTER' && warmthOf(g) >= 2) drop(g, '더운 날이라 두꺼운 겉옷은 빼요', 0) // X5
+    else if (situation === 'PRESENTATION_INTERVIEW' && ['SHORTS', 'HOODIE', 'RUNNING', 'RAIN_BOOTS'].includes(g.type)) drop(g, '발표·면접 자리에 맞지 않아요', 1) // X2
+    else if (situation === 'CEREMONY' && (['SHORTS', 'RUNNING', 'RAIN_BOOTS'].includes(g.type) || (['TOP', 'ONEPIECE'].includes(g.slot) && isWhite(g)))) drop(g, isWhite(g) ? '하객 자리에서는 흰색 옷을 피해요' : '하객·행사 자리에 맞지 않아요', 1) // X3
+    else pool.push(g)
+  }
+  const of = (slot) => pool.filter((g) => g.slot === slot)
+  const outers = of('OUTER')
+  // 큰비이고 레인부츠가 있으면 신긴다(2-1)
+  const rainBoots = heavyRain ? of('SHOES').filter((g) => g.type === 'RAIN_BOOTS') : []
+  const shoes = rainBoots.length ? rainBoots : of('SHOES')
+  // 겉옷: 구간표의 필요 여부. 꼭 필요한데 옷장에 없으면 겉옷 없이(모자란 정보로 알린다)
+  const need = wcase === 'C' ? (layers === 1 ? 'none' : 'required') : band.need
+  let outerOptions = need === 'none' ? [null] : need === 'optional' ? [null, ...outers.filter((g) => warmthOf(g) <= 1)] : outers
+  const noOuter = need === 'required' && !outers.length
+  if (!outerOptions.length) outerOptions = [null]
+
+  const bases = [...of('TOP').flatMap((top) => of('BOTTOM').map((bottom) => ({ top, bottom }))), ...of('ONEPIECE').map((onepiece) => ({ onepiece }))]
+  const combos = []
+  for (const b of bases) for (const outer of outerOptions) for (const sh of shoes) combos.push({ ...b, outer, shoes: sh })
+
+  const sit = SITUATION_RULE[situation] ?? SITUATION_RULE.DAILY
+  const diurnal = wcase !== 'C' && w.maxC - w.minC >= 10
+  const scored = combos.map((f) => {
+    const items = [f.outer, f.top, f.onepiece, f.bottom, f.shoes].filter(Boolean)
+    // P1 날씨 25
+    let p1 = 20
+    if (wcase !== 'C') {
+      const top = f.top ?? f.onepiece
+      p1 = 25 - 5 * Math.abs(warmthOf(top) - band.top) - (f.outer && band.outer != null ? 4 * Math.abs(warmthOf(f.outer) - band.outer) : 0)
+      if (diurnal && f.outer) p1 += 3 // 일교차 10° 이상: 벗기 쉬운 겉옷
+      if (f.outer?.type === 'LONG_PADDING' && avg >= 4) p1 -= 6
+      if (heavyRain && f.bottom?.attrs?.fit === 'WIDE') p1 -= 5
+      if (heavyRain && f.shoes?.type === 'RAIN_BOOTS') p1 += 2
+      p1 = Math.max(0, Math.min(25, p1))
+    }
+    // P2 상황 25
+    const formal = items.reduce((s, g) => s + (g.formality ?? 3), 0) / items.length
+    const p2 = Math.max(0, 25 - 5 * Math.abs(formal - sit.formality))
+    // P3 색 20
+    const color = colorOf(items)
+    // P4 몸 보완 20
+    let p4 = 14
+    const chipHits = []
+    if (chips.length) {
+      p4 = 10
+      for (const c of chips) {
+        const r = chipRules(c, f)
+        p4 += 3 * r.plus.length - 3 * r.minus
+        if (r.plus.length) chipHits.push({ chip: c, plus: r.plus })
+      }
+      p4 = Math.max(0, Math.min(20, p4))
+    }
+    // P5 새 옷 10
+    const fresh = items.find((g) => isNew(g, now))
+    const p5 = fresh ? 10 : 6
+    return { items, score: p1 + p2 + color.score + p4 + p5, p2, p3: color.score, color, chipHits, fresh }
+  })
+  const idsKey = (s) => SLOT_ORDER.map((slot) => s.items.find((g) => g.slot === slot)?.garmentId ?? 0)
+  const cmpIds = (x, y) => x.reduce((r, v, i) => r || v - y[i], 0)
+  scored.sort((a, b) => b.score - a.score || b.p2 - a.p2 || b.p3 - a.p3 || cmpIds(idsKey(a), idsKey(b)))
+  // 서로 2자리 이상 다른 것만 3개(5-4). 1~2개면 있는 만큼. 1자리만 다른 코디로 채우지 않는다.
+  const bySlot = (s) => Object.fromEntries(s.items.map((g) => [g.slot, g.garmentId]))
+  const diff = (a, b) => SLOT_ORDER.filter((slot) => bySlot(a)[slot] !== bySlot(b)[slot]).length
+  const chosen = []
+  for (const s of scored) {
+    if (chosen.length >= 3) break
+    if (chosen.every((x) => diff(x, s) >= 2)) chosen.push(s)
+  }
+  return { chosen, dropped, noOuter, rainBootsWorn: rainBoots.length > 0, sit }
+}
+
+const diurnalText = (w) => (w.maxC - w.minC >= 10 ? ' · 일교차가 커서 벗기 쉬운 겉옷' : '')
+
+// session: 상황 · 날짜 · 보완 칩. options.weather: GET /weather와 같은 모양(없으면 경우 C). options.excludedIds: 이번엔 뺀 옷(최대 2벌).
+// options.avatar: 체형을 모르면 모자란 정보 문구. 돌려주는 값: { fits, notes, carry, avoid, excluded, dropOk, rainBootsWorn, weather }
+export function recommendForSession(session, owned, { weather = null, excludedIds = [], avatar = null } = {}) {
+  const now = Date.now()
+  const w = weather
+  const wcase = weatherCase(w)
+  const month = Number(String(session.targetDate ?? '').slice(5, 7)) || new Date().getMonth() + 1
+  const [season, layers] = w?.source === 'SEASON' ? [w.season, w.layers] : seasonOfMonth(month)
+  const avg = dayAverage(w)
+  const band = wcase === 'C' ? null : bandOf(avg)
+  const situation = SITUATION_RULE[session.situationCode] ? session.situationCode : 'DAILY'
+  const chips = (session.concernChips ?? []).map((c) => `${c.part}:${c.direction}`).filter((c) => CHIP_LABEL[c])
+  const ctx = { w, case: wcase, band, layers, rainDay: isRainDay(w), heavyRain: isHeavyRain(w), situation, chips, owned, now }
+  const { chosen, dropped, noOuter, rainBootsWorn, sit } = runEngine(ctx, excludedIds)
+
+  // 근거 칩 3개(날씨 · 상황 · 보완 또는 색)와 [왜 이 코디예요?] 줄(날씨 · 상황 · 보완 · 색 · 옷장 순). 숫자 점수는 넣지 않는다.
+  const weatherChip = wcase === 'C' ? `${season} · ${layers}단 겹쳐 입기` : ctx.rainDay ? `${rainText(w)} 대비` : `${Math.round(avg)}° · ${band.chip}`
+  const weatherLine = () => {
+    if (wcase === 'C') return `${month}월 ${season} → ${layers}단 겹쳐 입기`
+    const lines = [`${wcase === 'B' ? '평년 ' : ''}하루 평균 ${Math.round(avg)}° → ${band.label}${diurnalText(w)}`]
+    if (ctx.rainDay) lines.push(`${rainText(w)} → 흰 신발 · 스웨이드는 빼고 골랐어요`)
+    if (rainBootsWorn) lines.push('큰비라 내 레인부츠를 신겼어요')
+    return lines.join(' · ')
+  }
+  const fits = chosen.map((s, i) => {
+    const hit = s.chipHits[0]
+    const why = [
+      { kind: '날씨', text: weatherLine() },
+      { kind: '상황', text: `${sit.label} → ${sit.line}` },
+      ...s.chipHits.map((h) => ({ kind: '보완', text: `${CHIP_LABEL[h.chip]} → ${h.plus.join(' · ')}` })),
+      { kind: '색', text: s.color.line },
+      { kind: '옷장', text: s.fresh ? `새로 넣은 ${garmentName(s.fresh)}${objectParticle(garmentName(s.fresh))} 넣었어요` : `내 옷 ${owned.length}벌 중에서 골랐어요` },
+    ]
+    return {
+      fitId: `F${i + 1}`,
+      rank: i + 1,
+      items: [...s.items].sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot)).map((g) => ({ ...garmentView(g), name: garmentName(g) })),
+      reasons: [weatherChip, `${sit.label} · ${sit.chip}`, hit ? CHIP_LABEL[hit.chip] : s.color.chip],
+      why,
+    }
+  })
+
+  // 모자란 정보는 숨기지 않는다(result-sharing.md 2장)
+  const notes = []
+  if (wcase === 'C') notes.push('지역이 없어 계절 기준으로 골랐어요')
+  const bone = avatar?.body?.boneType ?? avatar?.boneType
+  if (chips.length && (!bone || bone === 'UNKNOWN')) notes.push('체형을 몰라 공통 규칙으로 골랐어요')
+  if (noOuter) notes.push('옷장에 겉옷이 없어 겉옷 없이 골랐어요')
+
+  // 챙기세요(2-1): 우산 · 장화(A) · 목도리 · 장갑(A·B). 경우 C는 카드 없음. 최대 3개
+  const carry = []
+  if (wcase !== 'C') {
+    const minText = `${wcase === 'B' ? '평년 ' : ''}최저 ${w.minC}°`
+    if (needsUmbrella(w)) carry.push({ code: 'UMBRELLA', label: '우산', condition: rainText(w) })
+    if (ctx.heavyRain && !rainBootsWorn) carry.push({ code: 'RAIN_BOOTS', label: '장화', condition: `${rainText(w)} · 큰비` })
+    if (w.minC <= 5) carry.push({ code: 'SCARF', label: '목도리', condition: minText })
+    if (w.minC <= 0) carry.push({ code: 'GLOVES', label: '장갑', condition: minText })
+  }
+
+  // 피하는 게 좋아요(5-1): 이번에 뺀 내 옷(날씨 → 상황 순) + 상황 피할 차림. 최대 3개
+  const best = fits[0]
+  const seen = new Set()
+  const avoid = dropped
+    .sort((a, b) => a.order - b.order)
+    .filter((d) => {
+      if (seen.has(d.g.garmentId)) return false
+      seen.add(d.g.garmentId)
+      return true
+    })
+    .map((d) => ({ garmentId: d.g.garmentId, label: garmentName(d.g), reason: d.reason, instead: best?.items.find((g) => g.slot === d.g.slot)?.name ?? null }))
+  if (SITUATION_AVOID[situation] && !dropped.some((d) => d.order === 1)) avoid.push({ garmentId: null, label: SITUATION_AVOID[situation], reason: `${sit.label} 자리에서는 피하는 게 좋아요`, instead: null })
+
+  // 이번엔 빼기 미리 계산(2-2): 이 옷을 빼도 3개 이상 남는지. 2벌을 이미 뺐으면 계산하지 않는다.
+  const shownIds = [...new Set(fits.flatMap((f) => f.items.map((g) => g.garmentId)))]
+  const dropOk = {}
+  if (excludedIds.length < 2) for (const id of shownIds) dropOk[id] = runEngine(ctx, [...excludedIds, id]).chosen.length >= 3
+
+  return {
+    fits,
+    notes,
+    carry: carry.slice(0, 3),
+    avoid: avoid.slice(0, 3),
+    excluded: excludedIds.map((id) => owned.find((g) => g.garmentId === Number(id))).filter(Boolean).map((g) => ({ garmentId: g.garmentId, slot: g.slot, name: garmentName(g) })),
+    dropOk,
+    rainBootsWorn,
+    weather: w && { source: w.source, minC: w.minC ?? null, maxC: w.maxC ?? null, precipitationProbability: w.precipitationProbability ?? null, precipitationMm: w.precipitationMm ?? null, snowfallCm: w.snowfallCm ?? null, season, layers },
+  }
 }

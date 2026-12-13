@@ -1,14 +1,9 @@
 import styles from './SocialButtons.module.css'
 
+// 소셜 로그인은 Google만 둔다. 카카오 로그인 · 공유는 PRD v5 부록 B(구현 검토)라 뺐다.
 export function SocialButtons({ onSelect, disabled }) {
   return (
     <div className={styles.list}>
-      <button type="button" className={`${styles.button} ${styles.kakao}`} onClick={() => onSelect('kakao')} disabled={disabled}>
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
-          <path fill="#000" d="M12 3C6.48 3 2 6.54 2 10.9c0 2.82 1.87 5.3 4.69 6.7l-1.2 4.38c-.1.37.32.67.64.45l5.2-3.45c.22.02.44.02.67.02 5.52 0 10-3.54 10-7.9S17.52 3 12 3z" />
-        </svg>
-        카카오로 로그인
-      </button>
       <button type="button" className={`${styles.button} ${styles.google}`} onClick={() => onSelect('google')} disabled={disabled}>
         <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" className={styles.icon}>
           <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />

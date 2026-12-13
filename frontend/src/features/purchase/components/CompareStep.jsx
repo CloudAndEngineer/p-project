@@ -8,10 +8,10 @@ import { DECISIONS, garmentName, outfitOf, slotLabel, wonLabel } from '../model/
 import { PurchaseProgress } from './RegisterSteps.jsx'
 import styles from './purchase.module.css'
 
+// 코디에는 내 옷만 쓴다(기본 제공 의상 없음, recommendation.md 8 · 9-1)
 const SOURCE = {
   CANDIDATE: ['구매 후보', styles.sourceCandidate],
   OWNED: ['내 옷', styles.sourceMine],
-  CATALOG: ['기본 제공', styles.sourceCatalog],
 }
 
 function ItemRow({ g, isCandidate }) {
@@ -65,6 +65,8 @@ export function CompareStep({ look, reco, garment, loading, error, onRetry, deci
   const similar = reco.similar[0]
   // 나란히 보기: 같은 핏에서 후보 자리만 비슷한 내 옷으로 바꾼다
   const mineOutfit = fit && similar ? outfitOf(fit.items.map((g) => (g.garmentId === garment.garmentId ? similar : g)), BASE_OUTFIT) : null
+  // 맞는 내 옷이 없는 자리는 비워 둔다(기본 제공 의상으로 채우지 않음)
+  const missing = (reco.missingSlots ?? []).map(slotLabel).join(' · ')
   const hard = reco.ownedComboCount <= 1
   const c = garment.candidate ?? {}
 
@@ -74,7 +76,11 @@ export function CompareStep({ look, reco, garment, loading, error, onRetry, deci
       <div className={styles.heading}>
         <h1 className={styles.title}>이 옷과 어울리는 내 옷 조합</h1>
         <span className={styles.sub}>
-          {hard ? '가진 옷과 맞추기 어려워요. 맞는 내 옷이 적거나 계절 · 격식이 달라요.' : `내 옷으로 만든 조합이 ${reco.ownedComboCount}개 있어요. 잘 어울리는 ${fits.length}개를 골랐어요.`}
+          {missing
+            ? `가진 옷과 맞추기 어려워요. 이 옷과 맞는 내 옷이 없는 자리(${missing})는 비워 뒀어요.`
+            : hard
+              ? '가진 옷과 맞추기 어려워요. 맞는 내 옷이 적거나 계절 · 격식이 달라요.'
+              : `내 옷으로 만든 조합이 ${reco.ownedComboCount}개 있어요. 잘 어울리는 ${fits.length}개를 골랐어요.`}
         </span>
       </div>
 

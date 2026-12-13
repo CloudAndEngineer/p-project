@@ -1,4 +1,6 @@
 .bar {
+  position: relative;
+  min-height: 40px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -18,4 +20,23 @@
 
 .slot {
   width: 32px;
+}
+
+/* 뒤로 · 오른쪽 버튼이 있을 때 로고를 가운데에 둔다 */
+.logo {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.later {
+  min-height: 40px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-muted);
+  cursor: pointer;
 }

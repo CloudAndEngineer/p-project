@@ -6,4 +6,6 @@ export const avatarApi = {
   get: () => api.get('/me/avatar'),
   save: (payload) => api.put('/me/avatar', payload),
   startCoordi: () => api.post('/sessions', { purpose: 'RECOMMEND' }),
+  // 사진 이용 동의(PRD v5 7-1 "계정당 한 번"). 응답은 /me
+  setPhotoConsent: (agreed) => api.put('/me/photo-consent', { agreed }),
 }

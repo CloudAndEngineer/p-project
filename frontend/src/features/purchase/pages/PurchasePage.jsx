@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../shared/api/client.js'
+import { logEvent } from '../../../shared/api/eventLog.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
@@ -99,6 +100,7 @@ export default function PurchasePage() {
   const decide = useMutation({
     mutationFn: (decision) => purchaseApi.decide(gid, decision),
     onSuccess: (g) => {
+      logEvent('purchase_decided', { decision: g.candidate.decision.toLowerCase() }) // PRD v5 11-2: buy · hold · skip · bought
       queryClient.setQueryData(queryKeys.garment(gid), g)
       queryClient.invalidateQueries({ queryKey: queryKeys.garments('CANDIDATE') })
       if (g.candidate.decision === 'BOUGHT') {
@@ -179,7 +181,8 @@ export default function PurchasePage() {
 
   const backLabel = { register: '옷장으로', tagging: '다른 사진 고르기', confirm: '다른 사진 고르기', compare: fromCloset ? '구매 후보 목록으로' : '확인으로 돌아가기' }[view]
   return (
-    <Screen gap={14} tabs>
+    // 하단 탭은 홈 · C3 · 옷장 · 내 아바타에만(PRD v5 7-0). 구매 고민은 단계 화면처럼 ‹ 뒤로만
+    <Screen gap={14}>
       <TopBar onBack={busy ? undefined : back} backLabel={backLabel} />
       {body}
     </Screen>

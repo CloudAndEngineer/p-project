@@ -50,14 +50,14 @@ export default function PollPage() {
 
   if (query.isPending) {
     return (
-      <Screen align="center" tabs>
+      <Screen align="center">
         <Spinner size="large" />
       </Screen>
     )
   }
   if (query.isError) {
     return (
-      <Screen align="center" gap={14} tabs>
+      <Screen align="center" gap={14}>
         <p role="alert" className={styles.error}>투표를 불러오지 못했어요.</p>
       </Screen>
     )
@@ -78,8 +78,8 @@ export default function PollPage() {
         toast('복사하지 못했어요. 링크를 길게 눌러 복사해 주세요')
       }
     }
-    // [초안] 카카오톡 공유는 카카오 앱 키(JavaScript SDK)가 정해지면 붙인다. 지금은 기기의 공유 창을 열고, 없으면 복사한다.
-    const shareKakao = async () => {
+    // PRD v5 7-5 "링크 복사 · 공유". 카카오톡 공유는 부록 B(구현 검토)라 기기의 공유 창을 쓰고, 없으면 복사한다.
+    const share = async () => {
       if (navigator.share) {
         try {
           await navigator.share({ title: 'FitMe 코디 투표', text: poll.question, url: link })
@@ -91,7 +91,7 @@ export default function PollPage() {
       }
     }
     return (
-      <Screen width="wide" gap={14} tabs>
+      <Screen width="wide" gap={14}>
         <TitleRow onBack={toResult} backLabel="코디 결과로">
           진행 중인 투표
         </TitleRow>
@@ -105,11 +105,8 @@ export default function PollPage() {
             <button type="button" className={styles.copyButton} onClick={copy}>
               링크 복사
             </button>
-            <button type="button" className={styles.kakaoButton} onClick={shareKakao}>
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#000" d="M12 3C6.48 3 2 6.54 2 10.9c0 2.82 1.87 5.3 4.69 6.7l-1.2 4.38c-.1.37.32.67.64.45l5.2-3.45c.22.02.44.02.67.02 5.52 0 10-3.54 10-7.9S17.52 3 12 3z" />
-              </svg>
-              카카오톡으로 공유
+            <button type="button" className={styles.copyButton} onClick={share}>
+              공유하기
             </button>
           </div>
         </div>
@@ -156,7 +153,7 @@ export default function PollPage() {
     .sort((a, b) => b.n - a.n)
 
   return (
-    <Screen width="wide" gap={12} tabs>
+    <Screen width="wide" gap={12}>
       <TitleRow onBack={toResult} backLabel="코디 결과로">
         투표 결과
       </TitleRow>
@@ -178,7 +175,7 @@ export default function PollPage() {
             <div
               key={c.letter}
               role="listitem"
-              aria-label={`${c.letter} 코디${c.best ? ' (AI 추천 핏)' : ''} ${n}표 ${percent(n, total)}${top ? ', ' + sum.tag : ''}`}
+              aria-label={`${c.letter} 코디${c.best ? ' (BEST)' : ''} ${n}표 ${percent(n, total)}${top ? ', ' + sum.tag : ''}`}
               className={`${styles.resCard} ${top ? styles.resTop : ''}`}
             >
               <div className={styles.candStage} style={{ height: size.height, borderRadius: 12 }}>
@@ -187,7 +184,7 @@ export default function PollPage() {
                 </div>
                 <span className={styles.letter}>{c.letter}</span>
               </div>
-              <span className={`${styles.resAi} ${c.best ? '' : styles.hidden}`}>AI 추천 핏</span>
+              <span className={`${styles.resAi} ${c.best ? '' : styles.hidden}`}>BEST</span>
               <div className={styles.resBody}>
                 <span className={styles.resNum}>
                   {n}표 · {percent(n, total)}
