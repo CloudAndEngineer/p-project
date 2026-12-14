@@ -2,8 +2,13 @@ spring:
   application:
     name: fitme-backend
   # backend/.env가 있으면 읽는다(예시: .env.example). OS 환경 변수가 있으면 그쪽이 우선.
+  # @fitme.backend-dir@는 빌드할 때 pom.xml이 backend 폴더의 절대 경로로 바꿔 넣는다(실행 폴더와 무관하게 찾게).
   config:
-    import: optional:file:.env[.properties]
+    import: optional:file:@fitme.backend-dir@/.env[.properties]
+  # 개발용 DB. IntelliJ처럼 작업 폴더가 저장소 최상위여도 backend/compose.yaml을 쓴다.
+  docker:
+    compose:
+      file: @fitme.backend-dir@/compose.yaml
   jpa:
     open-in-view: false
     hibernate:
@@ -40,7 +45,7 @@ fitme:
   frontend-url: ${FITME_FRONTEND_URL:http://localhost:5173}
   mail-from: ${FITME_MAIL_FROM:FitMe <no-reply@fitme.app>}
   # 잘라 낸 옷 사진 저장 폴더(로컬 디스크). 배포 때 S3 호환 저장소로 바꾼다(D-09).
-  storage-dir: ${FITME_STORAGE_DIR:./data/images}
+  storage-dir: ${FITME_STORAGE_DIR:@fitme.backend-dir@/data/images}
   # 운영자 계정(관리자 A-1). 둘 다 넣으면 시작할 때 만들거나 비밀번호를 맞춘다.
   admin:
     email: ${FITME_ADMIN_EMAIL:}

@@ -29,6 +29,10 @@
 	<properties>
 		<java.version>21</java.version>
 		<spring-modulith.version>2.1.1</spring-modulith.version>
+		<!-- backend 폴더의 절대 경로. 빌드할 때 application.yaml의 @fitme.backend-dir@ 자리에 들어간다
+		     (spring-boot-starter-parent의 리소스 필터링). 어느 폴더에서 실행해도 compose.yaml · .env · data/를
+		     backend/ 기준으로 찾게 하려는 것. -->
+		<fitme.backend-dir>${project.basedir}</fitme.backend-dir>
 	</properties>
 	<dependencies>
 		<dependency>
