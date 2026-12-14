@@ -56,6 +56,9 @@ fitme:
   event-retention-days: 90
 
 management:
+  health:
+    mail:
+      enabled: false # 메일 설정이 없으면 링크를 로그에 찍으므로, 메일 서버 연결 여부로 앱을 DOWN 처리하지 않는다
   endpoints:
     web:
       exposure:
