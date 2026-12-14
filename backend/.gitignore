@@ -34,3 +34,6 @@ build/
 
 ### 로컬 옷 사진 저장소(fitme.storage-dir)
 data/
+
+### 로컬 환경 변수(.env.example을 복사해 채움)
+.env
