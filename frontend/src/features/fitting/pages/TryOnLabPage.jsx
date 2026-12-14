@@ -10,7 +10,7 @@ import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { TopBar } from '../../../shared/ui/TopBar.jsx'
 import text from '../../../shared/ui/text.module.css'
-import { BUILD_LEVELS, GENDERS, HEIGHT_MIN } from '../../avatar/model/options.js'
+import { AVERAGE_HEIGHT, BUILD_LEVELS, GENDERS, HEIGHT_MIN } from '../../avatar/model/options.js'
 import { fittingApi, useFittingJob } from '../api/fittingApi.js'
 import { CATEGORIES, CATEGORY_OF_SLOT, fileToJpegDataUri, personBodyFromAvatar } from '../model/personBody.js'
 import styles from './TryOnLabPage.module.css'
@@ -65,7 +65,14 @@ export default function TryOnLabPage() {
     }
   }
 
-  const update = (key, value) => setEdited({ ...body, [key]: value })
+  // 키를 직접 고치지 않았으면 성별을 바꿀 때 그 성별의 평균 키로 따라간다
+  const [heightTouched, setHeightTouched] = useState(false)
+  const update = (key, value) => {
+    if (key === 'heightCm') setHeightTouched(true)
+    const next = { ...body, [key]: value }
+    if (key === 'gender' && !heightTouched && !avatar.data?.body?.heightCm) next.heightCm = AVERAGE_HEIGHT[value] ?? AVERAGE_HEIGHT.NONE
+    setEdited(next)
+  }
   const personRunning = createPerson.isPending || person.data?.status === 'RUNNING'
   const tryOnRunning = createTryOn.isPending || tryOn.data?.status === 'RUNNING'
 
