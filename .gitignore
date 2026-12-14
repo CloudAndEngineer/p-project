@@ -25,3 +25,6 @@ target/
 
 # vscode
 **/.DS_Store
+
+# build result
+out/
