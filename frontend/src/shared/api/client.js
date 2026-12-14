@@ -3,6 +3,10 @@ import { handleMockRequest } from './mock/mockServer.js'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 const USE_MOCK = import.meta.env.VITE_API_MOCK === 'true'
+// 가짜 API를 쓰는 중에도 실제 백엔드로 보낼 경로 앞부분(쉼표로 구분). 예: VITE_API_MOCK_EXCEPT=/fitting
+// 백엔드가 기능 하나만 먼저 생겼을 때 그 기능만 실제 서버에 붙여 본다.
+const MOCK_EXCEPT = (import.meta.env.VITE_API_MOCK_EXCEPT ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+const shouldMock = (path) => USE_MOCK && !MOCK_EXCEPT.some((prefix) => path.startsWith(prefix))
 
 export class ApiError extends Error {
   constructor(status, body) {
@@ -20,7 +24,7 @@ function readCookie(name) {
 }
 
 async function request(method, path, body, extraHeaders = {}) {
-  if (USE_MOCK) {
+  if (shouldMock(path)) {
     const { status, data } = await handleMockRequest(method, path, body, extraHeaders)
     if (status >= 400) throw new ApiError(status, data)
     return data
@@ -53,3 +57,4 @@ export const api = {
 }
 
 export const isMockApi = USE_MOCK
+export const isMockPath = shouldMock

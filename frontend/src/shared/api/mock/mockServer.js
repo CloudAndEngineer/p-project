@@ -4,6 +4,7 @@
 
 import { isAttrValue } from '../../model/garments.js'
 import { ADMIN_PERIODS, adminSummary } from './mockAdmin.js'
+import { mockFittingRoutes } from './mockFitting.js'
 import { applyTagEdit, garmentView, isCropImage, isMockColor, isMockType, newCandidate, newRegistered, recommendForCandidate, recommendForSession, runMockTagging, seedGarments, validateRegistered } from './mockGarments.js'
 import { NOTE_MAX, NOTES_PER_VOTER, outfitOfFit, ownerPollView, pollInputErrors, refreshPoll, seedPolls, visitorPollView, voteInputError } from './mockPolls.js'
 import { seedDemoSessions } from './mockSessions.js'
@@ -107,6 +108,8 @@ function sendMail(db, kind, to) {
 }
 
 const routes = [
+  // 가상 피팅 시제품(docs/research/virtual-fitting.md). 로그인 없이 받는다(백엔드 시제품과 같음).
+  ...mockFittingRoutes({ ok, fail }),
   // 이벤트 로그(F-13 · 11-2). 로그인 전에도 받는다. 최근 5000개만 둔다. 개인 정보는 받지 않는다(화면이 넣지 않음).
   ['POST', /^\/events$/, (db, body) => {
     if (typeof body?.name !== 'string' || !/^[a-z]+(_[a-z]+)+$/.test(body.name)) return fail(400, 'VALIDATION_ERROR', '이벤트 이름은 대상_동작 snake_case예요')

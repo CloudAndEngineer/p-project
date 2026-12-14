@@ -17,6 +17,7 @@ import AvatarCreatePage from '../features/avatar/pages/AvatarCreatePage.jsx'
 import AvatarEditPage from '../features/avatar/pages/AvatarEditPage.jsx'
 import MyAvatarPage from '../features/avatar/pages/MyAvatarPage.jsx'
 import CoordiPage from '../features/coordi/pages/CoordiPage.jsx'
+import TryOnLabPage from '../features/fitting/pages/TryOnLabPage.jsx'
 import HomePage from '../features/home/pages/HomePage.jsx'
 import PurchasePage from '../features/purchase/pages/PurchasePage.jsx'
 import PollPage from '../features/result/pages/PollPage.jsx'
@@ -78,6 +79,9 @@ export function AppRoutes() {
 
       {/* 관리자 A-1(PRD v5 7-7): 운영자만. 아니면 화면이 홈으로 보낸다. 하단 탭 없음 */}
       <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
+
+      {/* [제안] 가상 피팅 시제품(docs/research/virtual-fitting.md). 기존 흐름과 연결하지 않은 실험 페이지 */}
+      <Route path="/lab/try-on" element={<RequireAuth><TryOnLabPage /></RequireAuth>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
