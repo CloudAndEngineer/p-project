@@ -1,6 +1,6 @@
 # fit-me-mvp Design Document
 
-> ⚠️ **PRD v4 기준 문서다 (2026-12-13 표시).** 요구사항은 [PRD v5](../../PRD_v5.html)와 [v4 → v5 변경 기록](../../design/changes-v4-to-v5.md)이 우선한다. 이 문서의 기본 제공 의상 · LLM 해석 · FR 번호 · 드레스 코드는 v5에서 바뀌었거나 없어졌다. 구조(모듈 · ERD · API)은 ERD 브랜치([next-branches.md](../../01-plan/next-branches.md) 3번)에서 v5로 다시 쓴다. 그때까지 링크가 많아 지우지 않는다.
+> ⚠️ **PRD v4 기준 문서다 (2026-12-13 표시).** 요구사항은 [PRD v5](../../PRD_v5.html)와 [v4 → v5 변경 기록](../../design/changes-v4-to-v5.md)이 우선한다. 이 문서의 기본 제공 의상 · LLM 해석 · FR 번호 · 드레스 코드는 v5에서 바뀌었거나 없어졌다. **3장(Data Model)은 v5 ERD로 바꿨다(2026-12-14, 그림 원본 `docs/ERD.drawio`).** 나머지 구조(모듈 · API)는 ERD 브랜치([next-branches.md](../../01-plan/next-branches.md) 3번)에서 v5로 다시 쓴다. 그때까지 링크가 많아 지우지 않는다.
 
 > **Summary**: PRD v4 기준 소프트웨어 구조 설계. 기술 스택, 시스템·컴포넌트·배포 다이어그램, 모듈 간 통신 방법, ERD와 테이블 명세, API 초안을 정한다. UI 화면은 디자이너 시안을 받은 뒤 5장에 채운다.
 >
@@ -493,106 +493,116 @@ sequenceDiagram
 
 ## 3. Data Model
 
-### 3.1 ERD
+> **이 장은 PRD v5 기준이다 (2026-12-14).** 그림 원본은 [`docs/ERD.drawio`](../../ERD.drawio)이고, 아래 Mermaid는 같은 내용을 글로 옮긴 것이다. 둘이 다르면 drawio를 고친 뒤 이 장을 맞춘다. 모양을 이렇게 정한 이유는 [architecture.md](../../design/architecture.md) 3장에 있다. 이 문서의 다른 장(2 · 4장 등)은 아직 v4 기준이다.
 
-v3 ERD(PRD v3 10-1, 이전 판 `git show 1bc9966:docs/design/architecture.md` 7-2)에서 v4로 바꾼 점은 3.4에 있다. 모델을 이렇게 정한 이유는 [architecture.md](../../design/architecture.md) 3장에 있다.
+### 3.1 ERD
 
 ```mermaid
 erDiagram
     APP_USER ||--o| AVATAR : has
     APP_USER ||--o{ GARMENT : owns
     APP_USER ||--o{ STYLE_SESSION : owns
-    APP_USER ||--o{ AI_JOB : requests
-    GARMENT_TEMPLATE ||--o{ GARMENT : "shaped by"
-    GARMENT ||--o| PURCHASE_CANDIDATE : "details (CANDIDATE)"
-    GARMENT ||--o{ AI_JOB : "processed by"
-    SITUATION ||--o{ STYLE_SESSION : "selected in"
-    REGION ||--o{ STYLE_SESSION : "selected in"
-    REGION }o--o| CLIMATE_STATION : "fallback normals"
+    GARMENT_TEMPLATE |o--o{ GARMENT : "shaped by"
+    GARMENT ||--o| PURCHASE_CANDIDATE : "candidate details"
+    GARMENT |o--o{ STYLE_SESSION : "purchase target"
+    GARMENT ||--o{ EXCLUDED_GARMENT : "excluded in"
+    GARMENT ||--o{ OUTFIT_ITEM : "used in"
+    SITUATION |o--o{ STYLE_SESSION : "selected in"
+    REGION |o--o{ STYLE_SESSION : "selected in"
+    REGION |o--o{ REGION : "parent of"
+    CLIMATE_STATION |o--o{ REGION : "normals for"
     CLIMATE_STATION ||--o{ CLIMATE_NORMAL : has
     STYLE_SESSION ||--o| WEATHER_RESULT : has
+    STYLE_SESSION ||--o{ EXCLUDED_GARMENT : has
     STYLE_SESSION ||--o{ OUTFIT : has
-    STYLE_SESSION |o--o| GARMENT : "purchase target"
     OUTFIT ||--|{ OUTFIT_ITEM : contains
-    GARMENT ||--o{ OUTFIT_ITEM : "used in"
-    STYLE_SESSION ||--o{ POLL : has
-    OUTFIT ||--o{ POLL : "option A or B"
+    STYLE_SESSION ||--o| POLL : "opens once"
+    POLL ||--|{ POLL_CANDIDATE : "A B C"
+    OUTFIT ||--o{ POLL_CANDIDATE : "candidate"
     POLL ||--o{ VOTE : receives
+    POLL ||--o{ POLL_NOTE : receives
 
     APP_USER {
         uuid user_id PK
-        text auth_provider "D-06"
-        text provider_subject "D-06"
+        text email UK "D-06"
+        text auth_provider "EMAIL GOOGLE, D-06"
+        text provider_subject "nullable, D-06"
         text display_name
+        text role "USER ADMIN"
+        timestamptz photo_consent_at "nullable, 확인 필요"
         timestamptz created_at
     }
     AVATAR {
-        uuid user_id PK "FK, 계정당 1개"
-        text status "DRAFT READY"
-        text gender "nullable, FR-30 제안"
-        text face_shape "부품 코드"
-        text eyes "부품 코드"
-        text eyebrows "부품 코드"
-        text mouth "부품 코드"
-        text hair_style "부품 코드"
-        text hair_color "색 코드"
-        text glasses "부품 코드, NONE 허용"
-        text skin_tone "13 17 19 21 22 23 25 27"
-        text personal_color "SPRING_WARM … UNKNOWN"
-        smallint height_cm "140-210 nullable"
-        text build_level "nullable, 3단계"
-        text bone_type "nullable"
-        jsonb body_adjustments "부위별 보정 FR-34"
-        jsonb value_sources "항목별 AI분석 직접선택 기본값"
-        text asset_version "렌더러 에셋 판"
+        uuid user_id PK, FK "계정당 1개"
+        text gender "FEMALE MALE NONE"
+        text face_shape "5종"
+        text skin_tone "SHADE_13 ~ SHADE_25, UNKNOWN"
+        text personal_color "4계절, UNKNOWN"
+        text eyes
+        boolean double_eyelid
+        text eyebrows
+        text mouth
+        text glasses "NONE 포함"
+        text glasses_color "nullable"
+        text hair_length "5단계"
+        text hair_cut
+        text hair_perm
+        text hair_tie
+        text bangs
+        text hair_color "15색"
+        smallint height_cm "140-200"
+        text build "SLIM REGULAR CHUBBY MUSCULAR"
+        text body_type "STRAIGHT WAVE NATURAL UNKNOWN"
+        jsonb body_adjustments "7부위, -1 0 +1"
+        jsonb value_sources "DEFAULT AI EDITED CHECK"
+        text asset_version
         timestamptz updated_at
     }
     GARMENT {
         bigint garment_id PK
-        text source "CATALOG OWNED CANDIDATE"
-        uuid owner_user_id FK "CATALOG면 NULL"
-        text category "TOP BOTTOM OUTER DRESS SHOES BAG"
-        text garment_type "티셔츠 셔츠 …"
-        text template_code FK "nullable, 템플릿 밖은 NULL"
-        text fit
-        text length
-        text neckline
-        text collar
-        text sleeve
-        text closure
-        text pocket
+        uuid owner_user_id FK "NOT NULL"
+        text owner "MINE WISH"
+        text source "PHOTO QUICK"
+        text slot "TOP BOTTOM OUTER ONEPIECE SHOES"
+        text type "세부 종류"
+        text template_code FK "nullable"
+        text color_base "기본색 12"
+        smallint color_step "-2 ~ +2"
         text color_hex
-        text color_name "퍼스널컬러 팔레트 이름"
-        text pattern "SOLID STRIPE CHECK"
-        text material
-        text_array seasons
+        text color_source "PHOTO USER"
+        text color2_hex "nullable"
+        text pattern
+        text print
+        text fit "nullable"
+        text length "nullable"
+        text sleeve "nullable"
+        text neckline "nullable"
+        text collar "nullable"
+        text closure "nullable"
+        text waist_rise "nullable"
+        text material_group
+        text shoe_type "SHOES만"
         smallint formality "1-5"
-        text original_image_key "nullable"
-        text image_key "정리 이미지"
-        text tag_status "PENDING AUTO_TAGGED CONFIRMED FAILED"
-        jsonb auto_tags "모델 원본 출력"
-        text author "CATALOG"
-        text license "CATALOG"
-        boolean active
+        smallint warmth "0-3"
+        jsonb attr_sources "AI USER"
+        boolean needs_check
+        text image_key "QUICK면 NULL"
         timestamptz deleted_at
         timestamptz created_at
     }
     GARMENT_TEMPLATE {
         text template_code PK
-        text category
-        text garment_type
-        text asset_key "기준 몸판 · 메시 정의"
-        text_array required_parts
-        text_array allowed_fits
-        text_array allowed_lengths
+        text slot
+        text type
+        text asset_key "몸판, 메시 정의"
+        jsonb allowed_parts
         int version
-        boolean active
     }
     PURCHASE_CANDIDATE {
-        bigint garment_id PK "FK"
-        text product_url
-        int price_krw
-        text memo
+        bigint garment_id PK, FK
+        text product_url "nullable"
+        int price_krw "nullable"
+        text memo "nullable"
         text decision "BUY HOLD SKIP BOUGHT"
         timestamptz decided_at
     }
@@ -604,57 +614,76 @@ erDiagram
         text situation_code FK "nullable"
         date target_date "nullable, 오늘 ~ +1년"
         text region_code FK "nullable"
-        text item_scope "MINE_FIRST MINE_ONLY"
+        text region_source "PICKED RECENT NONE"
+        jsonb concern_chips "part direction 목록"
         bigint candidate_garment_id FK "PURCHASE만"
-        text_array concern_chips "FR-46"
-        text concern_text
-        jsonb concern_interpreted
-        uuid share_token "UNIQUE, NULL이면 비공유"
+        jsonb advice "챙기세요, 피하는 게 좋아요"
+        uuid share_token UK "nullable"
         timestamptz created_at
         timestamptz updated_at
     }
     WEATHER_RESULT {
-        uuid session_id PK "FK"
-        text source "OPEN_METEO_FORECAST CLIMATE_NORMAL FIXTURE NONE"
-        numeric temp_max
-        numeric temp_min
-        numeric temp_avg
+        uuid session_id PK, FK
+        text source "FORECAST NORMAL SEASON"
+        text reason "nullable"
+        numeric temp_max "nullable"
+        numeric temp_min "nullable"
         smallint precip_prob_max "nullable"
-        numeric snowfall_sum "nullable"
-        boolean precip_applied "14일 이내만 true"
+        numeric precip_mm "nullable"
+        numeric snowfall_cm "nullable"
+        boolean precip_applied
         text season
         timestamptz fetched_at
+    }
+    EXCLUDED_GARMENT {
+        uuid session_id PK, FK
+        bigint garment_id PK, FK
+        timestamptz created_at
     }
     OUTFIT {
         bigint outfit_id PK
         uuid session_id FK
-        text origin "AI USER"
-        smallint rank_order "AI만"
-        numeric score "AI만"
-        jsonb reasons "AI만, 적용 규칙"
+        smallint rank_order "1 = BEST"
+        numeric score
+        jsonb reasons
+        timestamptz saved_at "nullable"
         timestamptz created_at
     }
     OUTFIT_ITEM {
-        bigint outfit_id PK "FK"
-        text slot PK "TOP BOTTOM OUTER SHOES DRESS"
+        bigint outfit_id PK, FK
+        text slot PK
         bigint garment_id FK
     }
     POLL {
         bigint poll_id PK
-        uuid session_id FK
-        bigint outfit_a_id FK
-        bigint outfit_b_id FK
-        text question
+        uuid session_id FK, UK
+        text question "40자"
+        text close_mode "H1 H3 MIDNIGHT CUSTOM"
+        timestamptz closes_at
         text status "OPEN CLOSED"
         timestamptz created_at
-        timestamptz closed_at
+        timestamptz closed_at "nullable"
+    }
+    POLL_CANDIDATE {
+        bigint poll_id PK, FK
+        char letter PK "A B C"
+        bigint outfit_id FK
     }
     VOTE {
-        bigint poll_id PK "FK"
+        bigint poll_id PK, FK
         text voter_token_hash PK
-        text choice "A B NEITHER"
+        text choice "A B C NONE"
         text_array reason_codes "0-2개"
+        timestamptz created_at
         timestamptz updated_at
+    }
+    POLL_NOTE {
+        bigint note_id PK
+        bigint poll_id FK
+        text voter_token_hash
+        text body "80자"
+        timestamptz created_at
+        timestamptz deleted_at "nullable"
     }
     SITUATION {
         text situation_code PK
@@ -662,16 +691,14 @@ erDiagram
         smallint formality_min
         smallint formality_max
         numeric formality_target
-        text_array allowed_shoe_types "nullable"
         smallint sort_order
     }
     REGION {
-        text region_code PK "행정구역 코드"
-        text parent_code "광역이면 NULL"
+        text region_code PK
+        text parent_code FK "광역이면 NULL"
         text level "SIDO SIGUNGU"
         text name
-        text display_group "전남·광주 나눔 표시용"
-        numeric latitude "시·군·구청"
+        numeric latitude
         numeric longitude
         text station_id FK "nullable"
     }
@@ -680,98 +707,119 @@ erDiagram
         text name
     }
     CLIMATE_NORMAL {
-        text station_id PK "FK"
+        text station_id PK, FK
         smallint month_day PK "MMDD"
         numeric temp_max
         numeric temp_min
     }
-    AI_JOB {
-        uuid job_id PK
-        uuid user_id FK
-        text kind "GARMENT_PROCESS STORAGE_PURGE"
-        bigint garment_id FK "nullable"
-        text status "QUEUED RUNNING SUCCEEDED FAILED"
-        jsonb progress "단계별 결과"
-        smallint attempts
-        timestamptz run_after
-        text provider
-        int elapsed_ms
-        numeric cost_estimate
-        text error_code
-        timestamptz created_at
-        timestamptz finished_at
+    EVENT_LOG {
+        bigint event_id PK
+        text name
+        timestamptz occurred_at
+        text visit_key
+        uuid user_id "nullable, FK 아님"
+        text screen_id
+        jsonb props
+        timestamptz received_at
     }
 ```
 
-테이블 이름은 PostgreSQL 예약어와 겹치지 않게 `app_user`, `style_session`으로 한다(`user`는 예약어, `session`은 SQL 표준 키워드).
+- `event_log`는 다른 표와 선이 없다. 외래 키 없이 `user_id` 값만 둔다(3.2).
+- `ai_job`(비동기 작업 표)은 만들지 정하지 않았다(architecture.md 4장). drawio에는 점선 표로만 둔다. 만들게 되면 `app_user` 1 : N.
+- 테이블 이름은 PostgreSQL 예약어와 겹치지 않게 `app_user`, `style_session`으로 한다(`user`는 예약어, `session`은 SQL 표준 키워드).
+
+**서버에 표가 없는 값.** 아래 값은 이 기기에만 저장하고 로그아웃하면 지운다. 사진 원본과 분석 중간값(Pose 기준점 등)은 어디에도 저장하지 않는다.
+
+| 값 | 저장 위치 | 근거 |
+|---|---|---|
+| 아바타 만들기 이어 하기 (F-16) | `localStorage`. 1-10에서 계정에 저장하면 지움 | avatar.md 1-3 |
+| 옷 사진 등록 이어 하기 (F-17): 잘라 낸 이미지 · 색 · 속성 · 멈춘 화면 | IndexedDB, 7일 | wardrobe.md 1-17 |
+| ② 보완 칩 [적용하기] 값 | `localStorage`. 세션에는 그 회차에 쓴 값만 `concern_chips`로 | avatar.md 1-9 |
+| 최근 지역 3개, 투표자 토큰 원본, 방문 키 | `localStorage` | weather.md, result-sharing.md 4-1, PRD 11-2 |
 
 ### 3.2 테이블 명세
 
 | 테이블 | 설명 | 주요 제약 | 관련 |
 |---|---|---|---|
-| `app_user` | 소유자 계정. 방문자는 저장하지 않는다 | (`auth_provider`, `provider_subject`) UNIQUE. 컬럼은 D-06 후 확정 | FR-26, FR-35 |
-| `avatar` | 계정당 하나. **이미지가 아니라 선택값**이다. 렌더러가 이 값과 정적 에셋으로 그린다 | PK = `user_id`(1:1). `height_cm` CHECK 140~210. 부품 코드는 앱에서 에셋 목록(`asset_version`)과 대조. `body_adjustments` 예: `{"shoulder": 1, "arm": 0, "waist": -1}` (−2~+2, Q-07 제안) | FR-32~FR-34, FR-45, FR-53 |
-| `garment` | **내 옷, 구매 후보, 기본 제공 의상을 한 테이블에** 둔다(3.4). 템플릿 값(형태·부품·표면)과 추천 속성(계절·격식)을 함께 가진다 | CHECK (`source = 'CATALOG'`) = (`owner_user_id IS NULL`). `formality` CHECK 1~5. `seasons` 1개 이상. `template_code`가 NULL이면 이미지로만 표시(신발·가방, PRD 0-7). 삭제는 `deleted_at` 표시 | FR-20, FR-36~FR-39, FR-41, FR-47 |
-| `garment_template` | 의상 템플릿 정의. 기준 몸판 에셋과 메시 정의 파일 위치, 고를 수 있는 핏·기장·부품 | 시드 데이터. 에셋 파일과 같은 판(`version`)으로 관리 | FR-47, FR-53, Q-26 |
-| `purchase_candidate` | 구매 후보만의 정보 | `garment.source = 'CANDIDATE'`인 행에만(앱 검증) | FR-41, FR-43 |
-| `style_session` | 코디 추천·구매 고민 한 번 | `situation_code`·`target_date`·`region_code` 모두 NULL 허용(FR-11 선택 입력). `share_token` UNIQUE. `purpose = 'PURCHASE'`이면 `candidate_garment_id` 필수 | FR-01, FR-06, FR-11, FR-25, FR-46, FR-50 |
-| `weather_result` | 추천에 쓴 날씨와 계절, 출처 | 세션당 0..1. 지역을 건너뛰면 `source = 'NONE'`, 기온 NULL | FR-12, FR-13, NFR-09 |
-| `outfit`, `outfit_item` | 핏과 슬롯별 옷 | `origin = 'AI'`일 때만 순위·점수·이유. `outfit_item` PK(outfit_id, slot). 슬롯과 `garment.category` 일치. `DRESS`가 있으면 `TOP`·`BOTTOM` 없음(앱 검증). 방문자 핏(`USER`)은 `source = 'CATALOG'` 옷만(NFR-08) | FR-14~FR-19, FR-28 |
-| `poll`, `vote` | A/B 투표 | 세션당 `OPEN` 1개(부분 UNIQUE 인덱스). `vote` PK(poll_id, voter_token_hash). `reason_codes` 0~2개, 앱 상수 목록 안 | FR-29 |
-| `situation` | 상황 칩과 격식 범위·목표 | 시드. 대학생 기준 7개(D-03) | FR-06, recommendation.md 3-2 |
-| `region` | 광역 → 기초 2단계. 좌표는 시·군·구청 | 시드. 특별자치시는 하위 없음. 전남광주통합특별시는 `display_group`으로 둘로 나눠 표시. 일반구 제외, 제주 행정시 포함(Q-13 제안) | FR-11 |
-| `climate_station`, `climate_normal` | 기상청 일별 평년값(1991~2020) | 시드 약 8만 행. Open-Meteo 실패·예보 범위 밖에서만 읽음 | FR-12, Q-11 |
-| `ai_job` | 비동기 작업과 외부 AI 호출 기록 | 실행기 조회용 인덱스 (`status`, `run_after`) | NFR-14, NFR-15 |
+| `app_user` | 소유자 계정. 방문자는 저장하지 않는다 | `email` UNIQUE. 인증 컬럼은 D-06 후 확정. `role`은 관리자 화면(`/admin`) 접근에만 쓴다. `photo_consent_at`은 사진 동의를 계정에 둘 때만(확인 필요, avatar.md 3장) | F-01, F-12, F-14 |
+| `avatar` | 계정당 하나. **이미지가 아니라 선택값**이다. 렌더러가 이 값과 정적 에셋으로 그린다 | PK = `user_id`(1:1). `height_cm` CHECK 140~200. `body_adjustments` 예: `{"shoulder": 1, "waist": -1}`, 값은 −1 · 0 · +1. 부품 코드는 앱에서 에셋 목록(`asset_version`)과 대조. 몸무게는 받지 않는다 | F-02, F-03, avatar.md 1-3~1-8 |
+| `garment` | **내 옷과 갖고 싶은 옷을 한 표에** 둔다. 기본 제공 의상은 없다(추천은 내 옷만) | `owner_user_id` NOT NULL. `formality` CHECK 1~5, `warmth` CHECK 0~3, `color_step` CHECK −2~+2. `source = 'QUICK'`이면 `image_key` NULL. `slot = 'SHOES'`일 때만 `shoe_type`. 삭제는 `deleted_at` 표시 | F-04, F-05, wardrobe.md 1-5 · 1-9 · 1-16 |
+| `garment_template` | 의상 템플릿 정의. 몸판 에셋 · 메시 정의 위치, 고를 수 있는 핏 · 기장 · 부품 | 시드. 에셋 파일과 같은 판(`version`)으로 관리 | asset-spec.md |
+| `purchase_candidate` | 구매 후보만의 값 | 구매 후보로 넣은 `garment`에만(앱 검증). 구매 후보의 `owner` 값은 확인 필요(result-sharing.md 4-4). "샀어요"면 `decision = BOUGHT`이고 `owner`를 `MINE`으로 바꾼다 | F-11 |
+| `style_session` | 코디 추천 · 구매 고민 한 번 | `situation_code` · `target_date` · `region_code` 모두 NULL 허용(상황을 안 고르면 일상). `share_token` UNIQUE, 투표를 열 때 발급. `purpose = 'PURCHASE'`이면 `candidate_garment_id` 필수. `advice`는 결과를 다시 열 때 다시 계산하지 않으려고 저장한다 | F-06, F-07 |
+| `weather_result` | 추천에 쓴 날씨와 출처 | 세션당 0..1. 출처 값은 구현 초안(`FORECAST` · `NORMAL` · `SEASON`)을 따랐다(weather.md "맞추기 확인 필요"). `precip_applied`는 예보이고 강수 확률 60% **그리고** 1mm 이상일 때만 true | F-06, F-08, weather.md |
+| `excluded_garment` | 이번엔 빼기. 이번 추천에만 적용 | PK(`session_id`, `garment_id`). 세션당 최대 2행(앱 검증). 빼고 나서 코디 3개를 못 만들면 넣지 않는다 | F-09, result-sharing.md 3장 |
+| `outfit`, `outfit_item` | 추천 코디와 슬롯별 옷 | `rank_order` 1~3, 1이 BEST. `outfit_item` PK(`outfit_id`, `slot`). 슬롯과 `garment.slot` 일치. `ONEPIECE`가 있으면 `TOP` · `BOTTOM` 없음(앱 검증). 저장한 코디는 `saved_at`(NULL이면 저장 안 함) | F-07, F-15 |
+| `poll`, `poll_candidate` | 친구 투표와 후보 | 세션당 한 번(`session_id` UNIQUE), 마감하면 다시 열 수 없다. 후보 2~3개, 고른 순서대로 A · B · C. `question` 40자. `closes_at`이 지나면 `CLOSED` | F-10, result-sharing.md 4-1 |
+| `vote` | 방문자 한 표 | PK(`poll_id`, `voter_token_hash`), 선택 바꾸기는 같은 행을 고친다. `choice = 'NONE'`(다 아쉬워요)일 때만 `reason_codes` 0~2개, 앱 상수 목록 안 | F-10, N-06, N-07 |
+| `poll_note` | 한마디. 소유자만 읽는다 | 80자. 투표자마다 3번(지운 행도 센다). 진행 중에만 자기 것을 지울 수 있다(`deleted_at`) | result-sharing.md 4-2 |
+| `situation` | 상황 칩과 격식 범위 · 목표 | 시드 6행 | recommendation.md 3장 |
+| `region` | 광역 → 기초 2단계. 좌표는 시 · 군 · 구청 | 시드. 자기 참조(`parent_code`) | weather.md |
+| `climate_station`, `climate_normal` | 기상청 일별 평년값(1991~2020) | 시드. 예보 범위 밖이거나 예보를 못 받을 때만 읽는다 | weather.md |
+| `event_log` | 화면 열기와 핵심 동작 | 외래 키 없음. `name`은 서버 허용 목록(PRD 11-2). `props`에 이름 · 이메일 · 사진 · 글을 넣지 않는다. 90일 뒤 원본을 지우고 집계만 남긴다 | F-13, F-14, N-14 |
 
 ### 3.3 인덱스
 
 | 테이블 | 인덱스 | 쓰임 |
 |---|---|---|
-| `garment` | (`owner_user_id`, `category`) WHERE `deleted_at IS NULL` | 옷장 목록, 추천 후보 |
-| `garment` | (`source`, `category`) WHERE `source = 'CATALOG' AND active` | 기본 제공 후보 |
-| `garment` | GIN(`seasons`) | 계절 거르기(후보가 많아질 때) |
-| `style_session` | (`owner_user_id`, `updated_at DESC`) | 내 세션 목록 |
+| `garment` | (`owner_user_id`, `owner`, `slot`) WHERE `deleted_at IS NULL` | 옷장 탭(내 옷 · 갖고 싶은 옷), 추천 후보 |
+| `style_session` | (`owner_user_id`, `updated_at DESC`) | 최근 결과(코디 탭) |
 | `style_session` | UNIQUE(`share_token`) | 공유 링크 |
-| `poll` | UNIQUE(`session_id`) WHERE `status = 'OPEN'` | 세션당 진행 중 투표 1개 |
-| `region` | (`parent_code`) | 2차 필터 |
-| `ai_job` | (`status`, `run_after`) | 실행기 |
+| `outfit` | (`session_id`, `rank_order`) | 결과 화면 |
+| `outfit` | (`saved_at DESC`) WHERE `saved_at IS NOT NULL` | 저장한 코디 목록(세션을 거쳐 소유자로 거른다) |
+| `poll` | UNIQUE(`session_id`) | 세션당 투표 한 번 |
+| `poll` | (`status`, `closes_at`) | 자동 마감 |
+| `poll_note` | (`poll_id`, `voter_token_hash`) | 투표자별 3번 세기 |
+| `region` | (`parent_code`) | 2단계 필터 |
+| `event_log` | (`occurred_at`), (`name`, `occurred_at`), (`visit_key`, `occurred_at`) | 관리자 화면 집계 · 퍼널 · 90일 삭제 |
 
-### 3.4 v3 ERD에서 바꾼 점 (제안)
+### 3.4 v4 ERD에서 바꾼 점
 
-| 항목 | v3 (PRD v3 10-1) | v4 이 문서 | 이유 |
+v3 → v4 차이표는 이전 판(`git show e96d4b4:docs/02-design/features/fit-me-mvp.design.md` 3.4)에 있다.
+
+| 항목 | v4 (이 장의 이전 판) | v5 | 근거 |
 |---|---|---|---|
-| 아바타 | `AVATAR.avatar_image_key`, 생성 상태 GENERATING | **선택값 컬럼**(부품·색·체형·보정·값 출처), 이미지 없음 | 부품 조립(FR-45)이라 그림은 브라우저가 그린다 |
-| 착장 결과 | `TRYON_RESULT`(조합 캐시) | **삭제** | 템플릿 착장은 브라우저에서 즉시 그린다. FR-52를 넣으면 다시 추가 |
-| 옷 테이블 | `WARDROBE_ITEM` + `CATALOG_ITEM`, `OUTFIT_ITEM`은 둘 중 하나(XOR) | **`GARMENT` 하나** + `source` | 속성 목록이 같고(asset-spec 7-2) 추천 후보 조회·`OUTFIT_ITEM` 외래 키가 하나로 단순해진다. 구매 후보 전용 값은 `PURCHASE_CANDIDATE`로 분리 |
-| 의상 속성 | 대표색, 형태 속성 | + **템플릿 값**(`template_code`, 핏·기장·넥라인·카라·소매·여밈·주머니·무늬·소재) | FR-47 |
-| 세션 입력 | 상황·날짜·지역 필수, 드레스 코드 | 셋 다 NULL 허용, 보완 특징(`concern_*`), 드레스 코드 컬럼 삭제 | FR-06, FR-11, FR-46, C-74, C-84 |
-| 세션 상태 | DRAFT → AVATAR_READY → RECOMMENDED | **DRAFT → RECOMMENDED** | 아바타가 계정 단위라 세션에 아바타 단계가 없다 |
-| 날씨 | 출처 3종 | + `NONE`(지역 건너뜀), `precip_applied` | FR-11, FR-12 |
-| 지역 | `sido`, `sigungu` 문자열 컬럼 | 자기 참조 2단계(`parent_code`, `level`) + 평년값 지점 분리 | FR-11 2단계 필터 |
-| 작업 | `TRYON_RESULT`가 작업 상태를 겸함 | **`AI_JOB`** 따로 | 옷 처리·저장소 삭제를 같은 실행기로 |
-| 사용자 테이블 | `USER` | `app_user` | 예약어 |
+| 기본 제공 의상 | `garment.source = CATALOG`, `active`, `author` · `license` | **삭제.** `owner_user_id` NOT NULL | 추천은 내 옷만(recommendation.md) |
+| 옷 구분 | `source`: CATALOG · OWNED · CANDIDATE | `owner`: MINE · WISH + `source`: PHOTO · QUICK | wardrobe.md 1-5 |
+| 옷 속성 | `category`, `color_name`, `seasons`, `tag_status`, `auto_tags`, `original_image_key` | `slot`(ONEPIECE), 색 60칸(`color_base` · `color_step` · `color_hex`), 보조색 · 프린트 · 허리 높이 · 신발 종류, `warmth` 0~3, `attr_sources` · `needs_check`. 원본 사진 키 없음 | wardrobe.md 1-5 · 1-9, recommendation.md 3-1 |
+| 아바타 | 키 140~210, 체격 3단계, 보정 −2~+2, 값 출처 7종 | 성별 · 헤어 6항목 · 쌍꺼풀 · 안경 테 색 추가, 키 140~200, 체격 4종(근육형), 보정 −1~+1, 값 출처 4종 | avatar.md 1-3~1-8 |
+| 세션 입력 | `item_scope`, `concern_text`, `concern_interpreted`(LLM) | 셋 다 삭제. `region_source`, `concern_chips`(칩만), `advice` 추가 | avatar.md 1-9, PRD v5 |
+| 다시 추천 | `origin = AI · USER`, AI 핏만 다시 만듦 | `origin` 삭제. **`excluded_garment`**(이번엔 빼기) | result-sharing.md 3장 |
+| 저장한 코디 | 없음 | `outfit.saved_at` | F-15 |
+| 투표 | 후보 2개 고정(`outfit_a_id` · `outfit_b_id`), 세션당 OPEN 1개 | `poll_candidate`(2~3개, A · B · C), 세션당 한 번, `closes_at` · `close_mode` | result-sharing.md 4-1 |
+| 투표 선택 | A · B · NEITHER | A · B · C · NONE | 같은 곳 |
+| 한마디 | 없음(댓글 Post-MVP) | **`poll_note`** | result-sharing.md 4-2 |
+| 날씨 출처 | OPEN_METEO_FORECAST · CLIMATE_NORMAL · FIXTURE · NONE | FORECAST · NORMAL · SEASON + `reason`, 강수량 · 적설 | weather.md |
+| 상황 | 7개, `allowed_shoe_types` | 칩 6개 | PRD v5 |
+| 지역 | `display_group` | 삭제 | — |
+| 비동기 작업 | `ai_job`(옷 처리 · 저장소 삭제) | **미정**(외부 AI가 없어 필요 여부 확인) | architecture.md 4장 |
+| 이용 기록 | 없음 | **`event_log`** | F-13, F-14 |
+| 사용자 | `auth_provider` · `provider_subject` | `email` · `role` 추가, `photo_consent_at`(확인 필요) | F-14, avatar.md 3장 |
 
 ### 3.5 삭제 규칙
 
 | 삭제 | 함께 지워지는 것 | 방법 |
 |---|---|---|
-| 세션 (FR-24) | `weather_result`, `outfit`, `outfit_item`, `poll`, `vote` | `ON DELETE CASCADE`. 아바타·옷장은 남는다 |
-| 옷 (FR-39) | 없음. `deleted_at` 표시 | 이미 핏에 쓰였으면 핏은 남기고 "삭제된 옷 포함" 표시. 쓰이지 않는 이미지는 `STORAGE_PURGE` 작업으로 삭제 |
-| 사용자 핏 (FR-19) | `outfit_item` | 그 핏이 든 `OPEN` 투표는 앱에서 먼저 `CLOSED`로 바꾼 뒤 삭제(architecture.md 3-1) |
-| 추천 다시 하기 | `origin = 'AI'` 핏만 | 사용자 핏은 남기고, AI 핏이 든 진행 중 투표는 마감 |
-| 아바타 (FR-35) | 없음 | 선택값 행만 삭제. 이미지가 없어 저장소 작업 없음 |
-| 계정 (FR-35) | 아바타, 내 옷·구매 후보, 세션 전부, 작업 | `app_user` 기준 CASCADE + 커밋 후 `UserDeleted` → 저장소 이미지 삭제 작업. 외부 AI에 남은 옷 이미지는 D-15 |
-| 기본 제공 의상 | 지우지 않는다 | `active = false` |
+| 계정 (F-12) | 아바타, 옷 · 구매 후보, 세션 전부(날씨 · 빼기 · 코디 · 투표 · 표 · 한마디) | `app_user` 기준 `ON DELETE CASCADE`. 커밋 뒤 저장소의 잘라 낸 PNG를 지운다. `event_log`는 외래 키가 없어 남는다(집계용) |
+| 옷 | 없음. `deleted_at` 표시 | 이미 코디에 쓰였으면 코디는 남기고 "삭제된 옷 포함" 표시. 쓰이지 않는 이미지는 저장소에서 지운다 |
+| 저장 해제 | 없음 | `outfit.saved_at`만 NULL로 |
+| 세션 하나 | — | MVP에 없음(PRD 부록 B) |
+| 이번엔 빼기 · 되돌리기 | `excluded_garment` 행, 그 세션의 `outfit` · `outfit_item` | 새 추천으로 바꾼다. 투표에 든 코디를 바꿀 때 투표 후보를 연 때의 코디로 유지할지 확인 필요(result-sharing.md 6장) |
+| 한마디 | 없음 | `poll_note.deleted_at` 표시, 횟수는 돌아오지 않는다 |
+| 아바타 다시 만들기 | 없음 | 선택값 행을 덮어쓴다. 이미지가 없어 저장소 작업이 없다 |
+| 이벤트 로그 | — | 90일 지난 원본을 지운다(N-14) |
 
 ### 3.6 시드 데이터
 
 | 데이터 | 양 | 출처 | 비고 |
 |---|---|---|---|
-| `situation` | 7 | recommendation.md 3-2 | 대학생 기준(Q-21) |
-| `region` | 광역 17 + 기초 약 250 | 행정안전부 행정구역 코드 + 청사 주소 좌표(Q-13 제안) | 좌표 변환 스크립트를 `infra/seed/`에 둔다 |
-| `climate_station`, `climate_normal` | 지점 수십 × 366 | 기상청 일별 평년값 | weather.md 1-2 |
-| `garment_template` | MVP 종류 수 | PRD 0-7 제안 표(상의 3·하의 3·아우터 3·원피스 1) | Q-26 확정 후 |
-| `garment` (CATALOG) | 계절 4 × 격식 구간 3 × 슬롯별 최소 수 | asset-spec 8장 규칙 | 템플릿 + 색 조합으로 만들어 이미지 제작 부담을 줄인다 |
+| `situation` | 6 | recommendation.md 3장 | 격식 범위 · 목표 |
+| `region` | 광역 17 + 기초 약 250 | 행정안전부 행정구역 코드 + 청사 좌표 | 변환 스크립트를 `infra/seed/`에 둔다 |
+| `climate_station`, `climate_normal` | 지점 수십 × 366 | 기상청 일별 평년값 | weather.md |
+| `garment_template` | MVP 종류 수 | asset-spec.md | 지금은 규격 + 시범 2개(반팔 티 · 와이드 바지) |
+| 운영자 계정 | 1 | 배포 설정 | `role = 'ADMIN'`. 비밀번호를 시드 파일에 넣지 않는다 |
+
+기본 제공 의상(`garment` CATALOG) 시드는 없앴다.
 
 ---
 
