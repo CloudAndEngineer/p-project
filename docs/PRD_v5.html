@@ -344,7 +344,7 @@ flowchart LR
             <thead><tr><th>화면</th><th>주요 요소</th><th>상태</th></tr></thead>
             <tbody>
                 <tr><td>홈 <code>/sessions/new</code></td><td>[코디 추천] (옷장 최소 조건 미충족이면 [옷 넣기]) · [구매 고민] · [옷장] · [아바타 수정]</td><td><span class="tag ok">확정</span></td></tr>
-                <tr><td>구매 고민 <code>/sessions/:id/purchase</code></td><td>홈 [구매 고민] → 갖고 싶은 옷 1벌 등록(또는 지난 것 다시 열기) → 함께 입을 코디 최대 3개 → "비슷한 옷이 이미 있어요"(같은 종류 + 같은 색 이름) 나란히 비교 → 살게요 · 보류 · 안 살게요 · 샀어요(옷장으로 옮김). 갖고 싶은 옷과 같은 목록이고, 옷장에서는 코디를 보지 않는다</td><td>MVP <span class="tag prop">제안</span> 2026-12-14 · 구현(PR #27)</td></tr>
+                <tr><td>구매 고민 <code>/sessions/:id/purchase</code></td><td>홈 [구매 고민] → 갖고 싶은 옷 1벌 등록(또는 지난 것 다시 열기) → 함께 입을 코디 최대 3개 → "비슷한 옷이 이미 있어요"(같은 종류 + 같은 색 이름) 나란히 비교 → 살게요 · 보류 · 안 살게요 · 샀어요(옷장으로 옮김). 갖고 싶은 옷과 같은 목록이고, 옷장에서는 코디를 보지 않는다</td><td>MVP 조건부 <span class="tag prop">제안</span> 2026-12-14 · 구현(PR #27). 설문(카드 8)과 파일럿 판단 완료율로 검증하고, 수요가 낮으면 Post-MVP로 옮긴다(result-sharing.md 4-4)</td></tr>
             </tbody>
         </table>
 
@@ -528,7 +528,7 @@ flowchart LR
                 <tr><td>M2 옷장</td><td>빠르게 넣기(구현 전) · 사진 등록 API, 갖고 싶은 옷 · [샀어요], 옷 등록 이어 하기(기기 저장)</td><td>F-04 · F-05 · F-17</td></tr>
                 <tr><td>M3 코디 준비 · 추천 · 결과</td><td>날씨 연동, 추천 엔진(백엔드), C3 카드 · 사진 카드 · 이번엔 빼기, 코디 저장 · 저장한 코디 탭</td><td>F-06~F-09 · F-15, N-02</td></tr>
                 <tr><td>M4 공유 · 투표</td><td>공유 토큰, 투표 · 한마디 API</td><td>F-10, N-03</td></tr>
-                <tr><td>M5 구매 고민 · 관리자 · 마무리</td><td>구매 고민 API, 계정 삭제, 관리자 화면, 사용성 테스트 → KPI 첫 측정</td><td>F-11 · F-12 · F-14, N-09~N-12</td></tr>
+                <tr><td>M5 구매 고민 · 관리자 · 마무리</td><td>계정 삭제, 관리자 화면, 사용성 테스트 → KPI 첫 측정, 구매 고민 API(맨 마지막 · 조건부)</td><td>F-11 · F-12 · F-14, N-09~N-12</td></tr>
             </tbody>
         </table>
         <div class="todo"><b>확인 필요</b> 단계별 날짜(주차)는 팀 일정 확인 뒤 채운다. 단계 구분은 <code>docs/01-plan/features/fit-me-mvp.plan.md</code>와 같다.</div>
