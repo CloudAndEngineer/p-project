@@ -151,18 +151,4 @@ public class AuthService {
         limiter.reset(u.email());
         return u.email();
     }
-
-    /** Google 로그인: 같은 이메일 계정이 있으면 그 계정으로, 없으면 새로 만든다(인증된 이메일만). */
-    @Transactional
-    public AuthUser googleLogin(String subject, String rawEmail, boolean emailVerified, String name) {
-        String email = normalize(rawEmail);
-        if (email.isEmpty() || !emailVerified) throw ApiException.badRequest("Google 계정의 이메일을 확인할 수 없어요");
-        UserRow u = users.byEmail(email).orElse(null);
-        if (u == null) {
-            UUID id = users.create(email, "GOOGLE", subject, name == null ? "" : name, null, true);
-            return new AuthUser(id, email, "USER");
-        }
-        users.markVerified(u.userId());
-        return u.principal();
-    }
 }
