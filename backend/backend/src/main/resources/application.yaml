@@ -1,3 +1,66 @@
 spring:
   application:
-    name: backend
+    name: fitme-backend
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 4MB
+      max-request-size: 40MB
+  # 메일: SPRING_MAIL_HOST 등을 넣으면 실제로 보낸다. 비워 두면 메일 내용(링크)을 서버 로그에 찍는다.
+  mail:
+    host: ${SPRING_MAIL_HOST:}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 14d
+      cookie:
+        http-only: true
+        same-site: lax
+  # Vite 프록시 · 배포 리버스 프록시 뒤에서 원래 주소(https, 호스트)를 쓰게 한다
+  forward-headers-strategy: framework
+
+fitme:
+  # 메일 링크 · 소셜 로그인 뒤 돌아갈 화면 주소
+  frontend-url: ${FITME_FRONTEND_URL:http://localhost:5173}
+  mail-from: ${FITME_MAIL_FROM:FitMe <no-reply@fitme.app>}
+  # Google 로그인: 둘 다 넣어야 켜진다. 비워 두면 Google 버튼은 오류 화면으로 돌아온다.
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+  # 잘라 낸 옷 사진 저장 폴더(로컬 디스크). 배포 때 S3 호환 저장소로 바꾼다(D-09).
+  storage-dir: ${FITME_STORAGE_DIR:./data/images}
+  # 운영자 계정(관리자 A-1). 둘 다 넣으면 시작할 때 만들거나 비밀번호를 맞춘다.
+  admin:
+    email: ${FITME_ADMIN_EMAIL:}
+    password: ${FITME_ADMIN_PASSWORD:}
+  # 개발용 예시 계정(minji@fitme.app / fitme2026, 옷 12벌). 운영에서는 false.
+  seed-demo: ${FITME_SEED_DEMO:true}
+  weather:
+    forecast-url: https://api.open-meteo.com/v1/forecast
+    archive-url: https://archive-api.open-meteo.com/v1/archive
+    geocoding-url: https://geocoding-api.open-meteo.com/v1/search
+    timeout-ms: 3000
+  event-retention-days: 90
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    org.fitme: INFO

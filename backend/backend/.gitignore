@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### 로컬 옷 사진 저장소(fitme.storage-dir)
+data/

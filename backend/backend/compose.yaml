@@ -1,9 +1,14 @@
+# 개발용 PostgreSQL. `./mvnw spring-boot:run`을 하면 Spring Boot가 이 파일로 DB를 자동으로 띄운다(Docker Desktop 필요).
 services:
   postgres:
-    image: 'postgres:latest'
+    image: 'postgres:17'
     environment:
-      - 'POSTGRES_DB=mydatabase'
-      - 'POSTGRES_PASSWORD=secret'
-      - 'POSTGRES_USER=myuser'
+      - 'POSTGRES_DB=fitme'
+      - 'POSTGRES_PASSWORD=fitme'
+      - 'POSTGRES_USER=fitme'
     ports:
       - '5432'
+    volumes:
+      - 'fitme-pg:/var/lib/postgresql/data'
+volumes:
+  fitme-pg:
