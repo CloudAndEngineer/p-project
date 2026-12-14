@@ -58,6 +58,15 @@ fitme:
     geocoding-url: https://geocoding-api.open-meteo.com/v1/search
     timeout-ms: 3000
   event-retention-days: 90
+  # 가상 피팅 [제안](docs/research/virtual-fitting.md). 키가 없으면 가짜 제공자(크레딧 0)로 돈다.
+  fitting:
+    provider: ${FITTING_PROVIDER:auto}
+    fashn-api-key: ${FASHN_API_KEY:}
+    fashn-base-url: https://api.fashn.ai/v1
+    daily-limit: ${FITTING_DAILY_LIMIT:20}
+    poll-interval-ms: 1500
+    timeout-ms: 180000
+    fake-delay-ms: 2000
 
 management:
   health:

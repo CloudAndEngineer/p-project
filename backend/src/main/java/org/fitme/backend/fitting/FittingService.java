@@ -1,0 +1,364 @@
+package org.fitme.backend.fitting;
+
+import java.time.ZonedDateTime;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
+import org.fitme.backend.auth.AuthUser;
+import org.fitme.backend.common.ApiException;
+import org.fitme.backend.common.Body;
+import org.fitme.backend.common.Kst;
+import org.fitme.backend.fitting.port.FittingProvider;
+import org.fitme.backend.fitting.port.FittingProvider.ProviderPoll;
+import org.fitme.backend.fitting.port.FittingProvider.ProviderRejected;
+import org.fitme.backend.wardrobe.ImageStore;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+
+/**
+ * 가상 피팅(실사 사람 모델 · 입혀 보기). [제안] docs/research/virtual-fitting.md 5장.
+ * - 작업은 ai_job 표(kind PERSON_MODEL · TRY_ON)에 둔다. 화면이 GET으로 물어볼 때 제공자에게 결과를 확인한다(스케줄러 없음).
+ * - 결과 이미지는 끝나자마자 ImageStore로 복사한다(FASHN CDN은 3일 뒤 삭제).
+ * - "내 모델"(person_model 표): 만든 사람 모델 또는 내 전신 사진 한 장. 입혀 보기의 기본 사람 이미지다.
+ * - 비용: 사용자당 하루 dailyLimit번(한국 시간). 운영자는 제한 없음.
+ */
+@Service
+public class FittingService {
+
+    private static final Logger log = LoggerFactory.getLogger(FittingService.class);
+    /** FASHN base64 입력 한도 10MB */
+    static final int MAX_INPUT_BYTES = 10 * 1024 * 1024;
+    private static final Set<String> GENDERS = Set.of("FEMALE", "MALE", "NONE");
+    private static final Set<String> BUILDS = Set.of("SLIM", "REGULAR", "VOLUME", "MUSCULAR");
+    private static final Map<String, Integer> AVERAGE_HEIGHT = Map.of("FEMALE", 161, "MALE", 175, "NONE", 168);
+
+    private final JdbcClient jdbc;
+    private final ImageStore images;
+    private final FittingProvider provider;
+    private final FittingProperties props;
+
+    public FittingService(JdbcClient jdbc, ImageStore images, FittingProvider provider, FittingProperties props) {
+        this.jdbc = jdbc;
+        this.images = images;
+        this.provider = provider;
+        this.props = props;
+    }
+
+    // ── 상태 · 내 모델 ─────────────────────────────────────────
+
+    public Map<String, Object> status(AuthUser me) {
+        Map<String, Object> v = new LinkedHashMap<>();
+        v.put("provider", provider.name());
+        v.put("dailyLimit", me.admin() ? null : props.dailyLimit());
+        v.put("usedToday", usedToday(me.userId()));
+        v.put("model", model(me.userId()).orElse(null));
+        return v;
+    }
+
+    private Optional<Map<String, Object>> model(UUID userId) {
+        return jdbc.sql("SELECT image_key, source FROM person_model WHERE user_id = ?").param(userId)
+                .query((rs, i) -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("imageUrl", ImageStore.url(rs.getString("image_key")));
+                    m.put("source", rs.getString("source"));
+                    return m;
+                }).optional();
+    }
+
+    /** ② 전신 사진만: 내 사진을 그대로 "내 모델"로 쓴다(AI 호출 없음, 크레딧 0). */
+    public Map<String, Object> setModelPhoto(AuthUser me, Map<String, Object> body) {
+        ImageStore.Decoded photo = input("image", Body.str(body, "image"));
+        String key = images.save(me.userId(), photo);
+        replaceModel(me.userId(), key, "PHOTO");
+        return model(me.userId()).orElseThrow();
+    }
+
+    public void deleteModel(AuthUser me) {
+        jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ?").param(me.userId()).query(String.class).optional()
+                .ifPresent(images::deleteQuietly);
+        jdbc.sql("DELETE FROM person_model WHERE user_id = ?").param(me.userId()).update();
+    }
+
+    private void replaceModel(UUID userId, String key, String source) {
+        Optional<String> old = jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ?").param(userId).query(String.class).optional();
+        jdbc.sql("""
+                INSERT INTO person_model (user_id, image_key, source, updated_at) VALUES (?, ?, ?, now())
+                ON CONFLICT (user_id) DO UPDATE SET image_key = EXCLUDED.image_key, source = EXCLUDED.source, updated_at = now()
+                """).params(userId, key, source).update();
+        old.filter(k -> !k.equals(key)).ifPresent(images::deleteQuietly);
+    }
+
+    // ── 작업 만들기 ──────────────────────────────────────────
+
+    /** ① 값으로 · ③ 얼굴 참고로 사람 모델 만들기. 본문 값이 없으면 저장된 아바타 값을 쓴다. */
+    public Map<String, Object> createPersonModel(AuthUser me, Map<String, Object> body) {
+        checkDailyLimit(me);
+        PersonPrompt.Values values = personValues(me.userId(), body);
+        String face = Body.str(body, "faceReference");
+        if (face != null) input("faceReference", face);
+        String quality = oneOf(body, "quality", Set.of("FAST", "QUALITY"), "FAST");
+        var spec = new FittingProvider.PersonSpec(PersonPrompt.build(values), face, quality);
+        return start(me.userId(), "PERSON_MODEL", null, () -> provider.submitPersonModel(spec));
+    }
+
+    /**
+     * 입혀 보기. 사람: personImage(data URI) 또는 내 모델. 옷: garmentId(사진 있는 내 옷) 또는 garmentImage(data URI).
+     * 엔진 기본은 MAX(실측에서 소매 · 지퍼 · 신발 · 아우터가 맞았다, virtual-fitting.md 4-6).
+     */
+    public Map<String, Object> createTryOn(AuthUser me, Map<String, Object> body) {
+        String personImage = Body.str(body, "personImage");
+        if (personImage != null) input("personImage", personImage);
+        else personImage = modelDataUri(me.userId());
+
+        Long garmentId = garmentId(body);
+        String garmentImage;
+        if (garmentId != null) {
+            garmentImage = garmentDataUri(me.userId(), garmentId);
+        } else {
+            garmentImage = Body.str(body, "garmentImage");
+            if (garmentImage == null) throw ApiException.fields(Map.of("garmentId", "REQUIRED"));
+            input("garmentImage", garmentImage);
+        }
+        String prompt = Body.str(body, "prompt");
+        if (prompt != null && prompt.length() > 300) throw ApiException.fields(Map.of("prompt", "TOO_LONG"));
+        var spec = new FittingProvider.TryOnSpec(
+                oneOf(body, "engine", Set.of("MAX", "V16"), "MAX"),
+                personImage, garmentImage,
+                oneOf(body, "category", Set.of("TOP", "BOTTOM", "ONEPIECE", "AUTO"), "AUTO"),
+                oneOf(body, "quality", Set.of("FAST", "BALANCED", "QUALITY"), "BALANCED"),
+                prompt);
+        checkDailyLimit(me);
+        return start(me.userId(), "TRY_ON", garmentId, () -> provider.submitTryOn(spec));
+    }
+
+    private Map<String, Object> start(UUID userId, String kind, Long garmentId, Supplier<String> submit) {
+        String providerJobId;
+        try {
+            providerJobId = submit.get();
+        } catch (ProviderRejected e) {
+            // 키 오류 · 크레딧 부족 · 요청 수 초과는 작업이 아니라 요청 오류다. 크레딧 부족은 운영 문제라 사용자에게는 "잠시 뒤"
+            if (e.status == 429) throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "잠시 뒤에 다시 시도해 주세요");
+            if (e.status == 400 || e.status == 422) throw ApiException.badRequest("사진을 확인해 주세요");
+            log.warn("가상 피팅 제출 거절 status={} (키 · 크레딧 확인)", e.status);
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "AI_UNAVAILABLE", "가상 피팅을 잠시 쓸 수 없어요. 잠시 뒤에 다시 시도해 주세요");
+        }
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO ai_job (job_id, user_id, garment_id, kind, status, provider, provider_job_id)
+                VALUES (?, ?, ?, ?, 'RUNNING', ?, ?)
+                """).params(id, userId, garmentId, kind, provider.name(), providerJobId).update();
+        log.info("가상 피팅 시작 job={} kind={} provider={}", id, kind, provider.name());
+        return get(userId, id);
+    }
+
+    // ── 작업 조회 ───────────────────────────────────────────
+
+    record Row(UUID jobId, String kind, String status, String provider, String providerJobId, String errorCode,
+               String resultKey, long elapsedMs, boolean timedOut) {}
+
+    public Map<String, Object> get(AuthUser me, String id) {
+        UUID jobId;
+        try {
+            jobId = UUID.fromString(id);
+        } catch (IllegalArgumentException e) {
+            throw ApiException.notFound("작업을 찾을 수 없어요");
+        }
+        return get(me.userId(), jobId);
+    }
+
+    private Map<String, Object> get(UUID userId, UUID jobId) {
+        Row row = row(userId, jobId);
+        if ("RUNNING".equals(row.status())) {
+            if (row.timedOut()) finish(row, "FAILED", null, "AI_TIMEOUT");
+            else if (claimPoll(jobId)) check(userId, row);
+            row = row(userId, jobId);
+        }
+        return view(row);
+    }
+
+    private Row row(UUID userId, UUID jobId) {
+        return jdbc.sql("""
+                SELECT job_id, kind, status, provider, provider_job_id, error_code, result_key,
+                       (EXTRACT(EPOCH FROM ((CASE WHEN status = 'RUNNING' THEN now() ELSE updated_at END) - created_at)) * 1000)::bigint AS elapsed_ms,
+                       created_at < now() - make_interval(secs => ?) AS timed_out
+                FROM ai_job WHERE job_id = ? AND user_id = ? AND kind IN ('PERSON_MODEL', 'TRY_ON')
+                """).params(props.timeoutMs() / 1000.0, jobId, userId).query(Row.class).optional()
+                .orElseThrow(() -> ApiException.notFound("작업을 찾을 수 없어요"));
+    }
+
+    /** 화면이 자주 물어봐도 제공자에게는 poll-interval-ms마다 한 번만 묻는다. 여러 서버 · 요청이 동시에 와도 한 곳만 통과한다. */
+    private boolean claimPoll(UUID jobId) {
+        return jdbc.sql("""
+                UPDATE ai_job SET last_polled_at = now()
+                WHERE job_id = ? AND status = 'RUNNING'
+                  AND (last_polled_at IS NULL OR last_polled_at < now() - make_interval(secs => ?))
+                """).params(jobId, props.pollIntervalMs() / 1000.0).update() == 1;
+    }
+
+    private void check(UUID userId, Row row) {
+        if (!provider.name().equals(row.provider())) {
+            // 서버를 다른 제공자로 다시 켠 경우(fake ↔ fashn): 이 작업은 더 확인할 수 없다
+            finish(row, "FAILED", null, "AI_FAILED");
+            return;
+        }
+        ProviderPoll p = provider.poll(row.providerJobId());
+        switch (p.state()) {
+            case RUNNING -> { }
+            case FAILED -> {
+                log.warn("가상 피팅 실패 job={} kind={} detail={}", row.jobId(), row.kind(), p.errorMessage());
+                finish(row, "FAILED", null, p.errorCode());
+            }
+            case SUCCEEDED -> {
+                byte[] bytes = provider.download(p.imageUrl());
+                String ext = bytes == null ? null : imageExt(bytes);
+                if (ext == null) {
+                    finish(row, "FAILED", null, "AI_FAILED");
+                    return;
+                }
+                String key = images.save(userId, new ImageStore.Decoded(ext, bytes));
+                finish(row, "SUCCEEDED", key, null);
+                if ("PERSON_MODEL".equals(row.kind())) replaceModel(userId, key, "GENERATED");
+            }
+        }
+    }
+
+    private void finish(Row row, String status, String resultKey, String errorCode) {
+        jdbc.sql("UPDATE ai_job SET status = ?, result_key = ?, error_code = ?, updated_at = now() WHERE job_id = ? AND status = 'RUNNING'")
+                .params(status, resultKey, errorCode, row.jobId()).update();
+        log.info("가상 피팅 끝 job={} kind={} status={} error={}", row.jobId(), row.kind(), status, errorCode);
+    }
+
+    private static Map<String, Object> view(Row r) {
+        Map<String, Object> v = new LinkedHashMap<>();
+        v.put("jobId", r.jobId().toString());
+        v.put("kind", r.kind());
+        v.put("status", r.status());
+        v.put("provider", r.provider());
+        v.put("imageUrl", ImageStore.url(r.resultKey()));
+        v.put("elapsedMs", r.elapsedMs());
+        v.put("error", "FAILED".equals(r.status()) ? Map.of("code", r.errorCode(), "message", userMessage(r.errorCode())) : null);
+        return v;
+    }
+
+    private static String userMessage(String code) {
+        return switch (code == null ? "" : code) {
+            case "IMAGE_UNREADABLE" -> "사진에서 사람이나 옷을 찾지 못했어요. 다른 사진으로 해 볼까요?";
+            case "AI_REJECTED" -> "이 사진은 처리할 수 없어요";
+            case "AI_TIMEOUT" -> "시간이 너무 오래 걸려요. 다시 시도해 주세요";
+            default -> "입혀 보기에 실패했어요. 다시 시도해 주세요";
+        };
+    }
+
+    // ── 비용 ─────────────────────────────────────────────
+
+    private int usedToday(UUID userId) {
+        ZonedDateTime start = Kst.today().atStartOfDay(Kst.ZONE);
+        return jdbc.sql("SELECT count(*) FROM ai_job WHERE user_id = ? AND kind IN ('PERSON_MODEL', 'TRY_ON') AND created_at >= ?")
+                .params(userId, start.toOffsetDateTime()).query(Integer.class).single();
+    }
+
+    private void checkDailyLimit(AuthUser me) {
+        if (me.admin()) return;
+        if (usedToday(me.userId()) >= props.dailyLimit())
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "DAILY_LIMIT", "오늘 입혀 보기를 모두 썼어요. 내일 다시 할 수 있어요",
+                    Map.of("dailyLimit", props.dailyLimit()));
+    }
+
+    // ── 입력 ─────────────────────────────────────────────
+
+    private PersonPrompt.Values personValues(UUID userId, Map<String, Object> body) {
+        Map<String, Object> saved = jdbc.sql("""
+                SELECT gender, height_cm, build, skin_tone, hair_length, hair_color, body_type, bangs, glasses
+                FROM avatar WHERE user_id = ?
+                """).param(userId).query((rs, i) -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("gender", rs.getString("gender"));
+            m.put("heightCm", rs.getObject("height_cm") == null ? null : rs.getInt("height_cm"));
+            m.put("buildLevel", rs.getString("build"));
+            m.put("skinTone", rs.getString("skin_tone"));
+            m.put("hairLength", rs.getString("hair_length"));
+            m.put("hairColor", rs.getString("hair_color"));
+            m.put("boneType", rs.getString("body_type"));
+            m.put("bangs", rs.getString("bangs"));
+            m.put("glasses", rs.getString("glasses"));
+            return m;
+        }).optional().orElse(Map.of());
+        String gender = pickStr(body, saved, "gender");
+        if (gender == null || !GENDERS.contains(gender)) gender = "NONE";
+        Integer height = Body.integer(body, "heightCm");
+        if (height == null && saved.get("heightCm") instanceof Integer h) height = h;
+        if (height == null) height = AVERAGE_HEIGHT.get(gender);
+        if (height < 140 || height > 210) throw ApiException.fields(Map.of("heightCm", "OUT_OF_RANGE"));
+        String build = pickStr(body, saved, "buildLevel");
+        if (build != null && !BUILDS.contains(build)) throw ApiException.fields(Map.of("buildLevel", "INVALID"));
+        return new PersonPrompt.Values(gender, height, build, pickStr(body, saved, "skinTone"), pickStr(body, saved, "hairLength"),
+                pickStr(body, saved, "hairColor"), pickStr(body, saved, "boneType"), pickStr(body, saved, "bangs"), pickStr(body, saved, "glasses"));
+    }
+
+    private static String pickStr(Map<String, Object> body, Map<String, Object> saved, String key) {
+        String v = Body.str(body, key);
+        return v != null ? v : saved.get(key) instanceof String s ? s : null;
+    }
+
+    private static String oneOf(Map<String, Object> body, String key, Set<String> allowed, String fallback) {
+        String v = Body.str(body, key);
+        if (v == null) return fallback;
+        if (!allowed.contains(v)) throw ApiException.fields(Map.of(key, "INVALID"));
+        return v;
+    }
+
+    private static Long garmentId(Map<String, Object> body) {
+        Object v = body == null ? null : body.get("garmentId");
+        if (v == null) return null;
+        if (v instanceof Number n && n.longValue() > 0) return n.longValue();
+        throw ApiException.fields(Map.of("garmentId", "INVALID"));
+    }
+
+    /** data URI(jpeg · png · webp, 10MB 이하)만 받는다. 외부 주소는 받지 않는다(서버가 아무 주소나 대신 가져오지 않게). */
+    private static ImageStore.Decoded input(String field, String dataUri) {
+        ImageStore.Decoded d = ImageStore.decode(dataUri);
+        if (d == null || imageExt(d.bytes()) == null) throw ApiException.fields(Map.of(field, "IMAGE_FORMAT"));
+        if (d.bytes().length > MAX_INPUT_BYTES) throw ApiException.fields(Map.of(field, "TOO_LARGE"));
+        return d;
+    }
+
+    private String modelDataUri(UUID userId) {
+        String key = jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ?").param(userId).query(String.class).optional()
+                .orElseThrow(() -> ApiException.conflict("MODEL_REQUIRED", "먼저 내 모델을 만들어 주세요"));
+        return storedDataUri(key, () -> ApiException.conflict("MODEL_REQUIRED", "먼저 내 모델을 만들어 주세요"));
+    }
+
+    private String garmentDataUri(UUID userId, long garmentId) {
+        String key = jdbc.sql("SELECT image_key FROM garment WHERE garment_id = ? AND owner_user_id = ?")
+                .params(garmentId, userId).query((rs, i) -> Optional.ofNullable(rs.getString("image_key"))).optional()
+                .orElseThrow(() -> ApiException.notFound("옷을 찾을 수 없어요"))
+                .orElseThrow(() -> ApiException.conflict("GARMENT_PHOTO_REQUIRED", "사진을 붙이면 입혀 볼 수 있어요"));
+        return storedDataUri(key, () -> ApiException.conflict("GARMENT_PHOTO_REQUIRED", "사진을 붙이면 입혀 볼 수 있어요"));
+    }
+
+    private String storedDataUri(String key, Supplier<ApiException> missing) {
+        byte[] bytes = images.read(key);
+        String ext = bytes == null ? null : imageExt(bytes);
+        if (ext == null) throw missing.get();
+        return "data:image/" + ext + ";base64," + Base64.getEncoder().encodeToString(bytes);
+    }
+
+    /** 앞 바이트로 형식을 본다: jpeg · png · webp. 아니면 null */
+    static String imageExt(byte[] b) {
+        if (b.length > 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return "jpeg";
+        if (b.length > 8 && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "png";
+        if (b.length > 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F' && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') return "webp";
+        return null;
+    }
+
+    public Object credits() {
+        return provider.credits();
+    }
+}

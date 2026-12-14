@@ -56,14 +56,17 @@ public class AccountController {
     }
 
     /**
-     * 계정 · 아바타 · 옷장(잘라 낸 사진 포함) · 세션 · 투표 · 저장한 코디를 모두 지운다(외래 키 CASCADE).
+     * 계정 · 아바타 · 옷장(잘라 낸 사진 포함) · 가상 피팅(내 모델 · 입혀 본 사진) · 세션 · 투표 · 저장한 코디를 모두 지운다(외래 키 CASCADE).
      * 이벤트 로그는 user_id만 남는다(개인 정보 없음, 90일 뒤 삭제).
      */
     @DeleteMapping
     @Transactional
     Map<String, Object> delete(@AuthenticationPrincipal AuthUser me, HttpServletRequest req) {
-        var keys = jdbc.sql("SELECT image_key FROM garment WHERE owner_user_id = ? AND image_key IS NOT NULL")
-                .param(me.userId()).query(String.class).list();
+        var keys = jdbc.sql("""
+                SELECT image_key FROM garment WHERE owner_user_id = :id AND image_key IS NOT NULL
+                UNION ALL SELECT result_key FROM ai_job WHERE user_id = :id AND result_key IS NOT NULL
+                UNION ALL SELECT image_key FROM person_model WHERE user_id = :id
+                """).param("id", me.userId()).query(String.class).list();
         users.delete(me.userId());
         keys.forEach(images::deleteQuietly);
         session.logout(req);
