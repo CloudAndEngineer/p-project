@@ -187,13 +187,6 @@ const routes = [
     return fail(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호를 확인해 주세요')
   }],
 
-  // 소셜 로그인은 Google만(카카오는 PRD v5 부록 B 구현 검토). 가짜 API는 테스트 계정으로 로그인한다.
-  ['POST', /^\/auth\/oauth\/google$/, (db) => {
-    db.sessionEmail = 'minji@fitme.app'
-    save(db)
-    return ok(userOf(db, db.sessionEmail))
-  }],
-
   ['POST', /^\/auth\/logout$/, (db) => {
     db.sessionEmail = null
     save(db)
