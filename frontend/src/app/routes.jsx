@@ -2,6 +2,8 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { clearSigningOut, isSigningOut, useMe } from '../shared/api/useMe.js'
 import { Screen } from '../shared/ui/Screen.jsx'
 import { Spinner } from '../shared/ui/Spinner.jsx'
+import AdminPage from '../features/admin/pages/AdminPage.jsx'
+import ExamplePage from '../features/auth/pages/ExamplePage.jsx'
 import ForgotPasswordPage from '../features/auth/pages/ForgotPasswordPage.jsx'
 import LandingPage from '../features/auth/pages/LandingPage.jsx'
 import LoginPage from '../features/auth/pages/LoginPage.jsx'
@@ -45,6 +47,8 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      {/* 결과 예시(PRD v5 7-0 빠른 한 바퀴 01): 가입 전에 읽기 전용 C3 예시 */}
+      <Route path="/example" element={<ExamplePage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/signup/verify" element={<VerifySentPage />} />
@@ -64,13 +68,16 @@ export function AppRoutes() {
       <Route path="/avatar/edit" element={<RequireAuth><AvatarEditPage /></RequireAuth>} />
       <Route path="/closet" element={<RequireAuth><ClosetPage /></RequireAuth>} />
       <Route path="/closet/new" element={<RequireAuth><RegisterPage /></RequireAuth>} />
-      {/* 예전 세션 시작 화면: 코디 추천은 홈 · 코디 탭에서, 구매 후보는 옷 등록에서 시작한다 */}
-      <Route path="/sessions/new" element={<Navigate to="/coordi" replace />} />
+      {/* 예전 홈 주소(PRD 7-6 · 용어집 /sessions/new): 지금 홈은 /home(PRD v5 7-0 H1) */}
+      <Route path="/sessions/new" element={<Navigate to="/home" replace />} />
       <Route path="/sessions/:sessionId/input" element={<RequireAuth><SessionInputPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/purchase" element={<RequireAuth><PurchasePage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/result" element={<RequireAuth><ResultPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/poll/new" element={<RequireAuth><PollSetupPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/poll" element={<RequireAuth><PollPage /></RequireAuth>} />
+
+      {/* 관리자 A-1(PRD v5 7-7): 운영자만. 아니면 화면이 홈으로 보낸다. 하단 탭 없음 */}
+      <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

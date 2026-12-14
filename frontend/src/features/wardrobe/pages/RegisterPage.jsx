@@ -1,20 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { logEvent } from '../../../shared/api/eventLog.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
+import { useOwnedCloset } from '../../../shared/api/useCloset.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
+import { useScreenView } from '../../../shared/api/useScreen.js'
+import { closetMissing, closetNeeds, isClosetReady } from '../../../shared/model/closet.js'
+import { nearestCell } from '../../../shared/model/garments.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
+import { garmentDraft } from '../../../shared/storage/drafts.js'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { TopBar } from '../../../shared/ui/TopBar.jsx'
-import { addByLasso, addByTap, analyzePhoto } from '../analysis/findClothes.js'
-import { wardrobeApi } from '../api/wardrobeApi.js'
-import { ColorStep, DuplicateSheet, FindStep, PhotoStrip, PickStep, QuickStep, RegisterDone, ReviewStep } from '../components/RegisterSteps.jsx'
-import { quickColorByName, readinessOf } from '../model/quick.js'
-import { LEAVE_REGISTER, useLeaveGuard } from '../../../shared/ui/leaveGuard.js'
 import { useToast } from '../../../shared/ui/toastContext.js'
-import { targetOf } from '../model/target.js'
-import { logEvent } from '../../../shared/api/eventLog.js'
-import { blockerOf, draftOf, duplicateOf, quickBlocker, quickDraft, toPayload } from '../model/draft.js'
+import { addByLasso, addByTap, analyzePhoto } from '../analysis/findClothes.js'
+import { useStartRecommend } from '../api/useStartRecommend.js'
+import { wardrobeApi } from '../api/wardrobeApi.js'
+import { DraftSheet, MakeStep, MethodStep, QuickStep } from '../components/QuickSteps.jsx'
+import { ColorStep, DuplicateSheet, FindStep, FoundList, Heading, PhotoStrip, PickStep, ReviewStep } from '../components/RegisterSteps.jsx'
+import { SavedToast } from '../components/SavedToast.jsx'
+import { GarmentIcon } from '../components/GarmentIcon.jsx'
+import { quickColor, quickColorByName } from '../model/quick.js'
+import { answer, blockerOf, draftOf, duplicateOf, fixAsks, needsRetake, quickBlocker, quickDraft, toPayload, unknownOf } from '../model/draft.js'
+import styles from '../components/wardrobe.module.css'
 
 const MAX_PHOTOS = 10
 const MAX_BYTES = 10 * 1024 * 1024
@@ -26,120 +34,301 @@ const ERRORS = {
   DEFAULT: { title: '사진을 분석하지 못했어요', text: '다른 사진을 올리거나 다시 시도해 주세요', retry: true },
 }
 
-let photoSeq = 0
+// 이어 하기 대상 단계(R2~R4, wardrobe.md 1-17). R1은 사진을 고르기 전이라 남길 것이 없고, Q1 · Q2는 대상이 아니다.
+const DRAFT_STEPS = ['find', 'color', 'review']
+// 단계 → 화면 ID(PRD v5 7-2). 저장 뒤 토스트는 R4 위에 뜬다.
+const SCREEN_OF = { method: 'R0', quick: 'Q1', make: 'Q2', pick: 'R1', find: 'R2', color: 'R3', review: 'R4', saved: 'R4' }
 
-// 옷 등록: 사진 → 옷 찾기 → 색 확인 → 확인 · 저장 → 완료. 내 옷과 구매 후보가 같은 화면을 쓴다.
-// 저장할 곳은 진입 버튼이 정한다(?target=wish 이면 구매 후보, 없으면 내 옷). 사진을 고른 뒤 다시 묻지 않고, 스크린샷인지로 정하지도 않는다.
-//  - 내 옷: 홈 [옷 등록하기] · 옷장 내 옷 탭 [+ 옷 추가]
-//  - 구매 후보: 옷장 구매 후보 탭 [+ 구매 후보 추가]
-// 내 옷 첫 화면(pick): [사진 촬영] · [갤러리에서 선택] · [빠르게 넣기]
-//  - 빠르게 넣기(사진 없이): quick(Q1 목록 체크 + 색, Q2 같은 종류 한 벌 더) → 저장 · 겹치는 옷 확인 → 옷장(R6) 내 옷
-//  - 사진: find → color → review → done
-//  - 사진 추가(photoFor: 옷장 상세에서 빠르게 넣은 옷에 사진 붙이기): find(한 벌만) → color → 그 옷에 사진 · 색을 연결(PATCH).
-//    같은 옷 id를 그대로 쓰므로 추천 기록 연결이 유지되고, 취소 · 실패하면 그 옷의 템플릿 · 속성은 그대로다.
+let photoSeq = 0
+let makeSeq = 0
+
+// 첫 미확인 옷부터 한 바퀴 돌며 다음 미확인 옷 위치(없으면 -1)
+function nextUnchecked(list, from) {
+  for (let k = 1; k <= list.length; k++) {
+    const i = (from + k) % list.length
+    if (!list[i].color.checked) return i
+  }
+  return -1
+}
+
+// 이번 저장 전후의 최소 조건(wardrobe.md 1-1 "R4 · R5 저장 뒤")
+function readyInfo(before, added) {
+  const after = [...before, ...added]
+  return { ready: isClosetReady(after), firstReady: !isClosetReady(before) && isClosetReady(after), missing: closetMissing(after) }
+}
+
+// 옷 넣기(/closet/new). wardrobe.md 1-1 · PRD v5 7-2
+//  R0 넣는 방법 → [빠르게 넣기] Q1 목록 체크 → (목록에 없는 옷) Q2 한 벌씩 → 저장 → R6
+//              → [사진으로 넣기] R1 → R2 옷 찾기 → R3 색 확인 → R4 요약 · 속성 → (겹치면 R5 시트) → 저장 토스트
+//  주인은 묻지 않는다: 스크린샷이면 갖고 싶은 옷, 아니면 내 옷(1-3-1). 한 번에 고른 사진에 섞이면 옷마다 따로 저장한다.
+//  사진 추가(photoFor: 옷장 상세에서 빠르게 넣은 옷에 사진 붙이기): R1 → R4 한 벌 → 그 옷의 색 · 모양을 덮어쓰고 source를 photo로(1-5).
+//  이어 하기(F-17): R2~R4는 화면을 넘길 때마다 · [나중에 하기] · 창 닫기에 이 기기(IndexedDB)에 저장한다. 원본 사진은 넣지 않는다.
+//  ?resume=1(홈 [넣던 옷 이어서 넣기])이면 시트 없이 이어 간다.
 // 사진 분석은 이 기기 안에서만 하고, 잘라 낸 옷 사진과 속성만 서버에 보낸다. 원본 사진은 저장 뒤 바로 버린다.
-// Design Ref: §4.1 POST /api/me/garments · 시안 "옷장 등록 설계 규칙" 1~12번
 export default function RegisterPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [params] = useSearchParams()
-  const target = params.get('target') === 'wish' ? 'wish' : 'mine'
-  const from = location.state?.from ?? '/closet'
-  const backTo = () => navigate(from, { replace: true, state: from === '/closet' ? { tab: targetOf(target).tab } : undefined })
+  const resume = params.get('resume') === '1'
+  const photoFor = location.state?.photoFor
+  const fromPath = location.state?.from ?? (resume ? '/home' : '/closet')
+  const backTo = () => navigate(fromPath, { replace: true })
   const queryClient = useQueryClient()
+  const toast = useToast()
   const { data: avatar } = useMyAvatar()
   const look = lookFromAvatar(avatar)
 
-  const photoFor = location.state?.photoFor
-  const [step, setStep] = useState('pick') // pick · find · color · review · done · quick(사진 없이)
-  const toast = useToast()
-  const [result, setResult] = useState(null) // { saved, failed } 마지막 저장 결과
-  const [nonce, setNonce] = useState(() => Date.now().toString(36))
+  const [step, setStep] = useState(photoFor ? 'pick' : 'method')
   const [photos, setPhotos] = useState([]) // { id, file, url, status, result, error, keepLow }
-  const [items, setItems] = useState([]) // 등록 초안
+  const [items, setItems] = useState([]) // 사진에서 찾은 옷 초안
+  const [quickItems, setQuickItems] = useState([]) // Q1에서 체크한 옷
   const [photoIndex, setPhotoIndex] = useState(0)
   const [colorIndex, setColorIndex] = useState(0)
   const [pickError, setPickError] = useState('')
   const [toolError, setToolError] = useState('')
-  const [dupQueue, setDupQueue] = useState(null) // { list: [{item, ...dup}], keep: Set<id> }
+  const [result, setResult] = useState(null) // { saved, failed, error } 마지막 저장 결과
+  const [nonce, setNonce] = useState(() => Date.now().toString(36))
+  const [dupQueue, setDupQueue] = useState(null) // { queue, dropped, moved, list, meta }
+  const [draft, setDraft] = useState(null) // R0 "넣던 옷이 있어요" 시트
+  const [saved, setSaved] = useState(null) // 저장 뒤 토스트
   const cameraRef = useRef(null)
   const albumRef = useRef(null)
   const urls = useRef([])
-  const quickSeq = useRef(0) // Q2 같은 종류 추가분 순번
   const itemsRef = useRef(items)
+  const live = useRef({ step, colorIndex, nonce, items })
   useEffect(() => {
     itemsRef.current = items
-  }, [items])
+    live.current = { step, colorIndex, nonce, items }
+  }, [step, colorIndex, nonce, items])
+
+  useScreenView(dupQueue ? 'R5' : SCREEN_OF[step])
+
   const started = useRef(false)
   useEffect(() => {
     if (started.current) return
     started.current = true
-    logEvent('reg_start', photoFor ? 'photo_add' : from)
-  }, [from, photoFor])
+    const first = fromPath.split('/')[1] || 'closet'
+    logEvent('garment_add_started', { from: photoFor ? 'photo_add' : first === 'sessions' ? 'result' : first })
+  }, [fromPath, photoFor])
 
   // 원본 사진 주소는 화면을 떠날 때 모두 지운다
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), [])
 
-  // 고른 사진 · 옷이 있을 때 하단 탭으로 떠나면 묻는다
-  useLeaveGuard(step !== 'done' && (photos.length > 0 || items.some((i) => !i.savedId)) ? LEAVE_REGISTER : null)
+  const owned = useOwnedCloset()
+  const wishQ = useQuery({ queryKey: queryKeys.garments('CANDIDATE'), queryFn: () => wardrobeApi.list('CANDIDATE') })
+  const ownedSlots = owned.items.map((g) => g.slot)
+  const startRecommend = useStartRecommend('garment_saved')
 
-  const closet = useQuery({ queryKey: queryKeys.garments('ALL'), queryFn: () => wardrobeApi.list('') })
+  const countOn = (xs) => xs.filter((i) => i.on).length
+  const draftBody = (s) => ({ step: s.step, colorIndex: s.colorIndex, nonce: s.nonce, items: s.items, count: countOn(s.items) })
 
+  // ── 이어 하기(F-17) ─────────────────────────────────────────────
+  function restore(d, from) {
+    setItems(d.items)
+    setPhotos([])
+    if (d.nonce) setNonce(d.nonce)
+    setColorIndex(Math.max(0, Math.min(d.colorIndex ?? 0, countOn(d.items) - 1)))
+    setStep(DRAFT_STEPS.includes(d.step) ? d.step : 'find')
+    setDraft(null)
+    logEvent('garment_draft_resumed', { step: SCREEN_OF[d.step] ?? 'R2', count: countOn(d.items), from })
+  }
+  const loaded = useRef(false)
+  useEffect(() => {
+    if (photoFor || loaded.current) return undefined
+    loaded.current = true
+    let alive = true
+    garmentDraft.get().then((d) => {
+      if (!alive || !d?.items?.length) return
+      if (resume) restore(d, 'home')
+      else setDraft(d)
+    })
+    return () => {
+      alive = false
+    }
+    // restore는 첫 진입 때 한 번만 쓴다
+  }, [photoFor, resume]) // eslint-disable-line
+  const discardDraft = () => {
+    logEvent('garment_draft_discarded', { step: SCREEN_OF[draft.step] ?? 'R2', count: countOn(draft.items) })
+    garmentDraft.clear()
+    setDraft(null)
+  }
+
+  // 화면을 넘길 때마다(값이 바뀔 때마다) 자동 저장
+  useEffect(() => {
+    if (photoFor || !DRAFT_STEPS.includes(step) || !items.length) return
+    garmentDraft.save({ step, colorIndex, nonce, items, count: countOn(items) })
+  }, [photoFor, step, colorIndex, nonce, items])
+
+  // 창 닫기(by: closed)
+  useEffect(() => {
+    if (photoFor) return undefined
+    const onHide = () => {
+      const s = live.current
+      if (!DRAFT_STEPS.includes(s.step) || !s.items.length) return
+      garmentDraft.save(draftBody(s))
+      logEvent('garment_draft_saved', { step: SCREEN_OF[s.step], count: countOn(s.items), by: 'closed' })
+    }
+    window.addEventListener('pagehide', onHide)
+    return () => window.removeEventListener('pagehide', onHide)
+  }, [photoFor])
+
+  // [나중에 하기]: 하던 옷을 이 기기에 저장하고 홈으로(PRD v5 7-0)
+  const later = async () => {
+    if (DRAFT_STEPS.includes(step) && items.length) {
+      await garmentDraft.save(draftBody({ step, colorIndex, nonce, items }))
+      logEvent('garment_draft_saved', { step: SCREEN_OF[step], count: countOn(items), by: 'later' })
+    }
+    navigate('/home')
+  }
+
+  // ── 저장 ────────────────────────────────────────────────────────
   // 옷마다 따로 저장한다. 실패한 옷만 다시 보내고, clientRef로 이미 저장된 옷은 서버가 다시 만들지 않는다.
   const save = useMutation({
-    mutationFn: async (list) => {
-      const settled = await Promise.allSettled(list.map((it) => wardrobeApi.register([toPayload(it, target, `${nonce}-${it.id}`)])))
+    mutationFn: async ({ list }) => {
+      const settled = await Promise.allSettled(list.map((it) => wardrobeApi.register([toPayload(it, `${nonce}-${it.id}`)])))
       return list.map((it, i) => ({ id: it.id, garmentId: settled[i].status === 'fulfilled' ? settled[i].value.items[0]?.garmentId : null, error: settled[i].reason }))
     },
-    onSuccess: (outcome, list) => {
+    onSuccess: (outcome, { list, meta }) => {
       const ok = new Map(outcome.filter((o) => o.garmentId).map((o) => [o.id, o.garmentId]))
       const failed = new Set(outcome.filter((o) => !o.garmentId).map((o) => o.id))
       if (ok.size) queryClient.invalidateQueries({ queryKey: ['me'] })
-      // Q2는 만든 옷을 목록에 넣으면서 바로 저장하므로, 아직 화면 상태에 없는 옷도 합친다
-      const cur = itemsRef.current
-      const all = [...cur, ...list.filter((l) => !cur.some((c) => c.id === l.id))]
-      const next = all.map((x) => (ok.has(x.id) ? { ...x, savedId: ok.get(x.id), saveFailed: false } : failed.has(x.id) ? { ...x, saveFailed: true } : x))
-      setItems(next)
-      const saved = next.filter((x) => x.on && x.savedId).length
-      setResult({ saved, failed: failed.size, error: outcome.find((o) => o.error)?.error })
-      if (failed.size) return
-      // 빠르게 넣기: 완료 화면 없이 R6 옷장의 내 옷 목록으로 바로 간다(새로 넣은 옷 표시)
-      if (step === 'quick') {
-        logEvent('reg_save', ok.size, 'source=quick')
-        return navigate('/closet', { replace: true, state: { tab: 'OWNED', saved: [...next.filter((x) => x.on && x.savedId).map((x) => x.savedId)] } })
+      const mark = (x) => (ok.has(x.id) ? { ...x, savedId: ok.get(x.id), saveFailed: false } : failed.has(x.id) ? { ...x, saveFailed: true } : x)
+      const error = outcome.find((o) => o.error)?.error
+      if (meta.source === 'quick') {
+        setQuickItems((qs) => qs.map(mark))
+        if (failed.size) return setResult({ saved: ok.size, failed: failed.size, error })
+        const done = list.filter((x) => ok.has(x.id))
+        logEvent('garment_saved', { count: done.length, source: 'quick', via: meta.via, to: 'mine' })
+        // Q1 · Q2 저장 → R6(PRD v5 7-2). 토스트는 옷장에서 띄운다
+        return navigate('/closet', {
+          replace: true,
+          state: { tab: 'mine', saved: done.map((x) => ok.get(x.id)), savedToast: { count: done.length, ...readyInfo(meta.beforeSlots, done.map((x) => x.slot)) } },
+        })
       }
-      finish()
+      const next = itemsRef.current.map(mark)
+      setItems(next)
+      setResult({ saved: next.filter((x) => x.on && x.savedId).length, failed: failed.size, error })
+      if (failed.size) return
+      finishPhoto(next, meta)
     },
   })
 
-  function finish() {
+  function finishPhoto(next, meta) {
+    garmentDraft.clear()
+    const done = next.filter((x) => x.on && x.savedId)
+    const fresh = done.filter((x) => !x.moved)
+    for (const to of ['mine', 'wish']) {
+      const g = fresh.filter((x) => (x.owner ?? 'mine') === to)
+      if (g.length) logEvent('garment_saved', { count: g.length, source: 'photo', to, unknown_attrs: g.reduce((n, x) => n + unknownOf(x).length, 0) })
+    }
+    logEvent('original_photo_deleted', { count: photos.length })
     urls.current.forEach((u) => URL.revokeObjectURL(u))
     urls.current = []
-    setStep('done')
-  }
-  function reset() {
-    setStep('pick')
-    setPhotos([])
-    setItems([])
-    setResult(null)
-    setNonce(Date.now().toString(36))
+    const mineSlots = done.filter((x) => x.owner !== 'wish').map((x) => x.slot)
+    setSaved({
+      items: done,
+      count: done.length,
+      allWish: done.every((x) => x.owner === 'wish'),
+      anyWish: done.some((x) => x.owner === 'wish'),
+      ...readyInfo(meta.beforeSlots, mineSlots),
+    })
+    setStep('saved')
   }
 
+  // 갖고 싶은 옷을 실물로 찍어 넣음 → [옮기기 · 실물 사진으로 바꾸기](wardrobe.md 1-3-1 · 1-11)
+  const move = useMutation({
+    mutationFn: async (dup) => {
+      const p = toPayload(dup.item, '')
+      await wardrobeApi.update(dup.other.garmentId, { image: p.image, color: p.color, type: p.type, attrs: p.attrs, attrSources: p.attrSources, needsCheck: p.needsCheck })
+      await wardrobeApi.markBought(dup.other.garmentId)
+      logEvent('wish_bought', { item_id: dup.other.garmentId, via: 'photo' })
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
+  })
+
+  // 겹치는 옷 확인(R5)은 저장할 때 한 번만(1-11). 내 옷은 갖고 싶은 옷과도, 갖고 싶은 옷은 옷장과 비교한다.
+  function trySave(list, meta) {
+    if (!list.length) return
+    const m = { ...meta, beforeSlots: ownedSlots }
+    const queue = []
+    if (!list.some((i) => i.saveFailed)) {
+      for (const item of list) {
+        if (item.owner !== 'wish' && item.crop) {
+          const w = duplicateOf(item, wishQ.data?.items ?? [])
+          if (w?.level === 'same') {
+            queue.push({ kind: 'wish', item, ...w })
+            continue
+          }
+        }
+        const d = duplicateOf(item, owned.items)
+        if (d) queue.push({ kind: 'dup', item, ...d })
+      }
+    }
+    queue.forEach((q) => logEvent('garment_similar_found', { level: q.kind === 'wish' ? 'wish' : q.level, attr_match: q.sames.length }))
+    if (!queue.length) return save.mutate({ list, meta: m })
+    setDupQueue({ queue, dropped: [], moved: [], list, meta: m })
+  }
+
+  async function resolveDup(action) {
+    const dq = dupQueue
+    const [head, ...rest] = dq.queue
+    if (head.kind === 'wish') logEvent('wish_match_answered', { item: head.other.garmentId, answer: action === 'move' ? 'move' : 'diff' })
+    else logEvent('garment_duplicate_answered', { answer: action === 'drop' ? 'same' : 'add', level: head.level })
+    let { dropped, moved } = dq
+    if (action === 'drop') dropped = [...dropped, head.item.id]
+    if (action === 'move') {
+      try {
+        await move.mutateAsync(head)
+      } catch {
+        toast('옮기지 못했어요. 다시 눌러 주세요')
+        return
+      }
+      moved = [...moved, head]
+    }
+    if (rest.length) return setDupQueue({ ...dq, queue: rest, dropped, moved })
+    setDupQueue(null)
+    const movedIds = new Map(moved.map((m) => [m.item.id, m.other.garmentId]))
+    const keep = dq.list.filter((i) => !dropped.includes(i.id) && !movedIds.has(i.id))
+    const meta = dq.meta
+    if (meta.source === 'quick') {
+      setQuickItems((qs) => qs.filter((q) => !dropped.includes(q.id)))
+      if (keep.length) return save.mutate({ list: keep, meta })
+      toast('옷장에 이미 있는 옷이라 넣지 않았어요')
+      return navigate('/closet', { replace: true })
+    }
+    const next = itemsRef.current.map((x) => (dropped.includes(x.id) ? { ...x, on: false } : movedIds.has(x.id) ? { ...x, savedId: movedIds.get(x.id), moved: true, owner: 'mine' } : x))
+    setItems(next)
+    itemsRef.current = next
+    if (keep.length) return save.mutate({ list: keep, meta })
+    if (moved.length) return finishPhoto(next, meta)
+    garmentDraft.clear()
+    toast('옷장에 이미 있는 옷이라 넣지 않았어요')
+    navigate('/closet', { replace: true })
+  }
+
+  // ── 사진 분석(R1 → R2) ─────────────────────────────────────────
   const patchPhoto = (id, patch) => setPhotos((ps) => ps.map((p) => (p.id === id ? { ...p, ...patch } : p)))
+  // 사진 추가: 그 옷의 종류를 그대로 두고 색 · 모양만 사진에서 받는다
+  const asDraft = (found, photo, r) => {
+    const d = draftOf(found, { id: photo.id, screenshot: r.screenshot, quality: r.quality })
+    return photoFor ? answer({ ...d, owner: 'mine' }, 'type', photoFor.type ?? d.type) : d
+  }
 
   async function analyze(photo) {
     patchPhoto(photo.id, { status: 'busy', error: null })
+    const t0 = performance.now()
     try {
-      const result = await analyzePhoto(photo.file, { onRetry: () => patchPhoto(photo.id, { status: 'retry' }) })
-      const drafts = result.items.map((it) => draftOf(it, { id: photo.id, screenshot: result.screenshot, quality: result.quality }))
+      const r = await analyzePhoto(photo.file, { onRetry: () => patchPhoto(photo.id, { status: 'retry' }) })
+      const drafts = r.items.map((it) => asDraft(it, photo, r))
       setItems((xs) => [...xs.filter((x) => x.photoId !== photo.id), ...drafts])
-      patchPhoto(photo.id, { status: 'done', result })
+      patchPhoto(photo.id, { status: 'done', result: r })
+      logEvent('garment_detected', { photo_type: r.photoType, found: r.items.length, excluded: r.excluded, flags: Object.keys(r.quality).filter((k) => r.quality[k]), ms: Math.round(performance.now() - t0) })
     } catch (e) {
       patchPhoto(photo.id, { status: 'error', error: ERRORS[e.message] ?? ERRORS.DEFAULT })
     }
   }
 
-  async function onFiles(fileList) {
+  async function onFiles(fileList, via) {
     const files = [...fileList]
     setPickError('')
     if (!files.length) return
@@ -149,6 +338,7 @@ export default function RegisterPage() {
     if (!ok.length) return setPickError('JPG · PNG · WEBP · HEIC 사진만 넣을 수 있어요')
     if (!small.length) return setPickError('10MB 이하 사진을 올려 주세요')
     if (small.length < files.slice(0, MAX_PHOTOS).length) setPickError('사진이 아니거나 10MB가 넘는 파일은 뺐어요')
+    logEvent('garment_photo_selected', { via, n: small.length })
     const next = small.map((file) => {
       const url = URL.createObjectURL(file)
       urls.current.push(url)
@@ -156,6 +346,7 @@ export default function RegisterPage() {
     })
     setPhotos(next)
     setItems([])
+    setResult(null)
     setPhotoIndex(0)
     setStep('find')
     // 한 장씩 차례로 분석한다(모델을 한 번만 받는다)
@@ -166,14 +357,21 @@ export default function RegisterPage() {
   const photoItems = photo ? items.filter((i) => i.photoId === photo.id) : []
   const onItems = items.filter((i) => i.on)
 
-  const toggle = (id) => setItems((xs) => xs.map((x) => (x.id === id && !x.tooSmall ? { ...x, on: !x.on } : x)))
-  const addFound = (found) => {
+  const toggle = (id) => {
+    const it = items.find((x) => x.id === id)
+    if (!it || it.tooSmall) return
+    logEvent('garment_candidate_toggled', { on: !it.on })
+    setItems((xs) => xs.map((x) => (x.id === id ? { ...x, on: !x.on } : x)))
+  }
+  const addFound = (found, tool) => {
+    logEvent('garment_tool_used', { tool, result: found.error ? 'fail' : 'ok' })
     if (found.error) return setToolError(found.error)
     setToolError('')
-    const r = photo.result
-    setItems((xs) => [...xs, draftOf(found, { id: photo.id, screenshot: r.screenshot, quality: r.quality })])
+    setItems((xs) => [...xs, asDraft(found, photo, photo.result)])
   }
+  const qualityFlag = () => (photo?.result?.quality.blur ? 'blur' : 'dark')
   const retake = () => {
+    if (photo?.result) logEvent('photo_quality_flagged', { flag: qualityFlag(), unknown_shape: true, answer: 'retake' })
     // 이 사진만 빼고, 남은 사진이 없으면 처음으로
     const rest = photos.filter((p) => p.id !== photo.id)
     setItems((xs) => xs.filter((x) => x.photoId !== photo.id))
@@ -187,148 +385,210 @@ export default function RegisterPage() {
     setPhotos(rest)
     setPhotoIndex(Math.min(photoIndex, rest.length - 1))
   }
+  const keepLow = () => {
+    logEvent('photo_quality_flagged', { flag: qualityFlag(), unknown_shape: true, answer: 'keep' })
+    patchPhoto(photo.id, { keepLow: true })
+  }
 
   const lastPhoto = photoIndex + 1 >= photos.length
-  const nextFromFind = () => {
+  const toColor = () => {
     setToolError('')
-    if (!lastPhoto) return setPhotoIndex(photoIndex + 1)
     if (!onItems.length) return setToolError('넣을 옷을 하나 이상 골라 주세요')
     if (photoFor && onItems.length > 1) return setToolError(`‘${photoFor.title}’ 한 벌만 골라 주세요`)
-    setColorIndex(0)
+    const first = onItems.findIndex((i) => !i.color.checked)
+    setColorIndex(first >= 0 ? first : 0)
+    setStep('color')
+  }
+  const nextFromFind = () => {
+    setToolError('')
+    if (photos.length && !lastPhoto) return setPhotoIndex(photoIndex + 1)
+    toColor()
+  }
+
+  // ── R3 색 확인 ──────────────────────────────────────────────────
+  const updateItem = (next) => setItems((xs) => xs.map((x) => (x.id === next.id ? next : x)))
+  const colorItem = onItems[colorIndex]
+  const toReview = (list) => {
+    toast(`✓ ${countOn(list)}벌 색 확인 끝`)
+    setItems(list.map((x) => (x.on ? fixAsks(x) : x)))
+    setStep('review')
+  }
+  const advanceColor = (list, curId) => {
+    const on = list.filter((i) => i.on)
+    const next = nextUnchecked(on, on.findIndex((i) => i.id === curId))
+    if (next >= 0) {
+      setItems(list)
+      return setColorIndex(next)
+    }
+    toReview(list)
+  }
+  const photoColor = (c) => {
+    const cell = nearestCell(c.photoHex)
+    return { photoHex: c.photoHex, hex: c.photoHex, base: cell.base, step: cell.step, name: cell.name, neutral: cell.neutral, source: 'photo' }
+  }
+  const confirmColor = (kind) => {
+    const cur = colorItem
+    const color = kind === 'unsure' ? photoColor(cur.color) : cur.color
+    if (kind === 'ok') logEvent('color_check_answered', { answer: 'ok', n: onItems.length })
+    else logEvent('color_confirmed', { source: color.source, unsure: kind === 'unsure' })
+    advanceColor(items.map((x) => (x.id === cur.id ? { ...x, color: { ...color, checked: true } } : x)), cur.id)
+  }
+  const allSame = () => {
+    logEvent('color_check_answered', { answer: 'all_same', n: onItems.length })
+    toReview(items.map((x) => (x.on && !x.color.checked ? { ...x, color: { ...x.color, checked: true } } : x)))
+  }
+  const colorJump = (id) => {
+    const i = onItems.findIndex((x) => x.id === id)
+    if (i < 0) return
+    setColorIndex(i)
     setStep('color')
   }
 
-  const updateItem = (next) => setItems((xs) => xs.map((x) => (x.id === next.id ? next : x)))
-  const colorItem = onItems[colorIndex]
-  // 사진 추가: 빠르게 넣은 옷(같은 id)에 잘라 낸 사진 · 확인한 색을 연결한다
+  // ── 사진 추가: 빠르게 넣은 옷(같은 id)에 사진 · 색 · 모양을 덮어쓴다(wardrobe.md 1-5 · 1-16) ──
   const attach = useMutation({
     mutationFn: (item) => {
-      const { photoHex: _p, checked: _c, ...color } = item.color
-      return wardrobeApi.update(photoFor.garmentId, { image: item.crop, color })
+      const p = toPayload(item, '')
+      return wardrobeApi.update(photoFor.garmentId, { image: p.image, color: p.color, attrs: p.attrs, attrSources: p.attrSources, needsCheck: p.needsCheck })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['me'] })
-      logEvent('quick_photo_added', photoFor.garmentId)
-      navigate('/closet', { replace: true, state: { tab: 'OWNED', saved: [photoFor.garmentId], open: photoFor.garmentId } })
+      logEvent('garment_photo_added', { item: photoFor.garmentId })
+      logEvent('original_photo_deleted', { count: photos.length })
+      navigate('/closet', { replace: true, state: { tab: 'mine', saved: [photoFor.garmentId], open: photoFor.garmentId } })
     },
-    onError: () => toast('사진을 연결하지 못했어요. 다시 눌러 주세요'),
+    onError: () => toast('사진을 붙이지 못했어요. 다시 눌러 주세요'),
   })
-  const nextColor = () => {
-    if (colorIndex + 1 < onItems.length) return setColorIndex(colorIndex + 1)
-    if (photoFor) return attach.mutate(onItems[0])
-    setStep('review')
-  }
 
-  const blocker = step === 'quick' ? quickBlocker(onItems) : blockerOf(items, target)
-  const pending = onItems.filter((i) => !i.savedId)
-  const trySave = (toSave = pending) => {
-    if (blocker) return
-    // 겹치는 옷 확인은 내 옷으로 저장할 때만, 처음 저장할 때만
-    const owned = target === 'mine' && !result ? (closet.data?.items ?? []).filter((g) => g.source !== 'CANDIDATE') : []
-    const list = toSave.map((item) => ({ item, dup: duplicateOf(item, owned) })).filter((d) => d.dup)
-    if (!list.length) return save.mutate(toSave)
-    setDupQueue({ list: list.map((d) => ({ item: d.item, ...d.dup })), dropped: [], toSave })
-  }
-  const resolveDup = (drop) => {
-    const [head, ...rest] = dupQueue.list
-    const dropped = drop ? [...dupQueue.dropped, head.item.id] : dupQueue.dropped
-    if (rest.length) return setDupQueue({ ...dupQueue, list: rest, dropped })
-    setDupQueue(null)
-    const keep = dupQueue.toSave.filter((i) => !dropped.includes(i.id))
-    if (dropped.length) setItems((xs) => xs.map((x) => (dropped.includes(x.id) ? { ...x, on: false } : x)))
-    if (keep.length) save.mutate(keep)
-    else backTo()
+  const reset = () => {
+    setStep('method')
+    setPhotos([])
+    setItems([])
+    setQuickItems([])
+    setResult(null)
+    setSaved(null)
+    setNonce(Date.now().toString(36))
   }
 
   const back = () => {
     setToolError('')
-    if (step === 'pick') backTo()
-    else if (step === 'quick') {
-      setItems([])
+    if (step === 'method') return backTo()
+    if (step === 'quick') {
+      setQuickItems([])
       setResult(null)
-      setStep('pick')
-    } else if (step === 'find') {
-      if (photoIndex > 0) setPhotoIndex(photoIndex - 1)
-      else {
-        setPhotos([])
-        setItems([])
-        setStep('pick')
-      }
-    } else if (step === 'color') {
-      if (colorIndex > 0) setColorIndex(colorIndex - 1)
-      else {
-        setPhotoIndex(photos.length - 1)
-        setStep('find')
-      }
-    } else {
+      return setStep('method')
+    }
+    if (step === 'make') {
+      setResult(null)
+      return setStep('quick')
+    }
+    if (step === 'pick') return photoFor ? backTo() : setStep('method')
+    if (step === 'find') {
+      if (photoIndex > 0) return setPhotoIndex(photoIndex - 1)
+      setPhotos([])
+      setItems([])
+      if (!photoFor) garmentDraft.clear()
+      return setStep('pick')
+    }
+    if (step === 'color') {
+      if (colorIndex > 0) return setColorIndex(colorIndex - 1)
+      setPhotoIndex(Math.max(0, photos.length - 1))
+      return setStep('find')
+    }
+    if (step === 'review') {
       setColorIndex(Math.max(0, onItems.length - 1))
-      setStep('color')
+      return setStep('color')
     }
   }
 
-  const ownedSlots = (closet.data?.items ?? []).filter((g) => g.source === 'OWNED').map((g) => g.slot)
   const saveErrorText = () => {
-    const failErr = result?.failed ? result.error : null
-    return failErr ? (failErr.status === 507 || failErr.status === 400 ? failErr.message : '저장하지 못했어요. 다시 눌러 주세요') : ''
+    const err = result?.failed ? result.error : null
+    return err ? (err.status === 507 || err.status === 400 ? err.message : '저장하지 못했어요. 다시 눌러 주세요') : ''
   }
 
   let body
-  if (step === 'pick') {
-    const startQuick = () => {
-      setPickError('')
-      setItems([])
-      setResult(null)
-      setStep('quick')
-    }
-    body = <PickStep target={target} onCamera={() => cameraRef.current?.click()} onAlbum={() => albumRef.current?.click()} onQuick={target === 'mine' ? startQuick : undefined} error={pickError} maxPhotos={MAX_PHOTOS} photoFor={photoFor} />
+  if (step === 'method') {
+    body = (
+      <MethodStep
+        needs={closetNeeds(ownedSlots)}
+        onQuick={() => {
+          logEvent('garment_add_method_selected', { method: 'quick' })
+          setResult(null)
+          setStep('quick')
+        }}
+        onPhoto={() => {
+          logEvent('garment_add_method_selected', { method: 'photo' })
+          setStep('pick')
+        }}
+      />
+    )
   } else if (step === 'quick') {
     // Q1 체크 · 해제: 체크하면 품목의 기본색 · 정해 둔 모양이 들어간다
     const toggleQuick = (q) => {
       const id = `quick-${q.id}`
-      const cur = items.find((x) => x.id === id)
+      const cur = quickItems.find((x) => x.id === id)
       if (cur?.savedId) return
-      logEvent('quick_check', q.id, cur ? 'off' : 'on')
-      if (cur) setItems((xs) => xs.filter((x) => x.id !== id))
-      else setItems((xs) => [...xs, { ...quickDraft(q.type, quickColorByName(q.color, 'default'), id, { preset: q.attrs, label: q.label }), quickKey: q.id }])
+      logEvent('quick_list_item_toggled', { item: q.id, on: !cur })
+      if (cur) setQuickItems((xs) => xs.filter((x) => x.id !== id))
+      else setQuickItems((xs) => [...xs, { ...quickDraft(q.type, quickColorByName(q.color, 'default'), id, { preset: q.attrs, label: q.label }), quickKey: q.id }])
     }
     // 색을 직접 바꿀 때만 기록한다(기본색 그대로는 기록 없음)
     const colorQuick = (id, name) => {
-      const it = items.find((x) => x.id === id)
+      const it = quickItems.find((x) => x.id === id)
       if (!it || it.color?.name === name) return
-      logEvent('quick_color', it.quickKey, name)
-      setItems((xs) => xs.map((x) => (x.id === id ? { ...x, color: quickColorByName(name, 'pick') } : x)))
+      logEvent('quick_list_color_selected', { item: it.quickKey, color: name })
+      setQuickItems((xs) => xs.map((x) => (x.id === id ? { ...x, color: quickColorByName(name, 'pick') } : x)))
     }
-    // Q2: 같은 종류 한 벌 더(기본색으로 시작)
-    const addMoreQuick = (q) => {
-      logEvent('quick_add', q.id)
-      setItems((xs) => [...xs, { ...quickDraft(q.type, quickColorByName(q.color, 'default'), `quick-${q.id}-${++quickSeq.current}`, { preset: q.attrs, label: q.label }), quickKey: q.id, quickExtra: true }])
-    }
-    const removeQuick = (id) => setItems((xs) => xs.filter((x) => x.id !== id))
+    const left = quickItems.filter((i) => !i.savedId)
     body = (
       <QuickStep
-        items={onItems}
-        need={readinessOf([...ownedSlots, ...onItems.map((i) => i.slot)])}
+        items={quickItems}
+        needs={closetNeeds([...ownedSlots, ...quickItems.map((i) => i.slot)])}
         onToggle={toggleQuick}
         onColor={colorQuick}
-        onAddMore={addMoreQuick}
-        onRemove={removeQuick}
-        onSave={() => trySave()}
+        onMore={() => {
+          setResult(null)
+          setStep('make')
+        }}
+        onSave={() => !quickBlocker(quickItems) && trySave(left, { source: 'quick', via: 'list' })}
         saving={save.isPending}
         error={saveErrorText()}
       />
     )
-  } else if (step === 'done') {
-    const done = items.filter((i) => i.on && i.savedId)
+  } else if (step === 'make') {
     body = (
-      <RegisterDone
-        items={done}
-        target={target}
-        onList={() => navigate('/closet', { replace: true, state: { tab: targetOf(target).tab, saved: done.map((i) => i.savedId) } })}
-        onMore={reset}
+      <MakeStep
+        saving={save.isPending}
+        error={saveErrorText()}
+        onSave={({ type, cell, picked }) => trySave([quickDraft(type, quickColor(cell, 'pick'), `quick-make-${++makeSeq}`, { picked })], { source: 'quick', via: 'single' })}
       />
     )
+  } else if (step === 'pick') {
+    body = <PickStep onCamera={() => cameraRef.current?.click()} onAlbum={() => albumRef.current?.click()} error={pickError} maxPhotos={MAX_PHOTOS} photoFor={photoFor} />
+  } else if (step === 'saved' && saved) {
+    body = (
+      <>
+        <Heading title={`${saved.count}벌을 넣었어요`} sub={saved.allWish ? '갖고 싶은 옷은 코디 추천에 쓰지 않아요' : '이제 코디 추천에 이 옷들을 써요'} />
+        <div className={styles.thumbs}>
+          {saved.items.map((it) => (
+            <span key={it.id} className={styles.thumb}>{it.crop ? <img src={it.crop} alt="" /> : <GarmentIcon type={it.type} slot={it.slot} color={it.color.hex} size={36} />}</span>
+          ))}
+        </div>
+        <SavedToast
+          count={saved.count}
+          toWish={saved.allWish}
+          photo
+          ready={saved.ready}
+          firstReady={saved.firstReady}
+          missing={saved.missing}
+          starting={startRecommend.isPending}
+          onCloset={() => navigate(`/closet?tab=${saved.anyWish ? 'wish' : 'mine'}`, { replace: true, state: { saved: saved.items.map((i) => i.savedId) } })}
+          onRecommend={() => startRecommend.mutate()}
+          onMore={reset}
+        />
+      </>
+    )
   } else if (step === 'find' && photo) {
-    const anyOn = items.some((i) => i.on)
+    const r = photo.result
     body = (
       <FindStep
         key={photo.id}
@@ -338,56 +598,80 @@ export default function RegisterPage() {
         strip={<PhotoStrip photos={photos} current={photoIndex} onPick={setPhotoIndex} />}
         items={photoItems}
         onToggle={toggle}
-        onTap={(x, y) => addFound(addByTap(photo.result.ctx, x, y))}
-        onLasso={(pts) => addFound(addByLasso(photo.result.ctx, pts))}
+        onTap={(x, y) => addFound(addByTap(r.ctx, x, y), 'tap')}
+        onLasso={(pts) => addFound(addByLasso(r.ctx, pts), 'cut')}
         toolError={toolError}
+        retakeAsk={Boolean(r) && !photo.keepLow && photoItems.some(needsRetake)}
         onRetake={retake}
-        onKeepLow={() => patchPhoto(photo.id, { keepLow: true })}
+        onKeepLow={keepLow}
         onRetry={() => analyze(photo)}
         onNext={nextFromFind}
-        nextLabel={lastPhoto ? `${onItems.length}벌 색 확인하기` : '다음 사진'}
-        nextDisabled={lastPhoto && !anyOn}
+        nextLabel={lastPhoto ? `체크한 ${onItems.length}벌 색 확인하기 →` : '다음 사진'}
+        nextDisabled={lastPhoto && !onItems.length}
       />
     )
+  } else if (step === 'find') {
+    // 이어 하기로 다시 연 R2: 원본 사진 없이 잘라 둔 옷만
+    body = <FoundList items={items} onToggle={toggle} onNext={toColor} toolError={toolError} nextLabel={`체크한 ${onItems.length}벌 색 확인하기 →`} />
   } else if (step === 'color' && colorItem) {
     body = (
       <ColorStep
         key={colorItem.id}
         item={colorItem}
+        items={onItems}
         index={colorIndex}
-        total={onItems.length}
         look={look}
         onChange={(color) => updateItem({ ...colorItem, color })}
-        onNext={nextColor}
-        onSkip={nextColor}
+        onOk={() => confirmColor('ok')}
+        onConfirm={() => confirmColor('confirm')}
+        onUnsure={() => confirmColor('unsure')}
+        onAllSame={allSame}
+        onJump={setColorIndex}
       />
     )
   } else {
-    const failErr = result?.failed ? result.error : null
-    const err = failErr?.status === 507 || failErr?.status === 400 ? failErr.message : failErr ? '저장하지 못했어요. 다시 눌러 주세요' : ''
+    const left = onItems.filter((i) => !i.savedId)
+    const wishN = left.filter((i) => i.owner === 'wish').length
+    const mineN = left.length - wishN
+    const saveLabel = photoFor ? '이 옷에 사진 붙이기' : !wishN ? `${left.length}벌 옷장에 넣기` : !mineN ? `${left.length}벌 갖고 싶은 옷에 넣기` : `${left.length}벌 넣기 · 내 옷 ${mineN} · 갖고 싶은 옷 ${wishN}`
     body = (
       <ReviewStep
         items={items}
         look={look}
-        target={target}
         onChange={updateItem}
-        onSave={trySave}
-        saving={save.isPending}
-        error={err}
-        blocker={blocker}
+        onColorJump={colorJump}
+        onSave={() => (photoFor ? attach.mutate(onItems[0]) : trySave(left, { source: 'photo' }))}
+        saveLabel={saveLabel}
+        saving={save.isPending || attach.isPending}
+        error={saveErrorText()}
+        blocker={blockerOf(items)}
         result={result}
-        onFinish={finish}
+        onFinish={() => finishPhoto(items, { beforeSlots: ownedSlots })}
       />
     )
   }
 
+  const busy = save.isPending || attach.isPending || move.isPending
+  const canLater = !photoFor && ['pick', ...DRAFT_STEPS].includes(step)
   return (
-    <Screen gap={14} tabs>
-      {step !== 'done' && <TopBar onBack={save.isPending || attach.isPending ? undefined : back} backLabel={step === 'pick' ? '이전 화면으로' : '이전 단계로'} />}
+    <Screen gap={14}>
+      {step !== 'saved' && (
+        <TopBar onBack={busy ? undefined : back} backLabel={step === 'method' ? '이전 화면으로' : '이전 단계로'} onLater={canLater && !busy ? later : undefined} />
+      )}
       {body}
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { onFiles(e.target.files); e.target.value = '' }} />
-      <input ref={albumRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = '' }} />
-      {dupQueue && <DuplicateSheet key={dupQueue.list[0].item.id} dup={dupQueue.list[0]} onAdd={() => resolveDup(false)} onDrop={() => resolveDup(true)} />}
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { onFiles(e.target.files, 'camera'); e.target.value = '' }} />
+      <input ref={albumRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple={!photoFor} hidden onChange={(e) => { onFiles(e.target.files, 'gallery'); e.target.value = '' }} />
+      {dupQueue && (
+        <DuplicateSheet
+          key={dupQueue.queue[0].item.id}
+          dup={dupQueue.queue[0]}
+          moving={move.isPending}
+          onAdd={() => resolveDup('add')}
+          onDrop={() => resolveDup('drop')}
+          onMove={() => resolveDup('move')}
+        />
+      )}
+      {draft && step === 'method' && <DraftSheet draft={draft} onResume={() => restore(draft, 'closet')} onDiscard={discardDraft} onClose={() => setDraft(null)} />}
     </Screen>
   )
 }

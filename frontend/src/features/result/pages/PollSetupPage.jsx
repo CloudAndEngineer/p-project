@@ -2,23 +2,35 @@ import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../shared/api/client.js'
+import { logEvent } from '../../../shared/api/eventLog.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { dateTimeText, QUESTION_MAX } from '../../../shared/model/poll.js'
 import { FitAvatar } from '../../../shared/renderer/FitAvatar.jsx'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { Button } from '../../../shared/ui/Button.jsx'
+import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import { resultApi } from '../api/resultApi.js'
 import { CandidateStages, TitleRow } from '../components/PollParts.jsx'
-import { compoText, DEADLINES, deadlineOf, defaultQuestion, LETTERS, MAX_CANDIDATES, MIN_CANDIDATES, outfitOfFit, ymd } from '../model/poll.js'
+import { compoText, DEADLINES, deadlineOf, defaultQuestion, fitName, LETTERS, MAX_CANDIDATES, MIN_CANDIDATES, outfitOfFit, ymd } from '../model/poll.js'
 import styles from '../components/result.module.css'
 
 const DAY = 24 * 60 * 60_000
+// 처음 공유할 때 한 번 "친구가 나를 닮은 아바타를 볼 수 있어요"(result-sharing.md 5장, PRD v5 7-5)
+const AVATAR_NOTICE_KEY = 'fitme-share-avatar-notice'
+const noticeSeen = () => {
+  try {
+    return localStorage.getItem(AVATAR_NOTICE_KEY) === '1'
+  } catch {
+    return true
+  }
+}
 
-// 투표 후보 고르기 → 투표 준비(질문 · 자동 마감 · 최종 확인) → 투표 열기. 시안 v6 소유자 화면.
+// 투표 만들기(단계 화면, 하단 탭 없음 · PRD v5 7-0). 후보 화면에 BEST · 코디 2 · 3이 미리 골라져 있고
+// [바로 투표 열기]는 기본 질문 · 3시간 후 마감으로 바로 연다. [질문 · 마감 바꾸기]를 누를 때만 투표 준비 화면(result-sharing.md 4-1).
 export default function PollSetupPage() {
   const { sessionId } = useParams()
   const navigate = useNavigate()
@@ -28,7 +40,8 @@ export default function PollSetupPage() {
   const look = lookFromAvatar(avatar.data)
 
   const [step, setStep] = useState('pick')
-  const [picked, setPicked] = useState([]) // 고른 순서 = A · B · C
+  const [pickedState, setPicked] = useState(null) // 고른 순서 = A · B · C. null이면 BEST · 코디 2 · 3 미리 골라 둠
+  const [notice, setNotice] = useState(null) // 처음 공유 안내를 보여 주는 중이면 열 투표 내용
   const [question, setQuestion] = useState(null) // null이면 상황 기본 질문
   const [deadlineKey, setDeadlineKey] = useState('3h')
   const [custom, setCustom] = useState(() => ({ date: ymd(Date.now() + DAY), time: '09:00' }))
@@ -39,8 +52,9 @@ export default function PollSetupPage() {
   const existing = useQuery({ queryKey: queryKeys.poll(sessionId), queryFn: () => resultApi.poll(sessionId) })
 
   const open = useMutation({
-    mutationFn: (body) => resultApi.openPoll(sessionId, body),
-    onSuccess: (data) => {
+    mutationFn: ({ body }) => resultApi.openPoll(sessionId, body),
+    onSuccess: (data, { body, closeMode, defaults }) => {
+      logEvent('poll_opened', { candidates: body.fitIds.length, close_mode: closeMode, defaults })
       queryClient.setQueryData(queryKeys.poll(sessionId), data)
       toast('투표를 열었어요. 링크를 공유해 보세요')
       navigate(`/sessions/${sessionId}/poll`, { replace: true })
@@ -60,7 +74,7 @@ export default function PollSetupPage() {
 
   if (rec.isPending || session.isPending || existing.isPending) {
     return (
-      <Screen align="center" tabs>
+      <Screen align="center">
         <Spinner size="large" />
       </Screen>
     )
@@ -69,7 +83,7 @@ export default function PollSetupPage() {
   if (existing.data?.poll) return <Navigate to={`/sessions/${sessionId}/poll`} replace />
   if (rec.isError || session.isError) {
     return (
-      <Screen align="center" gap={14} tabs>
+      <Screen align="center" gap={14}>
         <p role="alert" className={styles.error}>코디를 불러오지 못했어요.</p>
         <Button variant="outline" size="medium" onClick={() => navigate(`/sessions/${sessionId}/result`)}>
           코디 결과로
@@ -80,6 +94,31 @@ export default function PollSetupPage() {
 
   const fits = rec.data.fits
   const toResult = () => navigate(`/sessions/${sessionId}/result`)
+  const picked = pickedState ?? fits.slice(0, MAX_CANDIDATES).map((f) => f.fitId)
+  const qDefault = defaultQuestion(session.data.situationCode)
+
+  // 처음 공유면 아바타 노출 안내를 먼저 보여 주고, 확인하면 연다
+  const requestOpen = (req) => {
+    if (noticeSeen()) open.mutate(req)
+    else setNotice(req)
+  }
+  const noticeDialog = notice && (
+    <ConfirmDialog
+      title="친구가 나를 닮은 아바타를 볼 수 있어요"
+      body="투표 링크를 연 친구에게 내 아바타와 후보 코디가 보여요. 옷장과 다른 옷은 보이지 않아요."
+      confirmLabel="확인하고 열기"
+      loading={open.isPending}
+      onCancel={() => setNotice(null)}
+      onConfirm={() => {
+        try {
+          localStorage.setItem(AVATAR_NOTICE_KEY, '1')
+        } catch {
+          // 저장하지 못해도 이번 투표는 연다
+        }
+        open.mutate(notice, { onSettled: () => setNotice(null) })
+      }}
+    />
+  )
 
   if (step === 'pick') {
     const toggle = (fitId) => {
@@ -89,17 +128,22 @@ export default function PollSetupPage() {
     }
     const n = picked.length
     const hint = n < MIN_CANDIDATES ? `${MIN_CANDIDATES - n}개 더 골라 주세요` : n === MAX_CANDIDATES ? '최대 개수예요' : '1개 더 고를 수 있어요'
+    // [바로 투표 열기]: 기본 질문 · 3시간 후 마감
+    const quickOpen = () => {
+      const t = Date.now()
+      requestOpen({ body: { fitIds: picked, question: qDefault, closesAt: new Date(deadlineOf('3h', custom, t)).toISOString() }, closeMode: '3h', defaults: true })
+    }
     return (
-      <Screen width="wide" gap={12} tabs>
+      <Screen width="wide" gap={12}>
         <TitleRow onBack={toResult} backLabel="코디 결과로">
           투표 후보 고르기
         </TitleRow>
-        <span className={styles.hint}>2~3개를 골라 주세요.</span>
+        <span className={styles.hint}>{fits.length < MIN_CANDIDATES ? '투표는 코디가 2개 이상일 때 열 수 있어요.' : '2~3개를 골라 주세요. 고른 순서대로 A · B · C예요.'}</span>
         <div className={styles.pickGrid}>
           {fits.map((f) => {
             const i = picked.indexOf(f.fitId)
             const on = i >= 0
-            const name = `코디 ${f.rank}`
+            const name = fitName(f.rank)
             return (
               <button
                 key={f.fitId}
@@ -115,7 +159,6 @@ export default function PollSetupPage() {
                   </div>
                 </div>
                 <span className={`${styles.pickBadge} ${on ? styles.pickBadgeOn : ''}`}>{on ? LETTERS[i] : ''}</span>
-                {f.rank === 1 && <span className={styles.pickAi}>AI 추천 핏</span>}
                 <span className={styles.pickText}>
                   <span className={styles.pickName}>
                     <b>{name}</b>
@@ -132,24 +175,30 @@ export default function PollSetupPage() {
           <span role="status" className={styles.bottomStatus}>
             {n}개 선택됨<span className={styles.bottomHint}>{hint}</span>
           </span>
-          <Button
-            size="medium"
-            inactive={n < MIN_CANDIDATES}
-            className={styles.nextButton}
-            onClick={() => {
-              setNow(Date.now())
-              setStep('setup')
-            }}
-          >
-            다음
-          </Button>
         </div>
+        <Button size="medium" inactive={n < MIN_CANDIDATES} loading={open.isPending} onClick={quickOpen}>
+          바로 투표 열기
+        </Button>
+        <span className={styles.quickInfo}>
+          질문 ‘{qDefault}’ · 3시간 후 마감
+        </span>
+        <Button
+          variant="outline"
+          size="medium"
+          inactive={n < MIN_CANDIDATES}
+          onClick={() => {
+            setNow(Date.now())
+            setStep('setup')
+          }}
+        >
+          질문 · 마감 바꾸기
+        </Button>
+        {noticeDialog}
       </Screen>
     )
   }
 
   // ── 투표 준비 ──
-  const qDefault = defaultQuestion(session.data.situationCode)
   const q = question ?? qDefault
   const qTrim = q.trim()
   const deadline = deadlineOf(deadlineKey, custom, now)
@@ -164,11 +213,11 @@ export default function PollSetupPage() {
     const dl = deadlineOf(deadlineKey, custom, t)
     setNow(t)
     if (!canOpen || dl === null || dl <= t) return
-    open.mutate({ fitIds: picked, question: qTrim, closesAt: new Date(dl).toISOString() })
+    requestOpen({ body: { fitIds: picked, question: qTrim, closesAt: new Date(dl).toISOString() }, closeMode: deadlineKey, defaults: qTrim === qDefault && deadlineKey === '3h' })
   }
 
   return (
-    <Screen width="wide" gap={14} tabs>
+    <Screen width="wide" gap={14}>
       <TitleRow onBack={() => setStep('pick')} backLabel="후보 고르기로">
         투표 준비
       </TitleRow>
@@ -294,6 +343,7 @@ export default function PollSetupPage() {
       <span className={styles.note} style={{ marginTop: -6 }}>
         투표는 이 코디 세션에서 한 번만 열 수 있어요.
       </span>
+      {noticeDialog}
     </Screen>
   )
 }

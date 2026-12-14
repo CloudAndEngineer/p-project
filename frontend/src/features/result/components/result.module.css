@@ -525,8 +525,7 @@
   gap: 8px;
 }
 
-.copyButton,
-.kakaoButton {
+.copyButton {
   height: 44px;
   border-radius: 12px;
   font: inherit;
@@ -543,12 +542,6 @@
   border: 1px solid var(--color-olive);
   background: var(--color-card);
   color: var(--color-olive);
-}
-
-.kakaoButton {
-  border: none;
-  background: #fee500;
-  color: rgba(0, 0, 0, 0.85);
 }
 
 .stats {
@@ -849,5 +842,312 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* ── C3 본체 (PRD v5 7-4, result-sharing.md 1~3장) ── */
+
+.fitTabs {
+  display: flex;
+  gap: 6px;
+}
+
+.fitTab {
+  flex: 1;
+  height: 38px;
+  border: 1px solid var(--color-line);
+  border-radius: 99px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fitTabOn {
+  border-color: var(--color-olive);
+  background: var(--color-olive);
+  color: #fff;
+}
+
+.weatherLine {
+  font-size: 12.5px;
+  color: var(--color-ink-muted);
+}
+
+.fitHead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fitTitle {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.droppedText {
+  font-size: 12.5px;
+  color: var(--color-ink-muted);
+}
+
+.droppedChips,
+.reasonChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.droppedChip {
+  border: 1px dashed var(--color-line);
+  border-radius: 99px;
+  background: transparent;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.reasonChips li {
+  border-radius: 99px;
+  background: var(--color-olive-light);
+  color: var(--color-olive);
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stageRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  gap: 8px;
+}
+
+.stageMain {
+  width: 100%;
+}
+
+.sideCards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sideCard {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-card);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sideCard b {
+  font-size: 12.5px;
+}
+
+.sideCard span {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-ink);
+}
+
+.sideCardOn {
+  border-color: var(--color-olive);
+}
+
+.sideCardEmpty {
+  cursor: default;
+}
+
+.sideCardEmpty span,
+.sideCardEmpty b {
+  color: var(--color-ink-disabled);
+}
+
+.cardDetail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--color-card);
+}
+
+.cardDetailRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+}
+
+.cardDetailRow span {
+  color: var(--color-ink-muted);
+}
+
+.cardDetailNote,
+.infoLine {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.photoCards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photoCard {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-card);
+  font: inherit;
+  cursor: pointer;
+}
+
+.photoCardOn {
+  border-color: var(--color-olive);
+  box-shadow: 0 0 0 1px var(--color-olive);
+}
+
+.photoBox {
+  width: 100%;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.photoBox img {
+  max-width: 100%;
+  max-height: 56px;
+  object-fit: contain;
+}
+
+.photoSlot {
+  font-size: 10.5px;
+  color: var(--color-ink-muted);
+}
+
+.photoName {
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.boughtTag {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  border-radius: 99px;
+  padding: 1px 6px;
+  background: var(--color-olive-light);
+  color: var(--color-olive);
+}
+
+.dropBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--color-card);
+}
+
+.dropMsg {
+  flex: 1 1 100%;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+.whyToggle {
+  align-self: flex-start;
+  border: none;
+  background: transparent;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-olive);
+  cursor: pointer;
+}
+
+.why {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--color-card);
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.whyKind {
+  display: inline-block;
+  min-width: 34px;
+  margin-right: 6px;
+  font-weight: 700;
+  color: var(--color-olive);
+}
+
+.firstSave {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 24px 16px;
+  border-radius: 16px;
+  background: var(--color-card);
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-ink-muted);
+}
+
+.empty b {
+  font-size: 15px;
+  color: var(--color-ink);
+}
+
+/* 투표 열기 화면: 바로 열기 안내(result-sharing.md 4-1) */
+.quickInfo {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+  text-align: center;
 }
 

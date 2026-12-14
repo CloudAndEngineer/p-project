@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Screen, Spacer } from '../../../shared/ui/Screen.jsx'
@@ -8,6 +8,7 @@ import { TopBar } from '../../../shared/ui/TopBar.jsx'
 import text from '../../../shared/ui/text.module.css'
 import { authApi, isEmail } from '../api/authApi.js'
 import { LegalSheet } from '../components/LegalSheet.jsx'
+import { signupFrom, signupFromParams, signupQuery } from '../model/signupFrom.js'
 import styles from './SignupPage.module.css'
 
 const ORDER = ['nickname', 'email', 'password', 'password2']
@@ -31,6 +32,9 @@ function validate(form, takenEmail) {
 export default function SignupPage() {
   const navigate = useNavigate()
   const location = useLocation()
+  // 가입을 시작한 곳(PRD v5 11-2 from). 인증 링크를 거쳐 signup_completed에 남기려고 가입 요청이 성공하면 이 기기에 둔다.
+  const [params] = useSearchParams()
+  const origin = signupFromParams(params)
   const refs = { nickname: useRef(null), email: useRef(null), password: useRef(null), password2: useRef(null) }
   // "이메일 주소 바꾸기"로 돌아오면 입력값이 남아 있다.
   const [form, setForm] = useState(() => ({ nickname: '', email: '', password: '', password2: '', ...location.state?.form }))
@@ -51,7 +55,10 @@ export default function SignupPage() {
 
   const signup = useMutation({
     mutationFn: () => authApi.signup({ nickname: form.nickname.trim(), email: form.email.trim(), password: form.password }),
-    onSuccess: () => navigate('/signup/verify', { state: { email: form.email.trim(), nickname: form.nickname.trim(), form } }),
+    onSuccess: () => {
+      signupFrom.save(origin)
+      navigate('/signup/verify', { state: { email: form.email.trim(), nickname: form.nickname.trim(), form, query: signupQuery(origin) } })
+    },
     onError: (e) => {
       if (e.code === 'EMAIL_TAKEN') {
         setTakenEmail(form.email.trim().toLowerCase())
@@ -80,7 +87,7 @@ export default function SignupPage() {
 
   return (
     <Screen gap={18}>
-      <TopBar onBack={() => navigate('/')} backLabel="첫 화면으로" />
+      <TopBar onBack={() => navigate(origin.from === 'vote' ? `/${signupQuery(origin)}` : '/')} backLabel="첫 화면으로" />
       <h1 className={text.title}>핏미 회원가입</h1>
       <form onSubmit={onSubmit} noValidate className={text.form}>
         <TextField

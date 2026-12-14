@@ -1,4 +1,4 @@
-// 코디 탭 "최근 코디"를 확인하려고 넣는 예시 코디 세션(가짜 API 전용).
+// 홈(마감된 투표 카드 · 최근 C3)과 코디 탭(최근 C3로 바로)을 확인하려고 넣는 예시 코디 세션(가짜 API 전용).
 // 투표 없음 · 투표 중 · 투표 마감 세 가지를 하나씩 만든다. 실제 백엔드에는 이런 예시 데이터가 없다.
 import { recommendForSession } from './mockGarments.js'
 import { NEITHER, outfitOfFit } from './mockPolls.js'
@@ -67,7 +67,8 @@ export function seedDemoSessions(db, email, now = Date.now()) {
       createdAt: iso(spec.at - 10 * 60_000),
       updatedAt: iso(spec.at),
     }
-    session.fits = recommendForSession(session, owned)
+    // 지역이 없는 예시라 계절 기준(경우 C). 결과 화면을 열면 근거 · 카드까지 다시 계산한다.
+    session.fits = recommendForSession(session, owned).fits
     session.recommendedAt = iso(spec.at)
     db.sessions.push(session)
 

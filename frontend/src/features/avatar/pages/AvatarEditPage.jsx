@@ -4,12 +4,13 @@ import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import AvatarCreatePage from './AvatarCreatePage.jsx'
 
-// 아바타 바꾸기: 저장된 아바타를 불러온 뒤 만들기 흐름을 그 값으로 시작한다. 아바타가 없으면 만들기로 보낸다.
+// 다듬기(H2 [다듬기] → 1-5): 저장된 아바타를 불러온 뒤 편집기에서 시작한다. 아바타가 없으면 만들기로 보낸다.
+// 단계 화면이라 하단 탭이 없다(PRD v5 7-0).
 export default function AvatarEditPage() {
   const avatar = useMyAvatar()
   if (avatar.isPending) {
     return (
-      <Screen align="center" gap={14} tabs>
+      <Screen align="center" gap={14}>
         <Spinner size="large" />
         <span role="status">내 아바타를 불러오고 있어요…</span>
       </Screen>
@@ -17,7 +18,7 @@ export default function AvatarEditPage() {
   }
   if (avatar.isError) {
     return (
-      <Screen align="center" gap={14} tabs>
+      <Screen align="center" gap={14}>
         <span role="alert">아바타를 불러오지 못했어요. 새로고침해 주세요.</span>
       </Screen>
     )

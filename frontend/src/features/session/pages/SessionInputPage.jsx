@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { logEvent } from '../../../shared/api/eventLog.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
+import { useScreenView } from '../../../shared/api/useScreen.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
+import { styleWishStore } from '../../../shared/storage/drafts.js'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { TopBar } from '../../../shared/ui/TopBar.jsx'
-import { LEAVE_COORDI, useLeaveGuard } from '../../../shared/ui/leaveGuard.js'
 import { sessionApi } from '../api/sessionApi.js'
 import { OccasionStep, StyleWishStep } from '../components/InputSteps.jsx'
 import { addDays, DEFAULT_SITUATION, isoDate, todayKst } from '../model/occasion.js'
@@ -14,9 +16,12 @@ import { loadRecentRegions, pushRecentRegion, regionCode } from '../model/region
 
 const EMPTY = { situation: null, dayOffset: null, region: null }
 
-// 코디 준비: ① 어떤 날(상황·날짜·지역) → ② 어떻게 보이고 싶나요(보완 칩) → 코디 결과.
-// 화면은 디자인 시안 "FitMe 코디 준비"(2026-12-11)를 따른다.
-// Design Ref: §4.2 PATCH /api/sessions/{id}, §5 화면 표 /sessions/{id}/input/*
+// 코디 시작 지점(style_session_started.from). 시작한 화면이 navigate state의 from으로 넘겨준다.
+const FROM = { '/home': 'home', '/coordi': 'coordi', '/closet': 'closet', '/avatar/new': 'avatar' }
+
+// 코디 준비: ① 어떤 날(2-1, 상황·날짜·지역) → ② 어떻게 보이고 싶나요(보완 칩) → C3 코디 결과.
+// 짧은 단계 화면이라 하단 탭 · [나중에 하기] 없이 ‹ 뒤로만 둔다(PRD v5 7-0). 이어 하기는 필요 없다(부록 B).
+// Design Ref: §4.2 PATCH /api/sessions/{id}, PRD v5 7-3, recommendation.md 4-2
 export default function SessionInputPage() {
   const { sessionId } = useParams()
   const navigate = useNavigate()
@@ -28,8 +33,16 @@ export default function SessionInputPage() {
   const [input, setInput] = useState(EMPTY)
   const [wish, setWish] = useState({})
   const [recent, setRecent] = useState(loadRecentRegions)
-  // 고른 값이 있을 때 하단 탭으로 떠나면 묻는다
-  useLeaveGuard(input !== EMPTY || step !== 'occasion' ? LEAVE_COORDI : null)
+  const from = location.state?.from
+  useScreenView(step === 'occasion' ? '2-1' : '2-2')
+
+  // 코디 준비 시작(PRD 11-2 style_session_started + from). 세션마다 한 번
+  const started = useRef(null)
+  useEffect(() => {
+    if (started.current === sessionId) return
+    started.current = sessionId
+    logEvent('style_session_started', { from: FROM[from] ?? 'other' })
+  }, [sessionId, from])
 
   // 안 고른 항목: 상황 = 일상, 날짜 = 오늘, 지역 = 최근 확정 지역(없으면 계절 기준)
   const save = useMutation({
@@ -45,19 +58,22 @@ export default function SessionInputPage() {
     },
     onSuccess: (session) => {
       queryClient.setQueryData(queryKeys.session(sessionId), session)
+      // 새 조건으로 다시 고르므로 이전 추천 캐시는 버린다
+      queryClient.removeQueries({ queryKey: queryKeys.recommendations(sessionId) })
       navigate(`/sessions/${sessionId}/result`)
     },
   })
 
+  // ② 시작 상태: 지난번 [적용하기]로 저장한 칩(첫 사용이면 빈 상태). recommendation.md 4-2
   const toWish = () => {
-    setWish({}) // 보완 칩은 매번 빈 상태로 시작한다
+    setWish(styleWishStore.get())
     setStep('wish')
   }
-  // 처음 단계의 뒤로 가기: 코디 추천을 시작한 화면(홈 또는 코디 탭)으로
-  const back = () => (step === 'wish' ? setStep('occasion') : navigate(location.state?.from ?? '/coordi'))
+  // 처음 단계의 뒤로 가기: 시작한 화면으로. 코디 탭은 다시 코디 준비로 오므로 홈으로 간다.
+  const back = () => (step === 'wish' ? setStep('occasion') : navigate(from && from !== '/coordi' ? from : '/home'))
 
   return (
-    <Screen gap={16} tabs>
+    <Screen gap={16}>
       <TopBar onBack={save.isPending ? undefined : back} backLabel={step === 'wish' ? '어떤 날로 돌아가기' : '이전 화면으로'} />
       {step === 'occasion' ? (
         <OccasionStep
@@ -82,9 +98,14 @@ export default function SessionInputPage() {
           setWish={setWish}
           saving={save.isPending}
           saveError={save.isError}
-          // 보완 없이 보기: 이번 추천에만 보완 조건을 빼고 보낸다. 화면에서 고른 칩은 지우지 않아 돌아오면 그대로다.
+          // [건너뛰기]: 이번만 칩 규칙 없이. 저장한 선택은 그대로 둔다
           onSkip={() => save.mutate({ occasion: input, concerns: {} })}
-          onNext={() => save.mutate({ occasion: input, concerns: wish })}
+          // [적용하기]: 보이는 칩을 반영하고 저장한다. 0개면 저장도 비운다
+          onApply={() => {
+            styleWishStore.save(wish)
+            logEvent('look_chip_applied', { count: Object.keys(wish).length })
+            save.mutate({ occasion: input, concerns: wish })
+          }}
         />
       )}
     </Screen>

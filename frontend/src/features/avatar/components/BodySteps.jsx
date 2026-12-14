@@ -144,7 +144,7 @@ export function BodyStep({ draft, dispatch, fromPhoto, bodyPhoto, shapeText, onC
         </div>
       )}
 
-      <Section title="체격" sub="체중 반영" badge={midBadge('buildLevel')}>
+      <Section title="체격" badge={midBadge('buildLevel')}>
         <Chips label="체격" options={BUILD_LEVELS} value={v.buildLevel} onChange={(c) => set({ buildLevel: c })} layout="grid2" />
       </Section>
 

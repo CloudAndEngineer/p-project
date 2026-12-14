@@ -4,6 +4,7 @@ import { isMockApi } from '../shared/api/client.js'
 import { ToastProvider } from '../shared/ui/Toast.jsx'
 import { MockMailbox } from './MockMailbox.jsx'
 import { AppRoutes } from './routes.jsx'
+import { EventTracking } from './EventTracking.jsx'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -16,6 +17,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <ToastProvider>
+          <EventTracking />
           <AppRoutes />
           {isMockApi && <MockMailbox />}
         </ToastProvider>

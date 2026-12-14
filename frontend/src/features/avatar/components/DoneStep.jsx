@@ -1,15 +1,15 @@
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Spacer } from '../../../shared/ui/Screen.jsx'
-import { defaultItems, effectiveHeight, sourceOf, toLook } from '../model/draft.js'
+import { effectiveHeight, sourceOf, toLook } from '../model/draft.js'
 import { BONE_TYPES, BUILD_LEVELS, GLASSES, HAIR_COLORS, MORE_HAIR_COLORS, PERSONAL_COLORS, SKIN_TONES, labelOf } from '../model/options.js'
 import { AvatarFull, Progress, StepHead } from './parts.jsx'
 import styles from './avatar.module.css'
 
-// 1-10 완성. 모르는 값은 요약 줄에서 뺀다. 기본값으로 둔 항목은 [수정하기]로 그 항목부터 채울 수 있다.
-// 처음 만들었으면 홈으로, 고쳤으면 내 아바타 탭으로 돌아간다(onHome).
-export function DoneStep({ draft, editing, onFix, onHome, onNext, starting }) {
+// 1-10 완성(PRD v5 7-1, avatar.md 1-3). 요약 줄 + [수정하기](→ 1-5 얼굴 탭). 기본값 항목은 따로 안내하지 않는다.
+// 큰 버튼 하나: 옷장 최소 조건을 채웠으면 [코디 준비하기](→ 2-1), 아니면 [옷 넣기](→ R0).
+// fade: 처음 한 번만 0.4초 등장. 고친 경우(editing)에는 내 아바타(H2)로 돌아갈 작은 링크를 남긴다.
+export function DoneStep({ draft, editing, fade, closetReady, closetPending, onFix, onCoordi, onAddClothes, onMyAvatar, starting }) {
   const v = draft.values
-  const defaults = defaultItems(draft)
   const parts = [
     `${effectiveHeight(v)}cm${sourceOf(draft, 'heightCm') === 'DEFAULT' ? '(평균)' : ''}`,
     labelOf(BUILD_LEVELS, v.buildLevel),
@@ -22,29 +22,29 @@ export function DoneStep({ draft, editing, onFix, onHome, onNext, starting }) {
   return (
     <>
       <Progress stage={2} done />
-      <AvatarFull look={toLook(v)} height={300} width={210} fade alt="완성한 내 아바타" />
+      <AvatarFull look={toLook(v)} height={300} width={210} fade={fade} alt="완성한 내 아바타" />
       <StepHead title={editing ? '내 아바타를 바꿨어요' : '내 아바타가 완성됐어요'} />
       <div className={styles.summaryCard}>
         <span>{parts.join(' · ')}</span>
-        {defaults.length > 0 && (
-          <div className={styles.defaultsBox}>
-            <b>
-              기본값으로 만든 항목 {defaults.length}개 · {defaults.map((d) => d.label).join(', ')}
-            </b>
-            <span>[수정하기]를 누르면 이 항목부터 채울 수 있어요</span>
-          </div>
-        )}
-        <Button variant="outline" size="small" onClick={() => onFix(defaults[0]?.where ?? { step: 'editor', tab: 'face' })}>
+        <Button variant="outline" size="small" onClick={onFix}>
           수정하기
         </Button>
       </div>
       <Spacer />
       <div className={styles.buttons}>
-        <Button onClick={onHome}>{editing ? '내 아바타 보기' : '홈으로 가기'}</Button>
-        {!editing && (
-          <Button variant="ghost" loading={starting} onClick={onNext}>
-            바로 코디 추천받기
+        {closetReady ? (
+          <Button loading={starting} onClick={onCoordi}>
+            코디 준비하기
           </Button>
+        ) : (
+          <Button loading={closetPending} onClick={onAddClothes}>
+            옷 넣기
+          </Button>
+        )}
+        {editing && (
+          <button type="button" className={styles.link} onClick={onMyAvatar}>
+            내 아바타로 돌아가기
+          </button>
         )}
       </div>
     </>
