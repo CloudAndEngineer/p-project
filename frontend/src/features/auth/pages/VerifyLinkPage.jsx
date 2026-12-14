@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { logEvent } from '../../../shared/api/eventLog.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Screen, Spacer } from '../../../shared/ui/Screen.jsx'
@@ -9,6 +10,7 @@ import { InfoBox, StatusHeader } from '../../../shared/ui/StatusHeader.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import text from '../../../shared/ui/text.module.css'
 import { authApi } from '../api/authApi.js'
+import { signupFrom } from '../model/signupFrom.js'
 
 // 메일의 인증 링크(/verify?token=…)를 연 화면. 인증 링크는 24시간 동안 쓸 수 있다.
 export default function VerifyLinkPage() {
@@ -21,7 +23,12 @@ export default function VerifyLinkPage() {
 
   const verify = useMutation({
     mutationFn: () => authApi.verifyEmail(token),
-    onSuccess: (user) => queryClient.setQueryData(queryKeys.me, user),
+    onSuccess: (user) => {
+      queryClient.setQueryData(queryKeys.me, user)
+      // 가입 완료(PRD v5 11-2): 가입을 시작한 곳(entry · example · vote)을 함께 남긴다
+      logEvent('signup_completed', { from: signupFrom.get()?.from ?? 'entry' })
+      signupFrom.clear()
+    },
   })
   const resend = useMutation({
     mutationFn: (email) => authApi.resendVerifyEmail(email),

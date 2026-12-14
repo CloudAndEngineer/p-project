@@ -1,6 +1,5 @@
 // 투표 준비(시안 v6): 기본 질문 · 자동 마감 · 마감 결과 요약
-import { outfitOf } from '../../../shared/model/garments.js'
-import { NEITHER, neitherLabel, percent } from '../../../shared/model/poll.js'
+import { outfitOf, typeLabel } from '../../../shared/model/garments.js'
 
 const MIN = 60_000
 export const LETTERS = ['A', 'B', 'C']
@@ -50,34 +49,18 @@ export const ymd = (ms) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-// 마감 결과 요약. 최다 · 동률은 반올림한 비율이 아니라 실제 표 수로 정한다. 비교 대상은 코디 후보 + "아쉬워요".
-export function summarize(poll) {
-  const { counts, total } = poll.result
-  const letters = poll.candidates.map((c) => c.letter)
-  const none = neitherLabel(letters.length)
-  const items = [...letters.map((k) => ({ k, v: counts[k], nm: k })), { k: NEITHER, v: counts[NEITHER], nm: `“${none}”` }]
-  if (!total) return { title: '아직 받은 표가 없어요', sub: '', tops: [], tag: '' }
-  const mx = Math.max(...items.map((x) => x.v))
-  const top = items.filter((x) => x.v === mx)
-  const tops = top.map((x) => x.k)
-  const noneTop = tops.includes(NEITHER)
-  const pct = percent(mx, total)
-  if (top.length > 1) {
-    const names = top.map((x) => x.nm)
-    const joined = `${names.slice(0, -1).join(', ')}와 ${names[names.length - 1]}`
-    return { title: `${joined}가 동률이에요`, sub: `각 ${mx}표 · ${pct}`, tops, tag: noneTop ? '공동 최다' : '공동 1위' }
-  }
-  if (noneTop) return { title: `${total}명 중 ${mx}명이 “${none}”를 골랐어요`, sub: `${mx}표 · ${pct}`, tops, tag: '최다' }
-  return { title: `${tops[0]} 코디가 가장 많은 표를 받았어요`, sub: `${mx}표 · ${pct}`, tops, tag: '1위' }
-}
+// 마감 결과 요약은 방문자 화면도 쓰므로 shared에 둔다
+export { summarize } from '../../../shared/model/poll.js'
+
+// 코디 이름: 1등은 BEST, 나머지는 코디 2 · 코디 3 (result-sharing.md 1장. "AI" 표현은 쓰지 않는다)
+export const fitName = (rank) => (rank === 1 ? 'BEST' : `코디 ${rank}`)
 
 // 착장 구성 한 줄: "셔츠 · 슬랙스 · 코트"
-const TYPE_LABEL = {
-  TEE: '티셔츠', KNIT: '니트', SHIRT: '셔츠', DENIM: '데님', SLACKS: '슬랙스', SLIM: '슬림 팬츠', SHORTS: '반바지', SKIRT: '스커트',
-  COAT: '코트', PADDING: '패딩', JACKET: '재킷', SNEAKERS: '스니커즈', LOAFERS: '로퍼', BOOTS: '부츠',
-}
-export const compoText = (fit) => fit.items.filter((g) => g.slot !== 'SHOES').map((g) => TYPE_LABEL[g.type] ?? '옷').join(' · ')
-export const itemText = (g) => `${TYPE_LABEL[g.type] ?? '옷'} · ${g.colorName}`
+const shortType = (type) => typeLabel(type).split('·')[0]
+export const compoText = (fit) => fit.items.filter((g) => g.slot !== 'SHOES').map((g) => shortType(g.type)).join(' · ')
+// 코디 이름(입은 옷 나열, result-sharing.md 2장): "크림 니트 · 데님 블루 데님 팬츠 · 브라운 로퍼"
+export const garmentText = (g) => g.name ?? `${g.colorName ?? ''} ${shortType(g.type)}`.trim()
+export const outfitTitle = (fit) => fit.items.map(garmentText).join(' · ')
 
 // 핏(옷 목록) → 렌더러 착장
 const SLOT_KEY = { TOP: 'top', BOTTOM: 'bottom', OUTER: 'outer', SHOES: 'shoes' }

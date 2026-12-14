@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../shared/api/client.js'
+import { logEvent } from '../../../shared/api/eventLog.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
-import { leftText, NEITHER, neitherLabel, NOTE_MAX, NOTES_PER_VOTER, percent, REASON_MAX, REASONS, sentAtText } from '../../../shared/model/poll.js'
+import { leftText, NEITHER, neitherLabel, NOTE_MAX, NOTES_PER_VOTER, percent, REASON_MAX, REASONS, sentAtText, summarize } from '../../../shared/model/poll.js'
 import { FitAvatar } from '../../../shared/renderer/FitAvatar.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Logo } from '../../../shared/ui/Logo.jsx'
@@ -16,6 +17,24 @@ import styles from './VotePage.module.css'
 
 // 후보 2개면 크게, 3개면 작게 (시안 v6)
 const sizeOf = (count) => (count === 3 ? { width: 42, height: 146 } : { width: 58, height: 196 })
+
+// 투표 → 가입(result-sharing.md 4-1, PRD v5 7-5): 투표 뒤 결과 화면 · 마감 화면 아래 [나도 코디 추천받기].
+// 첫 화면이 ref로 소유자 닉네임을 불러 "○○님 투표에서 왔어요"를 보이고, 가입까지 from · ref를 유지한다.
+function JoinBox({ pollId, shareToken, state }) {
+  const navigate = useNavigate()
+  const join = () => {
+    logEvent('signup_started', { from: 'vote', poll_id: pollId, state })
+    navigate(`/?${new URLSearchParams({ from: 'vote', ref: shareToken, state })}`)
+  }
+  return (
+    <div className={styles.joinBox}>
+      <span className={styles.refNote}>투표 결과는 참고용이에요. 같은 사람이 다른 기기로 여러 번 투표할 수 있어요.</span>
+      <Button variant="outline" size="medium" onClick={join}>
+        나도 코디 추천받기
+      </Button>
+    </div>
+  )
+}
 
 // 친구가 공유 링크로 들어온 화면. 로그인 없이 투표 → 결과 · 한마디 → 마감.
 // 투표 전에는 집계를 보여 주지 않는다(result-sharing.md 4-1). 아바타는 기본 체형으로 그린다(D-21 미정).
@@ -54,6 +73,7 @@ export default function VotePage() {
   const vote = useMutation({
     mutationFn: () => shareApi.vote(shareToken, d.pollId, choice, choice === NEITHER ? reasons : []),
     onSuccess: (data) => {
+      logEvent('vote_cast', { choice: choice === NEITHER ? 'none' : choice, reason_count: choice === NEITHER ? reasons.length : 0, changed: changing })
       queryClient.setQueryData(key, data)
       toast(changing ? '선택을 바꿨어요' : '투표했어요')
       setChanging(false)
@@ -89,7 +109,7 @@ export default function VotePage() {
     </div>
   )
 
-  if (!open) return <ClosedView d={d} size={size} header={header} />
+  if (!open) return <ClosedView d={d} size={size} header={header} shareToken={shareToken} />
 
   // ── 투표 결과 · 한마디 ──
   if (d.myVote && !changing) {
@@ -151,6 +171,7 @@ export default function VotePage() {
           </button>
         </section>
         <NotesCard d={d} shareToken={shareToken} onError={onClosedError} />
+        <JoinBox pollId={d.pollId} shareToken={shareToken} state="result" />
       </Screen>
     )
   }
@@ -344,26 +365,64 @@ function NotesCard({ d, shareToken, onError }) {
   )
 }
 
-// 마감된 링크: 득표는 소유자만 본다. 내가 보낸 한마디는 계속 보인다.
-function ClosedView({ d, size, header }) {
+// 마감된 링크: 링크를 연 누구나(투표 안 한 사람 포함) 최종 득표 · 비율 · 1위(공동 1위 포함)를 본다.
+// 이유 칩 집계와 한마디는 소유자만 본다(result-sharing.md 4-1, PRD v5 F-10). 내가 보낸 한마디는 계속 보인다.
+function ClosedView({ d, size, header, shareToken }) {
+  const result = d.result ?? { total: 0, counts: {} }
+  const sum = summarize({ ...d, result })
+  const none = neitherLabel(d.candidates.length)
+  const count = (k) => result.counts[k] ?? 0
+  const mine = d.myVote?.choice
   return (
     <Screen width="wide" gap={14}>
       {header}
       <div role="status" className={styles.titleBlock}>
+        <span className={styles.owner}>{d.ownerNickname}님의 투표</span>
         <h1 className={styles.closedTitle}>투표가 마감됐어요.</h1>
         <span className={styles.sub}>{d.question}</span>
       </div>
-      <div className={styles.grid} style={{ gridTemplateColumns: `repeat(${d.candidates.length}, minmax(0, 1fr))` }}>
-        {d.candidates.map((c) => (
-          <div key={c.letter} className={`${styles.stage} ${styles.dim}`} style={{ height: size.height, borderRadius: 14 }}>
-            <div>
-              <FitAvatar outfit={c.outfit} width={size.width} alt={`${c.letter} 코디`} />
-            </div>
-            <span className={styles.badge}>{c.letter}</span>
-          </div>
-        ))}
-      </div>
-      <span className={styles.thanks}>최종 결과는 {d.ownerNickname}님이 확인해요. 참여해 줘서 고마워요!</span>
+      <section className={styles.card} aria-label="최종 결과">
+        <div className={styles.cardHead}>
+          <b>{sum.title}</b>
+          <span>{result.total}명 참여</span>
+        </div>
+        <div role="list" aria-label="후보별 득표" className={styles.grid} style={{ gridTemplateColumns: `repeat(${d.candidates.length}, minmax(0, 1fr))` }}>
+          {d.candidates.map((c) => {
+            const n = count(c.letter)
+            const top = sum.tops.includes(c.letter)
+            return (
+              <div key={c.letter} role="listitem" aria-label={`${c.letter} 코디 ${n}표 ${percent(n, result.total)}${top ? ', ' + sum.tag : ''}${mine === c.letter ? ', 내 선택' : ''}`} className={`${styles.resCard} ${top ? styles.resMine : ''}`}>
+                <div className={styles.stage} style={{ height: size.height }}>
+                  <div>
+                    <FitAvatar outfit={c.outfit} width={size.width} alt="" />
+                  </div>
+                  <span className={`${styles.badge} ${top ? styles.badgeOn : ''}`}>{c.letter}</span>
+                </div>
+                <div className={styles.resBody}>
+                  <span className={styles.resLabel}>
+                    <b>{c.letter} 코디</b>
+                    {top && <span className={styles.mine}>{sum.tag}</span>}
+                  </span>
+                  <span className={styles.resNum}>
+                    {n}표 · <b>{percent(n, result.total)}</b>
+                  </span>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <div className={`${styles.noneRow} ${sum.tops.includes(NEITHER) ? styles.resMine : ''}`}>
+          <span>
+            {none}
+            {sum.tops.includes(NEITHER) && <span className={styles.mine}>{sum.tag}</span>}
+          </span>
+          <span>
+            {count(NEITHER)}표 · <b>{percent(count(NEITHER), result.total)}</b>
+          </span>
+        </div>
+      </section>
+      <span className={styles.thanks}>참여해 줘서 고마워요!</span>
+      <JoinBox pollId={d.pollId} shareToken={shareToken} state="closed" />
       {d.myNotes.length > 0 && (
         <div className={styles.noteCard}>
           <span className={styles.myNotesTitle}>

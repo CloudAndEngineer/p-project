@@ -34,79 +34,7 @@
   text-align: center;
 }
 
-/* 계정 메뉴 */
-.account {
-  position: relative;
-}
-
-.accountButton {
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid var(--color-line);
-  border-radius: 999px;
-  background: var(--color-card);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.accountButton svg {
-  fill: none;
-  stroke: var(--color-olive);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-
-.accountButton[aria-expanded='true'] {
-  border-color: var(--color-olive);
-  background: var(--color-olive-light);
-}
-
-.caret {
-  font-size: 11px;
-  color: var(--color-ink-muted);
-}
-
-.menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 30;
-  min-width: 150px;
-  padding: 6px;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: var(--color-card);
-  box-shadow: 0 8px 24px rgba(41, 40, 34, 0.12);
-}
-
-.menuItem {
-  cursor: pointer;
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-}
-
-.menuItem:hover,
-.menuItem:focus-visible {
-  background: var(--color-olive-light);
-  outline: none;
-}
-
-/* 미리보기 + 수정 버튼 한 묶음: 같은 너비, 넓은 화면에서는 최대 너비로 가운데 */
+/* 미리보기 · 값 · 버튼 한 묶음: 넓은 화면에서는 최대 너비로 가운데 */
 .preview {
   width: 100%;
   max-width: 340px;
@@ -130,7 +58,7 @@
   color: var(--color-ink);
 }
 
-/* 미리보기 높이: 아바타(폭 96 → 약 300px)가 머리부터 신발까지 들어가는 높이. 세로가 짧은 화면에서는 줄여 수정 버튼이 첫 화면에 보이게 */
+/* 미리보기 높이: 아바타(폭 96 → 약 300px)가 머리부터 신발까지 들어가는 높이 */
 .stage {
   height: 372px;
 }
@@ -139,4 +67,117 @@
   .stage {
     height: 330px;
   }
+}
+
+/* ── 값과 출처 ── */
+.values {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 4px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+
+.valueRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  font-size: 14px;
+}
+
+.valueRow + .valueRow {
+  border-top: 1px solid var(--color-line-soft);
+}
+
+.valueRow dt {
+  color: var(--color-ink-muted);
+}
+
+.valueRow dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-line-soft);
+  color: var(--color-ink-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.badgePhoto {
+  background: var(--color-olive-light);
+  color: var(--color-olive);
+}
+
+.badgeUser {
+  background: var(--color-olive);
+  color: #fff;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ── 계정: 사진 이용 동의 · 로그아웃 · 계정 삭제 ── */
+.account {
+  width: 100%;
+  max-width: 340px;
+  margin: 8px auto 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--color-line);
+}
+
+.accountRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-line-soft);
+}
+
+.accountText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.accountText .sub {
+  text-align: left;
+}
+
+.accountLink {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-line-soft);
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.accountLink:focus-visible {
+  outline: 2px solid var(--color-olive);
+  outline-offset: 2px;
+}
+
+.danger {
+  color: var(--color-error-text);
 }

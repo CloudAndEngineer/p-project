@@ -1,6 +1,6 @@
 // 얼굴·전신 사진을 브라우저 안에서 MediaPipe로 분석한다. 사진은 서버로 보내지 않는다(NFR-01, 설계 문서 2.1-3).
 // 내려받는 것은 MediaPipe 모델 파일뿐이다(Google 저장소). WASM은 앱과 함께 배포한다.
-// Design Ref: §2.4-1 아바타 생성 — 특징점·포즈·분할 → 얼굴형·피부톤·퍼스널컬러·머리 모양·체격·골격 후보
+// Design Ref: avatar.md 1-2 — 특징점·포즈·분할 → 얼굴형·피부톤·퍼스널컬러·머리 모양·안경·체격(4종)·체형 후보
 // 분석 방식은 디자인 시안 "아바타 생성 흐름 v2"의 mp-analyze.js를 옮기고, 결과를 설계 문서의 코드값으로 바꿨다.
 // 시안 v5: 키는 사진으로 알 수 없어 추정하지 않는다. 성별도 추정하지 않는다.
 // 사진 품질 문제(옆얼굴·어두움·여러 명·발끝 잘림·헐렁한 옷)는 issues로 돌려주고, 화면이 [다시 올리기]/[이대로 진행]을 묻는다.
@@ -59,6 +59,36 @@ function nearestHair(rgb) {
   return best
 }
 
+// 안경 어림(avatar.md 1-2 "얼굴 분석 → 안경"). Face Landmarker는 안경을 알려 주지 않으므로 밝기로 어림한다:
+// 콧등(두 눈 안쪽 끝 사이)과 두 눈 아래에서 피부보다 크게 어두운 가로줄이 있으면 안경테로 본다.
+// 무테는 거의 잡지 못하고 정확도도 검증 전이라, 감지하면 늘 "확인 필요"로 둔다(glassesLow).
+const lum = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b
+function darkestRow(ctx, x0, x1, y0, y1) {
+  const left = Math.max(0, Math.round(Math.min(x0, x1))), w = Math.max(1, Math.round(Math.abs(x1 - x0)))
+  let min = Infinity
+  for (let y = Math.max(0, Math.round(Math.min(y0, y1))); y <= Math.round(Math.max(y0, y1)); y++) {
+    const d = ctx.getImageData(left, y, w, 1).data
+    let sum = 0
+    for (let i = 0; i < d.length; i += 4) sum += lum(d[i], d[i + 1], d[i + 2])
+    min = Math.min(min, sum / (d.length / 4))
+  }
+  return min
+}
+function detectGlasses(ctx, P, cheekW, skinRGB) {
+  const skin = lum(...skinRGB)
+  if (!skin) return false
+  const drop = (v) => (skin - v) / skin
+  const ix0 = P(133)[0], ix1 = P(362)[0]
+  const bw = ix1 - ix0
+  const bridge = darkestRow(ctx, ix0 + bw * 0.2, ix1 - bw * 0.2, P(168)[1], P(6)[1])
+  const rim = (outer, inner, lower) => {
+    const cx = (P(outer)[0] + P(inner)[0]) / 2, half = Math.abs(P(outer)[0] - P(inner)[0]) * 0.3
+    return darkestRow(ctx, cx - half, cx + half, P(lower)[1] + cheekW * 0.03, P(lower)[1] + cheekW * 0.12)
+  }
+  const rims = [rim(33, 133, 145), rim(263, 362, 374)]
+  return drop(bridge) > 0.35 || rims.every((r) => drop(r) > 0.35)
+}
+
 export async function analyzeFace(file, { onRetry } = {}) {
   const c = await fileToCanvas(file)
   const W = c.width, H = c.height, ctx = c.getContext('2d', { willReadFrequently: true })
@@ -87,6 +117,12 @@ export async function analyzeFace(file, { onRetry } = {}) {
   const ita = (Math.atan2(Ls - 50, bs) * 180) / Math.PI
   const hue = (Math.atan2(bs, as) * 180) / Math.PI
   if (Ls < 35) issues.push('DARK')
+  let glasses = false
+  try {
+    glasses = detectGlasses(ctx, P, cheekW, skinRGB)
+  } catch {
+    glasses = false
+  }
 
   // 머리카락(분할 1번)으로 퍼스널컬러 대비·머리색·길이·앞머리를 어림한다. 못 찾으면 머리는 "확인 필요"로 둔다.
   let hairL = null, hairColor = null, hairLength = null, bangs = null, hairLow = true
@@ -145,8 +181,11 @@ export async function analyzeFace(file, { onRetry } = {}) {
       ...(hairColor && { hairColor }),
       ...(hairLength && { hairLength }),
       ...(bangs && { bangs }),
+      // 감지되면 1-4에서 켜진 채로 시작(avatar.md 1-4). 테 모양은 알 수 없어 1-4 토글과 같은 둥근테로 둔다.
+      ...(glasses && { glasses: 'ROUND' }),
     },
     hairLow,
+    glassesLow: glasses,
     issues,
   }
 }
@@ -200,7 +239,9 @@ export async function analyzeBody(file, { onRetry } = {}) {
 
   const shoulderR = sW / totalH, waistR = wW / sW, hipR = hW / sW, areaN = area / (totalH * totalH)
   if (waistR > 0.93) issues.push('LOOSE')
-  const buildLevel = areaN < 0.085 ? 'SLIM' : areaN < 0.115 ? 'REGULAR' : 'VOLUME'
+  // 체격 판정 순서(avatar.md 1-7, 안): 전체 폭이 좁으면 마른 편 → 허리÷어깨가 크면 통통한 편 → 어깨÷허리가 크면 근육형 → 그 외 보통.
+  // 기준 수치는 문서에 없어(추가 조사 필요) 임시값이다.
+  const buildLevel = areaN < 0.085 ? 'SLIM' : waistR > 0.86 || areaN > 0.13 ? 'VOLUME' : sW / Math.max(1, wW) > 1.45 ? 'MUSCULAR' : 'REGULAR'
   const boneType = hipR > 0.98 && waistR < 0.8 ? 'WAVE' : shoulderR > 0.27 ? 'NATURAL' : 'STRAIGHT'
   const n = (x, y) => [x / W, y / H]
   const nl = (i) => [L[i].x, L[i].y]

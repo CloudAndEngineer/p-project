@@ -1,7 +1,4 @@
-import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ConfirmDialog } from './ConfirmDialog.jsx'
-import { activeLeaveGuard } from './leaveGuard.js'
+import { Link, useLocation } from 'react-router-dom'
 import styles from './TabBar.module.css'
 
 // 로그인 뒤 화면의 하단 탭. 지금 화면이 속한 탭을 주소로 정한다(홈 카드로 들어와도, 주소를 직접 쳐도, 새로고침해도 같다).
@@ -47,8 +44,8 @@ const ICON = {
 
 const TABS = [
   { to: '/home', label: '홈', icon: 'home' },
-  { to: '/closet', label: '옷장', icon: 'closet' },
   { to: '/coordi', label: '코디', icon: 'coordi' },
+  { to: '/closet', label: '옷장', icon: 'closet' },
   { to: '/avatar', label: '내 아바타', icon: 'avatar' },
 ]
 
@@ -69,26 +66,15 @@ function tabOf(pathname) {
   return null
 }
 
+// 단계 화면에는 탭이 없으므로(PRD v5 7-0) 떠날 때 묻는 확인 창도 두지 않는다.
 export function TabBar() {
   const { pathname } = useLocation()
-  const navigate = useNavigate()
   const active = tabOf(pathname)
-  // 저장하지 않은 입력이 있으면 바로 옮기지 않고 확인 모달을 연다. 모달이 열린 동안 화면 · 활성 탭은 그대로다.
-  const [pending, setPending] = useState(null) // { to, guard }
-  const onTab = (e, to) => {
-    if (pathname === to) return
-    const guard = activeLeaveGuard()
-    if (!guard) return
-    e.preventDefault()
-    setPending({ to, guard })
-  }
   return (
-    <>
     <nav className={styles.bar} aria-label="주요 메뉴">
       <div className={styles.inner}>
         {TABS.map((t) => (
-          <Link key={t.to} to={t.to} aria-current={active === t.to ? 'page' : undefined} className={`${styles.tab} ${active === t.to ? styles.on : ''}`}
-            onClick={(e) => onTab(e, t.to)}>
+          <Link key={t.to} to={t.to} aria-current={active === t.to ? 'page' : undefined} className={`${styles.tab} ${active === t.to ? styles.on : ''}`}>
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" className={styles.icon}>
               {ICON[t.icon]}
             </svg>
@@ -97,24 +83,5 @@ export function TabBar() {
         ))}
       </div>
     </nav>
-    {pending && (
-      <ConfirmDialog
-        title={pending.guard.title}
-        body={pending.guard.body}
-        cancelLabel={pending.guard.stay}
-        cancelVariant="primary"
-        confirmLabel={pending.guard.leave}
-        confirmVariant="outline"
-        stacked
-        onCancel={() => setPending(null)}
-        onConfirm={() => {
-          // 이번 입력은 화면이 닫히면서 정리된다(저장하지 않은 사진 주소도 화면이 지운다)
-          const { to } = pending
-          setPending(null)
-          navigate(to)
-        }}
-      />
-    )}
-    </>
   )
 }

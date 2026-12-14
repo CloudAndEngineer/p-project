@@ -1328,3 +1328,356 @@
 .detailActions > * {
   flex: 1;
 }
+
+/* ── v5 동기화(wardrobe.md 1-1 R0 · Q2 · R3 · R4 · R5 · R6) ── */
+.headingAside {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.headingText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.badgeInline {
+  margin: 0 0 0 6px;
+}
+
+.noteStrong {
+  font-weight: 700;
+  color: var(--color-olive);
+}
+
+/* R0 · Q1 최소 조건 진행 표시 */
+.needBar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--color-olive-light);
+}
+
+.needText {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-olive);
+}
+
+.needChips {
+  display: flex;
+  gap: 6px;
+}
+
+.needChip {
+  padding: 3px 10px;
+  border: 1.5px dashed var(--color-olive);
+  border-radius: 99px;
+  font-size: 11.5px;
+  color: var(--color-olive);
+  background: var(--color-card);
+}
+
+.needChipOk {
+  border-style: solid;
+  background: var(--color-olive);
+  color: #fff;
+}
+
+.moreButton {
+  padding: 12px;
+  border: 1.5px dashed var(--color-olive);
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-olive);
+  cursor: pointer;
+}
+
+/* Q2 */
+.makeStep {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.shadeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.makePreview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-card);
+}
+
+/* R3 */
+.foundRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.foundChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1.5px solid var(--color-line);
+  border-radius: 99px;
+  background: var(--color-card);
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.foundChipOn {
+  border-color: var(--color-olive);
+  font-weight: 700;
+}
+
+.foundState {
+  color: var(--color-ink-muted);
+}
+
+.colorTrio {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.trioCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  text-align: center;
+  color: var(--color-ink-muted);
+}
+
+.trioImage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 112px;
+  overflow: hidden;
+  border: 1px solid var(--color-line-soft);
+  border-radius: 10px;
+  background: var(--color-card);
+}
+
+.trioImage img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.allSame {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--color-olive);
+  border-radius: 12px;
+  background: var(--color-olive-light);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--color-olive);
+  cursor: pointer;
+}
+
+.stickyFoot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 10px 0 calc(8px + env(safe-area-inset-bottom));
+  background: var(--color-page);
+}
+
+/* R4 */
+.colorJump {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--color-olive);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.colorJump:disabled {
+  color: inherit;
+  text-decoration: none;
+  cursor: default;
+}
+
+.reason {
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+/* R5 */
+.chipCaption {
+  align-self: center;
+  margin-right: 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-ink-muted);
+}
+
+.chipSame {
+  border-color: #9cc59a;
+  background: #e8f4e6;
+  color: #2f6b31;
+  cursor: default;
+}
+
+.chipDiff {
+  border-color: #eab47a;
+  background: #fdeedd;
+  color: #9a5414;
+  cursor: default;
+}
+
+/* 저장 뒤 토스트 */
+.savedToast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bottom-reserve, 0px) + 14px + env(safe-area-inset-bottom));
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(440px, calc(100% - 28px));
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--color-card);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  transform: translateX(-50%);
+}
+
+.savedToastText {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.savedToastCheck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-olive);
+  color: #fff;
+  font-size: 12px;
+}
+
+.savedToastReady {
+  font-size: 15px;
+  color: var(--color-olive);
+}
+
+/* R6 */
+.closetCell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.boughtButton {
+  padding: 5px 6px;
+  border: 1px solid var(--color-olive);
+  border-radius: 8px;
+  background: var(--color-card);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-olive);
+  cursor: pointer;
+}
+
+.outfitList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outfitCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-card);
+  font: inherit;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.outfitText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.outfitDetail {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.outfitItems {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+}
+
+.outfitItems li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.outfitDeleted {
+  color: var(--color-ink-muted);
+  text-decoration: line-through;
+}

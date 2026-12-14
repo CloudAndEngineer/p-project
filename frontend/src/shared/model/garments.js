@@ -25,7 +25,7 @@ export const GARMENT_TYPES = [
   { code: 'SLIM', slot: 'BOTTOM', label: '슬림 팬츠', kind: 'slim', formality: 3, seasons: ['SPRING', 'FALL', 'WINTER'] },
   { code: 'SHORTS', slot: 'BOTTOM', label: '반바지', kind: 'shorts', formality: 1, seasons: ['SUMMER'] },
   { code: 'SKIRT', slot: 'BOTTOM', label: '스커트', kind: 'skirt', formality: 3, seasons: ['SPRING', 'SUMMER', 'FALL'] },
-  { code: 'JACKET', slot: 'OUTER', label: '재킷·카디건', kind: 'jacket', formality: 3, seasons: ['SPRING', 'FALL'] },
+  { code: 'JACKET', slot: 'OUTER', label: '자켓·카디건', kind: 'jacket', formality: 3, seasons: ['SPRING', 'FALL'] },
   { code: 'COAT', slot: 'OUTER', label: '코트', kind: 'coat', formality: 4, seasons: ['FALL', 'WINTER'] },
   { code: 'PADDING', slot: 'OUTER', label: '패딩', kind: 'padding', formality: 2, seasons: ['WINTER'] },
   { code: 'LONG_PADDING', slot: 'OUTER', label: '롱패딩', kind: 'padding', long: true, formality: 1, seasons: ['WINTER'] },

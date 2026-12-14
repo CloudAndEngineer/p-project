@@ -493,3 +493,18 @@
 .missingTitle {
   font-size: 15px;
 }
+
+/* 투표 → 가입(result-sharing.md 4-1) · "참고용" 안내 */
+.joinBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.refNote {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+  text-align: center;
+}

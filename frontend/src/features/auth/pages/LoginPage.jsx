@@ -151,7 +151,7 @@ export default function LoginPage() {
           <Alert tone="error" id="lerr">
             <span>로그인 시도가 너무 많아요. 잠시 후 다시 시도해 주세요.</span>
             <span className={styles.lockDetail}>
-              남은 시간 <b className={styles.tabular}>{formatMinSec(lock.remaining)}</b> · 카카오·Google 로그인은 지금도 쓸 수 있어요
+              남은 시간 <b className={styles.tabular}>{formatMinSec(lock.remaining)}</b> · Google 로그인은 지금도 쓸 수 있어요
             </span>
           </Alert>
         )}
