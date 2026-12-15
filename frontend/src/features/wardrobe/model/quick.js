@@ -23,8 +23,8 @@ const LIST = [
     ['skirt', '스커트(미디)', 'SKIRT', '검정', { length: 'MIDI' }],
   ]],
   ['OUTER', [
-    ['jacket', '자켓', 'JACKET', '검정', { collar: 'LAPEL', closure: 'BUTTON' }],
-    ['coat', '코트', 'COAT', '카멜', { collar: 'LAPEL' }],
+    ['jacket', '자켓', 'JACKET', '검정'],
+    ['coat', '코트', 'COAT', '카멜'],
     ['light', '경량 패딩', 'PADDING', '검정'],
     ['short', '숏패딩', 'PADDING', '검정'],
     ['longpad', '롱패딩', 'LONG_PADDING', '검정'],

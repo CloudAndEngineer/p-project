@@ -2,7 +2,7 @@
 // 로그인 방식은 D-06에서 아직 정하지 않았다. 아래 /auth 경로와 오류 코드는 시안 흐름을 따른 초안이다.
 // 데이터는 localStorage에 두어, 메일 링크를 열거나 새로고침해도 이어진다.
 
-import { isAttrValue } from '../../model/garments.js'
+import { attrsOfType, isAttrValue, templateOf } from '../../model/garments.js'
 import { ADMIN_PERIODS, adminSummary } from './mockAdmin.js'
 import { applyTagEdit, garmentView, isCropImage, isMockColor, isMockType, newCandidate, newRegistered, recommendForCandidate, recommendForSession, runMockTagging, seedGarments, validateRegistered } from './mockGarments.js'
 import { NOTE_MAX, NOTES_PER_VOTER, outfitOfFit, ownerPollView, pollInputErrors, refreshPoll, seedPolls, visitorPollView, voteInputError } from './mockPolls.js'
@@ -60,6 +60,14 @@ function load() {
         db.accounts[email].userId ??= i + 1
       })
       if (!db.accounts[ADMIN_EMAIL]) db.accounts[ADMIN_EMAIL] = { ...ADMIN_ACCOUNT, userId: nextUserId(db) }
+      // 추천 점수에 쓰지 않아 없앤 속성(소매 · 카라 · 여밈 · 무늬 · 프린트 · 소재, 2026-12-16)은 지우고 템플릿을 다시 만든다
+      for (const g of db.garments ?? []) {
+        if (!g.attrs) continue
+        const keys = new Set(attrsOfType(g.type).map((s) => s.key))
+        g.attrs = Object.fromEntries(Object.entries(g.attrs).filter(([k]) => keys.has(k)))
+        if (g.attrSources) g.attrSources = Object.fromEntries(Object.entries(g.attrSources).filter(([k]) => keys.has(k)))
+        if (g.colorHex && g.type) g.template = templateOf(g.type, g.colorHex, g.attrs)
+      }
       // 카카오 로그인은 MVP 밖(PRD v5 부록 B)
       delete db.accounts['minji@kakao.com']
       if (db.sessionEmail && !db.accounts[db.sessionEmail]) db.sessionEmail = null
