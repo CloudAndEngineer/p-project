@@ -2,13 +2,15 @@ import { Button } from '../../../shared/ui/Button.jsx'
 import { Spacer } from '../../../shared/ui/Screen.jsx'
 import { effectiveHeight, sourceOf, toLook } from '../model/draft.js'
 import { BONE_TYPES, BUILD_LEVELS, GLASSES, HAIR_COLORS, MORE_HAIR_COLORS, PERSONAL_COLORS, SKIN_TONES, labelOf } from '../model/options.js'
+import { MyModelCard } from './MyModelCard.jsx'
 import { AvatarFull, Progress, StepHead } from './parts.jsx'
 import styles from './avatar.module.css'
 
 // 1-10 완성(PRD v5 7-1, avatar.md 1-3). 요약 줄 + [수정하기](→ 1-5 얼굴 탭). 기본값 항목은 따로 안내하지 않는다.
 // 큰 버튼 하나: 옷장 최소 조건을 채웠으면 [코디 준비하기](→ 2-1), 아니면 [옷 넣기](→ R0).
 // fade: 처음 한 번만 0.4초 등장. 고친 경우(editing)에는 내 아바타(H2)로 돌아갈 작은 링크를 남긴다.
-export function DoneStep({ draft, editing, fade, closetReady, closetPending, onFix, onCoordi, onAddClothes, onMyAvatar, starting }) {
+// 요약 아래에 실사 내 모델(PRD v5 5-1): facePhoto · bodyPhoto는 분석에 쓴 사진 파일. 새로 만든 경우(autoModel)만 사진 없는 ①을 바로 시작한다.
+export function DoneStep({ draft, editing, fade, closetReady, closetPending, onFix, onCoordi, onAddClothes, onMyAvatar, starting, facePhoto, bodyPhoto, autoModel }) {
   const v = draft.values
   const parts = [
     `${effectiveHeight(v)}cm${sourceOf(draft, 'heightCm') === 'DEFAULT' ? '(평균)' : ''}`,
@@ -30,6 +32,7 @@ export function DoneStep({ draft, editing, fade, closetReady, closetPending, onF
           수정하기
         </Button>
       </div>
+      <MyModelCard facePhoto={facePhoto} bodyPhoto={bodyPhoto} auto={autoModel} />
       <Spacer />
       <div className={styles.buttons}>
         {closetReady ? (

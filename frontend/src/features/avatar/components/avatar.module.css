@@ -1003,3 +1003,46 @@
   flex: none;
   height: calc(78px + env(safe-area-inset-bottom));
 }
+
+/* ── 실사 내 모델(PRD v5 5-1) */
+.modelCard {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.modelHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.modelImage {
+  align-self: center;
+  width: 160px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--color-line-soft);
+}
+
+.modelBusy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-ink-muted);
+}
+
+.modelConsent {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
