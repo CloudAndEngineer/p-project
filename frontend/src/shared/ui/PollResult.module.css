@@ -1,0 +1,377 @@
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  font-size: var(--type-title-sm);
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: var(--tracking-heading);
+}
+
+.titleEmpty {
+  color: var(--color-ink-muted);
+}
+
+.sub {
+  font-size: var(--type-meta);
+  color: var(--color-ink-muted);
+}
+
+/* 후보 카드: 나란히, 착장 → 이름 → 득표 수 → 태그. 정보 카드라 연회색 바탕, 최다 득표만 굵은 테두리로 강조 */
+.cards {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 6px 10px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-panel);
+  background: var(--color-line-soft);
+  text-align: center;
+}
+
+.cardTop {
+  border-color: var(--color-ink);
+  background: var(--color-card);
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  margin-bottom: 6px;
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.letter {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--color-line);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-ink);
+}
+
+.letterTop {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: #fff;
+}
+
+.ai {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--color-ink-muted);
+}
+
+.name {
+  font-size: var(--type-meta);
+  color: var(--color-ink-muted);
+}
+
+.votes {
+  font-size: var(--type-title-sm);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  min-height: 20px;
+}
+
+.tagTop,
+.tagMine {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.tagTop {
+  background: var(--color-ink);
+  color: #fff;
+}
+
+.tagMine {
+  border: 1px solid var(--color-ink);
+  color: var(--color-ink);
+}
+
+/* 아쉬워요: 그림 없이 한 줄 */
+.none {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  border: 2px solid transparent;
+  border-radius: var(--radius-panel);
+  background: var(--color-line-soft);
+}
+
+.noneTop {
+  border-color: var(--color-ink);
+  background: var(--color-card);
+}
+
+.noneName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--type-body);
+  font-weight: 700;
+}
+
+.none .votes {
+  font-size: var(--type-control);
+}
+
+/* ═══ 최다 득표 강조: 로즈 강조색(흰 바탕 대비 6:1 이상) ═══ */
+.result {
+  --hl: #c2185b;
+  --hl-soft: #fff2f6;
+}
+
+.cards {
+  padding-top: 12px;
+}
+
+.card {
+  position: relative;
+}
+
+.cardTop {
+  border-color: var(--hl);
+  background: var(--hl-soft);
+  box-shadow: 0 6px 18px rgba(194, 24, 91, 0.14);
+}
+
+/* 카드 위쪽에 걸친 리본 */
+.ribbon {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--hl);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(194, 24, 91, 0.3);
+}
+
+.cardTop .letter {
+  background: var(--hl);
+  border-color: var(--hl);
+  color: #fff;
+}
+
+.cardTop .name {
+  color: var(--hl);
+  font-weight: 700;
+}
+
+.cardTop .votes {
+  color: var(--hl);
+}
+
+/* 아쉬워요가 최다일 때 */
+.noneTop {
+  border-color: var(--hl);
+  background: var(--hl-soft);
+}
+
+.noneTop .votes {
+  color: var(--hl);
+}
+
+.tagTop {
+  background: var(--hl);
+}
+
+/* 연핑크로 자연스럽게(진한 로즈 테두리 대신): 테두리 · 바탕 · 리본은 옅게, 글자만 차분한 로즈 */
+.result {
+  --hl-line: #f3c4d3;
+  --hl-soft: #fff6f9;
+  --hl-chip: #fde4ec;
+  --hl-ink: #a8395f;
+}
+
+.cardTop {
+  border-color: var(--hl-line);
+  background: var(--hl-soft);
+  box-shadow: 0 4px 14px rgba(232, 140, 170, 0.18);
+}
+
+.ribbon {
+  background: var(--hl-chip);
+  color: var(--hl-ink);
+  box-shadow: none;
+  border: 1px solid var(--hl-line);
+}
+
+.cardTop .letter {
+  background: var(--hl-chip);
+  border-color: var(--hl-line);
+  color: var(--hl-ink);
+}
+
+.cardTop .name {
+  color: var(--hl-ink);
+}
+
+.cardTop .votes {
+  color: var(--color-ink);
+}
+
+.noneTop {
+  border-color: var(--hl-line);
+  background: var(--hl-soft);
+}
+
+.noneTop .votes {
+  color: var(--color-ink);
+}
+
+.tagTop {
+  background: var(--hl-chip);
+  color: var(--hl-ink);
+}
+
+/* 아바타 사진(회색 스튜디오)과 카드가 겹쳐 보이지 않게: 카드는 흰 바탕 + 얇은 테두리, 사진만 밝은 중성 판 */
+.card {
+  background: var(--color-card);
+  border: 1px solid #e6e6e6;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.cardTop {
+  background: var(--color-card);
+  border: 2px solid var(--hl-line);
+  box-shadow: 0 4px 14px rgba(232, 140, 170, 0.18);
+}
+
+/* 아쉬워요: 흰 카드 + 테두리로 후보 카드와 같은 무게 */
+.none {
+  background: var(--color-card);
+  border: 1px solid #e6e6e6;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.noneName {
+  color: var(--color-ink);
+}
+
+.noneTop {
+  background: var(--color-card);
+  border: 2px solid var(--hl-line);
+}
+
+/* 최다 득표: 연핑크 바탕 + 조금 더 분명한 핑크 테두리 + 채운 리본으로 확실히 */
+.result {
+  --hl-line: #eba3bb;
+  --hl-soft: #fff0f5;
+  --hl-chip: #f7c9d8;
+  --hl-ink: #9c2c55;
+}
+
+.cardTop {
+  background: var(--hl-soft);
+  border: 2px solid var(--hl-line);
+  box-shadow: 0 6px 18px rgba(214, 102, 140, 0.2);
+}
+
+.ribbon {
+  background: var(--hl-chip);
+  border-color: var(--hl-line);
+  color: var(--hl-ink);
+}
+
+.cardTop .votes {
+  color: var(--hl-ink);
+}
+
+/* 둘 다 아쉬워요: 아이콘 + 진한 테두리로 하나의 선택지처럼 또렷하게 */
+.none {
+  min-height: 60px;
+  border: 1.5px solid #cfcfcf;
+  background: var(--color-card);
+}
+
+.noneName {
+  gap: 10px;
+  font-size: var(--type-control);
+}
+
+.noneIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-line-soft);
+  color: var(--color-ink-muted);
+}
+
+.none .votes {
+  font-size: var(--type-title-sm);
+}
+
+.noneTop {
+  background: var(--hl-soft);
+  border: 2px solid var(--hl-line);
+}
+
+.noneTop .noneIcon {
+  background: var(--hl-chip);
+  color: var(--hl-ink);
+}
+
+.noneTop .votes {
+  color: var(--hl-ink);
+}
