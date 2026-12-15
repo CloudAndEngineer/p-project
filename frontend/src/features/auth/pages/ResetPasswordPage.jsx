@@ -41,6 +41,26 @@ export default function ResetPasswordPage() {
     )
   }
 
+  // 링크 확인 요청 자체가 실패한 경우(네트워크 · 서버 오류)는 만료된 링크와 구분한다
+  const checkFailed = check.isError && !(check.error?.status >= 400 && check.error?.status < 500)
+  if (checkFailed) {
+    return (
+      <Screen gap={16} status>
+        <StatusHeader icon="warn" title="링크를 확인하지 못했어요" titleRole="alert">
+          <p className={text.lead}>인터넷 연결을 확인하고 다시 시도해 주세요. 링크는 아직 쓸 수 있을 수 있어요.</p>
+        </StatusHeader>
+        <Spacer />
+        <div className={text.stack}>
+          <Button onClick={() => check.refetch()} loading={check.isFetching}>
+            다시 시도
+          </Button>
+          <Button variant="ghost" size="small" onClick={() => navigate('/login')}>
+            로그인으로 돌아가기
+          </Button>
+        </div>
+      </Screen>
+    )
+  }
   if (!token || check.isError) {
     return (
       <Screen gap={16} status>

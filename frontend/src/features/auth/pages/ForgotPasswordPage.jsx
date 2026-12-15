@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
+import { Alert } from '../../../shared/ui/Alert.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Screen, Spacer } from '../../../shared/ui/Screen.jsx'
 import { TextField } from '../../../shared/ui/TextField.jsx'
@@ -57,8 +58,11 @@ export default function ForgotPasswordPage() {
           onChange={(e) => setEmail(e.target.value)}
           error={tried ? error : ''}
         />
+        {send.isError && (
+          <Alert tone="error">재설정 링크를 보내지 못했어요. 잠시 후 다시 시도해 주세요.</Alert>
+        )}
         <Button type="submit" loading={send.isPending}>
-          {send.isPending ? '보내는 중…' : '재설정 링크 보내기'}
+          {send.isPending ? '보내는 중…' : send.isError ? '다시 보내기' : '재설정 링크 보내기'}
         </Button>
       </form>
       <Spacer />
