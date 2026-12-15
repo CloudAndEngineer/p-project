@@ -136,6 +136,8 @@ const routes = [
     db.sessions = db.sessions.filter((s) => s.owner !== email)
     db.garments = db.garments.filter((g) => g.owner !== email)
     for (const [id, job] of Object.entries(db.jobs ?? {})) if (job.owner === email) delete db.jobs[id]
+    if (db.fittingModels) delete db.fittingModels[email]
+    for (const [id, job] of Object.entries(db.fittingJobs ?? {})) if (job.owner === email) delete db.fittingJobs[id]
     for (const [id, poll] of Object.entries(db.polls ?? {})) {
       if (poll.owner !== email && !sessionIds.has(poll.sessionId)) continue
       delete db.shares[poll.shareToken]
@@ -273,6 +275,43 @@ const routes = [
     acc.avatar = { ...body, status: 'READY', updatedAt: new Date().toISOString() }
     save(db)
     return ok(acc.avatar)
+  }],
+
+  // 실사 내 모델(PRD v5 5-1, 백엔드 fitting 모듈). 가짜 제공자: 크레딧 없이 3초 뒤에 그림을 돌려준다.
+  ['GET', /^\/fitting\/status$/, (db) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    return ok({ provider: 'fake', dailyLimit: MOCK_FITTING_LIMIT, usedToday: mockFittingUsedToday(db), model: db.fittingModels?.[db.sessionEmail] ?? null })
+  }],
+  ['POST', /^\/fitting\/person-models$/, (db, body) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    if (!db.accounts[db.sessionEmail].hasAvatar) return fail(409, 'AVATAR_REQUIRED', '먼저 아바타를 만들어 주세요')
+    if (mockFittingUsedToday(db) >= MOCK_FITTING_LIMIT) return fail(429, 'DAILY_LIMIT', '오늘 입혀 보기를 모두 썼어요. 내일 다시 할 수 있어요')
+    if (body.faceReference != null && !/^data:image\/(jpeg|png|webp);base64,/.test(body.faceReference)) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { faceReference: 'IMAGE_FORMAT' } })
+    const jobId = `fit-${newToken()}`
+    db.fittingJobs = { ...(db.fittingJobs ?? {}), [jobId]: { owner: db.sessionEmail, kind: 'PERSON_MODEL', face: Boolean(body.faceReference), createdAt: Date.now() } }
+    save(db)
+    return ok(mockFittingJobView(db, jobId), 202)
+  }],
+  ['PUT', /^\/fitting\/model\/photo$/, (db, body) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    if (!/^data:image\/(jpeg|png|webp);base64,/.test(body.image ?? '')) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { image: 'IMAGE_FORMAT' } })
+    db.fittingModels = { ...(db.fittingModels ?? {}), [db.sessionEmail]: { imageUrl: body.image, source: 'PHOTO' } }
+    save(db)
+    return ok(db.fittingModels[db.sessionEmail])
+  }],
+  ['DELETE', /^\/fitting\/model$/, (db) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    if (db.fittingModels) delete db.fittingModels[db.sessionEmail]
+    save(db)
+    return ok(null, 204)
+  }],
+  ['GET', /^\/fitting\/jobs\/([^/]+)$/, (db, _b, [jobId]) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    const job = db.fittingJobs?.[jobId]
+    if (!job || job.owner !== db.sessionEmail) return fail(404, 'NOT_FOUND', '작업을 찾을 수 없어요')
+    const view = mockFittingJobView(db, jobId)
+    save(db)
+    return ok(view)
   }],
 
   ['POST', /^\/sessions$/, (db, body) => {
@@ -680,6 +719,30 @@ function savedOutfitCopy(s, fit, now) {
     weather: w && w.source !== 'SEASON' ? { tempMin: w.minC, tempMax: w.maxC, source: w.source } : { tempMin: null, tempMax: null, source: 'NONE' },
     garments: fit.items.map((g) => ({ garmentId: g.garmentId, name: g.name, slot: g.slot, type: g.type, colorName: g.colorName, colorHex: g.colorHex, color2: g.color2 ?? null, attrs: g.attrs ?? {}, imageUrl: g.imageUrl ?? null, template: g.template })),
   }
+}
+// ── 실사 내 모델(가짜 제공자)
+const MOCK_FITTING_LIMIT = 20
+const MOCK_FITTING_MS = 3000
+const mockFittingUsedToday = (db) => {
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  return Object.values(db.fittingJobs ?? {}).filter((j) => j.owner === db.sessionEmail && j.createdAt >= start.getTime()).length
+}
+// 가짜 사람 모델 그림(실제 사람 이미지가 아니다)
+const mockPersonSvg = (face) =>
+  'data:image/svg+xml;charset=utf-8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><rect width="200" height="300" fill="#e9e7e2"/><circle cx="100" cy="62" r="28" fill="#c9b7a3"/><rect x="66" y="98" width="68" height="92" rx="18" fill="#fafafa"/><rect x="70" y="186" width="26" height="90" rx="10" fill="#8c8c8c"/><rect x="104" y="186" width="26" height="90" rx="10" fill="#8c8c8c"/><text x="100" y="294" font-size="11" text-anchor="middle" fill="#777">가짜 내 모델${face ? ' · 얼굴 참고' : ''}</text></svg>`,
+  )
+function mockFittingJobView(db, jobId) {
+  const job = db.fittingJobs[jobId]
+  const elapsedMs = Date.now() - job.createdAt
+  const done = elapsedMs >= MOCK_FITTING_MS
+  if (done && !job.imageUrl) {
+    job.imageUrl = mockPersonSvg(job.face)
+    db.fittingModels = { ...(db.fittingModels ?? {}), [job.owner]: { imageUrl: job.imageUrl, source: 'GENERATED' } }
+  }
+  return { jobId, kind: job.kind, status: done ? 'SUCCEEDED' : 'RUNNING', provider: 'fake', imageUrl: done ? job.imageUrl : null, elapsedMs, error: null }
 }
 const pollOfSession = (db, sessionId) => Object.values(db.polls).find((p) => p.sessionId === sessionId) ?? null
 const pollOfShare = (db, token) => (Object.hasOwn(db.shares, token) ? db.polls[db.shares[token]] ?? null : null)
