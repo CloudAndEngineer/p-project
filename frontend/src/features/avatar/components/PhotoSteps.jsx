@@ -248,7 +248,7 @@ const ISSUES = {
 
 // 1-3 얼굴 분석 중 / 1-7 몸 분석 중. scan.status: busy · retry · issue · timeout · fail · model
 // 뒤로 가기·건너뛰기는 없다. 문제가 없으면 화면이 알아서 다음으로 넘어간다.
-export function ScanStep({ kind, scan, onReupload, onProceed, onRetry, onSkip }) {
+export function ScanStep({ kind, scan, attempt = 0, onReupload, onProceed, onRetry, onSkip }) {
   const rows = ROWS[kind]
   const busy = scan.status === 'busy' || scan.status === 'retry'
   const stopped = ['timeout', 'fail', 'model'].includes(scan.status)
@@ -304,7 +304,7 @@ export function ScanStep({ kind, scan, onReupload, onProceed, onRetry, onSkip })
           )}
         </svg>
       </div>
-      <StepHead title={title} sub={busy ? PRIVACY : undefined} />
+  <StepHead title={title} sub={busy ? PRIVACY : scan.status === 'issue' || stopped ? `사진을 바꿔 최대 5번까지 시도할 수 있어요 (${attempt}/5)` : undefined} />
       <ul className={styles.rows} aria-live="polite">
         {scan.status === 'retry' && (
           <li className={styles.row}>
@@ -341,7 +341,7 @@ export function ScanStep({ kind, scan, onReupload, onProceed, onRetry, onSkip })
           <Button onClick={onProceed}>이대로 진행</Button>
         </div>
       )}
-      {stopped && (
+      {stopped && attempt < 5 && (
         <div className={`${styles.footer} ${styles.pairEven}`}>
           <Button variant="outline" onClick={onSkip}>
             사진 없이 계속
@@ -349,6 +349,7 @@ export function ScanStep({ kind, scan, onReupload, onProceed, onRetry, onSkip })
           <Button aria-describedby={note ? "photo-analysis-note" : undefined} onClick={onRetry}>다시 분석하기</Button>
         </div>
       )}
+      {stopped && attempt >= 5 && <p className={styles.noteBox}>5번 시도했지만 분석하지 못했어요. 기본값과 직접 고른 값으로 계속합니다.</p>}
     </>
   )
 }

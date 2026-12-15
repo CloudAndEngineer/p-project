@@ -9,7 +9,7 @@ public interface FittingProvider {
     /** 저장 · 응답에 남길 이름: fake, fashn */
     String name();
 
-    /** 설명문(+ 얼굴 참고 사진)으로 사람 모델 이미지를 만든다. 제공자 쪽 작업 ID를 돌려준다. */
+    /** 설명문(+ 동의한 얼굴·전신 참조 사진)으로 사람 모델 이미지를 만든다. */
     String submitPersonModel(PersonSpec spec);
 
     /** 사람 이미지에 옷 이미지를 입힌다. 제공자 쪽 작업 ID를 돌려준다. */
@@ -25,9 +25,10 @@ public interface FittingProvider {
 
     /**
      * 사람 모델은 fast 1k만 쓴다(quality 2k는 4배 비싸고 생김새가 같았다, virtual-fitting.md 2 · 3장).
-     * @param faceReference 얼굴 사진 data URI. 없으면 null
+     * @param imageReference 전신 참조 사진 data URI. 없으면 null
+     * @param faceReference 얼굴 참조 사진 data URI. 없으면 null
      */
-    record PersonSpec(String prompt, String faceReference) {}
+    record PersonSpec(String prompt, String imageReference, String faceReference) {}
 
     /**
      * @param engine V16(tryon-v1.6: 상의 · 하의 · 원피스) · MAX(tryon-max: 신발 · 아우터, [더 정확하게]). FittingService.engineFor가 고른다

@@ -298,8 +298,9 @@ const routes = [
     if (!db.accounts[db.sessionEmail].hasAvatar) return fail(409, 'AVATAR_REQUIRED', '먼저 아바타를 만들어 주세요')
     if (mockFittingUsedToday(db) >= MOCK_FITTING_LIMIT) return fail(429, 'DAILY_LIMIT', '오늘 입혀 보기를 모두 썼어요. 내일 다시 할 수 있어요')
     if (body.faceReference != null && !/^data:image\/(jpeg|png|webp);base64,/.test(body.faceReference)) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { faceReference: 'IMAGE_FORMAT' } })
+    if (body.imageReference != null && !/^data:image\/(jpeg|png|webp);base64,/.test(body.imageReference)) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { imageReference: 'IMAGE_FORMAT' } })
     const jobId = `fit-${newToken()}`
-    db.fittingJobs = { ...(db.fittingJobs ?? {}), [jobId]: { owner: db.sessionEmail, kind: 'PERSON_MODEL', face: Boolean(body.faceReference), createdAt: Date.now() } }
+    db.fittingJobs = { ...(db.fittingJobs ?? {}), [jobId]: { owner: db.sessionEmail, kind: 'PERSON_MODEL', face: Boolean(body.faceReference), body: Boolean(body.imageReference), createdAt: Date.now() } }
     save(db)
     return ok(mockFittingJobView(db, jobId), 202)
   }],
@@ -773,7 +774,7 @@ function mockFittingJobView(db, jobId, modelImage = null) {
   const elapsedMs = Date.now() - job.createdAt
   const done = elapsedMs >= MOCK_FITTING_MS
   if (done && !job.imageUrl) {
-    job.imageUrl = modelImage ?? mockPersonSvg(job.face)
+    job.imageUrl = modelImage ?? mockPersonSvg(job.face || job.body)
     db.fittingModels = { ...(db.fittingModels ?? {}), [job.owner]: { imageUrl: job.imageUrl, source: 'GENERATED' } }
   }
   return { jobId, kind: job.kind, status: done ? 'SUCCEEDED' : 'RUNNING', provider: 'fake', imageUrl: done ? job.imageUrl : null, elapsedMs, error: null }

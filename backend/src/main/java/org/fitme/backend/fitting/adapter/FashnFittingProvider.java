@@ -37,12 +37,17 @@ public class FashnFittingProvider implements FittingProvider {
 
     @Override
     public String submitPersonModel(PersonSpec spec) {
-        // fast 1k만 쓴다: 1크레딧, 얼굴 참고 +3. quality 2k(4크레딧)는 실측에서 값어치가 없었다
+        // fast 1k만 쓴다. 얼굴 참조 추가 비용은 현재 요금표 기준 +2 크레딧이며, 전신 참조 비용은 별도 확인한다.
         Map<String, Object> inputs = new LinkedHashMap<>();
-        inputs.put("prompt", spec.prompt());
+        String prompt = spec.prompt();
+        if (spec.imageReference() != null) {
+            prompt += ", use the full-body reference to guide body silhouette and proportions while following the stated build and frame; generate a new studio image and do not copy the reference clothing or background";
+        }
+        inputs.put("prompt", prompt);
         inputs.put("aspect_ratio", "2:3");
         inputs.put("resolution", "1k");
         inputs.put("generation_mode", "fast");
+        if (spec.imageReference() != null) inputs.put("image_reference", spec.imageReference());
         if (spec.faceReference() != null) {
             inputs.put("face_reference", spec.faceReference());
             inputs.put("face_reference_mode", "match_base"); // 자세는 설명문대로(정면 전신), 얼굴만 참고

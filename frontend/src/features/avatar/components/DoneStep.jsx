@@ -32,7 +32,7 @@ export function DoneStep({ draft, editing, fade, closetReady, closetPending, onF
           수정하기
         </Button>
       </div>
-      <MyModelCard facePhoto={facePhoto} bodyPhoto={bodyPhoto} auto={autoModel} />
+      <MyModelCard facePhoto={facePhoto} bodyPhoto={bodyPhoto} values={draft.values} auto={autoModel} />
       <Spacer />
       <div className={styles.buttons}>
         {closetReady ? (

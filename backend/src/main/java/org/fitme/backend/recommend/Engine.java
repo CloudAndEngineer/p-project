@@ -138,7 +138,7 @@ public final class Engine {
     record ChipResult(List<String> plus, int minus) {}
 
     /** ② 칩 규칙 일부(5-3 근사). 속성이 없는 옷은 건너뛴다. 맞으면 +3, 피하기면 −3 */
-    static ChipResult chipRules(String chip, Fit f) {
+    static ChipResult chipRules(String chip, Fit f, String buildLevel, String boneType) {
         List<String> plus = new ArrayList<>();
         int minus = 0;
         Map<String, Object> top = f.top != null ? f.top : f.onepiece;
@@ -155,6 +155,8 @@ public final class Engine {
                 if (top != null && isDark(top)) plus.add("어두운 색 상의");
                 if ("V".equals(attr(top, "neck"))) plus.add("V넥 상의");
                 if (chip.equals("BUILD:SLIMMER") && "ROUND".equals(attr(top, "neck"))) minus++;
+                if (chip.equals("BUILD:SLIMMER") && ("VOLUME".equals(buildLevel) || "MUSCULAR".equals(buildLevel))
+                        && "WIDE".equals(attr(f.bottom, "fit"))) minus++;
             }
             case "HEAD:SMALLER" -> {
                 if ("V".equals(attr(top, "neck"))) plus.add("V넥 상의");
@@ -185,6 +187,11 @@ public final class Engine {
             }
             case "BUILD:BIGGER" -> {
                 if (f.outer != null && f.top != null) plus.add("레이어드로 부피를 더해");
+                String lowerFit = attr(f.bottom, "fit");
+                if ("STRAIGHT".equals(boneType) && "REGULAR".equals(lowerFit)) plus.add("정핏 실루엣");
+                if ("WAVE".equals(boneType) && "SLIM".equals(lowerFit)) plus.add("슬림 실루엣");
+                if ("NATURAL".equals(boneType) && "WIDE".equals(lowerFit)) plus.add("여유 있는 실루엣");
+                if ("SLIM".equals(buildLevel) && "WIDE".equals(lowerFit)) plus.add("하의에 볼륨을 더해");
             }
             default -> {
             }
@@ -215,7 +222,7 @@ public final class Engine {
     record Dropped(Map<String, Object> g, String reason, int order) {}
 
     record Ctx(Map<String, Object> w, char wcase, Band band, int layers, boolean rainDay, boolean heavyRain, String situation,
-            List<String> chips, List<Map<String, Object>> owned, long now) {}
+            List<String> chips, List<Map<String, Object>> owned, long now, Integer heightCm, String buildLevel, String boneType) {}
 
     record Run(List<Scored> chosen, List<Dropped> dropped, boolean noOuter, boolean rainBootsWorn, Situation sit) {}
 
@@ -311,12 +318,12 @@ public final class Engine {
             if (!ctx.chips().isEmpty()) {
                 p4 = 10;
                 for (String c : ctx.chips()) {
-                    ChipResult r = chipRules(c, f);
+                    ChipResult r = chipRules(c, f, ctx.buildLevel(), ctx.boneType());
                     p4 += 3 * r.plus().size() - 3 * r.minus();
                     if (!r.plus().isEmpty()) chipHits.add(Map.entry(c, r.plus()));
                 }
-                p4 = Math.max(0, Math.min(20, p4));
             }
+            p4 = Math.max(0, Math.min(20, p4 + heightFitAdjustment(f.bottom, f.onepiece, ctx.heightCm())));
             // P5 새 옷 10
             Map<String, Object> fresh = items.stream().filter(g -> isNew(g, ctx.now())).findFirst().orElse(null);
             double p5 = fresh != null ? 10 : 6;
@@ -336,6 +343,17 @@ public final class Engine {
             if (chosen.stream().allMatch(c -> diff(c, x) >= 2)) chosen.add(x);
         }
         return new Run(chosen, dropped, noOuter, !rainBoots.isEmpty(), sit);
+    }
+
+    // Height is an approximate fit signal only: avoid floor-length hems for shorter users and very short hems for taller users.
+    // Missing garment length metadata is ignored; user-selected leg-length chips remain the stronger signal.
+    private static int heightFitAdjustment(Map<String, Object> bottom, Map<String, Object> onepiece, Integer heightCm) {
+        if (heightCm == null) return 0;
+        Map<String, Object> lower = bottom != null ? bottom : onepiece;
+        String length = attr(lower, "length");
+        if (heightCm < 160 && "FLOOR".equals(length)) return -1;
+        if (heightCm >= 180 && "SHORT".equals(length)) return -1;
+        return 0;
     }
 
     static long[] idsKey(Scored x) {
@@ -360,6 +378,16 @@ public final class Engine {
      */
     public static Map<String, Object> recommend(String situationCode, LocalDate targetDate, List<Map<String, Object>> concernChips,
             List<Map<String, Object>> owned, Map<String, Object> w, List<Long> excludedIds, String boneType) {
+        return recommend(situationCode, targetDate, concernChips, owned, w, excludedIds, boneType, null);
+    }
+
+    public static Map<String, Object> recommend(String situationCode, LocalDate targetDate, List<Map<String, Object>> concernChips,
+            List<Map<String, Object>> owned, Map<String, Object> w, List<Long> excludedIds, String boneType, Integer heightCm) {
+        return recommend(situationCode, targetDate, concernChips, owned, w, excludedIds, boneType, heightCm, null);
+    }
+
+    public static Map<String, Object> recommend(String situationCode, LocalDate targetDate, List<Map<String, Object>> concernChips,
+            List<Map<String, Object>> owned, Map<String, Object> w, List<Long> excludedIds, String boneType, Integer heightCm, String buildLevel) {
         long now = System.currentTimeMillis();
         char wcase = WeatherRules.weatherCase(w);
         int month = targetDate != null ? targetDate.getMonthValue() : Kst.today().getMonthValue();
@@ -375,7 +403,7 @@ public final class Engine {
             String key = c.get("part") + ":" + c.get("direction");
             if (CHIP_LABEL.containsKey(key)) chips.add(key);
         }
-        Ctx ctx = new Ctx(w, wcase, band, layers, WeatherRules.isRainDay(w), WeatherRules.isHeavyRain(w), situation, chips, owned, now);
+        Ctx ctx = new Ctx(w, wcase, band, layers, WeatherRules.isRainDay(w), WeatherRules.isHeavyRain(w), situation, chips, owned, now, heightCm, buildLevel, boneType);
         Run run = run(ctx, excludedIds);
         Situation sit = run.sit();
 

@@ -60,7 +60,7 @@ final class PersonPrompt {
                 + (v.bangs() != null && BANGS.containsKey(v.bangs()) ? " " + BANGS.get(v.bangs()) : "");
         return Stream.of(
                         "Full body shot from head to toe, realistic photo of a " + gender,
-                        v.heightCm() + " cm tall",
+                        "approximately " + v.heightCm() + " cm tall; use height as a scale hint, not an exact measurement",
                         pick(BUILD, v.buildLevel(), BUILD.get("REGULAR")),
                         pick(SKIN, v.skinTone(), SKIN.get("SHADE_21")),
                         hair,

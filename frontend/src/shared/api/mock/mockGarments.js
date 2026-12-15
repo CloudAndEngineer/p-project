@@ -344,7 +344,7 @@ const DAY_MS = 86_400_000
 const isNew = (g, now) => g.candidate?.decision === 'BOUGHT' || (g.registeredAt && now - Date.parse(g.registeredAt) < 7 * DAY_MS)
 
 // ② 칩 규칙 일부(5-3 근사). 속성이 없는 옷은 건너뛴다. 맞으면 +3, 피하기면 −3. 문구는 근거 한 줄에 쓴다.
-function chipRules(chip, f) {
+function chipRules(chip, f, buildLevel, boneType) {
   const plus = []
   let minus = 0
   const top = f.top ?? f.onepiece
@@ -357,6 +357,7 @@ function chipRules(chip, f) {
     if (top && isDark(top)) plus.push('어두운 색 상의')
     if (top?.attrs?.neck === 'V') plus.push('V넥 상의')
     if (chip === 'BUILD:SLIMMER' && top?.attrs?.neck === 'ROUND') minus += 1
+    if (chip === 'BUILD:SLIMMER' && ['VOLUME', 'MUSCULAR'].includes(buildLevel) && f.bottom?.attrs?.fit === 'WIDE') minus += 1
   } else if (chip === 'HEAD:SMALLER') {
     if (top?.attrs?.neck === 'V') plus.push('V넥 상의')
     if (top?.attrs?.neck === 'TURTLE') minus += 1
@@ -379,6 +380,11 @@ function chipRules(chip, f) {
     if (f.outer?.type === 'COAT') plus.push('코트(허리끈 여부는 확인 전)')
   } else if (chip === 'BUILD:BIGGER') {
     if (f.outer && f.top) plus.push('레이어드로 부피를 더해')
+    const lowerFit = f.bottom?.attrs?.fit
+    if (boneType === 'STRAIGHT' && lowerFit === 'REGULAR') plus.push('정핏 실루엣')
+    if (boneType === 'WAVE' && lowerFit === 'SLIM') plus.push('슬림 실루엣')
+    if (boneType === 'NATURAL' && lowerFit === 'WIDE') plus.push('여유 있는 실루엣')
+    if (buildLevel === 'SLIM' && lowerFit === 'WIDE') plus.push('하의에 볼륨을 더해')
   }
   return { plus, minus }
 }
@@ -450,12 +456,15 @@ function runEngine(ctx, excludedIds) {
     if (chips.length) {
       p4 = 10
       for (const c of chips) {
-        const r = chipRules(c, f)
+        const r = chipRules(c, f, ctx.buildLevel, ctx.boneType)
         p4 += 3 * r.plus.length - 3 * r.minus
         if (r.plus.length) chipHits.push({ chip: c, plus: r.plus })
       }
-      p4 = Math.max(0, Math.min(20, p4))
     }
+    const lower = f.bottom ?? f.onepiece
+    if (ctx.heightCm != null && ctx.heightCm < 160 && lower?.attrs?.length === 'FLOOR') p4 -= 1
+    if (ctx.heightCm != null && ctx.heightCm >= 180 && lower?.attrs?.length === 'SHORT') p4 -= 1
+    p4 = Math.max(0, Math.min(20, p4))
     // P5 새 옷 10
     const fresh = items.find((g) => isNew(g, now))
     const p5 = fresh ? 10 : 6
@@ -489,7 +498,9 @@ export function recommendForSession(session, owned, { weather = null, excludedId
   const band = wcase === 'C' ? null : bandOf(avg)
   const situation = SITUATION_RULE[session.situationCode] ? session.situationCode : 'DAILY'
   const chips = (session.concernChips ?? []).map((c) => `${c.part}:${c.direction}`).filter((c) => CHIP_LABEL[c])
-  const ctx = { w, case: wcase, band, layers, rainDay: isRainDay(w), heavyRain: isHeavyRain(w), situation, chips, owned, now }
+  const body = avatar?.body ?? {}
+  const ctx = { w, case: wcase, band, layers, rainDay: isRainDay(w), heavyRain: isHeavyRain(w), situation, chips, owned, now,
+    heightCm: body.heightCm, buildLevel: body.buildLevel, boneType: body.boneType }
   const { chosen, dropped, noOuter, rainBootsWorn, sit } = runEngine(ctx, excludedIds)
 
   // 근거 칩 3개(날씨 · 상황 · 보완 또는 색)와 [왜 이 코디예요?] 줄(날씨 · 상황 · 보완 · 색 · 옷장 순). 숫자 점수는 넣지 않는다.
