@@ -45,7 +45,8 @@ const SEED_WARDROBE = [
 // 계정마다 옷 12벌(가짜 옷장)
 export function seedGarments(owners) {
   let id = 1000
-  return owners.flatMap((owner) => SEED_WARDROBE.map(([type, color]) => makeGarment(++id, owner, 'OWNED', type, color)))
+  // 예시 옷장은 '빠르게 넣기'로 넣은 옷으로 둔다: 옷장 목록에 참고 이미지와 함께 보이고, 추천에 쓰이는 옷과 옷장에 보이는 옷이 같다
+  return owners.flatMap((owner) => SEED_WARDROBE.map(([type, color]) => makeGarment(++id, owner, 'OWNED', type, color, { entry: 'QUICK' })))
 }
 
 export function garmentView(g) {

@@ -1,3 +1,4 @@
+import { moveSelection } from '../../../shared/ui/selectionKeys.js'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
@@ -104,16 +105,15 @@ export function OccasionStep({ today, input, setInput, recent, onConfirmRegion, 
       <StepProgress current={0} />
       <div className={styles.heading}>
         <h1 className={styles.title}>어떤 날 입을 옷인가요?</h1>
-        <span className={styles.sub}>안 골라도 괜찮아요</span>
       </div>
 
       <section className={styles.section} aria-labelledby="sit-label">
         <span id="sit-label" className={styles.label}>
-          상황 <span className={styles.optional}>(선택) · 어떤 자리에 입고 가나요?</span>
+          상황 <span className={styles.optional}>(선택)</span>
         </span>
-        <div role="radiogroup" aria-labelledby="sit-label" className={styles.situations}>
-          {SITUATIONS.map((s) => (
-            <button key={s.code} type="button" role="radio" aria-checked={situation === s.code} className={styles.chip} onClick={() => set({ situation: situation === s.code ? null : s.code })}>
+        <div role="radiogroup" aria-labelledby="sit-label" onKeyDown={moveSelection} className={styles.situations}>
+          {SITUATIONS.map((s, i) => (
+            <button key={s.code} type="button" role="radio" tabIndex={situation ? (situation === s.code ? 0 : -1) : (i === 0 ? 0 : -1)} aria-checked={situation === s.code} className={styles.chip} onClick={() => set({ situation: situation === s.code ? null : s.code })}>
               {s.label}
             </button>
           ))}
@@ -144,13 +144,13 @@ export function OccasionStep({ today, input, setInput, recent, onConfirmRegion, 
           </button>
         </div>
         <span className={styles.hint}>
-          {dayOffset == null ? `선택 안 함 → 오늘(${dateLabel(today, today)}) 기준` : `${dateLabel(addDays(today, dayOffset), today)}${dayOffset === 0 ? ' · 오늘' : ` · D+${dayOffset}`}`}
+          {dayOffset == null ? `기본: 오늘` : `${dateLabel(addDays(today, dayOffset), today)}${dayOffset === 0 ? ' · 오늘' : ` · D+${dayOffset}`}`}
         </span>
       </section>
 
       <section className={styles.section} aria-labelledby="region-label">
         <span id="region-label" className={styles.label}>
-          지역 <span className={styles.optional}>(선택) · 날씨를 반영하려고 물어봐요</span>
+          지역 <span className={styles.optional}>(선택)</span>
         </span>
         <div className={styles.field}>
           <button type="button" className={styles.fieldButton} aria-haspopup="dialog" onClick={() => setSheet('region')}>
@@ -225,7 +225,7 @@ export function StyleWishStep({ look, wish, setWish, saving, saveError, onSkip, 
         <span className={styles.sub}>아바타 몸은 그대로 두고, 옷으로 보완할 곳만 골라요</span>
       </div>
       {/* 머리부터 신발까지: 판 높이에 맞춰 아바타 크기를 정하고 가운데에(칩을 골라도 아바타는 그대로) */}
-      <AvatarStage outfit={BASE_OUTFIT} look={look} avatarWidth={84} width="100%" height={260} radius={16} fit alt="내 아바타(기본 옷)" />
+      <AvatarStage outfit={BASE_OUTFIT} look={look} width="100%" height={300} radius={8} frame reuseLatest alt="내 아바타" />
 
       <ul className={styles.summary} aria-label="고른 곳">
         <li>{chosen.length ? `고른 곳 ${chosen.length}개` : '고른 곳이 없어요'}</li>
@@ -239,13 +239,13 @@ export function StyleWishStep({ look, wish, setWish, saving, saveError, onSkip, 
         ))}
       </ul>
 
-      <div role="tablist" aria-label="부위" className={styles.parts}>
+      <div role="tablist" aria-label="부위" onKeyDown={moveSelection} className={styles.parts}>
         {WISH_PARTS.map((p) => (
           <button
             key={p.part}
             type="button"
             role="tab"
-            aria-selected={active === p.part}
+            aria-selected={active === p.part} tabIndex={active === p.part ? 0 : -1}
             className={`${styles.part} ${wish[p.part] ? styles.partChosen : ''}`}
             onClick={() => setActive(p.part)}
             aria-label={wish[p.part] ? `${p.label} (고름)` : p.label}
@@ -278,8 +278,8 @@ export function StyleWishStep({ look, wish, setWish, saving, saveError, onSkip, 
       </section>
 
       {saveError && (
-        <p role="alert" className={styles.error}>
-          저장하지 못했어요. 다시 시도해 주세요.
+        <p id="wish-save-error" role="alert" className={styles.error}>
+          코디 조건을 저장하지 못했어요. 다시 시도해 주세요.
         </p>
       )}
       <Spacer />
@@ -287,7 +287,7 @@ export function StyleWishStep({ look, wish, setWish, saving, saveError, onSkip, 
         <Button variant="outline" size="medium" inactive={saving} onClick={onSkip}>
           건너뛰기
         </Button>
-        <Button size="medium" loading={saving} onClick={onApply}>
+        <Button size="medium" loading={saving} aria-describedby={saveError ? "wish-save-error" : undefined} onClick={onApply}>
           적용하기
         </Button>
       </div>

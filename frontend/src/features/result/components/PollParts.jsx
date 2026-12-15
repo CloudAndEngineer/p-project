@@ -1,6 +1,7 @@
+import { HomeButton } from '../../../shared/ui/HomeButton.jsx'
 import { useState } from 'react'
 import { sentAtText } from '../../../shared/model/poll.js'
-import { FitAvatar } from '../../../shared/renderer/FitAvatar.jsx'
+import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import styles from './result.module.css'
 
 export function TitleRow({ onBack, backLabel, children }) {
@@ -10,6 +11,9 @@ export function TitleRow({ onBack, backLabel, children }) {
         ‹
       </button>
       <h1 className={styles.title}>{children}</h1>
+      <span className={styles.titleHome}>
+        <HomeButton />
+      </span>
     </div>
   )
 }
@@ -19,10 +23,8 @@ export function CandidateStages({ candidates, look, size, letterOlive = false })
   return (
     <div className={styles.cands} style={{ gridTemplateColumns: `repeat(${candidates.length || 2}, minmax(0, 1fr))` }}>
       {candidates.map((c) => (
-        <div key={c.letter} className={styles.candStage} style={{ height: size.height }}>
-          <div>
-            <FitAvatar outfit={c.outfit} look={look} width={size.width} alt={`${c.letter} 코디`} />
-          </div>
+        <div key={c.letter} className={`${styles.candStage} ${styles.photoCard}`}>
+          <AvatarStage outfit={c.outfit} look={look} width="100%" height={size.height} radius={8} frame controls={false} alt={`${c.letter} 코디`} />
           <span className={`${styles.letter} ${letterOlive ? styles.letterOlive : ''}`}>{c.letter}</span>
         </div>
       ))}

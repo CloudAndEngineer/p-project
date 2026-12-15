@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { dateTimeText, leftText, NEITHER, neitherLabel, percent, REASONS } from '../../../shared/model/poll.js'
-import { FitAvatar } from '../../../shared/renderer/FitAvatar.jsx'
+import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
@@ -178,10 +178,8 @@ export default function PollPage() {
               aria-label={`${c.letter} 코디${c.best ? ' (BEST)' : ''} ${n}표 ${percent(n, total)}${top ? ', ' + sum.tag : ''}`}
               className={`${styles.resCard} ${top ? styles.resTop : ''}`}
             >
-              <div className={styles.candStage} style={{ height: size.height, borderRadius: 12 }}>
-                <div>
-                  <FitAvatar outfit={c.outfit} look={look} width={size.width} alt="" />
-                </div>
+              <div className={styles.candStage}>
+                <AvatarStage outfit={c.outfit} look={look} width="100%" height={size.height} radius={8} frame controls={false} alt="" />
                 <span className={styles.letter}>{c.letter}</span>
               </div>
               <span className={`${styles.resAi} ${c.best ? '' : styles.hidden}`}>BEST</span>

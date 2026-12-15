@@ -15,7 +15,7 @@ function NeedBar({ needs }) {
   const done = needs.every((n) => n.ok)
   return (
     <div className={styles.needBar} role="status">
-      <span className={styles.needText}>{done ? '코디 추천에 필요한 옷이 모두 있어요' : CLOSET_NEED_TEXT}</span>
+      <span className={styles.needText}>{done ? '코디 추천을 받을 수 있어요 · 여러 벌 넣을수록 코디가 3개까지 늘어요' : CLOSET_NEED_TEXT}</span>
       <div className={styles.needChips}>
         {needs.map((n) => (
           <span key={n.key} className={cx(styles.needChip, n.ok && styles.needChipOk)}>{n.ok ? '✓ ' : ''}{n.label}</span>
@@ -26,19 +26,16 @@ function NeedBar({ needs }) {
 }
 
 // ── R0 넣는 방법(wardrobe.md 1-1 R0 · 1-16, PRD v5 7-2) ─────────────────
-// 최소 조건 전에는 [빠르게 넣기]를 위에 두고 "처음엔 추천"
 export function MethodStep({ needs, onQuick, onPhoto }) {
-  const ready = needs.every((n) => n.ok)
-  const quick = <SourceCard key="quick" icon="bolt" title="빠르게 넣기" badge={ready ? null : '처음엔 추천'} desc="사진 없이 목록에서 체크하고 색만 골라요" onClick={onQuick} />
-  const photo = <SourceCard key="photo" icon="camera" title="사진으로 넣기" desc="옷 사진에서 색 · 모양을 찾아 더 비슷하게 그려요" onClick={onPhoto} />
   return (
     <>
-      <Heading title="옷을 어떻게 넣을까요?" sub="사진이 없어도 넣을 수 있어요. 나중에 사진을 붙일 수도 있어요" />
+      <Heading title="옷 넣기" sub="목록에서 체크하거나 사진으로 넣어요." />
       <NeedBar needs={needs} />
       <div className={styles.section} role="group" aria-label="넣는 방법">
-        {ready ? [photo, quick] : [quick, photo]}
+        <SourceCard icon="bolt" title="빠르게 넣기" desc="목록에서 체크하고 색만 골라요. 여러 벌을 한 번에 넣어요." onClick={onQuick} />
+        <SourceCard icon="camera" title="사진으로 넣기" desc="사진 속 옷을 찾아 잘라 넣어요." onClick={onPhoto} />
       </div>
-      <span className={styles.note}>상의 · 하의 · 아우터 · 원피스 · 신발을 넣을 수 있어요. 가방 · 모자 · 액세서리는 옷장에 넣지 않아요</span>
+      <span className={styles.note}>상의 · 하의 · 아우터 · 원피스 · 신발을 넣을 수 있어요.</span>
     </>
   )
 }
@@ -109,7 +106,6 @@ export function QuickStep({ items, needs, onToggle, onColor, onMore, onSave, sav
               <div key={q.id} className={cx(styles.quickRow, on && styles.quickRowOn)}>
                 <button type="button" role="checkbox" aria-checked={on} disabled={saved} className={styles.quickHead} onClick={() => onToggle(q)}>
                   <span className={cx(styles.quickCheck, on && styles.quickCheckOn)} aria-hidden="true">{on ? '✓' : ''}</span>
-                  <GarmentIcon type={q.type} slot={q.slot} color={item?.color?.hex ?? '#C9C8C4'} size={34} />
                   <span className={styles.quickLabel}>
                     <b>{q.label}</b>
                     {saved ? <span>✓ 넣었어요</span> : on && <span>{colorLine(item)}</span>}

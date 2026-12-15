@@ -183,7 +183,7 @@ export default function PurchasePage() {
   return (
     // 하단 탭은 홈 · C3 · 옷장 · 내 아바타에만(PRD v5 7-0). 구매 고민은 단계 화면처럼 ‹ 뒤로만
     <Screen gap={14}>
-      <TopBar onBack={busy ? undefined : back} backLabel={backLabel} />
+      <TopBar onBack={busy ? undefined : back} backLabel={backLabel} home={!busy} />
       {body}
     </Screen>
   )

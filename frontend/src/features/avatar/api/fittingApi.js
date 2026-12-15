@@ -1,0 +1,11 @@
+import { api } from '../../../shared/api/client.js'
+
+// 실사 내 모델(PRD v5 5-1 · F-18, 백엔드 fitting 모듈). 사람 모델 만들기는 작업이라 jobs로 끝을 기다린다(1.5초 간격).
+export const fittingApi = {
+  status: () => api.get('/fitting/status'),
+  // ① 값만(본문 없음 → 서버가 저장된 아바타 값으로 설명문을 만든다) · ③ faceReference(얼굴 사진 data URI)
+  createPersonModel: (body) => api.post('/fitting/person-models', body),
+  // ② · ④ 전신 사진을 그대로 내 모델로(모델을 만들지 않음)
+  setModelPhoto: (image) => api.put('/fitting/model/photo', { image }),
+  job: (jobId) => api.get(`/fitting/jobs/${jobId}`),
+}

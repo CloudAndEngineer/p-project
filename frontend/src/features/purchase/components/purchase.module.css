@@ -100,7 +100,7 @@
   gap: 6px;
   min-height: 190px;
   border: 1.5px dashed var(--color-olive);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   background: var(--color-card);
   color: var(--color-olive);
   font-size: 14px;
@@ -116,7 +116,7 @@
 }
 
 .dropIcon {
-  font-size: 28px;
+  color: var(--color-ink);
 }
 
 .dropSub {
@@ -139,7 +139,7 @@
   align-items: center;
   background: var(--color-card);
   border: 1px solid var(--color-line);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   padding: 10px;
 }
 
@@ -148,7 +148,7 @@
   height: 120px;
   flex: none;
   object-fit: contain;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: #fff;
   border: 1px solid var(--color-line-soft);
 }
@@ -167,7 +167,7 @@
   font-size: 12px;
   line-height: 1.5;
   background: var(--color-line-soft);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 9px 11px;
 }
 
@@ -274,7 +274,7 @@
   width: 140px;
   height: 170px;
   object-fit: contain;
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   background: #fff;
   border: 1px solid var(--color-line);
 }
@@ -293,7 +293,7 @@
   justify-content: center;
   background: #fff;
   border: 1px solid var(--color-line);
-  border-radius: 20px;
+  border-radius: var(--radius-panel);
   overflow: hidden;
 }
 
@@ -327,7 +327,7 @@
   gap: 8px;
   background: var(--color-card);
   border: 1px solid var(--color-line);
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   padding: 11px 12px;
 }
 
@@ -513,7 +513,7 @@
   gap: 8px;
   background: var(--color-card);
   border: 1.5px solid var(--color-ink);
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   padding: 11px 12px;
 }
 
@@ -554,4 +554,10 @@
   background: var(--color-olive-light);
   border-radius: 12px;
   padding: 10px 12px;
+}
+
+/* 아바타 사진 칸(2026-12-15): 연회색 바탕에 실사 사진을 꽉 차게 */
+.photoTile {
+  flex: none;
+  background: var(--color-line-soft);
 }

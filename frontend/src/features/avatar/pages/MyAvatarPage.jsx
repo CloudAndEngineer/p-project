@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../shared/api/client.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useLogout, useMe } from '../../../shared/api/useMe.js'
@@ -17,6 +17,8 @@ import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import { draftFromAvatar, effectiveHeight } from '../model/draft.js'
 import { BONE_TYPES, BUILD_LEVELS, FACE_SHAPES, GLASSES, HAIR_COLORS, HAIR_LENGTHS, labelOf, MORE_HAIR_COLORS, PERSONAL_COLORS, SKIN_TONES } from '../model/options.js'
+import { fittingApi } from '../api/fittingApi.js'
+import { MyModelCard } from '../components/MyModelCard.jsx'
 import styles from './MyAvatarPage.module.css'
 
 const updatedText = (iso) => {
@@ -70,6 +72,8 @@ export default function MyAvatarPage() {
   const { data: me } = useMe()
   const avatar = useMyAvatar()
   const consent = useSetPhotoConsent()
+  // 실사 내 모델(PRD v5 5-1). 불러오지 못해도 아바타 화면은 그대로 보인다.
+  const fitting = useQuery({ queryKey: queryKeys.fitting, queryFn: fittingApi.status, enabled: Boolean(avatar.data), retry: false })
   const [ask, setAsk] = useState(null) // 'consent' | 'delete'
   const leaveTo = (message) => {
     toast(message)
@@ -123,15 +127,19 @@ export default function MyAvatarPage() {
   } else {
     body = (
       <div className={styles.preview}>
-        <AvatarStage outfit={BASE_OUTFIT} look={lookFromAvatar(avatar.data)} avatarWidth={96} width="100%" className={styles.stage} alt="저장된 내 전신 아바타" />
-        {avatar.data.updatedAt && <span className={styles.sub}>{updatedText(avatar.data.updatedAt)}</span>}
-        <ValueList avatar={avatar.data} />
+        <AvatarStage outfit={BASE_OUTFIT} look={lookFromAvatar(avatar.data)} width="100%" radius={0} frame reuseLatest className={styles.stage} alt="저장된 내 전신 아바타" />
         <div className={styles.actions}>
-          <Button onClick={() => navigate('/avatar/edit')}>다듬기</Button>
+          <Button onClick={() => navigate('/avatar/edit')}>아바타 다듬기</Button>
           <Button variant="outline" onClick={() => navigate('/avatar/new')}>
             사진으로 다시 만들기
           </Button>
         </div>
+        {fitting.isSuccess && <MyModelCard current={fitting.data.model} />}
+        <details className={styles.details}>
+          <summary>아바타 설정</summary>
+          {avatar.data.updatedAt && <p className={styles.updated}>{updatedText(avatar.data.updatedAt)}</p>}
+          <ValueList avatar={avatar.data} />
+        </details>
       </div>
     )
   }
@@ -139,7 +147,7 @@ export default function MyAvatarPage() {
   const agreed = me?.photoConsent === true
 
   return (
-    <Screen gap={14} tabs>
+    <Screen gap={14} tabs tone="neutral">
       <div className={styles.head}>
         <h1 className={styles.title}>내 아바타</h1>
         {me?.nickname?.trim() && <span className={styles.sub}>{me.nickname.trim()}님</span>}

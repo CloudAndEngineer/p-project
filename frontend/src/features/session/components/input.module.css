@@ -3,8 +3,8 @@
 .progress {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-  font-size: 11.5px;
+  gap: var(--space-1);
+  font-size: var(--type-caption);
   text-align: center;
   color: var(--color-ink-muted);
 }
@@ -12,7 +12,7 @@
 .progressStep {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .progressStep::before {
@@ -38,58 +38,58 @@
 .heading {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-1);
 }
 
 .title {
   margin: 0;
-  font-size: 21px;
+  font-size: var(--type-title-sm);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .sub {
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   color: var(--color-ink-muted);
 }
 
 .section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .label {
-  font-size: 14px;
+  font-size: var(--type-body);
   font-weight: 700;
 }
 
 .optional {
   font-weight: 400;
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--color-ink-muted);
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--color-ink-muted);
 }
 
 .situations {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 7px;
+  gap: var(--space-2);
 }
 
 .chip {
-  min-height: 42px;
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   border: 1.5px solid var(--color-line);
   background: var(--color-card);
   color: var(--color-ink);
-  font-size: 13.5px;
+  font-size: var(--type-meta);
   cursor: pointer;
-  padding: 8px 6px;
+  padding: var(--space-2) var(--space-2);
+  min-height: var(--control-min);
 }
 
 .chip[aria-checked='true'],
@@ -102,28 +102,29 @@
 
 .guide {
   display: flex;
-  gap: 6px;
-  font-size: 12px;
+  gap: var(--space-2);
+  font-size: var(--type-caption);
   line-height: 1.5;
   background: var(--color-line-soft);
-  border-radius: 10px;
-  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
 }
 
 .pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .pill {
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   border: 1.5px solid var(--color-line);
   background: var(--color-card);
   color: var(--color-ink);
-  font-size: 13px;
-  padding: 7px 13px;
+  font-size: var(--type-meta);
+  padding: var(--space-2) var(--space-3);
   cursor: pointer;
+  min-height: var(--control-min);
 }
 
 .pill[aria-pressed='true'],
@@ -136,28 +137,28 @@
 .field {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   border: 1.5px solid var(--color-line);
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   background: var(--color-card);
-  padding: 0 6px 0 12px;
+  padding: 0 var(--space-2) 0 var(--space-3);
   min-height: 46px;
 }
 
 .fieldButton {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
   border: none;
   background: transparent;
   text-align: left;
-  font-size: 14px;
+  font-size: var(--type-body);
   color: var(--color-ink);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0;
+  min-height: var(--control-min);
 }
 
 .placeholder {
@@ -166,23 +167,23 @@
 
 .clear {
   width: 32px;
-  height: 32px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--color-ink-muted);
   cursor: pointer;
+  min-height: var(--control-min);
 }
 
 /* 날씨 카드 */
 .weather {
   border: 1.5px solid var(--color-line);
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   background: var(--color-card);
-  padding: 11px 12px;
+  padding: var(--space-3) var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .weatherSeason {
@@ -190,7 +191,7 @@
 }
 
 .weatherTitle {
-  font-size: 13px;
+  font-size: var(--type-meta);
   font-weight: 700;
 }
 
@@ -198,8 +199,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
-  font-size: 14px;
+  gap: var(--space-2);
+  font-size: var(--type-body);
 }
 
 .weatherTag {
@@ -207,7 +208,7 @@
   font-weight: 700;
   color: #fff;
   border-radius: 5px;
-  padding: 2px 6px;
+  padding: var(--space-1) var(--space-2);
 }
 
 .tagForecast {
@@ -223,7 +224,7 @@
 }
 
 .weatherNote {
-  font-size: 11.5px;
+  font-size: var(--type-caption);
   line-height: 1.5;
   color: var(--color-ink-muted);
 }
@@ -234,7 +235,7 @@
 }
 
 .footNote {
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--color-ink-muted);
   text-align: center;
 }
@@ -242,7 +243,7 @@
 .buttons {
   display: grid;
   grid-template-columns: 1fr 2fr;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* 달력 */
@@ -256,9 +257,9 @@
   width: 40px;
   height: 40px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: transparent;
-  font-size: 20px;
+  font-size: var(--type-title-sm);
   color: var(--color-ink);
   cursor: pointer;
 }
@@ -271,11 +272,11 @@
 .calTitle {
   border: none;
   background: transparent;
-  font-size: 15px;
+  font-size: var(--type-control);
   font-weight: 700;
   color: var(--color-ink);
-  border-radius: 8px;
-  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
   cursor: pointer;
 }
 
@@ -286,22 +287,22 @@
 .calGrid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  gap: var(--space-1);
   text-align: center;
 }
 
 .calDow {
-  font-size: 11.5px;
+  font-size: var(--type-caption);
   color: var(--color-ink-muted);
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 
 .calDay {
   height: 38px;
   border: none;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: transparent;
-  font-size: 13.5px;
+  font-size: var(--type-meta);
   color: var(--color-ink);
   cursor: pointer;
 }
@@ -324,14 +325,14 @@
 .ym {
   display: grid;
   grid-template-columns: 1fr 1.4fr;
-  gap: 8px;
+  gap: var(--space-2);
   height: 220px;
 }
 
 .ymList {
   overflow: auto;
   border: 1px solid var(--color-line-soft);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   display: flex;
   flex-direction: column;
 }
@@ -341,7 +342,7 @@
   min-height: 40px;
   border: none;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--type-body);
   color: var(--color-ink);
   cursor: pointer;
 }
@@ -360,9 +361,9 @@
 /* 지역 */
 .search {
   border: 1.5px solid var(--color-line);
-  border-radius: 12px;
-  padding: 11px 12px;
-  font-size: 14px;
+  border-radius: var(--radius-panel);
+  padding: var(--space-3) var(--space-3);
+  font-size: var(--type-body);
   background: #fff;
   color: var(--color-ink);
 }
@@ -378,7 +379,7 @@
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr);
   border: 1px solid var(--color-line-soft);
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   overflow: hidden;
 }
 
@@ -401,8 +402,8 @@
   border: none;
   background: transparent;
   text-align: left;
-  padding: 0 12px;
-  font-size: 13.5px;
+  padding: 0 var(--space-3);
+  font-size: var(--type-meta);
   color: var(--color-ink);
   cursor: pointer;
 }
@@ -419,15 +420,15 @@
 }
 
 .cityNote {
-  padding: 14px 12px;
-  font-size: 12.5px;
+  padding: var(--space-4) var(--space-3);
+  font-size: var(--type-caption);
   line-height: 1.6;
   color: var(--color-ink-muted);
 }
 
 .results {
   border: 1px solid var(--color-line-soft);
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -440,13 +441,13 @@
 .sheetFoot {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .pending {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--type-meta);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -454,7 +455,7 @@
 
 .sheetFoot > button {
   width: auto;
-  padding: 0 22px;
+  padding: 0 var(--space-6);
 }
 
 /* ② 보완 */
@@ -465,12 +466,12 @@
 .summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: var(--space-1);
   align-items: center;
   min-height: 30px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--color-line);
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--color-ink-muted);
   list-style: none;
   margin: 0;
@@ -479,13 +480,13 @@
 .summaryChip {
   display: flex;
   align-items: center;
-  gap: 2px;
-  font-size: 12.5px;
+  gap: var(--space-1);
+  font-size: var(--type-caption);
   color: var(--color-ink);
   border: 1.5px solid var(--color-olive);
   background: var(--color-card);
-  border-radius: 99px;
-  padding: 2px 2px 2px 10px;
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
 }
 
 .summaryRemove {
@@ -495,7 +496,7 @@
   background: transparent;
   color: var(--color-ink-muted);
   cursor: pointer;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
 }
 
 /* 부위 칩: 글자가 잘리지 않게 칸이 좁아지면 열 수를 줄인다(390~430px 4열, 더 좁으면 3열).
@@ -503,24 +504,24 @@
 .parts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .part {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  min-height: 42px;
-  border-radius: 10px;
+  gap: var(--space-1);
+  border-radius: var(--radius-control);
   border: 1.5px solid var(--color-line);
   background: var(--color-card);
   color: var(--color-ink);
-  font-size: 13px;
+  font-size: var(--type-meta);
   letter-spacing: -0.02em;
   cursor: pointer;
-  padding: 4px 4px;
+  padding: var(--space-1) var(--space-1);
   white-space: nowrap;
+  min-height: var(--control-min);
 }
 
 .partChosen {
@@ -531,7 +532,7 @@
 }
 
 .partCheck {
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 700;
 }
 
@@ -543,16 +544,16 @@
 
 .dirCard {
   border: 1.5px solid var(--color-olive);
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   background: var(--color-card);
-  padding: 11px 12px;
+  padding: var(--space-3) var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: var(--space-2);
 }
 
 .dirTitle {
-  font-size: 13.5px;
+  font-size: var(--type-meta);
   font-weight: 700;
 }
 
@@ -562,7 +563,7 @@
 }
 
 .error {
-  font-size: 13px;
+  font-size: var(--type-meta);
   color: var(--color-error-text);
   text-align: center;
 }

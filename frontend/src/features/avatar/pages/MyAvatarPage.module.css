@@ -7,9 +7,10 @@
 
 .title {
   margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: var(--type-page);
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: var(--tracking-heading);
 }
 
 .center {
@@ -37,7 +38,6 @@
 /* 미리보기 · 값 · 버튼 한 묶음: 넓은 화면에서는 최대 너비로 가운데 */
 .preview {
   width: 100%;
-  max-width: 340px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -58,15 +58,24 @@
   color: var(--color-ink);
 }
 
-/* 미리보기 높이: 아바타(폭 96 → 약 300px)가 머리부터 신발까지 들어가는 높이 */
 .stage {
-  height: 372px;
+  height: clamp(240px, min(110vw, 53svh), 520px);
 }
 
-@media (max-height: 640px) {
-  .stage {
-    height: 330px;
-  }
+.details {
+  border-block: 1px solid var(--color-line);
+}
+
+.details summary {
+  cursor: pointer;
+  padding-block: var(--space-4);
+  font-weight: 700;
+}
+
+.updated {
+  margin: 0 0 var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--type-caption);
 }
 
 /* ── 값과 출처 ── */
@@ -74,10 +83,7 @@
   display: flex;
   flex-direction: column;
   margin: 0;
-  padding: 4px 14px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  background: var(--color-card);
+  padding: 0 0 var(--space-3);
 }
 
 .valueRow {
@@ -125,16 +131,15 @@
 }
 
 .actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
 }
 
 /* ── 계정: 사진 이용 동의 · 로그아웃 · 계정 삭제 ── */
 .account {
   width: 100%;
-  max-width: 340px;
-  margin: 8px auto 0;
+  margin: var(--space-2) auto 0;
   display: flex;
   flex-direction: column;
   border-top: 1px solid var(--color-line);

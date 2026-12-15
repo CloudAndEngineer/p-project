@@ -1,5 +1,7 @@
+import { moveSelection } from '../../../shared/ui/selectionKeys.js'
 import { useState } from 'react'
 import { Button } from '../../../shared/ui/Button.jsx'
+import { TopBar } from '../../../shared/ui/TopBar.jsx'
 import { sourceOf, toLook } from '../model/draft.js'
 import {
   BANGS,
@@ -111,20 +113,12 @@ export function EditorStep({ draft, dispatch, initialTab = 'face', onDone, onLat
   return (
     <>
       <div className={styles.editorTop}>
-        <div className={styles.editorBar}>
-          <button type="button" className={styles.backLink} onClick={onDone}>
-            ← 확인 화면
-          </button>
-          {onLater && (
-            <button type="button" className={styles.laterLink} onClick={onLater}>
-              나중에 하기
-            </button>
-          )}
-        </div>
+        {/* 다른 단계 화면과 같은 상단 바(‹ 뒤로 · 나중에 하기) */}
+        <TopBar onBack={onDone} backLabel="확인 화면으로" onLater={onLater} home />
         <AvatarBust look={toLook(v)} width={112} height={128} tag="즉시 반영 · 고정" alt="편집 중인 아바타" />
-        <div role="tablist" aria-label="편집 항목" className={styles.tabs}>
+        <div role="tablist" onKeyDown={moveSelection} aria-label="편집 항목" className={styles.tabs}>
           {TABS.map(([key, label]) => (
-            <button key={key} type="button" role="tab" aria-selected={tab === key} className={styles.tab} onClick={() => setTab(key)}>
+            <button key={key} type="button" role="tab" aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} className={styles.tab} onClick={() => setTab(key)}>
               {label}
             </button>
           ))}

@@ -1,26 +1,26 @@
+import { GarmentPhotoSample } from '../../../shared/ui/GarmentPhotoSample.jsx'
+import { useState } from 'react'
 import { slotLabel } from '../../../shared/model/garments.js'
 import { garmentText } from '../model/poll.js'
 import styles from './result.module.css'
 
-// 옷 사진이 없을 때(빠르게 넣은 옷) 그리는 템플릿 그림. 자리마다 단순한 실루엣에 옷 색을 칠한다.
-const SHAPES = {
-  TOP: 'M14 10 L24 6 Q32 11 40 6 L50 10 L58 22 L50 27 L47 22 L47 56 L17 56 L17 22 L14 27 L6 22 Z',
-  OUTER: 'M14 8 L25 5 L32 14 L39 5 L50 8 L58 22 L58 58 L41 58 L41 20 L32 30 L23 20 L23 58 L6 58 L6 22 Z',
-  BOTTOM: 'M18 6 L46 6 L49 58 L36 58 L32 22 L28 58 L15 58 Z',
-  ONEPIECE: 'M24 4 L40 4 L42 18 L52 58 L12 58 L22 18 Z',
-  SHOES: 'M8 36 L26 36 L30 42 L56 46 Q58 54 52 54 L10 54 Q6 54 8 46 Z',
-}
-export function PieceArt({ slot, color, size = 44 }) {
+function GarmentPhoto({ garment }) {
+  const url = garment.imageUrl
+  const [failedUrl, setFailedUrl] = useState(null)
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <path d={SHAPES[slot] ?? SHAPES.TOP} fill={color ?? '#9A9A98'} stroke="rgba(0,0,0,0.18)" strokeWidth="1.5" strokeLinejoin="round" />
-    </svg>
+    <span className={styles.photoBox}>
+      {url && url !== failedUrl
+        ? <img src={url} alt="" onError={() => setFailedUrl(url)} />
+        : !url && garment.entry === 'QUICK'
+          ? <GarmentPhotoSample type={garment.type} slot={garment.slot} color={garment.colorHex} />
+          : <span className={styles.photoMissing}>{url ? '사진을 불러올 수 없어요' : '등록된 사진 없음'}</span>}
+    </span>
   )
 }
 
 const bought = (g) => g.candidate?.decision === 'BOUGHT'
 
-// 입은 옷 사진 카드(상의 또는 원피스 · 하의 · 아우터 · 신발). 잘라 낸 사진, 빠르게 넣은 옷은 템플릿 그림. 탭하면 이번엔 빼기.
+// 입은 옷 사진 카드(상의 또는 원피스 · 하의 · 아우터 · 신발). 등록한 옷 사진을 보여 준다. 탭하면 이번엔 빼기.
 // result-sharing.md 1장 · 3장
 export function PhotoCards({ items, picked, onPick }) {
   const order = ['TOP', 'ONEPIECE', 'BOTTOM', 'OUTER', 'SHOES']
@@ -36,8 +36,7 @@ export function PhotoCards({ items, picked, onPick }) {
             aria-label={`${slotLabel(g.slot)} ${garmentText(g)}${bought(g) ? ', 산 옷' : ''}`}
             onClick={() => onPick(picked === g.garmentId ? null : g.garmentId)}
           >
-            <span className={styles.photoBox}>{g.imageUrl ? <img src={g.imageUrl} alt="" /> : <PieceArt slot={g.slot} color={g.colorHex} />}</span>
-            <span className={styles.photoSlot}>{slotLabel(g.slot)}</span>
+            <GarmentPhoto garment={g} />
             <span className={styles.photoName}>{garmentText(g)}</span>
             {bought(g) && <span className={styles.boughtTag}>산 옷</span>}
           </button>

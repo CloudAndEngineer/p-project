@@ -84,7 +84,7 @@ export function RegisterStep({ candidates, onRegister, registering, serverErrors
         </div>
       ) : (
         <label className={styles.drop}>
-          {reading ? <Spinner /> : <span aria-hidden="true" className={styles.dropIcon}>🛍️</span>}
+          {reading ? <Spinner /> : <svg aria-hidden="true" className={styles.dropIcon} width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8h14l-1 12H6L5 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>}
           {reading ? '사진을 읽고 있어요…' : '상품 사진 고르기'}
           <span className={styles.dropSub}>옷 한 벌이 잘 보이는 사진 · 10MB까지</span>
           <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" className={styles.hidden} onChange={pick} aria-describedby="photo-error" />
@@ -131,7 +131,7 @@ export function RegisterStep({ candidates, onRegister, registering, serverErrors
           <textarea className={`${styles.input} ${styles.textarea}`} maxLength={200} placeholder="예) 세일 끝나기 전에 정하기" value={form.memo} onChange={set('memo')} />
         </label>
         <div className={styles.note}>
-          <span aria-hidden="true">ℹ️</span>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" style={{ flex: 'none', marginTop: 2 }}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
           <span>링크만으로는 등록할 수 없어요. 링크는 저장만 하고 상품 정보를 가져오지 않아요. 구매 후보는 내 옷장과 따로 보관하고, 코디 추천에는 쓰지 않아요.</span>
         </div>
       </div>
@@ -238,7 +238,7 @@ export function ConfirmStep({ garment, look, onBack, onConfirm, saving, saveErro
           <img src={garment.imageUrl} alt="구매 후보 상품 사진" />
           <span className={styles.stageTag}>실제 사진</span>
         </div>
-        <AvatarStage outfit={outfit} look={look} avatarWidth={64} height={230} alt="구매 후보를 입은 내 아바타">
+        <AvatarStage outfit={outfit} look={look} width="100%" height={230} radius={8} frame controls={false} className={styles.photoTile} alt="구매 후보를 입은 내 아바타">
           <span className={`${styles.stageTag} ${styles.stageTagStrong}`}>내 아바타에 입히면</span>
         </AvatarStage>
       </div>

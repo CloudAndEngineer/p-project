@@ -11,3 +11,6 @@ export function closetNeeds(slots) {
 export const closetMissing = (slots) => closetNeeds(slots).filter((n) => !n.ok).map((n) => n.label)
 export const isClosetReady = (slots) => closetMissing(slots).length === 0
 export const CLOSET_NEED_TEXT = '코디 추천에 필요한 옷: 상의 · 하의(또는 원피스) · 신발'
+
+// 등록한 사진과 빠르게 넣은 옷만 표시한다. 사진 없는 개발용 예시는 제외한다.
+export const isRegisteredClosetItem = (garment) => Boolean(garment.imageUrl || garment.entry === 'QUICK')

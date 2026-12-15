@@ -5,7 +5,7 @@ import { ApiError } from '../../../shared/api/client.js'
 import { logEvent } from '../../../shared/api/eventLog.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { leftText, NEITHER, neitherLabel, NOTE_MAX, NOTES_PER_VOTER, percent, REASON_MAX, REASONS, sentAtText, summarize } from '../../../shared/model/poll.js'
-import { FitAvatar } from '../../../shared/renderer/FitAvatar.jsx'
+import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Logo } from '../../../shared/ui/Logo.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
@@ -130,10 +130,8 @@ export default function VotePage() {
               const mine = d.myVote.choice === c.letter
               return (
                 <div key={c.letter} role="listitem" aria-label={`${c.letter} 코디 ${n}표 ${percent(n, d.result.total)}${mine ? ', 내 선택' : ''}`} className={`${styles.resCard} ${mine ? styles.resMine : ''}`}>
-                  <div className={styles.stage} style={{ height: size.height }}>
-                    <div>
-                      <FitAvatar outfit={c.outfit} width={size.width} alt="" />
-                    </div>
+                  <div className={styles.stage}>
+                    <AvatarStage outfit={c.outfit} width="100%" height={size.height} radius={8} frame controls={false} alt="" />
                     <span className={`${styles.badge} ${mine ? styles.badgeOn : ''}`}>{c.letter}</span>
                   </div>
                   <div className={styles.resBody}>
@@ -214,10 +212,8 @@ export default function VotePage() {
             const on = choice === c.letter
             return (
               <button key={c.letter} type="button" role="radio" aria-checked={on} aria-label={`${c.letter} 코디`} onClick={() => pickCandidate(c.letter)} className={`${styles.cand} ${on ? styles.on : ''}`}>
-                <div className={styles.stage} style={{ height: size.height }}>
-                  <div>
-                    <FitAvatar outfit={c.outfit} width={size.width} alt="" />
-                  </div>
+                <div className={styles.stage}>
+                    <AvatarStage outfit={c.outfit} width="100%" height={size.height} radius={8} frame controls={false} alt="" />
                   <span className={`${styles.badge} ${on ? styles.badgeOn : ''}`}>{c.letter}</span>
                 </div>
               </button>
@@ -392,10 +388,8 @@ function ClosedView({ d, size, header, shareToken }) {
             const top = sum.tops.includes(c.letter)
             return (
               <div key={c.letter} role="listitem" aria-label={`${c.letter} 코디 ${n}표 ${percent(n, result.total)}${top ? ', ' + sum.tag : ''}${mine === c.letter ? ', 내 선택' : ''}`} className={`${styles.resCard} ${top ? styles.resMine : ''}`}>
-                <div className={styles.stage} style={{ height: size.height }}>
-                  <div>
-                    <FitAvatar outfit={c.outfit} width={size.width} alt="" />
-                  </div>
+                <div className={styles.stage}>
+                    <AvatarStage outfit={c.outfit} width="100%" height={size.height} radius={8} frame controls={false} alt="" />
                   <span className={`${styles.badge} ${top ? styles.badgeOn : ''}`}>{c.letter}</span>
                 </div>
                 <div className={styles.resBody}>

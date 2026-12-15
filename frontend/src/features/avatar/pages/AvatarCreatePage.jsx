@@ -128,7 +128,7 @@ export default function AvatarCreatePage({ initialAvatar }) {
   }
   const onLater = !editing && LATER_STEPS.includes(step) ? later : undefined
 
-  // 사진 미리보기 주소는 화면을 떠나면 지운다. 사진은 서버로 보내지 않는다.
+  // 사진 미리보기 주소는 화면을 떠나면 지운다. 분석용 사진은 서버로 보내지 않는다(실사 내 모델은 1-10에서 동의한 사진만, PRD v5 5-1).
   const photosRef = useRef(photos)
   useEffect(() => {
     photosRef.current = photos
@@ -278,8 +278,8 @@ export default function AvatarCreatePage({ initialAvatar }) {
   const nickname = <span className={styles.user}>{me?.nickname || '핏미 회원'}님</span>
 
   return (
-    <Screen gap={14}>
-      {step !== 'editor' && <TopBar onBack={canGoBack ? onBack : undefined} backLabel="이전 단계" onLater={onLater} right={nickname} />}
+    <Screen gap={14} tone="neutral">
+      {step !== 'editor' && <TopBar onBack={canGoBack ? onBack : undefined} backLabel="이전 단계" onLater={onLater} right={nickname} home />}
       {step === 'start' && (
         <StartStep
           onPhoto={() => {
@@ -409,6 +409,9 @@ export default function AvatarCreatePage({ initialAvatar }) {
           onAddClothes={() => navigate('/closet/new')}
           onMyAvatar={() => navigate('/avatar', { replace: true })}
           starting={startCoordi.isPending}
+          facePhoto={faceFromPhoto ? photos.face?.file ?? null : null}
+          bodyPhoto={bodyFromPhoto ? photos.body?.file ?? null : null}
+          autoModel={!editing}
         />
       )}
 

@@ -6,10 +6,11 @@ import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useOwnedCloset } from '../../../shared/api/useCloset.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { useScreenView } from '../../../shared/api/useScreen.js'
-import { closetMissing, closetNeeds, isClosetReady } from '../../../shared/model/closet.js'
-import { nearestCell } from '../../../shared/model/garments.js'
+import { closetMissing, closetNeeds, isClosetReady, isRegisteredClosetItem } from '../../../shared/model/closet.js'
+import { nearestCell, typeLabel } from '../../../shared/model/garments.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { garmentDraft } from '../../../shared/storage/drafts.js'
+import { Button } from '../../../shared/ui/Button.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { TopBar } from '../../../shared/ui/TopBar.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
@@ -17,9 +18,7 @@ import { addByLasso, addByTap, analyzePhoto } from '../analysis/findClothes.js'
 import { useStartRecommend } from '../api/useStartRecommend.js'
 import { wardrobeApi } from '../api/wardrobeApi.js'
 import { DraftSheet, MakeStep, MethodStep, QuickStep } from '../components/QuickSteps.jsx'
-import { ColorStep, DuplicateSheet, FindStep, FoundList, Heading, PhotoStrip, PickStep, ReviewStep } from '../components/RegisterSteps.jsx'
-import { SavedToast } from '../components/SavedToast.jsx'
-import { GarmentIcon } from '../components/GarmentIcon.jsx'
+import { ColorStep, DuplicateSheet, FindStep, FoundList, PhotoStrip, PickStep, ReviewStep } from '../components/RegisterSteps.jsx'
 import { quickColor, quickColorByName } from '../model/quick.js'
 import { answer, blockerOf, draftOf, duplicateOf, fixAsks, needsRetake, quickBlocker, quickDraft, toPayload, unknownOf } from '../model/draft.js'
 import styles from '../components/wardrobe.module.css'
@@ -29,6 +28,7 @@ const MAX_BYTES = 10 * 1024 * 1024
 const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
 
 const ERRORS = {
+  IMAGE_DECODE: { title: '사진 파일을 열 수 없어요', text: '이 브라우저에서 파일을 읽지 못했어요. JPG 또는 PNG로 저장해 다시 올려 주세요.', retry: false },
   TOO_SMALL: { title: '사진이 너무 작아요', text: '옷이 크게 나온 사진을 올려 주세요', retry: false },
   MODEL_DOWNLOAD: { title: '분석 도구를 받지 못했어요', text: '인터넷 연결을 확인하고 다시 시도해 주세요', retry: true },
   DEFAULT: { title: '사진을 분석하지 못했어요', text: '다른 사진을 올리거나 다시 시도해 주세요', retry: true },
@@ -116,7 +116,8 @@ export default function RegisterPage() {
 
   const owned = useOwnedCloset()
   const wishQ = useQuery({ queryKey: queryKeys.garments('CANDIDATE'), queryFn: () => wardrobeApi.list('CANDIDATE') })
-  const ownedSlots = owned.items.map((g) => g.slot)
+  const registeredOwned = owned.items.filter(isRegisteredClosetItem)
+  const ownedSlots = registeredOwned.map((g) => g.slot)
   const startRecommend = useStartRecommend('garment_saved')
 
   const countOn = (xs) => xs.filter((i) => i.on).length
@@ -202,7 +203,7 @@ export default function RegisterPage() {
         // Q1 · Q2 저장 → R6(PRD v5 7-2). 토스트는 옷장에서 띄운다
         return navigate('/closet', {
           replace: true,
-          state: { tab: 'mine', saved: done.map((x) => ok.get(x.id)), savedToast: { count: done.length, ...readyInfo(meta.beforeSlots, done.map((x) => x.slot)) } },
+          state: { tab: 'mine', saved: done.map((x) => ok.get(x.id)), savedToast: { count: done.length, ...readyInfo(meta.beforeSlots, done.map((item) => item.slot)) } },
         })
       }
       const next = itemsRef.current.map(mark)
@@ -260,7 +261,7 @@ export default function RegisterPage() {
             continue
           }
         }
-        const d = duplicateOf(item, owned.items)
+        const d = duplicateOf(item, registeredOwned)
         if (d) queue.push({ kind: 'dup', item, ...d })
       }
     }
@@ -454,6 +455,10 @@ export default function RegisterPage() {
       queryClient.invalidateQueries({ queryKey: ['me'] })
       logEvent('garment_photo_added', { item: photoFor.garmentId })
       logEvent('original_photo_deleted', { count: photos.length })
+      if (fromPath !== '/closet') {
+        backTo()
+        return
+      }
       navigate('/closet', { replace: true, state: { tab: 'mine', saved: [photoFor.garmentId], open: photoFor.garmentId } })
     },
     onError: () => toast('사진을 붙이지 못했어요. 다시 눌러 주세요'),
@@ -542,7 +547,7 @@ export default function RegisterPage() {
     body = (
       <QuickStep
         items={quickItems}
-        needs={closetNeeds([...ownedSlots, ...quickItems.map((i) => i.slot)])}
+        needs={closetNeeds([...ownedSlots, ...left.map((item) => item.slot)])}
         onToggle={toggleQuick}
         onColor={colorQuick}
         onMore={() => {
@@ -565,27 +570,43 @@ export default function RegisterPage() {
   } else if (step === 'pick') {
     body = <PickStep onCamera={() => cameraRef.current?.click()} onAlbum={() => albumRef.current?.click()} error={pickError} maxPhotos={MAX_PHOTOS} photoFor={photoFor} />
   } else if (step === 'saved' && saved) {
+    const openCloset = () => navigate(`/closet?tab=${saved.allWish ? 'wish' : 'mine'}`, {
+      replace: true,
+      state: { saved: saved.items.map((item) => item.savedId) },
+    })
+    const recommend = saved.ready && !saved.allWish
     body = (
-      <>
-        <Heading title={`${saved.count}벌을 넣었어요`} sub={saved.allWish ? '갖고 싶은 옷은 코디 추천에 쓰지 않아요' : '이제 코디 추천에 이 옷들을 써요'} />
-        <div className={styles.thumbs}>
-          {saved.items.map((it) => (
-            <span key={it.id} className={styles.thumb}>{it.crop ? <img src={it.crop} alt="" /> : <GarmentIcon type={it.type} slot={it.slot} color={it.color.hex} size={36} />}</span>
+      <section className={styles.savedResult} aria-labelledby="saved-result-title">
+        <header>
+          <span className={styles.savedResultCheck} aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5 10 17l9-10" /></svg>
+          </span>
+          <h1 id="saved-result-title" className={styles.savedResultTitle}>{saved.count}벌을 저장했어요</h1>
+          <p className={styles.note}>
+            {saved.allWish ? '갖고 싶은 옷에 저장했어요. 이 옷은 코디 추천에 쓰지 않아요.'
+              : saved.anyWish ? '내 옷과 갖고 싶은 옷에 나눠 저장했어요.'
+              : '내 옷에 저장했어요.'}
+          </p>
+        </header>
+        <ul className={`${styles.savedResultPhotos} ${saved.items.length === 1 ? styles.savedResultOne : ''}`} aria-label="저장한 옷">
+          {saved.items.map((item) => (
+            <li key={item.id}>
+              {item.crop && <div className={styles.savedResultPhoto}><img src={item.crop} alt="" /></div>}
+              <span className={styles.savedResultName}>{typeLabel(item.type)}</span>
+              {saved.anyWish && !saved.allWish && <small className={styles.savedResultTag}>{item.owner === 'wish' ? '갖고 싶은 옷' : '내 옷'}</small>}
+            </li>
           ))}
+        </ul>
+        {!saved.allWish && !saved.ready && saved.missing.length > 0 && (
+          <p className={styles.note}>코디 추천에는 {saved.missing.join(' · ')}도 필요해요.</p>
+        )}
+        <div className={styles.savedResultActions}>
+          <Button onClick={recommend ? () => startRecommend.mutate() : openCloset} loading={recommend && startRecommend.isPending}>
+            {recommend ? saved.firstReady ? '첫 코디 받기' : '코디 추천 받기' : '옷장 보기'}
+          </Button>
+          <Button variant="outline" onClick={recommend ? openCloset : reset}>{recommend ? '옷장 보기' : '옷 더 넣기'}</Button>
         </div>
-        <SavedToast
-          count={saved.count}
-          toWish={saved.allWish}
-          photo
-          ready={saved.ready}
-          firstReady={saved.firstReady}
-          missing={saved.missing}
-          starting={startRecommend.isPending}
-          onCloset={() => navigate(`/closet?tab=${saved.anyWish ? 'wish' : 'mine'}`, { replace: true, state: { saved: saved.items.map((i) => i.savedId) } })}
-          onRecommend={() => startRecommend.mutate()}
-          onMore={reset}
-        />
-      </>
+      </section>
     )
   } else if (step === 'find' && photo) {
     const r = photo.result
@@ -638,6 +659,7 @@ export default function RegisterPage() {
       <ReviewStep
         items={items}
         look={look}
+        chooseDestination={!photoFor}
         onChange={updateItem}
         onColorJump={colorJump}
         onSave={() => (photoFor ? attach.mutate(onItems[0]) : trySave(left, { source: 'photo' }))}
@@ -654,9 +676,9 @@ export default function RegisterPage() {
   const busy = save.isPending || attach.isPending || move.isPending
   const canLater = !photoFor && ['pick', ...DRAFT_STEPS].includes(step)
   return (
-    <Screen gap={14}>
+    <Screen gap={14} tone="neutral">
       {step !== 'saved' && (
-        <TopBar onBack={busy ? undefined : back} backLabel={step === 'method' ? '이전 화면으로' : '이전 단계로'} onLater={canLater && !busy ? later : undefined} />
+        <TopBar onBack={busy ? undefined : back} backLabel={step === 'method' ? '이전 화면으로' : '이전 단계로'} onLater={canLater && !busy ? later : undefined} home={!busy} />
       )}
       {body}
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { onFiles(e.target.files, 'camera'); e.target.value = '' }} />

@@ -1,3 +1,5 @@
+import { GarmentPhotoSample } from '../../../shared/ui/GarmentPhotoSample.jsx'
+import { moveSelection } from '../../../shared/ui/selectionKeys.js'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -5,8 +7,8 @@ import { logEvent } from '../../../shared/api/eventLog.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { useSaveOutfit, useSavedOutfits } from '../../../shared/api/useSavedOutfits.js'
-import { closetMissing } from '../../../shared/model/closet.js'
-import { SLOTS, attrsOfType, outfitOf, templateOf, typeLabel } from '../../../shared/model/garments.js'
+import { closetMissing, isRegisteredClosetItem } from '../../../shared/model/closet.js'
+import { PALETTE, SLOTS, attrsOfType, outfitOf, templateOf, typeLabel, typesOfSlot } from '../../../shared/model/garments.js'
 import { situationLabel } from '../../../shared/model/situations.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { BASE_OUTFIT } from '../../../shared/renderer/outfits.js'
@@ -18,17 +20,15 @@ import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import { useStartRecommend } from '../api/useStartRecommend.js'
 import { wardrobeApi } from '../api/wardrobeApi.js'
-import { GarmentIcon } from '../components/GarmentIcon.jsx'
 import { AttrRows } from '../components/RegisterSteps.jsx'
 import { SavedToast } from '../components/SavedToast.jsx'
-import { previewOutfit } from '../model/preview.js'
+import { BASE_COLORS, brightnessOf, quickColor } from '../model/quick.js'
 import { attrLineOf, garmentTitle } from '../model/draft.js'
 import styles from '../components/wardrobe.module.css'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 
 // 옷장에 있는 옷 → 아바타 미리보기용 초안 모양
-const asDraft = (g) => ({ slot: g.slot, type: g.type, color: { hex: g.colorHex }, color2: g.color2, attrs: Object.fromEntries(Object.entries(g.attrs ?? {}).map(([k, v]) => [k, { v, conf: 1 }])) })
 
 // 탭: mine(내 옷) · wish(갖고 싶은 옷) · saved(저장한 코디). ?tab= 으로 바로 연다(홈이 ?tab=saved를 쓴다).
 // 예전 state.tab(OWNED · CANDIDATE)도 받는다(구매 고민 화면이 쓴다).
@@ -51,7 +51,7 @@ const outfitOfSaved = (o) => outfitOf((o.garments ?? []).map((g) => ({ slot: g.s
 
 // 옷장(R6, wardrobe.md 1-1 R6 · PRD v5 7-2): 내 옷 / 갖고 싶은 옷 / 저장한 코디 탭, 종류 칩(저장한 코디 탭에는 없음),
 // 카드 = 잘라 낸 사진(빠르게 넣은 옷은 템플릿 그림 + "빠르게 넣음"). 카드를 누르면 상세 시트(속성 · 수정 · 사진 추가).
-// 갖고 싶은 옷은 [샀어요 · 내 옷으로 옮기기]만 둔다(갖고 싶은 옷 중심 코디 보기는 두지 않음 — 1-3-1).
+// 갖고 싶은 옷은 [내 옷으로 옮기기]만 둔다(갖고 싶은 옷 중심 코디 보기는 두지 않음 — 1-3-1).
 export default function ClosetPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -73,10 +73,11 @@ export default function ClosetPage() {
   const wish = useQuery({ queryKey: queryKeys.garments('CANDIDATE'), queryFn: () => wardrobeApi.list('CANDIDATE') })
   const outfits = useSavedOutfits()
   const unsave = useSaveOutfit()
-  const list = (tab === 'mine' ? owned.data?.items : tab === 'wish' ? wish.data?.items : null) ?? []
+  const registeredOwned = (owned.data?.items ?? []).filter(isRegisteredClosetItem)
+  const list = tab === 'mine' ? registeredOwned : (wish.data?.items ?? [])
   const shown = slot === 'ALL' ? list : list.filter((g) => g.slot === slot)
   const open = list.find((g) => g.garmentId === openId) ?? null
-  const missing = closetMissing((owned.data?.items ?? []).map((g) => g.slot))
+  const missing = closetMissing(registeredOwned.map((g) => g.slot))
 
   useEffect(() => {
     logEvent('closet_viewed', { tab: tab === 'saved' ? 'outfits' : tab })
@@ -91,9 +92,9 @@ export default function ClosetPage() {
   const update = useMutation({
     mutationFn: ({ id, body }) => wardrobeApi.update(id, body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me', 'garments'] }),
-    onError: () => toast('고치지 못했어요. 다시 눌러 주세요'),
+    onError: () => toast('옷 정보를 저장하지 못했어요. 다시 시도해 주세요.'),
   })
-  // [샀어요 · 내 옷으로 옮기기](PRD v5 F-05): 속성 · 사진 카드 그대로 내 옷으로
+  // [내 옷으로 옮기기](PRD v5 F-05): 속성 · 사진 카드 그대로 내 옷으로
   const bought = useMutation({
     mutationFn: (g) => wardrobeApi.markBought(g.garmentId),
     onSuccess: (_r, g) => {
@@ -108,7 +109,12 @@ export default function ClosetPage() {
   const startFromToast = useStartRecommend('garment_saved')
 
   const pickAttr = (g, key, value) => {
-    if (key === 'type') update.mutate({ id: g.garmentId, body: { type: value } })
+    // 종류를 바꾸면 예전 종류의 모양 값(여밈 · 핏 등)은 비운다
+    if (key === 'type') {
+      if (value === g.type) return
+      const cleared = Object.fromEntries(Object.keys(g.attrs ?? {}).map((k) => [k, null]))
+      update.mutate({ id: g.garmentId, body: { type: value, attrs: cleared } })
+    }
     else update.mutate({ id: g.garmentId, body: { attrs: { ...(g.attrs ?? {}), [key]: value } } })
   }
 
@@ -130,11 +136,11 @@ export default function ClosetPage() {
     )
   }
 
-  const loading = tab === 'saved' ? outfits.isPending : owned.isPending || wish.isPending
-  const isError = tab === 'saved' ? outfits.isError : owned.isError || wish.isError
+  const activeQuery = tab === 'saved' ? outfits : tab === 'wish' ? wish : owned
+  const isError = activeQuery.isError
+  const loading = activeQuery.isPending
   const isNew = (g) => savedIds.includes(g.garmentId)
   const quickNoPhoto = (g) => g.entry === 'QUICK' && !g.imageUrl
-  const usable = owned.data?.items.length ?? 0
   const close = () => {
     setOpenId(null)
     setEditing(false)
@@ -143,24 +149,27 @@ export default function ClosetPage() {
   const savedList = outfits.data?.items ?? []
 
   return (
-    <Screen width="wide" gap={14} tabs>
+    <Screen width="wide" gap={14} tabs tone="neutral">
       <div className={styles.closetHead}>
         <h1 className={styles.closetTitle}>옷장</h1>
-        <button type="button" className={styles.addButton} onClick={addNew}>+ 옷 넣기</button>
+        <Button size="small" className={styles.addButton} onClick={addNew}>
+          <span aria-hidden="true">+</span> 옷 넣기
+        </Button>
       </div>
 
-      <div className={styles.tabs} role="tablist">
+      <div className={styles.tabs} role="tablist" aria-label="옷장 분류" onKeyDown={moveSelection}>
         {[
-          ['mine', `내 옷 ${owned.data?.items.length ?? ''}`],
+          ['mine', `내 옷 ${owned.data ? registeredOwned.length : ''}`],
           ['wish', `갖고 싶은 옷 ${wish.data?.items.length ?? ''}`],
           ['saved', `저장한 코디 ${outfits.data?.items?.length ?? ''}`],
         ].map(([code, label]) => (
-          <button key={code} type="button" role="tab" aria-selected={tab === code} className={cx(styles.tab, tab === code && styles.tabOn)} onClick={() => setTab(code)}>
+          <button key={code} type="button" role="tab" id={`closet-tab-${code}`} aria-controls="closet-content" tabIndex={tab === code ? 0 : -1} aria-selected={tab === code} className={cx(styles.tab, tab === code && styles.tabOn)} onClick={() => setTab(code)}>
             {label}
           </button>
         ))}
       </div>
-      {tab !== 'saved' && (
+      <div id="closet-content" role="tabpanel" aria-labelledby={`closet-tab-${tab}`} className={styles.closetPanel}>
+      {tab !== 'saved' && list.length > 0 && (
         <div className={styles.chips}>
           {[{ code: 'ALL', label: '전체' }, ...SLOTS].map((s) => (
             <button key={s.code} type="button" className={cx(styles.chip, styles.chipSmall, slot === s.code && styles.chipOn)} onClick={() => setSlot(s.code)} aria-pressed={slot === s.code}>
@@ -173,20 +182,21 @@ export default function ClosetPage() {
       {loading ? (
         <Spinner size="large" />
       ) : isError ? (
-        <p role="alert" className={styles.empty}>{tab === 'saved' ? '저장한 코디를 불러오지 못했어요.' : '옷장을 불러오지 못했어요.'}</p>
+        <div className={styles.empty}>
+          <p role="alert">{tab === 'saved' ? '저장한 코디를 불러오지 못했어요.' : '옷 목록을 불러오지 못했어요.'}</p>
+          <Button size="medium" variant="outline" loading={activeQuery.isFetching} onClick={() => activeQuery.refetch()}>다시 불러오기</Button>
+        </div>
       ) : tab === 'saved' ? (
         !savedList.length ? (
           <div className={styles.empty}>
-            아직 저장한 코디가 없어요.
-            <br />
-            코디 결과에서 [이 코디 저장]을 누르면 여기에 모여요
+            저장한 코디가 없어요. 코디 결과에서 저장할 수 있어요.
           </div>
         ) : (
           <ul className={styles.outfitList}>
             {savedList.map((o) => (
               <li key={o.savedOutfitId}>
                 <button type="button" className={styles.outfitCard} onClick={() => openSaved(o)} aria-haspopup="dialog">
-                  <AvatarStage outfit={outfitOfSaved(o)} look={look} avatarWidth={40} width={72} height={112} radius={10} alt="저장한 코디를 입은 아바타" />
+                  <AvatarStage outfit={outfitOfSaved(o)} look={look} width={84} height={112} radius={8} frame controls={false} className={styles.photoTile} alt="저장한 코디를 입은 아바타" />
                   <span className={styles.outfitText}>
                     <b>{[dateText(o.targetDate ?? o.savedAt), situationLabel(o.situationCode), weatherText(o.weather)].filter(Boolean).join(' · ')}</b>
                     <span className={styles.note}>{(o.garments ?? []).map((g) => g.name ?? typeLabel(g.type)).join(' · ')}</span>
@@ -199,9 +209,9 @@ export default function ClosetPage() {
         )
       ) : !shown.length ? (
         <div className={styles.empty}>
-          {tab === 'mine' ? '아직 넣은 옷이 없어요.' : '아직 갖고 싶은 옷이 없어요.'}
-          <br />
-          {tab === 'mine' ? '[+ 옷 넣기]에서 사진 없이 빠르게 넣거나, 사진으로 넣을 수 있어요' : '쇼핑몰 스크린샷을 [+ 옷 넣기] › 사진으로 넣기로 올리면 여기에 모여요'}
+          {list.length > 0 ? '이 종류의 옷이 없어요.' : tab === 'mine'
+            ? '등록한 옷이 없어요. ‘옷 넣기’에서 추가해 주세요.'
+            : '쇼핑몰 캡처를 올려 갖고 싶은 옷을 모아 보세요.'}
         </div>
       ) : (
         <ul className={styles.closetGrid}>
@@ -209,16 +219,18 @@ export default function ClosetPage() {
             <li key={g.garmentId} className={styles.closetCell}>
               <button type="button" className={cx(styles.closetCard, openId === g.garmentId && styles.closetCardOn)} onClick={() => { setOpenId(g.garmentId); setEditing(false) }} aria-haspopup="dialog">
                 <span className={styles.closetImage}>
-                  {g.imageUrl ? <img src={g.imageUrl} alt="" /> : <GarmentIcon type={g.type} slot={g.slot} color={g.colorHex} size={64} />}
-                  {isNew(g) && <span className={cx(styles.badge, styles.badgeNew, styles.cornerLeft)}>새로 넣음</span>}
-                  {g.needsCheck && <span className={cx(styles.badge, styles.badgeCheck, styles.cornerRight)}>확인</span>}
+                  {g.imageUrl ? <img src={g.imageUrl} alt="" /> : quickNoPhoto(g)
+                    ? <GarmentPhotoSample type={g.type} slot={g.slot} color={g.colorHex} />
+                    : <span className={styles.photoMissing}>등록된 사진 없음</span>}
+                  {isNew(g) && !g.needsCheck && <span className={styles.closetPhotoStatus}>새로 넣음</span>}
+                  {g.needsCheck && <span className={styles.closetPhotoStatus}>확인 필요</span>}
                 </span>
                 <span className={styles.closetName}>{garmentTitle(g)}</span>
-                {quickNoPhoto(g) && <span className={styles.quickMark}>⚡ 빠르게 넣음</span>}
+                {quickNoPhoto(g) && <span className={styles.closetSampleLabel}>참고 이미지</span>}
               </button>
               {tab === 'wish' && (
                 <button type="button" className={styles.boughtButton} onClick={() => bought.mutate(g)} disabled={bought.isPending}>
-                  샀어요 · 내 옷으로 옮기기
+                  내 옷으로 옮기기
                 </button>
               )}
             </li>
@@ -226,18 +238,22 @@ export default function ClosetPage() {
         </ul>
       )}
 
+      </div>
+
       {open && (
         <Sheet title={garmentTitle(open)} subtitle={tab === 'wish' ? '갖고 싶은 옷 · 코디 추천에 쓰지 않아요' : '내 옷'} onClose={close} tall={editing}>
           <div className={styles.detail}>
             <div className={styles.detailHead}>
-              <span className={styles.detailImage}>{open.imageUrl ? <img src={open.imageUrl} alt={`${garmentTitle(open)} 사진`} /> : <GarmentIcon type={open.type} slot={open.slot} color={open.colorHex} size={72} />}</span>
+              <span className={styles.detailImage}>{open.imageUrl ? <img src={open.imageUrl} alt={`${garmentTitle(open)} 사진`} /> : quickNoPhoto(open)
+                ? <GarmentPhotoSample type={open.type} slot={open.slot} color={open.colorHex} />
+                : <span className={styles.photoMissing}>등록된 사진 없음</span>}</span>
               <span className={styles.detailText}>
                 <span className={styles.note}>{attrLineOf(open)}</span>
-                {quickNoPhoto(open) && <span className={styles.quickMark}>⚡ 빠르게 넣음 · 사진 없이 넣은 옷이에요</span>}
+                {quickNoPhoto(open) && <span className={styles.quickMark}>참고 이미지 · 실제 사진 추가 가능</span>}
               </span>
             </div>
             <div className={styles.detailActions}>
-              {quickNoPhoto(open) && (
+              {!open.imageUrl && open.source === 'OWNED' && (
                 <Button size="medium" variant="outline" onClick={() => navigate('/closet/new', { state: { from: '/closet', photoFor: { garmentId: open.garmentId, title: garmentTitle(open), type: open.type, slot: open.slot } } })}>
                   사진 추가
                 </Button>
@@ -255,17 +271,14 @@ export default function ClosetPage() {
             )}
             {editing && (
               <>
-                {tab === 'mine' && (
-                  <div className={styles.stage}>
-                    <AvatarStage outfit={previewOutfit([asDraft(open)])} look={look} avatarWidth={54} width="100%" height={196} radius={12} alt={`${typeLabel(open.type)}을 입힌 내 아바타`} />
-                  </div>
-                )}
+                <SlotRow slot={open.slot} onPick={(slot) => slot !== open.slot && pickAttr(open, 'type', typesOfSlot(slot)[0].code)} />
                 <AttrRows slot={open.slot} type={open.type} values={open.attrs ?? {}} onPick={(key, value) => pickAttr(open, key, value)} />
+                <ColorRows hex={open.colorHex} onPick={(cell) => cell.hex !== open.colorHex && update.mutate({ id: open.garmentId, body: { color: quickColor(cell, 'pick') } })} />
               </>
             )}
             {tab === 'wish' && (
               <Button size="medium" loading={bought.isPending} onClick={() => bought.mutate(open)}>
-                샀어요 · 내 옷으로 옮기기
+                내 옷으로 옮기기
               </Button>
             )}
           </div>
@@ -280,11 +293,11 @@ export default function ClosetPage() {
           footer={<Button size="medium" variant="outline" loading={unsave.isPending} onClick={() => unsaveOutfit(openOutfit)}>저장 해제</Button>}
         >
           <div className={styles.outfitDetail}>
-            <AvatarStage outfit={outfitOfSaved(openOutfit)} look={look} avatarWidth={60} width={120} height={200} radius={12} alt="저장한 코디를 입은 아바타" />
+            <AvatarStage outfit={outfitOfSaved(openOutfit)} look={look} width={150} height={200} radius={8} frame controls={false} className={styles.photoTile} alt="저장한 코디를 입은 아바타" />
             <ul className={styles.outfitItems}>
               {(openOutfit.garments ?? []).map((g) => (
                 <li key={g.garmentId} className={cx(g.deleted && styles.outfitDeleted)}>
-                  <span className={styles.thumb}>{g.imageUrl && !g.deleted ? <img src={g.imageUrl} alt="" /> : <GarmentIcon type={g.type} slot={g.slot} color={g.colorHex} size={32} />}</span>
+                  <span className={styles.thumb}>{g.imageUrl && !g.deleted ? <img src={g.imageUrl} alt="" /> : <span className={styles.photoMissing} aria-label="등록된 사진 없음">—</span>}</span>
                   {g.name ?? typeLabel(g.type)}
                   {g.deleted && <span className={cx(styles.badge, styles.badgeUnknown)}>삭제된 옷</span>}
                 </li>
@@ -294,10 +307,10 @@ export default function ClosetPage() {
         </Sheet>
       )}
 
-      {tab === 'mine' && !loading && !savedToast && (
+      {tab === 'mine' && registeredOwned.length > 0 && !loading && !isError && !savedToast && (
         <div className={styles.cta}>
           <Button loading={startRecommend.isPending} inactive={missing.length > 0} onClick={() => startRecommend.mutate()}>
-            내 옷으로 코디 추천 받기 · {usable}벌
+            코디 추천 받기
           </Button>
           {missing.length > 0 && <span>{missing.join(' · ')}을 넣으면 코디를 추천할 수 있어요</span>}
         </div>
@@ -317,5 +330,50 @@ export default function ClosetPage() {
         />
       )}
     </Screen>
+  )
+}
+
+// 옷 수정: 묶음(상의 · 하의 …)을 바꾸면 그 묶음의 첫 종류로 바뀐다. 세부 종류는 아래 종류 줄에서 고른다.
+function SlotRow({ slot, onPick }) {
+  return (
+    <div className={styles.attrRow}>
+      <span className={styles.attrLabel}>묶음</span>
+      <div className={styles.chips}>
+        {SLOTS.map((s) => (
+          <button key={s.code} type="button" className={cx(styles.chip, styles.chipSmall, s.code === slot && styles.chipOn)} onClick={() => onPick(s.code)} aria-pressed={s.code === slot}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// 옷 수정: 기본색 12개 → 밝기 5칸(빠르게 넣기 · 한 벌씩 만들기와 같은 60칸)
+function ColorRows({ hex, onPick }) {
+  const current = PALETTE.find((c) => c.hex.toLowerCase() === (hex ?? '').toLowerCase())
+  const [base, setBase] = useState(current?.base ?? null)
+  const dot = (c, on, onClick) => (
+    <button key={c.name} type="button" role="radio" aria-checked={on} aria-label={c.name} title={c.name}
+      className={cx(styles.paletteDot, on && styles.paletteDotOn)} style={{ '--dot': c.hex, width: 32, height: 32 }} onClick={onClick} />
+  )
+  return (
+    <>
+      <div className={styles.attrRow}>
+        <span className={styles.attrLabel}>색</span>
+        <div className={styles.chips} role="radiogroup" aria-label="기본색">
+          {BASE_COLORS.map((c) => dot(c, c.base === base, () => { setBase(c.base); onPick(c) }))}
+        </div>
+      </div>
+      {base && (
+        <div className={styles.attrRow}>
+          <span className={styles.attrLabel}>밝기</span>
+          <div className={styles.chips} role="radiogroup" aria-label="밝기">
+            {brightnessOf(base).map((c) => dot(c, c.hex === current?.hex, () => onPick(c)))}
+          </div>
+        </div>
+      )}
+      {current && <span className={styles.note}>지금 색 · {current.name}</span>}
+    </>
   )
 }

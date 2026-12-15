@@ -40,3 +40,29 @@
   color: var(--color-muted);
   cursor: pointer;
 }
+
+/* 오른쪽 묶음: [나중에 하기] 등 + 홈 아이콘 */
+.right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.home {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-right: -8px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .home:hover {
+    background: var(--color-line-soft);
+  }
+}

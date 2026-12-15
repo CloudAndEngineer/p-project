@@ -97,20 +97,20 @@ export function CompareStep({ look, reco, garment, loading, error, onRetry, deci
       {side && mineOutfit ? (
         <div className={styles.stageWrap}>
           <div className={styles.compareCol}>
-            <AvatarStage outfit={outfit} look={look} avatarWidth={62} height={240} alt="구매 후보를 입은 착장">
+            <AvatarStage outfit={outfit} look={look} width="100%" height={240} radius={8} frame controls={false} className={styles.photoTile} alt="구매 후보를 입은 착장">
               <span className={`${styles.stageTag} ${styles.stageTagStrong}`}>구매 후보</span>
             </AvatarStage>
             <span className={styles.compareLabel}>{garmentName(garment)}</span>
           </div>
           <div className={styles.compareCol}>
-            <AvatarStage outfit={mineOutfit} look={look} avatarWidth={62} height={240} alt="비슷한 내 옷을 입은 착장">
+            <AvatarStage outfit={mineOutfit} look={look} width="100%" height={240} radius={8} frame controls={false} className={styles.photoTile} alt="비슷한 내 옷을 입은 착장">
               <span className={styles.stageTag}>내 옷</span>
             </AvatarStage>
             <span className={styles.compareLabel}>{garmentName(similar)}</span>
           </div>
         </div>
       ) : (
-        <AvatarStage outfit={outfit} look={look} avatarWidth={92} height={300} alt={`핏 ${fitIndex + 1} 착장`}>
+        <AvatarStage outfit={outfit} look={look} width="100%" height={300} radius={8} frame controls={false} className={styles.photoTile} alt={`핏 ${fitIndex + 1} 착장`}>
           <span className={`${styles.stageTag} ${styles.stageTagStrong}`}>구매 후보를 입었어요</span>
         </AvatarStage>
       )}
