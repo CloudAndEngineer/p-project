@@ -9,7 +9,7 @@
 | OpenWeather | 사용 안 함 (weather.md에서 Open-Meteo로 대체) | https://openweathermap.org/forecast5 , 요금 https://openweathermap.org/price | 무료 플랜은 5일·3시간 예보. 과거 데이터는 유료. API 키 필요 |
 | NASA POWER | 사용 안 함 (2026-12-06, 과거 날짜를 사용자 기능에서 빼며 폴백 삭제. weather.md) | 일별 API https://power.larc.nasa.gov/docs/services/api/temporal/daily/ , FAQ https://power.larc.nasa.gov/docs/faqs/data/ , 평년값 https://power.larc.nasa.gov/docs/services/api/temporal/climatology/ | 기상 데이터 지연 2~3일. 일 최고·최저 파라미터명(`T2M_MAX`, `T2M_MIN`)은 파라미터 사전에서 확인 필요. 예보 없음. 감사 문구 요청 여부 확인 필요 |
 | FASHN API | **채택 (2026-12-15, PRD 5-1).** 실사 내 모델(`model-create`) · 입혀 보기(`tryon-v1.6` · `tryon-max`)에만. 엔진 배분은 제안 | 출처 · 실측은 `docs/research/virtual-fitting.md` 2장(확인일 2026-12-15) | 크레딧 선불. 사람 모델 1~4크레딧, 입혀 보기 1~2크레딧. 결과 주소는 3일 뒤 지워져 우리 저장소로 복사. 입력 사진은 처리 직후 지우고 학습에 쓰지 않는다(요청 기록은 남음, PRD 9장) |
-| Open-Meteo | **채택.** 날씨 단일 출처 (weather.md) | 예보 https://open-meteo.com/en/docs , 과거 https://open-meteo.com/en/docs/historical-weather-api , 이용 조건 https://open-meteo.com/en/terms | 예보 최대 16일, 과거 1940년~. 비상업 무료, CC BY 4.0 출처 표기 필요. v4는 날짜를 +1년까지 받고 16일 밖은 기상청 평년값을 쓴다(제안, Q-11) |
+| Open-Meteo | **채택.** 날씨 단일 출처 (weather.md) | 예보 https://open-meteo.com/en/docs , 과거 https://open-meteo.com/en/docs/historical-weather-api , 이용 조건 https://open-meteo.com/en/terms | 예보 최대 16일, 과거 1940년~. 비상업 무료, CC BY 4.0 출처 표기 필요. 날짜는 +1년까지 받고, D+15 이후는 과거 자료 API로 구한 직전 10년 일평균(평년값)을 쓴다(PRD v5, 2026-12-15) |
 
 ### AI 모델 (llm.md, 확인일 2026-12-05)
 
