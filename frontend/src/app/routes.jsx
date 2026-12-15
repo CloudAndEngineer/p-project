@@ -15,6 +15,8 @@ import VerifySentPage from '../features/auth/pages/VerifySentPage.jsx'
 import AvatarCheckPage from '../features/avatar/pages/AvatarCheckPage.jsx'
 import AvatarCreatePage from '../features/avatar/pages/AvatarCreatePage.jsx'
 import AvatarEditPage from '../features/avatar/pages/AvatarEditPage.jsx'
+import TryOnPage from '../features/result/pages/TryOnPage.jsx'
+import MyModelPage from '../features/avatar/pages/MyModelPage.jsx'
 import MyAvatarPage from '../features/avatar/pages/MyAvatarPage.jsx'
 import CoordiPage from '../features/coordi/pages/CoordiPage.jsx'
 import HomePage from '../features/home/pages/HomePage.jsx'
@@ -65,6 +67,7 @@ export function AppRoutes() {
       <Route path="/coordi" element={<RequireAuth><CoordiPage /></RequireAuth>} />
       <Route path="/avatar" element={<RequireAuth><MyAvatarPage /></RequireAuth>} />
       <Route path="/avatar/new" element={<RequireAuth><AvatarCreatePage /></RequireAuth>} />
+      <Route path="/avatar/model" element={<RequireAuth><MyModelPage /></RequireAuth>} />
       <Route path="/avatar/edit" element={<RequireAuth><AvatarEditPage /></RequireAuth>} />
       <Route path="/closet" element={<RequireAuth><ClosetPage /></RequireAuth>} />
       <Route path="/closet/new" element={<RequireAuth><RegisterPage /></RequireAuth>} />
@@ -73,6 +76,7 @@ export function AppRoutes() {
       <Route path="/sessions/:sessionId/input" element={<RequireAuth><SessionInputPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/purchase" element={<RequireAuth><PurchasePage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/result" element={<RequireAuth><ResultPage /></RequireAuth>} />
+      <Route path="/sessions/:sessionId/try-on" element={<RequireAuth><TryOnPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/poll/new" element={<RequireAuth><PollSetupPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/poll" element={<RequireAuth><PollPage /></RequireAuth>} />
 

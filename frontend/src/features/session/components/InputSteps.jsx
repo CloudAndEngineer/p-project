@@ -10,7 +10,7 @@ import { Spacer } from '../../../shared/ui/Screen.jsx'
 import { sessionApi } from '../api/sessionApi.js'
 import { addDays, dateLabel, dotDate, isoDate, MAX_DAYS, SITUATIONS } from '../model/occasion.js'
 import { regionCode, regionShort } from '../model/regions.js'
-import { WISH_PARTS, wishLabel } from '../model/styleWish.js'
+import { WISH_PARTS, wishLabel, wishTip } from '../model/styleWish.js'
 import { CalendarSheet, RegionSheet } from './Sheets.jsx'
 import styles from './input.module.css'
 
@@ -270,11 +270,19 @@ export function StyleWishStep({ look, wish, setWish, saving, saveError, onSkip, 
               className={styles.pill}
               onClick={() => (wish[part.part] === code ? remove(part.part) : setWish((w) => ({ ...w, [part.part]: code })))}
             >
+              {wish[part.part] === code && <span aria-hidden="true">✓ </span>}
               {label}
             </button>
           ))}
         </div>
-        <span className={styles.hint}>부위마다 하나만 고를 수 있어요</span>
+        {wish[part.part] ? (
+          <p className={styles.tip} aria-live="polite">
+            <b>추천에 이렇게 반영해요</b>
+            {wishTip(part.part, wish[part.part])}
+          </p>
+        ) : (
+          <span className={styles.hint}>부위마다 하나만 고를 수 있어요</span>
+        )}
       </section>
 
       {saveError && (

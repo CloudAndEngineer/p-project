@@ -15,6 +15,9 @@ export const REASONS = [
 ]
 export const REASON_MAX = 2
 
+// 투표 후보 이름: 코디 A · 코디 B · 코디 C(결과 · 방문자 화면 공통)
+export const candidateName = (letter) => `코디 ${letter}`
+
 export const neitherLabel = (candidateCount) => (candidateCount === 2 ? '둘 다 아쉬워요' : '다 아쉬워요')
 
 // 득표율: 소수 첫째 자리까지, 딱 떨어지면 정수로

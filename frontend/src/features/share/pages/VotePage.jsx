@@ -4,8 +4,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../shared/api/client.js'
 import { logEvent } from '../../../shared/api/eventLog.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
-import { leftText, NEITHER, neitherLabel, NOTE_MAX, NOTES_PER_VOTER, percent, REASON_MAX, REASONS, sentAtText, summarize } from '../../../shared/model/poll.js'
+import { useMe } from '../../../shared/api/useMe.js'
+import { leftText, NEITHER, neitherLabel, NOTE_MAX, NOTES_PER_VOTER, REASON_MAX, REASONS, sentAtText } from '../../../shared/model/poll.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
+import { candidateName } from '../../../shared/model/poll.js'
+import { PollResult } from '../../../shared/ui/PollResult.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Logo } from '../../../shared/ui/Logo.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
@@ -20,9 +23,15 @@ const sizeOf = (count) => (count === 3 ? { width: 42, height: 146 } : { width: 5
 
 // 투표 → 가입(result-sharing.md 4-1, PRD v5 7-5): 투표 뒤 결과 화면 · 마감 화면 아래 [나도 코디 추천받기].
 // 첫 화면이 ref로 소유자 닉네임을 불러 "○○님 투표에서 왔어요"를 보이고, 가입까지 from · ref를 유지한다.
+// 방문자가 이미 로그인한 사람이면 가입 화면 대신 자기 홈으로 보낸다(이 기기의 방문자 자신의 로그인 상태 기준).
 function JoinBox({ pollId, shareToken, state }) {
   const navigate = useNavigate()
+  const { data: me } = useMe()
   const join = () => {
+    if (me) {
+      navigate('/home')
+      return
+    }
     logEvent('signup_started', { from: 'vote', poll_id: pollId, state })
     navigate(`/?${new URLSearchParams({ from: 'vote', ref: shareToken, state })}`)
   }
@@ -109,7 +118,7 @@ export default function VotePage() {
     </div>
   )
 
-  if (!open) return <ClosedView d={d} size={size} header={header} shareToken={shareToken} />
+  if (!open) return <ClosedView d={d} header={header} shareToken={shareToken} />
 
   // ── 투표 결과 · 한마디 ──
   if (d.myVote && !changing) {
@@ -117,45 +126,9 @@ export default function VotePage() {
       <Screen width="wide" gap={14}>
         {header}
         <section className={styles.card} aria-label="투표 결과">
-          <div>
-            <span className={styles.cardQ}>{d.question}</span>
-            <div className={styles.cardHead}>
-              <b>투표 결과</b>
-              <span>{d.result.total}명 참여</span>
-            </div>
-          </div>
-          <div role="list" aria-label="후보별 득표" className={styles.grid} style={{ gridTemplateColumns: `repeat(${d.candidates.length}, minmax(0, 1fr))` }}>
-            {d.candidates.map((c) => {
-              const n = d.result.counts[c.letter]
-              const mine = d.myVote.choice === c.letter
-              return (
-                <div key={c.letter} role="listitem" aria-label={`${c.letter} 코디 ${n}표 ${percent(n, d.result.total)}${mine ? ', 내 선택' : ''}`} className={`${styles.resCard} ${mine ? styles.resMine : ''}`}>
-                  <div className={styles.stage}>
-                    <AvatarStage outfit={c.outfit} width="100%" height={size.height} radius={8} frame controls={false} alt="" />
-                    <span className={`${styles.badge} ${mine ? styles.badgeOn : ''}`}>{c.letter}</span>
-                  </div>
-                  <div className={styles.resBody}>
-                    <span className={styles.resLabel}>
-                      <b>{c.letter} 코디</b>
-                      {mine && <span className={styles.mine}>내 선택</span>}
-                    </span>
-                    <span className={styles.resNum}>
-                      {n}표 · <b>{percent(n, d.result.total)}</b>
-                    </span>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-          <div className={`${styles.noneRow} ${d.myVote.choice === NEITHER ? styles.resMine : ''}`}>
-            <span>
-              {none}
-              {d.myVote.choice === NEITHER && <span className={styles.mine}>내 선택</span>}
-            </span>
-            <span>
-              {d.result.counts[NEITHER]}표 · <b>{percent(d.result.counts[NEITHER], d.result.total)}</b>
-            </span>
-          </div>
+          <span className={styles.cardQ}>{d.question}</span>
+          <PollResult poll={d} closed={false} myChoice={d.myVote.choice} />
+          <span className={styles.note}>{d.result.total}명 참여 · 마감 전까지 바뀔 수 있어요</span>
           <button
             type="button"
             className={styles.link}
@@ -211,25 +184,27 @@ export default function VotePage() {
           {d.candidates.map((c) => {
             const on = choice === c.letter
             return (
-              <button key={c.letter} type="button" role="radio" aria-checked={on} aria-label={`${c.letter} 코디`} onClick={() => pickCandidate(c.letter)} className={`${styles.cand} ${on ? styles.on : ''}`}>
+              <button key={c.letter} type="button" role="radio" aria-checked={on} aria-label={candidateName(c.letter)} onClick={() => pickCandidate(c.letter)} className={`${styles.cand} ${on ? styles.on : ''}`}>
                 <div className={styles.stage}>
-                    <AvatarStage outfit={c.outfit} width="100%" height={size.height} radius={8} frame controls={false} alt="" />
+                  <AvatarStage outfit={c.outfit} width="100%" height={size.height} radius={8} frame controls={false} alt="" />
                   <span className={`${styles.badge} ${on ? styles.badgeOn : ''}`}>{c.letter}</span>
                 </div>
+                <span className={styles.candName}>{on ? `✓ ${candidateName(c.letter)}` : candidateName(c.letter)}</span>
               </button>
             )
           })}
         </div>
         <button type="button" role="radio" aria-checked={choice === NEITHER} onClick={() => setChoice(NEITHER)} className={`${styles.none} ${choice === NEITHER ? styles.on : ''}`}>
+          <span className={styles.noneRadio} aria-hidden="true">{choice === NEITHER ? '✓' : ''}</span>
           {none}
         </button>
       </div>
       {choice === NEITHER && (
         <div role="group" aria-labelledby="reasons-h" className={styles.reasons}>
           <div className={styles.reasonsHead}>
-            <b id="reasons-h">어떤 점이 아쉬웠나요? (선택)</b>
+            <b id="reasons-h">어떤 점이 아쉬웠나요? (선택 · 최대 2개)</b>
             <span role="status" className={styles.reasonsCount}>
-              {reasons.length}/{REASON_MAX} 선택
+              {reasons.length ? `${reasons.length}개 고름` : '안 골라도 투표할 수 있어요'}
             </span>
           </div>
           <div className={styles.chips}>
@@ -237,6 +212,7 @@ export default function VotePage() {
               const on = reasons.includes(r.code)
               return (
                 <button key={r.code} type="button" aria-pressed={on} onClick={() => toggleReason(r)} className={`${styles.chip} ${on ? styles.chipOn : ''}`}>
+                  {on && <span aria-hidden="true">✓ </span>}
                   {r.label}
                 </button>
               )
@@ -274,7 +250,7 @@ function NotesCard({ d, shareToken, onError }) {
     onSuccess: (data) => {
       queryClient.setQueryData(key, data)
       setText('')
-      toast(data.notesSent >= NOTES_PER_VOTER ? '한마디를 모두 보냈어요 (3/3)' : '한마디를 보냈어요')
+      toast(data.notesSent >= NOTES_PER_VOTER ? '한마디를 모두 보냈어요' : '한마디를 보냈어요')
     },
     onError,
   })
@@ -293,9 +269,6 @@ function NotesCard({ d, shareToken, onError }) {
     <section className={styles.noteCard} aria-labelledby="note-h">
       <div className={styles.noteHead}>
         <b id="note-h">{d.ownerNickname}에게 한마디</b>
-        <span>
-          보낸 한마디 {d.notesSent}/{NOTES_PER_VOTER}
-        </span>
       </div>
       <span className={styles.noteSub}>소유자만 볼 수 있어요.</span>
       <form
@@ -317,18 +290,18 @@ function NotesCard({ d, shareToken, onError }) {
           placeholder={limit ? '한마디를 모두 보냈어요' : '좋은데 상의는 밝은색이면 더 좋겠어!'}
           onChange={(e) => setText(e.target.value)}
         />
-        <Button type="submit" size="small" inactive={!canSend} loading={send.isPending} className={styles.send}>
+        <Button type="submit" size="small" inactive={!canSend} disabled={limit} loading={send.isPending} className={styles.send}>
           보내기
         </Button>
       </form>
       {limit && (
         <span role="status" className={styles.noteLimit}>
-          한마디는 투표마다 3번까지 보낼 수 있어요.
+          한마디를 모두 보냈어요
         </span>
       )}
       {d.myNotes.length > 0 && (
-        <div className={styles.myNotes}>
-          <span className={styles.myNotesTitle}>내가 보낸 한마디</span>
+        <div className={styles.myNotes} role="region" aria-label="내가 보낸 한마디">
+          <span className={styles.myNotesTitle}>내가 보낸 한마디 · 나와 {d.ownerNickname}님만 봐요</span>
           {d.myNotes.map((n) => (
             <div key={n.noteId} className={styles.myNote}>
               <div className={styles.myNoteRow}>
@@ -363,11 +336,8 @@ function NotesCard({ d, shareToken, onError }) {
 
 // 마감된 링크: 링크를 연 누구나(투표 안 한 사람 포함) 최종 득표 · 비율 · 1위(공동 1위 포함)를 본다.
 // 이유 칩 집계와 한마디는 소유자만 본다(result-sharing.md 4-1, PRD v5 F-10). 내가 보낸 한마디는 계속 보인다.
-function ClosedView({ d, size, header, shareToken }) {
+function ClosedView({ d, header, shareToken }) {
   const result = d.result ?? { total: 0, counts: {} }
-  const sum = summarize({ ...d, result })
-  const none = neitherLabel(d.candidates.length)
-  const count = (k) => result.counts[k] ?? 0
   const mine = d.myVote?.choice
   return (
     <Screen width="wide" gap={14}>
@@ -378,50 +348,14 @@ function ClosedView({ d, size, header, shareToken }) {
         <span className={styles.sub}>{d.question}</span>
       </div>
       <section className={styles.card} aria-label="최종 결과">
-        <div className={styles.cardHead}>
-          <b>{sum.title}</b>
-          <span>{result.total}명 참여</span>
-        </div>
-        <div role="list" aria-label="후보별 득표" className={styles.grid} style={{ gridTemplateColumns: `repeat(${d.candidates.length}, minmax(0, 1fr))` }}>
-          {d.candidates.map((c) => {
-            const n = count(c.letter)
-            const top = sum.tops.includes(c.letter)
-            return (
-              <div key={c.letter} role="listitem" aria-label={`${c.letter} 코디 ${n}표 ${percent(n, result.total)}${top ? ', ' + sum.tag : ''}${mine === c.letter ? ', 내 선택' : ''}`} className={`${styles.resCard} ${top ? styles.resMine : ''}`}>
-                <div className={styles.stage}>
-                    <AvatarStage outfit={c.outfit} width="100%" height={size.height} radius={8} frame controls={false} alt="" />
-                  <span className={`${styles.badge} ${top ? styles.badgeOn : ''}`}>{c.letter}</span>
-                </div>
-                <div className={styles.resBody}>
-                  <span className={styles.resLabel}>
-                    <b>{c.letter} 코디</b>
-                    {top && <span className={styles.mine}>{sum.tag}</span>}
-                  </span>
-                  <span className={styles.resNum}>
-                    {n}표 · <b>{percent(n, result.total)}</b>
-                  </span>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-        <div className={`${styles.noneRow} ${sum.tops.includes(NEITHER) ? styles.resMine : ''}`}>
-          <span>
-            {none}
-            {sum.tops.includes(NEITHER) && <span className={styles.mine}>{sum.tag}</span>}
-          </span>
-          <span>
-            {count(NEITHER)}표 · <b>{percent(count(NEITHER), result.total)}</b>
-          </span>
-        </div>
+        <PollResult poll={{ ...d, result }} closed myChoice={mine} />
+        <span className={styles.note}>{result.total}명 참여</span>
       </section>
       <span className={styles.thanks}>참여해 줘서 고마워요!</span>
       <JoinBox pollId={d.pollId} shareToken={shareToken} state="closed" />
       {d.myNotes.length > 0 && (
         <div className={styles.noteCard}>
-          <span className={styles.myNotesTitle}>
-            내가 보낸 한마디 · {d.notesSent}/{NOTES_PER_VOTER}
-          </span>
+          <span className={styles.myNotesTitle}>내가 보낸 한마디</span>
           {d.myNotes.map((n) => (
             <div key={n.noteId} className={styles.myNote}>
               <div className={styles.myNoteText}>

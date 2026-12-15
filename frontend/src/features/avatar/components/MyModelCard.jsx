@@ -72,7 +72,7 @@ export function MyModelCard({ facePhoto = null, bodyPhoto = null, values = null,
       {busy && (
         <div className={styles.modelBusy} role="status">
           <Spinner />
-          '확인한 값과 동의한 사진 참조로 내 모델을 만들고 있어요…'
+          확인한 값과 동의한 사진 참조로 내 모델을 만들고 있어요…
         </div>
       )}
       {state.status === 'error' && (

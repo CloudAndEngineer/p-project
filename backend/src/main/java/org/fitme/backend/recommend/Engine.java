@@ -46,7 +46,7 @@ public final class Engine {
     static final Map<String, String> CHIP_LABEL = Map.ofEntries(
             Map.entry("HEAD:SMALLER", "머리 크기 작아 보이게"), Map.entry("SHOULDER:WIDER", "어깨 넓어 보이게"),
             Map.entry("SHOULDER:NARROWER", "어깨 좁아 보이게"), Map.entry("ARM:SLIMMER", "팔뚝 가늘어 보이게"),
-            Map.entry("WAIST:COVER_BELLY", "배는 가리게"), Map.entry("WAIST:WAISTLINE", "허리 라인 있게"),
+            Map.entry("WAIST:COVER_BELLY", "배 주변이 덜 부각되게"), Map.entry("WAIST:WAISTLINE", "허리선이 드러나게"),
             Map.entry("LOWER:SLIMMER", "하체 가늘어 보이게"), Map.entry("LOWER:VOLUME", "하체 볼륨 있어 보이게"),
             Map.entry("CALF:SLIMMER", "종아리 가늘어 보이게"), Map.entry("LEGS:LONGER", "키·다리 길어 보이게"),
             Map.entry("BUILD:BIGGER", "체격 있어 보이게"), Map.entry("BUILD:SLIMMER", "체격 슬림해 보이게"));
@@ -152,23 +152,23 @@ public final class Engine {
                     plus.add("바지와 신발 색을 이어서");
             }
             case "WAIST:COVER_BELLY", "BUILD:SLIMMER" -> {
-                if (top != null && isDark(top)) plus.add("어두운 상의로 세로선을");
-                if ("V".equals(attr(top, "neck"))) plus.add("V넥");
+                if (top != null && isDark(top)) plus.add("어두운 색 상의");
+                if ("V".equals(attr(top, "neck"))) plus.add("V넥 상의");
                 if (chip.equals("BUILD:SLIMMER") && "ROUND".equals(attr(top, "neck"))) minus++;
                 if (chip.equals("BUILD:SLIMMER") && ("VOLUME".equals(buildLevel) || "MUSCULAR".equals(buildLevel))
                         && "WIDE".equals(attr(f.bottom, "fit"))) minus++;
             }
             case "HEAD:SMALLER" -> {
-                if ("V".equals(attr(top, "neck"))) plus.add("V넥");
+                if ("V".equals(attr(top, "neck"))) plus.add("V넥 상의");
                 if ("TURTLE".equals(attr(top, "neck"))) minus++;
             }
             case "SHOULDER:WIDER" -> {
                 if ("BOAT".equals(attr(top, "neck"))) plus.add("보트넥");
-                if ("JACKET".equals(s(f.outer, "type"))) plus.add("형태 잡힌 재킷");
+                if ("JACKET".equals(s(f.outer, "type"))) plus.add("재킷");
             }
             case "SHOULDER:NARROWER" -> {
                 if ("BOAT".equals(attr(top, "neck"))) minus++;
-                if ("JACKET".equals(s(f.outer, "type"))) plus.add("각 잡힌 재킷");
+                if ("JACKET".equals(s(f.outer, "type"))) plus.add("재킷");
             }
             case "LOWER:SLIMMER" -> {
                 if ("HIGH".equals(attr(f.bottom, "rise"))) plus.add("하이웨이스트 하의");
@@ -180,10 +180,10 @@ public final class Engine {
             }
             case "CALF:SLIMMER" -> {
                 if ("FLOOR".equals(attr(f.bottom, "length"))) plus.add("발목 근처까지 오는 기장");
-                if ("BOOTS".equals(s(f.shoes, "type"))) plus.add("롱부츠");
+                if ("BOOTS".equals(s(f.shoes, "type"))) plus.add("부츠");
             }
             case "WAIST:WAISTLINE" -> {
-                if ("COAT".equals(s(f.outer, "type"))) plus.add("허리끈 있는 코트");
+                if ("COAT".equals(s(f.outer, "type"))) plus.add("코트(허리끈 여부는 확인 전)");
             }
             case "BUILD:BIGGER" -> {
                 if (f.outer != null && f.top != null) plus.add("레이어드로 부피를 더해");

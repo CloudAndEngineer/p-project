@@ -567,3 +567,22 @@
   color: var(--color-error-text);
   text-align: center;
 }
+
+/* ② 고른 칩이 추천에 실제로 반영되는 방식 한 줄(styleWish.js WISH_TIPS) */
+.tip {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-line-soft);
+  font-size: var(--type-meta);
+  line-height: 1.55;
+  color: var(--color-ink);
+}
+
+.tip b {
+  font-size: var(--type-caption);
+  color: var(--color-ink-muted);
+}

@@ -556,3 +556,80 @@
 .stage > :first-child {
   margin-bottom: 0;
 }
+
+/* 후보: 사진 판과 이름을 같은 크기 · 같은 줄로 */
+.cand {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: inherit;
+  color: var(--color-ink);
+}
+
+.cand .stage {
+  width: 100%;
+}
+
+.candName {
+  display: block;
+  min-height: 20px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+/* 아쉬워요: 후보 바로 아래 테두리 있는 독립 선택지 */
+.none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 2px;
+  border: 1.5px solid var(--color-line);
+}
+
+.noneRadio {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--color-ink-disabled);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.none.on .noneRadio {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: #fff;
+}
+
+/* 내가 보낸 한마디: 입력과 나눈 별도 영역, 항목 사이 구분선 */
+.myNotes {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  gap: 0;
+}
+
+.myNotesTitle {
+  padding-bottom: 6px;
+}
+
+.myNotes .myNote {
+  padding: 8px 0;
+}
+
+.myNotes .myNote + .myNote {
+  border-top: 1px solid var(--color-line);
+}
+
+.noteLimit {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
