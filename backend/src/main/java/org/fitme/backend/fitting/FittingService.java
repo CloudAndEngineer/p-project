@@ -23,7 +23,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 /**
- * 가상 피팅(실사 사람 모델 · 입혀 보기). [제안] docs/research/virtual-fitting.md 5장.
+ * 가상 피팅(실사 사람 모델 · 입혀 보기). [제안] docs/research/virtual-fitting.md 2장 · 4장.
  * - 작업은 ai_job 표(kind PERSON_MODEL · TRY_ON)에 둔다. 화면이 GET으로 물어볼 때 제공자에게 결과를 확인한다(스케줄러 없음).
  * - 결과 이미지는 끝나자마자 ImageStore로 복사한다(FASHN CDN은 3일 뒤 삭제).
  * - "내 모델"(person_model 표): 만든 사람 모델 또는 내 전신 사진 한 장. 입혀 보기의 기본 사람 이미지다.
@@ -38,6 +38,10 @@ public class FittingService {
     private static final Set<String> GENDERS = Set.of("FEMALE", "MALE", "NONE");
     private static final Set<String> BUILDS = Set.of("SLIM", "REGULAR", "VOLUME", "MUSCULAR");
     private static final Map<String, Integer> AVERAGE_HEIGHT = Map.of("FEMALE", 161, "MALE", 175, "NONE", 168);
+    /** 옷 종류(garment.slot과 같은 코드) */
+    private static final Set<String> CATEGORIES = Set.of("TOP", "BOTTOM", "ONEPIECE", "OUTER", "SHOES");
+    /** v1.6이 입힐 수 있는 종류. 나머지(신발 · 아우터)는 Max */
+    private static final Set<String> V16_CATEGORIES = Set.of("TOP", "BOTTOM", "ONEPIECE");
 
     private final JdbcClient jdbc;
     private final ImageStore images;
@@ -97,20 +101,23 @@ public class FittingService {
 
     // ── 작업 만들기 ──────────────────────────────────────────
 
-    /** ① 값으로 · ③ 얼굴 참고로 사람 모델 만들기. 본문 값이 없으면 저장된 아바타 값을 쓴다. */
+    /**
+     * ① 값으로 · ③ 얼굴 참고로 사람 모델 만들기(fast 1k). 본문 값이 없으면 저장된 아바타 값을 쓴다.
+     * 아바타가 없으면 기본값으로 만들지 않는다(크레딧을 쓰고 나와 닮지 않은 사람이 나온다, virtual-fitting.md 4-3).
+     */
     public Map<String, Object> createPersonModel(AuthUser me, Map<String, Object> body) {
         checkDailyLimit(me);
         PersonPrompt.Values values = personValues(me.userId(), body);
         String face = Body.str(body, "faceReference");
         if (face != null) input("faceReference", face);
-        String quality = oneOf(body, "quality", Set.of("FAST", "QUALITY"), "FAST");
-        var spec = new FittingProvider.PersonSpec(PersonPrompt.build(values), face, quality);
+        var spec = new FittingProvider.PersonSpec(PersonPrompt.build(values), face);
         return start(me.userId(), "PERSON_MODEL", null, () -> provider.submitPersonModel(spec));
     }
 
     /**
-     * 입혀 보기. 사람: personImage(data URI) 또는 내 모델. 옷: garmentId(사진 있는 내 옷) 또는 garmentImage(data URI).
-     * 엔진 기본은 MAX(실측에서 소매 · 지퍼 · 신발 · 아우터가 맞았다, virtual-fitting.md 4-6).
+     * 입혀 보기. 사람: personImage(data URI) 또는 내 모델. 옷: garmentId(사진 있는 내 옷) 또는 garmentImage(data URI) + category.
+     * 엔진은 옷 종류로 고른다(virtual-fitting.md 2장): 상의 · 하의 · 원피스는 v1.6, 신발 · 아우터는 Max.
+     * precise=true([더 정확하게])면 그 옷만 Max로 다시 입힌다.
      */
     public Map<String, Object> createTryOn(AuthUser me, Map<String, Object> body) {
         String personImage = Body.str(body, "personImage");
@@ -119,19 +126,22 @@ public class FittingService {
 
         Long garmentId = garmentId(body);
         String garmentImage;
+        String category;
         if (garmentId != null) {
-            garmentImage = garmentDataUri(me.userId(), garmentId);
+            Garment g = garment(me.userId(), garmentId);
+            garmentImage = g.dataUri();
+            category = g.slot() != null ? g.slot() : requiredCategory(body);
         } else {
             garmentImage = Body.str(body, "garmentImage");
             if (garmentImage == null) throw ApiException.fields(Map.of("garmentId", "REQUIRED"));
             input("garmentImage", garmentImage);
+            category = requiredCategory(body);
         }
         String prompt = Body.str(body, "prompt");
         if (prompt != null && prompt.length() > 300) throw ApiException.fields(Map.of("prompt", "TOO_LONG"));
         var spec = new FittingProvider.TryOnSpec(
-                oneOf(body, "engine", Set.of("MAX", "V16"), "MAX"),
-                personImage, garmentImage,
-                oneOf(body, "category", Set.of("TOP", "BOTTOM", "ONEPIECE", "AUTO"), "AUTO"),
+                engineFor(category, Boolean.TRUE.equals(body.get("precise"))),
+                personImage, garmentImage, category,
                 oneOf(body, "quality", Set.of("FAST", "BALANCED", "QUALITY"), "BALANCED"),
                 prompt);
         checkDailyLimit(me);
@@ -264,6 +274,18 @@ public class FittingService {
                 .params(userId, start.toOffsetDateTime()).query(Integer.class).single();
     }
 
+    /** 엔진 원칙: v1.6으로 충분한 옷은 v1.6(1크레딧), v1.6이 못 하는 신발 · 아우터와 [더 정확하게]만 Max(2크레딧) */
+    static String engineFor(String category, boolean precise) {
+        return !precise && V16_CATEGORIES.contains(category) ? "V16" : "MAX";
+    }
+
+    private static String requiredCategory(Map<String, Object> body) {
+        String v = Body.str(body, "category");
+        if (v == null) throw ApiException.fields(Map.of("category", "REQUIRED"));
+        if (!CATEGORIES.contains(v)) throw ApiException.fields(Map.of("category", "INVALID"));
+        return v;
+    }
+
     private void checkDailyLimit(AuthUser me) {
         if (me.admin()) return;
         if (usedToday(me.userId()) >= props.dailyLimit())
@@ -289,7 +311,7 @@ public class FittingService {
             m.put("bangs", rs.getString("bangs"));
             m.put("glasses", rs.getString("glasses"));
             return m;
-        }).optional().orElse(Map.of());
+        }).optional().orElseThrow(() -> ApiException.conflict("AVATAR_REQUIRED", "먼저 아바타를 만들어 주세요"));
         String gender = pickStr(body, saved, "gender");
         if (gender == null || !GENDERS.contains(gender)) gender = "NONE";
         Integer height = Body.integer(body, "heightCm");
@@ -335,12 +357,15 @@ public class FittingService {
         return storedDataUri(key, () -> ApiException.conflict("MODEL_REQUIRED", "먼저 내 모델을 만들어 주세요"));
     }
 
-    private String garmentDataUri(UUID userId, long garmentId) {
-        String key = jdbc.sql("SELECT image_key FROM garment WHERE garment_id = ? AND owner_user_id = ?")
-                .params(garmentId, userId).query((rs, i) -> Optional.ofNullable(rs.getString("image_key"))).optional()
-                .orElseThrow(() -> ApiException.notFound("옷을 찾을 수 없어요"))
-                .orElseThrow(() -> ApiException.conflict("GARMENT_PHOTO_REQUIRED", "사진을 붙이면 입혀 볼 수 있어요"));
-        return storedDataUri(key, () -> ApiException.conflict("GARMENT_PHOTO_REQUIRED", "사진을 붙이면 입혀 볼 수 있어요"));
+    private record Garment(String dataUri, String slot) {}
+
+    private Garment garment(UUID userId, long garmentId) {
+        record Stored(String imageKey, String slot) {}
+        Stored s = jdbc.sql("SELECT image_key, slot FROM garment WHERE garment_id = ? AND owner_user_id = ?")
+                .params(garmentId, userId).query((rs, i) -> new Stored(rs.getString("image_key"), rs.getString("slot"))).optional()
+                .orElseThrow(() -> ApiException.notFound("옷을 찾을 수 없어요"));
+        if (s.imageKey() == null) throw ApiException.conflict("GARMENT_PHOTO_REQUIRED", "사진을 붙이면 입혀 볼 수 있어요");
+        return new Garment(storedDataUri(s.imageKey(), () -> ApiException.conflict("GARMENT_PHOTO_REQUIRED", "사진을 붙이면 입혀 볼 수 있어요")), s.slot());
     }
 
     private String storedDataUri(String key, Supplier<ApiException> missing) {

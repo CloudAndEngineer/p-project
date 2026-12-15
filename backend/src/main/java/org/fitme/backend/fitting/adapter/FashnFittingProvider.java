@@ -37,13 +37,12 @@ public class FashnFittingProvider implements FittingProvider {
 
     @Override
     public String submitPersonModel(PersonSpec spec) {
-        // 크레딧(문서): fast 1k = 1, quality 2k = 4, 얼굴 참고 +3. 실측: quality는 값어치가 없었다
-        boolean quality = "QUALITY".equals(spec.quality());
+        // fast 1k만 쓴다: 1크레딧, 얼굴 참고 +3. quality 2k(4크레딧)는 실측에서 값어치가 없었다
         Map<String, Object> inputs = new LinkedHashMap<>();
         inputs.put("prompt", spec.prompt());
         inputs.put("aspect_ratio", "2:3");
-        inputs.put("resolution", quality ? "2k" : "1k");
-        inputs.put("generation_mode", quality ? "quality" : "fast");
+        inputs.put("resolution", "1k");
+        inputs.put("generation_mode", "fast");
         if (spec.faceReference() != null) {
             inputs.put("face_reference", spec.faceReference());
             inputs.put("face_reference_mode", "match_base"); // 자세는 설명문대로(정면 전신), 얼굴만 참고
@@ -62,7 +61,7 @@ public class FashnFittingProvider implements FittingProvider {
                 case "TOP" -> "tops";
                 case "BOTTOM" -> "bottoms";
                 case "ONEPIECE" -> "one-pieces";
-                default -> "auto";
+                default -> throw new IllegalArgumentException("v1.6은 " + spec.category() + "를 입히지 못해요");
             });
             inputs.put("mode", switch (spec.quality()) { case "FAST" -> "performance"; case "QUALITY" -> "quality"; default -> "balanced"; });
             inputs.put("output_format", "jpeg");

@@ -40,7 +40,7 @@ final class PersonPrompt {
             "WAVE", "lower-body-centered frame with a defined waist and fuller hips",
             "NATURAL", "broad shoulders and a sturdy, angular frame");
     private static final Map<String, String> BANGS = Map.of(
-            "FULL", "with full bangs", "SIDE", "with side-swept bangs", "SEE_THROUGH", "with wispy see-through bangs");
+            "FULL", "with full bangs", "CURTAIN", "with curtain bangs parted in the middle", "SEE_THROUGH", "with wispy see-through bangs");
     private static final Map<String, String> GLASSES = Map.of(
             "ROUND", "wearing round glasses", "SQUARE", "wearing square glasses",
             "HORN", "wearing horn-rimmed glasses", "RIMLESS", "wearing rimless glasses");

@@ -45,7 +45,7 @@ public class FakeFittingProvider implements FittingProvider {
         g.fillRoundRect(170, 220, 172, 260, 40, 40);
         g.fillRect(190, 470, 56, 270);
         g.fillRect(266, 470, 56, 270);
-        label(g, (spec.faceReference() != null ? "가짜 모델(얼굴 참고)" : "가짜 모델") + " · " + spec.quality());
+        label(g, (spec.faceReference() != null ? "가짜 모델(얼굴 참고)" : "가짜 모델") + " · fast 1k");
         g.dispose();
         return put(img);
     }
@@ -57,7 +57,7 @@ public class FakeFittingProvider implements FittingProvider {
         BufferedImage person = decode(spec.personImage());
         if (person != null) g.drawImage(person, 0, 0, W, H, null);
         BufferedImage garment = decode(spec.garmentImage());
-        int y = "BOTTOM".equals(spec.category()) ? 420 : 230;
+        int y = switch (spec.category()) { case "BOTTOM" -> 420; case "SHOES" -> 620; default -> 230; };
         if (garment != null) g.drawImage(garment, 146, y, 220, 230, null);
         g.setStroke(new BasicStroke(3));
         g.setColor(new Color(0x424E35));

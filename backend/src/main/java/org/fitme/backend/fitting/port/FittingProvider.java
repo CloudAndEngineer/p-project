@@ -24,15 +24,15 @@ public interface FittingProvider {
     default Object credits() { return null; }
 
     /**
+     * 사람 모델은 fast 1k만 쓴다(quality 2k는 4배 비싸고 생김새가 같았다, virtual-fitting.md 2 · 3장).
      * @param faceReference 얼굴 사진 data URI. 없으면 null
-     * @param quality FAST(1k) · QUALITY(2k)
      */
-    record PersonSpec(String prompt, String faceReference, String quality) {}
+    record PersonSpec(String prompt, String faceReference) {}
 
     /**
-     * @param engine MAX(tryon-max, 기본) · V16(tryon-v1.6)
+     * @param engine V16(tryon-v1.6: 상의 · 하의 · 원피스) · MAX(tryon-max: 신발 · 아우터, [더 정확하게]). FittingService.engineFor가 고른다
      * @param personImage · garmentImage data URI 또는 https 주소
-     * @param category TOP · BOTTOM · ONEPIECE · AUTO (V16만 씀)
+     * @param category TOP · BOTTOM · ONEPIECE · OUTER · SHOES (V16은 TOP · BOTTOM · ONEPIECE만 받는다)
      * @param quality FAST · BALANCED · QUALITY
      * @param prompt MAX만: "재킷만, 앞을 열고" 같은 입는 방법. 없으면 null
      */
