@@ -5,7 +5,7 @@ import { ApiError } from '../../../shared/api/client.js'
 import { logEvent } from '../../../shared/api/eventLog.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
-import { dateTimeText, QUESTION_MAX } from '../../../shared/model/poll.js'
+import { QUESTION_MAX } from '../../../shared/model/poll.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
@@ -15,7 +15,10 @@ import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import { resultApi } from '../api/resultApi.js'
 import { CandidateStages, TitleRow } from '../components/PollParts.jsx'
-import { compoText, DEADLINES, deadlineOf, defaultQuestion, fitName, LETTERS, MAX_CANDIDATES, MIN_CANDIDATES, outfitOfFit, ymd } from '../model/poll.js'
+import { compoText, DEADLINES, deadlineOf, deadlineText, defaultQuestion, fitName, LETTERS, MAX_CANDIDATES, MIN_CANDIDATES, outfitOfFit, POLL_MAX_DAYS, ymd } from '../model/poll.js'
+import { CalendarSheet } from '../../session/components/Sheets.jsx'
+import { addDays, daysBetween, dotDate } from '../../session/model/occasion.js'
+import { TimeWheel } from '../components/TimeWheel.jsx'
 import styles from '../components/result.module.css'
 
 const DAY = 24 * 60 * 60_000
@@ -29,8 +32,9 @@ const noticeSeen = () => {
   }
 }
 
-// 투표 만들기(단계 화면, 하단 탭 없음 · PRD v5 7-0). 후보 화면에 BEST · 코디 2 · 3이 미리 골라져 있고
-// [바로 투표 열기]는 기본 질문 · 3시간 후 마감으로 바로 연다. [질문 · 마감 바꾸기]를 누를 때만 투표 준비 화면(result-sharing.md 4-1).
+// 투표 만들기(단계 화면, 하단 탭 없음 · PRD v5 7-0). ① 후보 고르기: 처음엔 0개 선택, 2~3개를 고르면 [다음]
+// → ② 질문 · 마감 확인(투표 준비) → [투표 열기]에서만 한 번 만든다. 뒤로 가도 고른 후보 · 질문 · 마감은 그대로다.
+// (2026-12-16 요청으로 PRD 06의 '후보 3개 미리 선택'과 [바로 투표 열기]를 바꿈)
 export default function PollSetupPage() {
   const { sessionId } = useParams()
   const navigate = useNavigate()
@@ -40,12 +44,13 @@ export default function PollSetupPage() {
   const look = lookFromAvatar(avatar.data)
 
   const [step, setStep] = useState('pick')
-  const [pickedState, setPicked] = useState(null) // 고른 순서 = A · B · C. null이면 BEST · 코디 2 · 3 미리 골라 둠
+  const [picked, setPicked] = useState([]) // 고른 순서 = A · B · C. 처음엔 하나도 고르지 않는다
   const [notice, setNotice] = useState(null) // 처음 공유 안내를 보여 주는 중이면 열 투표 내용
   const [question, setQuestion] = useState(null) // null이면 상황 기본 질문
   const [deadlineKey, setDeadlineKey] = useState('3h')
   const [custom, setCustom] = useState(() => ({ date: ymd(Date.now() + DAY), time: '09:00' }))
   const [now, setNow] = useState(() => Date.now())
+  const [calendarOpen, setCalendarOpen] = useState(false)
 
   const session = useQuery({ queryKey: queryKeys.session(sessionId), queryFn: () => resultApi.session(sessionId) })
   const rec = useQuery({ queryKey: queryKeys.recommendations(sessionId), queryFn: () => resultApi.recommend(sessionId), retry: false })
@@ -94,11 +99,11 @@ export default function PollSetupPage() {
 
   const fits = rec.data.fits
   const toResult = () => navigate(`/sessions/${sessionId}/result`)
-  const picked = pickedState ?? fits.slice(0, MAX_CANDIDATES).map((f) => f.fitId)
   const qDefault = defaultQuestion(session.data.situationCode)
 
   // 처음 공유면 아바타 노출 안내를 먼저 보여 주고, 확인하면 연다
   const requestOpen = (req) => {
+    if (open.isPending) return
     if (noticeSeen()) open.mutate(req)
     else setNotice(req)
   }
@@ -127,18 +132,15 @@ export default function PollSetupPage() {
       else setPicked([...picked, fitId])
     }
     const n = picked.length
-    const hint = n < MIN_CANDIDATES ? `${MIN_CANDIDATES - n}개 더 골라 주세요` : n === MAX_CANDIDATES ? '최대 개수예요' : '1개 더 고를 수 있어요'
-    // [바로 투표 열기]: 기본 질문 · 3시간 후 마감
-    const quickOpen = () => {
-      const t = Date.now()
-      requestOpen({ body: { fitIds: picked, question: qDefault, closesAt: new Date(deadlineOf('3h', custom, t)).toISOString() }, closeMode: '3h', defaults: true })
-    }
+    const hint = n < MIN_CANDIDATES ? `${MIN_CANDIDATES - n}개 더 고르면 다음으로 갈 수 있어요` : n === MAX_CANDIDATES ? '최대 3개까지 골랐어요' : '1개 더 고를 수 있어요'
     return (
       <Screen width="wide" gap={12}>
         <TitleRow onBack={toResult} backLabel="코디 결과로">
           투표 후보 고르기
         </TitleRow>
-        <span className={styles.hint}>{fits.length < MIN_CANDIDATES ? '투표는 코디가 2개 이상일 때 열 수 있어요.' : '2~3개를 골라 주세요. 고른 순서대로 A · B · C예요.'}</span>
+        <span className={styles.pickLead}>
+          {fits.length < MIN_CANDIDATES ? '투표는 코디가 2개 이상일 때 열 수 있어요.' : '친구에게 보여 줄 코디를 2~3개 골라 주세요'}
+        </span>
         <div className={styles.pickGrid}>
           {fits.map((f) => {
             const i = picked.indexOf(f.fitId)
@@ -156,9 +158,7 @@ export default function PollSetupPage() {
                 {/* 사진 칸: 결과 화면과 같은 실사 사진(없으면 기본 모델 사진)을 칸에 꽉 차게 */}
                 <AvatarStage outfit={outfitOfFit(f)} look={look} width="100%" height={220} radius={8} frame controls={false} className={styles.pickStage} alt="" />
                 <span className={`${styles.pickBadge} ${on ? styles.pickBadgeOn : ''}`} aria-hidden="true">
-                  {on ? LETTERS[i] : (
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5 10 17l9-10" /></svg>
-                  )}
+                  {on ? LETTERS[i] : ''}
                 </span>
                 <span className={styles.pickText}>
                   <span className={styles.pickName}>
@@ -172,31 +172,18 @@ export default function PollSetupPage() {
           })}
         </div>
         <div style={{ flex: 1 }} />
-        {/* 아래 고정 영역 하나에 선택 상태 · 두 버튼을 모은다(C3 결과 화면 resultDock과 같은 모양) */}
-        <div className={styles.resultDock} aria-label="투표 열기">
+        <div className={styles.resultDock} aria-label="후보 고르기">
           <span role="status" className={styles.pickStatus}>
             <b>{n}개 선택됨</b>
             <span>{hint}</span>
           </span>
-          <div className={styles.resultActions}>
-            <Button size="medium" inactive={n < MIN_CANDIDATES} loading={open.isPending} onClick={quickOpen}>
-              바로 투표 열기
-            </Button>
-            <Button
-              variant="neutral"
-              size="medium"
-              inactive={n < MIN_CANDIDATES}
-              onClick={() => {
-                setNow(Date.now())
-                setStep('setup')
-              }}
-            >
-              질문 · 마감 바꾸기
-            </Button>
-          </div>
-          <span className={styles.quickInfo}>
-            바로 열면 질문 ‘{qDefault}’ · 3시간 후 마감
-          </span>
+          <Button size="medium" inactive={n < MIN_CANDIDATES} onClick={() => {
+            if (n < MIN_CANDIDATES) return
+            setNow(Date.now())
+            setStep('setup')
+          }}>
+            다음
+          </Button>
         </div>
         {noticeDialog}
       </Screen>
@@ -212,12 +199,16 @@ export default function PollSetupPage() {
   const canOpen = picked.length >= MIN_CANDIDATES && Boolean(qTrim) && deadlineOk
   const candidates = picked.map((fitId, i) => ({ letter: LETTERS[i], outfit: outfitOfFit(fits.find((f) => f.fitId === fitId)) }))
   const refreshNow = () => setNow(Date.now())
+  const todayDate = (() => {
+    const d = new Date(now)
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  })()
 
   const submit = () => {
     const t = Date.now()
     const dl = deadlineOf(deadlineKey, custom, t)
     setNow(t)
-    if (!canOpen || dl === null || dl <= t) return
+    if (open.isPending || !canOpen || dl === null || dl <= t) return
     requestOpen({ body: { fitIds: picked, question: qTrim, closesAt: new Date(dl).toISOString() }, closeMode: deadlineKey, defaults: qTrim === qDefault && deadlineKey === '3h' })
   }
 
@@ -278,64 +269,60 @@ export default function PollSetupPage() {
         </div>
         {deadlineKey === 'custom' && (
           <div className={styles.customBox}>
-            <div className={styles.customGrid}>
-              <div className={styles.field} style={{ gap: 4, minWidth: 0 }}>
-                <label htmlFor="dl-date" className={styles.label} style={{ fontSize: 12.5 }}>
-                  마감 날짜
-                </label>
-                <input
-                  id="dl-date"
-                  type="date"
-                  className={`${styles.input} ${past ? styles.inputInvalid : ''}`}
-                  value={custom.date}
-                  min={ymd(now)}
-                  aria-invalid={past}
-                  onChange={(e) => {
-                    setCustom({ ...custom, date: e.target.value })
-                    refreshNow()
-                  }}
-                />
-              </div>
-              <div className={styles.field} style={{ gap: 4, minWidth: 0 }}>
-                <label htmlFor="dl-time" className={styles.label} style={{ fontSize: 12.5 }}>
-                  마감 시간
-                </label>
-                <input
-                  id="dl-time"
-                  type="time"
-                  step={300}
-                  className={`${styles.input} ${past ? styles.inputInvalid : ''}`}
-                  value={custom.time}
-                  aria-invalid={past}
-                  onChange={(e) => {
-                    setCustom({ ...custom, time: e.target.value })
-                    refreshNow()
-                  }}
-                />
-              </div>
-            </div>
+            <span className={styles.label} style={{ fontSize: 12.5 }}>
+              마감 날짜
+            </span>
+            <button type="button" className={`${styles.input} ${styles.dateButton} ${past ? styles.inputInvalid : ''}`} aria-haspopup="dialog" onClick={() => setCalendarOpen(true)}>
+              {custom.date ? `${dotDate(new Date(custom.date + 'T00:00'))}${custom.date === ymd(now) ? ' (오늘)' : ''}` : '날짜 고르기'}
+              <span aria-hidden="true">▾</span>
+            </button>
+            <span className={styles.label} style={{ fontSize: 12.5 }}>
+              마감 시간
+            </span>
+            <TimeWheel
+              value={custom.time}
+              minMinutes={custom.date === ymd(now) ? new Date(now).getHours() * 60 + new Date(now).getMinutes() + 1 : 0}
+              onChange={(time) => {
+                setCustom((c) => ({ ...c, time }))
+                refreshNow()
+              }}
+            />
             {past && (
               <span role="alert" className={styles.alert}>
-                현재 시각 이후로 설정해 주세요.
+                지난 시각이에요. 지금 이후로 골라 주세요.
               </span>
             )}
             {deadline === null && <span className={styles.hint} style={{ marginTop: 0, fontSize: 12.5 }}>마감 날짜와 시간을 모두 골라 주세요.</span>}
           </div>
         )}
+        {calendarOpen && (
+          <CalendarSheet
+            today={todayDate}
+            value={custom.date ? daysBetween(todayDate, new Date(custom.date + 'T00:00')) : null}
+            maxDays={POLL_MAX_DAYS}
+            subtitle={`오늘부터 ${POLL_MAX_DAYS}일 뒤(${dotDate(addDays(todayDate, POLL_MAX_DAYS))})까지 고를 수 있어요`}
+            onPick={(off) => {
+              setCustom((c) => ({ ...c, date: ymd(addDays(todayDate, off).getTime()) }))
+              setCalendarOpen(false)
+              refreshNow()
+            }}
+            onClose={() => setCalendarOpen(false)}
+          />
+        )}
         {deadlineOk && (
           <span role="status" className={styles.okText}>
-            {dateTimeText(deadline)}에 자동 마감돼요.
+            {deadlineText(deadline)}에 자동 마감돼요.
           </span>
         )}
       </div>
 
       <section aria-label="최종 확인" className={styles.preview}>
-        <span className={styles.previewLabel}>친구에게 이렇게 보여요</span>
+        <span className={styles.previewLabel}>공유할 코디</span>
         <b className={`${styles.previewQ} ${qTrim ? '' : styles.previewQEmpty}`}>{qTrim || '질문을 입력해 주세요'}</b>
         <CandidateStages candidates={candidates} look={look} size={{ width: 31, height: 104 }} letterOlive />
         <div className={styles.row}>
           <span>마감</span>
-          <b>{deadlineOk ? dateTimeText(deadline) : '마감 시각을 확인해 주세요'}</b>
+          <b>{deadlineOk ? deadlineText(deadline) : '마감 시각을 확인해 주세요'}</b>
         </div>
         <button type="button" className={styles.link} onClick={() => setStep('pick')}>
           후보 바꾸기

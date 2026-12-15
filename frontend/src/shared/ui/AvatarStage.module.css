@@ -101,3 +101,13 @@ button.photoStatus {
   background: rgba(255, 255, 255, 0.9);
   color: var(--color-ink);
 }
+
+/* light: 결과 화면처럼 착장을 크게 보는 판. 실사 사진의 회색 스튜디오 배경을 밝은 중성색에 가깝게 올리고, SVG 아바타는 밝은 배경 위에 둔다 */
+.stageLight .photoFrame {
+  background: radial-gradient(ellipse 70% 60% at 50% 40%, #ffffff 0%, #f3f3f1 70%, #ebebe8 100%);
+}
+
+.stageLight .studioBackdrop,
+.stageLight .studioPhoto {
+  filter: brightness(1.12) saturate(0.92);
+}

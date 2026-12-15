@@ -24,8 +24,8 @@ const toDataURL = (file) => new Promise((resolve, reject) => {
   reader.readAsDataURL(file)
 })
 
-export function TryOnPreview({ garments, stageRef }) {
-  const [open, setOpen] = useState(false)
+export function TryOnPreview({ garments, stageRef, standalone = false }) {
+  const [open, setOpen] = useState(standalone)
   const [enabled, setEnabled] = useState(false)
   const [files, setFiles] = useState({})
   const [errors, setErrors] = useState({})
@@ -112,9 +112,11 @@ export function TryOnPreview({ garments, stageRef }) {
 
   return (
     <section className={styles.tryOn} aria-label="실사 착장 미리보기">
-      <button type="button" className={styles.whyToggle} aria-expanded={open} onClick={() => setOpen(!open)}>
-        실사 착장 미리보기 <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-      </button>
+      {!standalone && (
+        <button type="button" className={styles.whyToggle} aria-expanded={open} onClick={() => setOpen(!open)}>
+          실사 착장 미리보기 <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+        </button>
+      )}
       {open && (
         <form onSubmit={submit} className={styles.tryOnForm}>
           <p className={styles.note}>추천에 포함된 옷 사진 한 장을 골라 아바타에 입혀 볼 수 있어요.</p>
@@ -143,7 +145,7 @@ export function TryOnPreview({ garments, stageRef }) {
             ))}
             <label className={styles.tryOnConsent}>
               <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
-              <span>{usingClosetPhoto ? '생성된 아바타와 등록한 옷 사진을 FASHN에 보내는 데 동의해요.' : '선택한 두 사진을 FASHN에 보내는 데 동의해요.'}</span>
+              <span>[필수] {usingClosetPhoto ? '생성된 아바타와 등록한 옷 사진을 해외 가상 피팅 서비스(FASHN)로 보내는 데 동의해요.' : '고른 두 사진(내 전신 · 옷)을 해외 가상 피팅 서비스(FASHN)로 보내는 데 동의해요.'}</span>
             </label>
           </fieldset>
           <Button type="submit" loading={pending} inactive={!enabled || !consent || !ready}>

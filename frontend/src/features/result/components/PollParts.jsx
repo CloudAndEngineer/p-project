@@ -32,38 +32,36 @@ export function CandidateStages({ candidates, look, size, letterOlive = false })
   )
 }
 
-// 받은 의견(친구의 한마디). 접혀 있으면 최근 하나만 한 줄로 보여 준다. 펼치면 최근 2개, 더 보기로 전부.
-export function FeedbackPanel({ notes }) {
+// 받은 의견(친구의 한마디, 소유자만 본다). 머리 줄 = [받은 의견 n ··· 펼치기 ▾] + [↻](새로고침).
+// 펼치면 한마디를 말풍선으로 페이지 스크롤에 이어 보여 준다. 새 한마디는 10초마다 자동으로 받는다.
+export function FeedbackPanel({ notes, onRefresh, refreshing = false }) {
   const [open, setOpen] = useState(false)
-  const [all, setAll] = useState(false)
-  const shown = all ? notes : notes.slice(0, 2)
   return (
     <section className={styles.feedback} aria-label="받은 의견">
       <div className={styles.fbCard}>
-        <button type="button" className={styles.fbToggle} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          <span>받은 의견</span>
-          <span className={styles.fbCount}>{notes.length}</span>
-          <span className={styles.fbChev}>{open ? '접기 ▴' : '펼치기 ▾'}</span>
-        </button>
-        {!open && notes.length > 0 && <div className={styles.fbPeek}>최근 · {notes[0].text}</div>}
-        {open && (
-          <div className={styles.fbList}>
-            {shown.map((n) => (
-              <div key={n.noteId} className={styles.fbItem}>
-                {n.text}
+        <div className={styles.fbHeadRow}>
+          <button type="button" className={styles.fbToggle} aria-expanded={open} aria-controls="fb-list" disabled={!notes.length} onClick={() => setOpen((v) => !v)}>
+            <span>받은 의견</span>
+            <span className={styles.fbCount}>{notes.length}</span>
+            <span className={styles.fbChev}>{notes.length ? (open ? '접기 ▴' : '펼치기 ▾') : '아직 없어요'}</span>
+          </button>
+          {onRefresh && (
+            <button type="button" className={styles.fbRefreshIcon} onClick={onRefresh} disabled={refreshing} aria-label="받은 의견 새로고침">
+              <span aria-hidden="true" className={refreshing ? styles.spinning : ''}>↻</span>
+            </button>
+          )}
+        </div>
+        {open && notes.length > 0 && (
+          <ul id="fb-list" className={styles.bubbles}>
+            {notes.map((n) => (
+              <li key={n.noteId} className={styles.bubble}>
+                <p>{n.text}</p>
                 <span>{sentAtText(n.createdAt)}</span>
-              </div>
+              </li>
             ))}
-            {!notes.length && <span className={styles.fbEmpty}>아직 받은 의견이 없어요.</span>}
-            {notes.length > 2 && (
-              <button type="button" className={styles.fbMore} onClick={() => setAll((v) => !v)}>
-                {all ? '최근 2개만 보기' : `${notes.length - 2}개 더 보기`}
-              </button>
-            )}
-          </div>
+          </ul>
         )}
       </div>
     </section>
   )
 }
-

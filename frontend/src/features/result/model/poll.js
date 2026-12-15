@@ -16,6 +16,22 @@ const QUESTIONS = {
 }
 export const defaultQuestion = (situationCode) => QUESTIONS[situationCode] ?? '나 뭐 입을까?'
 
+// 직접 설정 마감에서 고를 수 있는 날짜: 오늘부터 7일 뒤까지(코디 준비 날짜 1년과 따로)
+export const POLL_MAX_DAYS = 7
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+const pad2 = (n) => String(n).padStart(2, '0')
+// 제출 전에 보여 줄 실제 마감 시각. 자정은 "다음 날 00:00"으로(예: 12월 17일(목) 00:00 · 16일 밤 12시)
+export function deadlineText(ms) {
+  const d = new Date(ms)
+  const day = `${d.getMonth() + 1}월 ${d.getDate()}일(${WEEKDAYS[d.getDay()]})`
+  if (d.getHours() === 0 && d.getMinutes() === 0) {
+    const prev = new Date(ms - 60_000)
+    return `${day} 00:00 · ${prev.getDate()}일 밤 12시`
+  }
+  return `${day} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+}
+
 export const DEADLINES = [
   { key: '1h', label: '1시간 후' },
   { key: '3h', label: '3시간 후' },
@@ -52,14 +68,17 @@ export const ymd = (ms) => {
 // 마감 결과 요약은 방문자 화면도 쓰므로 shared에 둔다
 export { summarize } from '../../../shared/model/poll.js'
 
-// 코디 이름: 1등은 BEST, 나머지는 코디 2 · 코디 3 (result-sharing.md 1장. "AI" 표현은 쓰지 않는다)
-export const fitName = (rank) => (rank === 1 ? 'BEST' : `코디 ${rank}`)
+// 코디 이름: 첫 번째는 BEST, 나머지는 '다른 코디 1 · 2'. 2 · 3번째는 점수 순위가 아니라 BEST와 2자리 이상 다른 조합이라
+// 순위(2위 · 3위)로 읽히지 않게 한다(Engine: 점수 순으로 보되 서로 2자리 이상 다른 것만 고름)
+export const fitName = (rank) => (rank === 1 ? 'BEST' : `다른 코디 ${rank - 1}`)
 
 // 착장 구성 한 줄: "셔츠 · 슬랙스 · 코트"
 const shortType = (type) => typeLabel(type).split('·')[0]
 export const compoText = (fit) => fit.items.filter((g) => g.slot !== 'SHOES').map((g) => shortType(g.type)).join(' · ')
 // 코디 이름(입은 옷 나열, result-sharing.md 2장): "크림 니트 · 데님 블루 데님 팬츠 · 브라운 로퍼"
-export const garmentText = (g) => g.name ?? `${g.colorName ?? ''} ${shortType(g.type)}`.trim()
+// 데님은 종류 이름에 이미 색이 들어 있어 '청바지색 데님 팬츠'처럼 겹치는 색 이름은 뺀다(진청 · 연청처럼 농도를 말하는 색은 둔다)
+const DENIM_COLOR = /^(청바지색|데님 블루|데님)\s+(?=\S*데님)/
+export const garmentText = (g) => (g.name ?? `${g.colorName ?? ''} ${shortType(g.type)}`.trim()).replace(DENIM_COLOR, '')
 export const outfitTitle = (fit) => fit.items.map(garmentText).join(' · ')
 
 // 핏(옷 목록) → 렌더러 착장

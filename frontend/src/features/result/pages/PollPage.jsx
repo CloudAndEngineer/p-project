@@ -3,8 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
-import { dateTimeText, leftText, NEITHER, neitherLabel, percent, REASONS } from '../../../shared/model/poll.js'
-import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
+import { dateTimeText, leftText, neitherLabel, REASONS } from '../../../shared/model/poll.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
@@ -12,9 +11,10 @@ import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import { resultApi } from '../api/resultApi.js'
 import { CandidateStages, FeedbackPanel, TitleRow } from '../components/PollParts.jsx'
+import { PollResult } from '../../../shared/ui/PollResult.jsx'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog.jsx'
 import { useSessionPoll } from '../hooks/useSessionPoll.js'
-import { candSize, summarize } from '../model/poll.js'
+import { candSize } from '../model/poll.js'
 import styles from '../components/result.module.css'
 
 // 진행 중인 투표(링크 공유 · 참여 수 · 남은 시간 · 지금 마감) → 마감 결과. 시안 v6 소유자 화면.
@@ -28,6 +28,7 @@ export default function PollPage() {
   const look = lookFromAvatar(avatar.data)
   const { query, poll, open, remaining } = useSessionPoll(sessionId)
   const [confirming, setConfirming] = useState(false)
+  const [copyFailed, setCopyFailed] = useState(false)
 
   // 이 화면을 보는 중에 마감 시각이 되면 알려 준다
   const wasOpen = useRef(null)
@@ -68,17 +69,23 @@ export default function PollPage() {
   const size = candSize(poll.candidates.length)
 
   if (open) {
+    // 공개 주소 = 지금 앱을 연 주소 + /s/토큰. 배포 주소로 열면 배포 주소가 된다(개발 중 localhost는 다른 기기에서 안 열림).
     const link = `${window.location.origin}/s/${poll.shareToken}`
+    const localOnly = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)
     const message = `${poll.question}\n${link}`
-    const copy = async () => {
+    const copyText = async (text, done) => {
       try {
-        await navigator.clipboard.writeText(message)
-        toast('질문과 링크를 복사했어요')
+        await navigator.clipboard.writeText(text)
+        setCopyFailed(false)
+        toast(done)
       } catch {
-        toast('복사하지 못했어요. 링크를 길게 눌러 복사해 주세요')
+        // 복사가 막힌 환경(http 주소 · 권한 거부): 링크를 직접 복사할 수 있게 펼친다
+        setCopyFailed(true)
       }
     }
-    // PRD v5 7-5 "링크 복사 · 공유". 카카오톡 공유는 부록 B(구현 검토)라 기기의 공유 창을 쓰고, 없으면 복사한다.
+    // [링크 복사]: 공개 주소만
+    const copy = () => copyText(link, '링크를 복사했어요')
+    // [공유하기]: 질문과 주소를 함께. 기기 공유 창이 없으면 둘을 함께 복사한다.
     const share = async () => {
       if (navigator.share) {
         try {
@@ -87,7 +94,7 @@ export default function PollPage() {
           // 공유 창을 닫은 경우
         }
       } else {
-        await copy()
+        await copyText(message, '질문과 링크를 복사했어요')
       }
     }
     return (
@@ -109,6 +116,16 @@ export default function PollPage() {
               공유하기
             </button>
           </div>
+          <span className={styles.shareHelp}>링크 복사는 주소만, 공유하기는 질문과 주소를 함께 보내요</span>
+          {copyFailed && (
+            <div className={styles.manualCopy} role="alert">
+              <span>복사하지 못했어요. 아래 주소를 길게 눌러 직접 복사해 주세요.</span>
+              <input readOnly value={link} aria-label="투표 링크" onFocus={(e) => e.target.select()} className={styles.input} />
+            </div>
+          )}
+          {localOnly && (
+            <span className={styles.devNote}>개발 주소(localhost)라 다른 기기에서는 열리지 않아요. 배포 주소로 열면 그 주소로 공유돼요.</span>
+          )}
         </div>
         <CandidateStages candidates={poll.candidates} look={look} size={size} />
         <div className={styles.stats}>
@@ -126,6 +143,7 @@ export default function PollPage() {
           </div>
         </div>
         <span className={styles.note}>득표 결과는 마감 후에 볼 수 있어요.</span>
+        <FeedbackPanel notes={poll.notes ?? []} onRefresh={() => query.refetch()} refreshing={query.isFetching} />
         <Button variant="neutral" size="medium" onClick={() => setConfirming(true)}>
           지금 마감
         </Button>
@@ -143,17 +161,15 @@ export default function PollPage() {
     )
   }
 
-  // ── 마감 결과 ──
-  const { counts, total, reasons } = poll.result
-  const sum = summarize(poll)
+  // ── 마감 결과: 결론 → 대표 이미지 · 집계 → 나머지 후보. 이유 집계와 받은 한마디는 소유자만 ──
+  const { total, reasons } = poll.result
   const none = neitherLabel(poll.candidates.length)
-  const noneTop = sum.tops.includes(NEITHER)
   const reasonRows = REASONS.map((r) => ({ ...r, n: reasons[r.code] ?? 0 }))
     .filter((r) => r.n > 0)
     .sort((a, b) => b.n - a.n)
 
   return (
-    <Screen width="wide" gap={12}>
+    <Screen width="wide" gap={14}>
       <TitleRow onBack={toResult} backLabel="코디 결과로">
         투표 결과
       </TitleRow>
@@ -163,65 +179,22 @@ export default function PollPage() {
           {dateTimeText(Date.parse(poll.closedAt))} 마감 · {total}명 참여
         </span>
       </div>
-      <div role="status" className={styles.summary}>
-        <b className={`${styles.summaryTitle} ${total ? '' : styles.summaryEmpty}`}>{sum.title}</b>
-        {sum.sub && <span className={styles.summarySub}>{sum.sub}</span>}
-      </div>
-      <div role="list" aria-label="후보별 득표" className={styles.cands} style={{ gridTemplateColumns: `repeat(${poll.candidates.length}, minmax(0, 1fr))` }}>
-        {poll.candidates.map((c) => {
-          const top = sum.tops.includes(c.letter)
-          const n = counts[c.letter]
-          return (
-            <div
-              key={c.letter}
-              role="listitem"
-              aria-label={`${c.letter} 코디${c.best ? ' (BEST)' : ''} ${n}표 ${percent(n, total)}${top ? ', ' + sum.tag : ''}`}
-              className={`${styles.resCard} ${top ? styles.resTop : ''}`}
-            >
-              <div className={styles.candStage}>
-                <AvatarStage outfit={c.outfit} look={look} width="100%" height={size.height} radius={8} frame controls={false} alt="" />
-                <span className={styles.letter}>{c.letter}</span>
-              </div>
-              <span className={`${styles.resAi} ${c.best ? '' : styles.hidden}`}>BEST</span>
-              <div className={styles.resBody}>
-                <span className={styles.resNum}>
-                  {n}표 · {percent(n, total)}
-                </span>
-                <span className={`${styles.tag} ${top ? '' : styles.hidden}`}>{top ? sum.tag : '-'}</span>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-      <div className={styles.noneBox}>
-        <div
-          aria-label={`${none} ${counts[NEITHER]}표 ${percent(counts[NEITHER], total)}${noneTop ? ', ' + sum.tag : ''}`}
-          className={`${styles.noneRow} ${noneTop ? styles.noneRowTop : ''}`}
-        >
-          <span className={styles.noneLabel}>
-            {none}
-            {noneTop && <span className={styles.tag}>{sum.tag}</span>}
-          </span>
-          <span className={styles.noneNum}>
-            {counts[NEITHER]}표 · {percent(counts[NEITHER], total)}
-          </span>
-        </div>
-        {reasonRows.length > 0 && (
-          <div className={styles.reasons}>
-            <div className={styles.reasonsHead}>
-              <b>아쉬운 이유</b>
-              <span>한 사람당 최대 2개 선택</span>
-            </div>
-            {reasonRows.map((r) => (
-              <div key={r.code} className={styles.reasonRow}>
-                <span>{r.label}</span>
-                <span>{r.n}명</span>
-              </div>
-            ))}
+      <PollResult poll={poll} closed look={look} />
+      {reasonRows.length > 0 && (
+        <div className={styles.reasons}>
+          <div className={styles.reasonsHead}>
+            <b>‘{none}’를 고른 이유</b>
+            <span>한 사람당 최대 2개 · 나만 볼 수 있어요</span>
           </div>
-        )}
-      </div>
-      <FeedbackPanel notes={poll.notes} />
+          {reasonRows.map((r) => (
+            <div key={r.code} className={styles.reasonRow}>
+              <span>{r.label}</span>
+              <span>{r.n}명</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <FeedbackPanel notes={poll.notes} onRefresh={() => query.refetch()} refreshing={query.isFetching} />
     </Screen>
   )
 }

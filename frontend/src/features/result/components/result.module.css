@@ -943,8 +943,13 @@
 
 .stagePanel .stageMain {
   width: 100%;
-  background: var(--color-card);
-  border: 1px solid var(--color-line-soft);
+  /* 밝은 중성 배경: 흰 옷 · 검은 옷 모두 윤곽이 보이게. 탭을 바꿔도 판 크기 · 바닥선은 그대로(height 고정) */
+  background: linear-gradient(#f6f5f2, #eceae5);
+  border: 1px solid var(--color-line);
+}
+
+.stagePanel .stageMain svg {
+  filter: drop-shadow(0 0 0.6px rgba(0, 0, 0, 0.45)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.08));
 }
 
 .sideCards {
@@ -1414,4 +1419,1045 @@
 
 .candStage > :first-child {
   margin-bottom: 0;
+}
+
+/* ── 착장 바로 아래 추천 이유: 핵심 한 줄 + [왜 이 코디예요?] ── */
+.whyBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+
+.whyLead {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+
+.whyBox .whyToggle {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control-min);
+  font-size: var(--type-body);
+  color: var(--color-ink);
+}
+
+.whyState {
+  font-size: var(--type-caption);
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
+
+.whyPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.whyPanel .why {
+  padding: 0;
+  font-size: var(--type-meta);
+}
+
+.whyPanel .why li {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: var(--space-2);
+}
+
+.whyPanel .whyRest {
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--color-line);
+  color: var(--color-ink-muted);
+}
+
+/* ── 챙기세요 · 피하는 게 좋아요: 제목 / 내용 두 행 ── */
+.carryAvoid {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.carryRow {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  font-size: var(--type-meta);
+}
+
+.carryRow + .carryRow {
+  border-top: 1px solid var(--color-line-soft);
+}
+
+.carryRow dt {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.carryRow dd {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.carryItem {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.45;
+}
+
+.carryItem span {
+  font-size: var(--type-caption);
+  color: var(--color-ink-muted);
+}
+
+/* ── 추천에 반영한 조건(제목 줄에 없는 입력만) ── */
+.conditions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.conditionsTitle {
+  font-size: var(--type-meta);
+}
+
+.conditions dl {
+  margin: 0;
+}
+
+.conditionRow {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: var(--space-2);
+  padding: 6px 0;
+  font-size: var(--type-meta);
+}
+
+.conditionRow dt {
+  color: var(--color-ink-muted);
+}
+
+.conditionRow dd {
+  margin: 0;
+  color: var(--color-ink);
+}
+
+/* ── 저장: 첫 저장 안내(버튼 위) · 저장 상태 줄(버튼 아래) ── */
+.firstSaveNote {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-line-soft);
+  font-size: var(--type-meta);
+  line-height: 1.5;
+}
+
+.firstSaveNote span {
+  color: var(--color-ink-muted);
+}
+
+.savedLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  font-size: var(--type-meta);
+  color: var(--color-ink);
+}
+
+.savedLine .link {
+  min-height: var(--control-min);
+}
+
+.savedHint {
+  flex-basis: 100%;
+  margin-top: -8px;
+  font-size: var(--type-caption);
+  color: var(--color-ink-muted);
+}
+
+/* ── 투표 만들기: 후보 고르기 안내 · 마감 날짜 버튼 · 시간 스크롤 ── */
+.pickLead {
+  font-size: var(--type-body);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.dateButton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--control-size);
+  padding: 0 var(--space-3);
+  background: var(--color-page);
+  font: inherit;
+  font-size: var(--type-body);
+  text-align: left;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.wheels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.wheelCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wheelLabel {
+  font-size: var(--type-caption);
+  color: var(--color-ink-muted);
+}
+
+.wheelBox {
+  position: relative;
+  height: 120px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-page);
+  overflow: hidden;
+}
+
+.wheel {
+  height: 100%;
+  margin: 0;
+  padding: 40px 0;
+  list-style: none;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.wheel::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: -2px;
+}
+
+.wheelItem {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: center;
+  font-size: var(--type-control);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.wheelOn {
+  font-weight: 750;
+  color: var(--color-ink);
+}
+
+.wheelOn::before {
+  content: '✓ ';
+  font-size: 12px;
+}
+
+.wheelOff {
+  color: var(--color-ink-disabled);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.wheelMark {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 40px;
+  height: 40px;
+  border-block: 1.5px solid var(--color-ink);
+  pointer-events: none;
+}
+
+/* 진행 중 투표: 공유 안내 · 직접 복사 · 개발 주소 안내 */
+.shareHelp {
+  font-size: var(--type-caption);
+  color: var(--color-ink-muted);
+}
+
+.manualCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--type-caption);
+  color: var(--color-error-text);
+}
+
+.manualCopy input {
+  font-size: var(--type-meta);
+  color: var(--color-ink);
+}
+
+.devNote {
+  padding: 6px 8px;
+  border: 1px dashed var(--color-line);
+  border-radius: var(--radius-control);
+  font-size: var(--type-caption);
+  color: var(--color-ink-muted);
+}
+
+/* 받은 의견: 개수 · 새로고침 · 펼치기(전체를 페이지 스크롤로) */
+.fbHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--type-body);
+}
+
+.fbRefresh {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  font: inherit;
+  font-size: var(--type-caption);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.fbUpdated {
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+ul.fbList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ul.fbList .fbItem + .fbItem {
+  border-top: 1px solid var(--color-line-soft);
+}
+
+.fbHead {
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.fbUpdated,
+.fbCard > .fbEmpty {
+  padding: 0 var(--space-4);
+}
+
+.fbCard > .fbEmpty {
+  padding-bottom: var(--space-3);
+}
+
+.fbCard > .fbToggle {
+  height: 44px;
+  color: var(--color-ink-muted);
+  font-size: var(--type-meta);
+}
+
+/* ═══ 결과 화면 2차 정리(2026-12-16): 제목 칩 · 왜 이 코디예요 · 챙기세요 카드 · 반영한 조건 ═══ */
+.resultHeading {
+  gap: var(--space-2);
+}
+
+.resultHeading h1 {
+  font-size: var(--type-title);
+}
+
+/* 제목 아래 칩: 착용일 · 날씨 · 기준 */
+.metaChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.metaChip,
+.metaChipMuted {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--type-meta);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.metaChip {
+  background: var(--color-line-soft);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.metaChipMuted {
+  border: 1px solid var(--color-line);
+  color: var(--color-ink-muted);
+}
+
+/* 착장 판: 테두리 없이 둥글게 */
+.stagePanel .stageMain {
+  border: none;
+}
+
+/* [왜 이 코디예요?]: 착장 바로 아래 눈에 띄는 카드 버튼 */
+.whyBox {
+  padding: 0;
+  gap: 0;
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+
+.whyButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: var(--color-card);
+  font: inherit;
+  text-align: left;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.whyBoxOpen .whyButton {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.whyIcon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.whyTexts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.whyTexts b {
+  font-size: var(--type-control);
+  font-weight: 750;
+}
+
+.whyTexts span {
+  font-size: var(--type-meta);
+  color: var(--color-ink-muted);
+  line-height: 1.45;
+}
+
+.whyButton .whyState {
+  flex: none;
+  font-size: var(--type-meta);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.whyBody {
+  padding: var(--space-4);
+  background: var(--color-card);
+}
+
+/* 펼친 이유: 항목마다 태그 → 한 문장, 구분선 */
+.whyList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.whyItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-3) 0;
+}
+
+.whyItem:first-child {
+  padding-top: 0;
+}
+
+.whyItem + .whyItem {
+  border-top: 1px solid var(--color-line);
+}
+
+.whyItem p {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: 1.65;
+  color: var(--color-ink);
+}
+
+.whyTag {
+  align-self: flex-start;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: #fff;
+  font-size: var(--type-caption);
+  font-weight: 700;
+}
+
+.whyRestList {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--type-meta);
+}
+
+.whyRestList div {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: var(--space-2);
+}
+
+.whyRestList dt {
+  font-weight: 700;
+  color: var(--color-ink-muted);
+}
+
+.whyRestList dd {
+  margin: 0;
+  color: var(--color-ink);
+}
+
+/* 챙기세요 · 피하는 게 좋아요 카드 */
+.tipCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--space-2);
+}
+
+.tipCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--color-line-soft);
+}
+
+.tipTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--type-meta);
+  color: var(--color-ink-muted);
+}
+
+.tipTitle span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.tipAvoid .tipTitle span {
+  background: var(--color-error-text);
+}
+
+.tipItems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tipItems li {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  font-size: var(--type-body);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.tipWhy {
+  font-size: var(--type-caption);
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+/* 추천에 반영한 조건: 원하는 핏 알약 + 안내 */
+.conditions {
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+
+.conditionsTitle {
+  font-size: var(--type-body);
+}
+
+.conditionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.conditionLabel {
+  font-size: var(--type-caption);
+  color: var(--color-ink-muted);
+}
+
+.wishPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wishPills li {
+  padding: 5px 11px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  font-size: var(--type-meta);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.conditionNote {
+  margin: 0;
+  font-size: var(--type-meta);
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+/* 받은 의견: 기준 시각과 최근 한 줄이 겹치지 않게 */
+.fbUpdated {
+  display: block;
+  margin-top: 2px;
+}
+
+.fbCard > .fbPeek {
+  margin-top: var(--space-2);
+}
+
+/* 입은 옷: 누르면 카드 전체가 선택(굵은 테두리) */
+.photoCard {
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.photoCardOn {
+  border-color: var(--color-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+
+.photoCardOn .photoBox {
+  outline: none;
+}
+
+
+.dropBox {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  background: transparent;
+}
+
+.dropBox > button {
+  width: 100%;
+}
+
+.dropHint {
+  text-align: center;
+  font-size: var(--type-caption);
+  color: var(--color-ink-muted);
+}
+
+/* 챙기세요: 이유별 카드(추위 · 비). 차가운 날은 옅은 하늘색, 비는 옅은 회청색으로 상황을 바로 느끼게 */
+.carryCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--color-line-soft);
+  color: var(--color-ink);
+}
+
+.carryCold {
+  background: #eaf2fb;
+  color: #1d3f63;
+}
+
+.carryRain {
+  background: #edf0f4;
+  color: #2b3a4d;
+}
+
+.carryHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.carryBadge {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.carryTitles {
+  display: flex;
+  flex-direction: column;
+}
+
+.carryTitles b {
+  font-size: var(--type-control);
+  font-weight: 750;
+}
+
+.carryLead {
+  font-size: var(--type-body);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.carrySub {
+  font-size: var(--type-caption);
+  opacity: 0.8;
+}
+
+.carryItems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carryItems li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px 0 10px;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  font-size: var(--type-body);
+  font-weight: 700;
+}
+
+/* 이번에 뺀 옷: 입은 옷 바로 아래, 사진 · 이름 · 되돌리기 */
+.excludedBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px dashed var(--color-ink-disabled);
+  border-radius: var(--radius-panel);
+}
+
+.excludedHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: var(--type-body);
+}
+
+.excludedHead span {
+  font-size: var(--type-caption);
+  color: var(--color-ink-muted);
+}
+
+.excludedList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.excludedList li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.excludedThumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-control);
+  background: var(--color-line-soft);
+  overflow: hidden;
+  opacity: 0.55;
+}
+
+.excludedThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.excludedName {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-body);
+  color: var(--color-ink-muted);
+  text-decoration: line-through;
+}
+
+.undoButton {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  font: inherit;
+  font-size: var(--type-meta);
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+/* 챙기세요 카드는 한 줄에 한 장(좁은 화면에서 제목이 꺾이지 않게) */
+.tipCards {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.carryHead + .carrySub {
+  margin-top: -4px;
+}
+
+/* 챙기세요 카드: 제목(굵게)과 기온 줄(작게 · 보통 굵기)을 구분 */
+.carryLead {
+  font-size: var(--type-meta);
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.carryTitles {
+  gap: 2px;
+}
+
+/* 이번에 뺀 옷: 항목 칩 + ✕(누르면 다시 넣기) */
+.excludedChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.excludedChips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding-left: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  font-size: var(--type-body);
+  color: var(--color-ink);
+}
+
+.excludedChips button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.excludedChips button:hover {
+  color: var(--color-ink);
+}
+
+/* 받은 의견 머리 줄: [받은 의견 n ··· 펼치기 ▾] [↻] */
+.fbHeadRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-2);
+}
+
+.fbHeadRow .fbToggle {
+  flex: 1;
+  min-width: 0;
+}
+
+.fbHeadRow .fbToggle:disabled {
+  cursor: default;
+}
+
+.fbHeadRow .fbChev {
+  margin-left: auto;
+  font-size: var(--type-meta);
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
+
+.fbRefreshIcon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: var(--color-card);
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.spinning {
+  display: inline-block;
+  animation: fbSpin 0.8s linear infinite;
+}
+
+@keyframes fbSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 친구 한마디: 말풍선 */
+.bubbles {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.bubble {
+  align-self: flex-start;
+  max-width: 85%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bubble p {
+  position: relative;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 18px 18px 18px 4px;
+  background: var(--color-line-soft);
+  font-size: var(--type-body);
+  line-height: 1.5;
+  color: var(--color-ink);
+  word-break: break-word;
+}
+
+.bubble span {
+  padding-left: 6px;
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+/* 입은 옷을 골랐는데 뺄 수 없을 때: 버튼 자리에 안내 상자(굵은 한 줄 + 방법 한 줄) */
+.dropNotice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--color-line-soft);
+  line-height: 1.5;
+}
+
+.dropNotice b {
+  font-size: var(--type-body);
+  color: var(--color-ink);
+}
+
+.dropNotice span {
+  font-size: var(--type-meta);
+  color: var(--color-ink-muted);
+}
+
+.dropBox {
+  gap: 6px;
+}
+
+/* ═══ 테두리 규칙(2026-12-16): 누를 수 있는 것만 테두리 · 정보 카드는 옅은 바탕 · 정보 칩은 채운 모양 ═══ */
+/* 정보 카드: 테두리 없이 연회색 바탕 */
+.excludedBox,
+.conditions {
+  border: none;
+  background: var(--color-line-soft);
+}
+
+/* 정보용 칩(원하는 핏): 테두리 없이 흰 바탕 — 목도리 · 장갑 칩과 같은 모양 */
+.wishPills li {
+  border: none;
+  background: var(--color-card);
+  padding: 6px 12px;
+  font-weight: 700;
+}
+
+/* 작은 조작 요소(뺀 옷 칩 ✕): 얇은 회색 테두리 */
+.excludedChips li {
+  border: 1px solid #d9d9d9;
 }

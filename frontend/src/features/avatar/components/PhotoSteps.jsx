@@ -187,6 +187,7 @@ export function PhotoStep({ kind, photo, onPick, onRemove, consent, onConsent, o
           <details className={styles.noteLeft}>
             <summary>자세히 보기</summary>
             사진은 이 기기의 브라우저 안에서만 분석해요. 서버로 보내지 않고, 분석이 끝나면 지워요. 처음 한 번은 분석 도구(모델 파일)를 내려받아요.
+            완성 뒤 이 사진으로 실사 내 모델을 만들 때는 사진을 밖으로 보내므로 그때 따로 동의를 받아요.
           </details>
         </Sheet>
       )}

@@ -9,7 +9,7 @@ import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { useSavedOutfits, useSaveOutfit } from '../../../shared/api/useSavedOutfits.js'
 import { leftText } from '../../../shared/model/poll.js'
 import { situationLabel } from '../../../shared/model/situations.js'
-import { needsUmbrella, rainText, sourceLabel, sourceValue, weatherCase } from '../../../shared/model/weather.js'
+import { needsUmbrella, rainText, sourceValue, weatherCase } from '../../../shared/model/weather.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
@@ -17,8 +17,7 @@ import { Screen, Spacer } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import { resultApi } from '../api/resultApi.js'
-import { PhotoCards, SideCardDetail, SideCards, WhyPanel } from '../components/OutfitParts.jsx'
-import { TryOnPreview } from '../components/TryOnPreview.jsx'
+import { CarryAvoid, PhotoCards, WhyPanel } from '../components/OutfitParts.jsx'
 import { FeedbackPanel } from '../components/PollParts.jsx'
 import { useSessionPoll } from '../hooks/useSessionPoll.js'
 import { fitName, garmentText, outfitOfFit } from '../model/poll.js'
@@ -32,12 +31,47 @@ const objectParticle = (word) => {
   return code >= 0 && code <= 11171 && code % 28 ? '을' : '를'
 }
 
-// 날씨 줄: 기온 + 출처(예보 / 평년 / 날씨 미반영). PRD v5 7-4, 7-8 C3 와이어프레임 "12°C · 비 70% · 3mm · 예보"
-function weatherLine(w) {
-  if (!w) return ''
-  if (weatherCase(w) === 'C') return [w.season, '계절 기준', sourceLabel(w)].filter(Boolean).join(' · ')
-  const temp = `${w.minC}~${w.maxC}°C`
-  return [temp, needsUmbrella(w) ? rainText(w) : '', sourceLabel(w)].filter(Boolean).join(' · ')
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+const deg = (v) => `${v < 0 ? '−' : ''}${Math.abs(Math.round(v))}°`
+
+const dateText = (iso) => {
+  if (!iso) return ''
+  const [y, m, d] = iso.split('-').map(Number)
+  return `${m}월 ${d}일(${WEEKDAYS[new Date(y, m - 1, d).getDay()]})`
+}
+// "대구광역시" → "대구", "경기도 수원시" → "수원시"
+const regionText = (code) => {
+  if (!code) return ''
+  const parts = code.split(' ')
+  return parts.length > 1 ? parts[parts.length - 1] : parts[0].replace(/(특별자치시|특별자치도|특별시|광역시|도)$/, '')
+}
+
+// 제목: "일상에 입을 코디". 상황이 없으면 "추천 코디"
+const resultTitle = (s) => (s?.situationCode ? `${situationLabel(s.situationCode)}에 입을 코디` : '추천 코디')
+
+// 제목 아래 칩: 착용일 · 날씨(지역 · 최저/최고) · 기준(예보/평년/계절) · 비. 값이 없는 칩은 그리지 않는다.
+function metaChips(s, w) {
+  const chips = []
+  const date = dateText(s?.targetDate)
+  if (date) chips.push({ key: 'date', icon: 'date', text: date })
+  if (weatherCase(w) === 'C') {
+    chips.push({ key: 'temp', icon: 'temp', text: `${w?.season ? `${w.season} · ` : ''}계절 기준` })
+    chips.push({ key: 'source', text: '지역이 없어 날씨 미반영', muted: true })
+  } else if (typeof w?.minC === 'number' && typeof w?.maxC === 'number') {
+    const where = regionText(s?.regionCode)
+    chips.push({ key: 'temp', icon: 'temp', text: `${where ? `${where} · ` : ''}최저 ${deg(w.minC)} / 최고 ${deg(w.maxC)}` })
+    chips.push({ key: 'source', text: weatherCase(w) === 'B' ? '평년 기온' : '예보', muted: true })
+  }
+  if (needsUmbrella(w)) chips.push({ key: 'rain', icon: 'rain', text: rainText(w) })
+  return chips
+}
+
+function ChipIcon({ name }) {
+  const common = { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
+  if (name === 'date') return <svg {...common}><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+  if (name === 'temp') return <svg {...common}><path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z" /></svg>
+  if (name === 'rain') return <svg {...common}><path d="M7 15a5 5 0 1 1 9.9-1H18a3 3 0 0 1 0 6H7a3 3 0 0 1 0-6ZM9 21l-1 2M13 21l-1 2" /></svg>
+  return null
 }
 
 // 코디가 1~2개일 때 안내(recommendation.md 5-4 "있는 만큼"). 옷장에서 가장 적은 칸을 더 넣으라고 알려 준다.
@@ -72,10 +106,10 @@ export default function ResultPage() {
   const closet = useOwnedCloset()
   const look = lookFromAvatar(avatar.data)
   const [rank, setRank] = useState(1)
-  const [openCard, setOpenCard] = useState(null) // 'carry' | 'avoid'
   const [whyOpen, setWhyOpen] = useState(false)
   const [picked, setPicked] = useState(null) // 탭한 옷(이번엔 빼기)
-  const [firstSave, setFirstSave] = useState(false)
+  // 첫 저장 안내는 그 저장을 한 코디(fitId)에만, 그 화면에서만 보인다(탭 전환 · 해제 후 재저장 · 다시 열기에는 안 보임)
+  const [firstSaveFit, setFirstSaveFit] = useState(null)
   const stageRef = useRef(null)
   const [allowClosetPhotos, setAllowClosetPhotos] = useState(false)
 
@@ -125,12 +159,20 @@ export default function ResultPage() {
     )
   }
 
-  const date = s.targetDate ? `${Number(s.targetDate.slice(5, 7))}월 ${Number(s.targetDate.slice(8, 10))}일` : ''
-  const meta = [situationLabel(s.situationCode), date].filter(Boolean).join(' · ')
+  const chips = metaChips(s, r.weather)
   const header = (
     <header className={styles.resultHeading}>
-      <h1>오늘의 코디</h1>
-      <p>{[meta, weatherLine(r.weather)].filter(Boolean).join(' · ')}</p>
+      <h1>{resultTitle(s)}</h1>
+      {chips.length > 0 && (
+        <ul className={styles.metaChips} aria-label="코디 조건">
+          {chips.map((c) => (
+            <li key={c.key} className={c.muted ? styles.metaChipMuted : styles.metaChip}>
+              {c.icon && <ChipIcon name={c.icon} />}
+              {c.text}
+            </li>
+          ))}
+        </ul>
+      )}
     </header>
   )
 
@@ -155,6 +197,8 @@ export default function ResultPage() {
   const excludedIds = r.excludedIds ?? []
   const excluded = r.excluded ?? []
   const carry = r.carry ?? []
+  // 모자란 정보 안내. '지역이 없어 계절 기준'은 제목 아래 칩에 있어 반복하지 않고, '체형을 몰라 공통 규칙으로' 안내는 보여 주지 않는다
+  const notes = [...(r.rainBootsWorn ? ['내 레인부츠를 신겼어요'] : []), ...(r.notes ?? []).filter((note) => !note.startsWith('지역이 없어') && !note.startsWith('체형을 몰라'))]
   const avoid = r.avoid ?? []
   const closetById = new Map(closet.items.map((g) => [g.garmentId, g]))
   const photoItems = fit.items.map((g) => ({
@@ -169,7 +213,6 @@ export default function ResultPage() {
     .map(({ type, slot, colorHex, imageUrl }) => ({ type, slot, color: colorHex, imageUrl: allowClosetPhotos ? imageUrl : undefined }))
   const few = r.fits.length < 3 ? fewFitsHint(r.fits.length, closet.items) : null
   const pickedItem = photoItems.find((g) => g.garmentId === picked) ?? null
-  const pickedOwned = closetById.get(picked)
   const isSaved = (saved.data?.items ?? []).some((o) => o.sessionId === sessionId && o.rank === fit.rank && sameItems(o, fit))
 
   const drop = (g) => {
@@ -188,14 +231,19 @@ export default function ResultPage() {
           const rankValue = fit.rank === 1 ? 'BEST' : String(fit.rank)
           if (res.saved) {
             logEvent('outfit_saved', { rank: rankValue, from: 'result' })
-            if (res.firstSave) setFirstSave(true)
-          } else logEvent('outfit_unsaved', { rank: rankValue, from: 'result' })
+            if (res.firstSave) setFirstSaveFit(fit.fitId)
+          } else {
+            logEvent('outfit_unsaved', { rank: rankValue, from: 'result' })
+            setFirstSaveFit(null)
+          }
         },
         onError: () => toast('저장하지 못했어요. 다시 눌러 주세요'),
       },
     )
 
   const mainText = !p ? '친구에게 투표 맡기기' : open ? '진행 중인 투표 보기' : '투표 결과 보기'
+  // 투표는 코디가 2개 이상이고 아직 연 투표가 없을 때만 새로 열 수 있다
+  const canPoll = !p && r.fits.length >= 2
   const goPoll = () => navigate(p ? `/sessions/${sessionId}/poll` : `/sessions/${sessionId}/poll/new`)
 
   return (
@@ -248,89 +296,104 @@ export default function ResultPage() {
         radius={8}
         frame
         autoGenerate
+        light
         className={styles.stageMain}
         alt={`${fitName(fit.rank)} 착장 미리보기`}
         />
       </div>
+
+      {/* 아바타 바로 아래: 입은 옷(탭하면 이번엔 빼기) */}
+      <section className={styles.wornItems} aria-labelledby="worn-items">
+        <h2 id="worn-items">입은 옷</h2>
+        <PhotoCards items={photoItems} picked={picked} onPick={setPicked} />
+      </section>
+      {/* 입은 옷 바로 아래: 이번에 뺀 옷. 항목의 ✕를 누르면 뺀 목록에서 빠지고(다시 넣기) 코디를 다시 고른다 */}
+      {excluded.length > 0 && (
+        <section className={styles.excludedBox} aria-label="이번에 뺀 옷">
+          <span className={styles.excludedHead}>
+            <b>이번에 뺀 옷</b>
+            <span>
+              {excluded.length}/{DROP_MAX}벌
+            </span>
+          </span>
+          <ul className={styles.excludedChips}>
+            {excluded.map((g) => (
+              <li key={g.garmentId}>
+                <span>{garmentText(g)}</span>
+                <button type="button" disabled={redo.isPending} aria-label={`${garmentText(g)} 다시 넣기`} onClick={() => undo(g.garmentId)}>
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {pickedItem && (
+        <div className={styles.dropBox}>
+          {excludedIds.length >= DROP_MAX ? (
+            <div className={styles.dropNotice} role="status">
+              <b>이번 추천에선 2벌까지 뺄 수 있어요</b>
+            </div>
+          ) : r.dropOk?.[pickedItem.garmentId] ? (
+            <Button size="medium" loading={redo.isPending} onClick={() => drop(pickedItem)}>
+              이번엔 빼고 다시 고르기
+            </Button>
+          ) : (
+            <div className={styles.dropNotice} role="status">
+              <b>
+                {garmentText(pickedItem)}
+                {objectParticle(garmentText(pickedItem))} 빼면 코디를 3개 만들 수 없어요
+              </b>
+              <span>옷장에 옷을 더 넣은 뒤 다시 시도해 주세요.</span>
+            </div>
+          )}
+          <span className={styles.dropHint}>카드를 한 번 더 누르면 선택이 풀려요</span>
+        </div>
+      )}
+
+      {/* 입은 옷 아래: [왜 이 코디예요?] 카드(눈에 띄는 버튼) + 핵심 이유 한 줄. 펼치면 날씨 / 상황 / 원하는 핏 */}
+      <section className={`${styles.whyBox} ${whyOpen ? styles.whyBoxOpen : ''}`} aria-label="추천 이유">
+        <button type="button" className={styles.whyButton} aria-expanded={whyOpen} aria-controls="why-panel" onClick={() => setWhyOpen((value) => !value)}>
+          <span className={styles.whyIcon} aria-hidden="true">?</span>
+          <span className={styles.whyTexts}>
+            <b>왜 이 코디예요?</b>
+            {!whyOpen && <span>{fit.reasons.slice(0, 3).join(' · ')}</span>}
+          </span>
+          <span className={styles.whyState}>{whyOpen ? '접기 ▴' : '펼치기 ▾'}</span>
+        </button>
+        {whyOpen && (
+          <div id="why-panel" className={styles.whyBody}>
+            <WhyPanel why={fit.why ?? []} fit={fit} weather={r.weather} hasWish={(s.concernChips ?? []).length > 0} />
+          </div>
+        )}
+      </section>
 
       {import.meta.env.DEV && hasPhotos && !allowClosetPhotos && (
         <Button size="small" variant="outline" onClick={() => setAllowClosetPhotos(true)}>
           옷 사진을 FASHN에 보내 착장에 반영
         </Button>
       )}
-      <section className={styles.wornItems} aria-labelledby="worn-items">
-        <h2 id="worn-items">입은 옷</h2>
-        <PhotoCards items={photoItems} picked={picked} onPick={setPicked} />
-      </section>
-      {pickedItem && (
-        <div className={styles.dropBox}>
-          {pickedOwned && !pickedItem.imageUrl && (
-            <Button size="small" variant="outline" onClick={() => navigate('/closet/new', {
-              state: {
-                from: `/sessions/${sessionId}/result`,
-                photoFor: {
-                  garmentId: pickedOwned.garmentId,
-                  title: garmentText(pickedItem),
-                  type: pickedOwned.type,
-                  slot: pickedOwned.slot,
-                },
-              },
-            })}>
-              옷 사진 추가
-            </Button>
-          )}
-          {excludedIds.length >= DROP_MAX ? (
-            <span className={styles.dropMsg}>이번 추천에선 2벌까지 뺄 수 있어요. 다른 옷을 빼려면 하나를 되돌려 주세요.</span>
-          ) : r.dropOk?.[pickedItem.garmentId] ? (
-            <Button size="small" loading={redo.isPending} onClick={() => drop(pickedItem)}>
-              이번엔 빼고 다시 고르기
-            </Button>
-          ) : (
-            <span className={styles.dropMsg}>
-              {garmentText(pickedItem)}
-              {objectParticle(garmentText(pickedItem))} 빼면 코디를 3개 만들 수 없어요 · 옷을 더 넣은 뒤 다시 시도해 주세요.
-            </span>
-          )}
-          <Button variant="outline" size="small" onClick={() => setPicked(null)}>
-            닫기
-          </Button>
-        </div>
-      )}
-
       <section className={styles.resultDetails} aria-label="코디 참고 사항">
-        {excluded.length > 0 && (
-          <div className={styles.excludedItems}>
-            <span className={styles.droppedText}>
-              이번에 뺀 옷 · {excluded.length}/{DROP_MAX}
-            </span>
-            <div className={styles.droppedChips}>
-              {excluded.map((g) => (
-                <button key={g.garmentId} type="button" className={styles.droppedChip} disabled={redo.isPending} aria-label={`${g.name} 되돌리기`} onClick={() => undo(g.garmentId)}>
-                  {g.name} ✕
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <SideCards carry={carry} avoid={avoid} open={openCard} onToggle={setOpenCard} />
-        {openCard && <SideCardDetail kind={openCard} carry={carry} avoid={avoid} />}
-        {r.rainBootsWorn && <span className={styles.infoLine}>내 레인부츠를 신겼어요</span>}
-        {(r.notes ?? []).map((note) => <span key={note} className={styles.infoLine}>{note}</span>)}
-        <ul className={styles.reasonChips} aria-label="고른 근거">
-          {fit.reasons.slice(0, 3).map((reason) => <li key={reason}>{reason}</li>)}
-        </ul>
-        <button type="button" className={styles.whyToggle} aria-expanded={whyOpen} onClick={() => setWhyOpen((value) => !value)}>
-          왜 이 코디예요? <span aria-hidden="true">{whyOpen ? '▴' : '▾'}</span>
-        </button>
-        {whyOpen && <WhyPanel why={fit.why ?? []} />}
+        <CarryAvoid carry={carry} avoid={avoid} weather={r.weather} />
+        {/* 모자란 정보 안내(겉옷 없음 등)만 한 줄씩. '추천에 반영한 조건' 카드는 두지 않는다(원하는 핏은 [왜 이 코디예요?]에 있음) */}
+        {notes.map((note) => (
+          <p key={note} className={styles.conditionNote}>
+            {note}
+          </p>
+        ))}
       </section>
-      {import.meta.env.DEV && <TryOnPreview key={fit.fitId} garments={photoItems} stageRef={stageRef} />}
-      {p && <FeedbackPanel notes={p.notes} />}
+      {p && <FeedbackPanel notes={p.notes} onRefresh={() => pollQuery.refetch()} refreshing={pollQuery.isFetching} />}
       <Spacer />
       <div className={styles.resultDock} aria-label="코디 행동">
+        {firstSaveFit === fit.fitId && isSaved && (
+          <div className={styles.firstSaveNote} role="status">
+            <b>첫 코디를 저장했어요</b>
+            {canPoll && <span>어떤 코디가 좋을지 고민되면 친구에게 물어보세요</span>}
+          </div>
+        )}
         <div className={styles.resultActions}>
           <Button variant={isSaved ? 'outline' : 'primary'} size="medium" loading={saveOutfit.isPending} aria-pressed={isSaved} onClick={toggleSave}>
-            {isSaved ? '저장했어요 ✓' : '이 코디 저장'}
+            {saveOutfit.isPending ? (isSaved ? '해제하는 중…' : '저장하는 중…') : isSaved ? '저장했어요 ✓' : '이 코디 저장'}
           </Button>
           <Button variant="neutral" size="medium" onClick={goPoll} loading={pollQuery.isPending}>
             {mainText}
@@ -338,18 +401,12 @@ export default function ResultPage() {
         </div>
         {(isSaved || (p && open)) && (
           <div className={styles.actionMeta}>
-            {firstSave && isSaved && (
-              <span className={styles.note} role="status">
-                첫 코디를 저장했어요 · 처음 한 바퀴 끝!
-                {!p && r.fits.length >= 2 && (
-                  <>
-                    {' '}
-                    <button type="button" className={styles.link} onClick={goPoll}>친구에게 투표 맡기기 →</button>
-                  </>
-                )}
+            {isSaved && (
+              <span className={styles.savedLine}>
+                저장했어요 · <Link className={styles.link} to="/closet?tab=saved">옷장에서 보기</Link>
+                <span className={styles.savedHint}>한 번 더 누르면 저장이 해제돼요</span>
               </span>
             )}
-            {isSaved && <Link className={styles.link} to="/closet?tab=saved">옷장에서 보기</Link>}
             {p && open && <span className={styles.note}>{leftText(remaining)} 남음</span>}
           </div>
         )}
