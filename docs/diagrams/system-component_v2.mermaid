@@ -1,5 +1,6 @@
-%% FitMe 시스템 구성 (PRD v5 기준, 2026-12-12). 근거: docs/design/architecture.md, weather.md
-%% 사진 원본은 브라우저를 떠나지 않는다. 서버에 저장하는 이미지는 잘라 낸 옷 PNG뿐이다
+%% FitMe 시스템 구성 (PRD v5 8-2 기준, 2026-12-15. PRD가 단일 기준). 근거: docs/design/architecture.md, weather.md, docs/research/virtual-fitting.md
+%% 분석용 사진은 브라우저를 떠나지 않는다. 서버로 가는 사람 사진은 PRD 5-1 표에 적힌 것뿐(외부 전송에 동의한 사진만)이고, 서버가 FASHN에 넘긴 뒤 결과 이미지만 저장한다
+%% 저장소 이미지: 잘라 낸 옷 PNG · 내 모델 1장 · 입혀 본 사진 (PRD 8-1)
 flowchart LR
     OWNER[소유자 · 로그인]
     VISITOR[방문자 · 공유 링크 · 로그인 없음]
@@ -16,13 +17,13 @@ flowchart LR
 
     subgraph Server[서버 1대 · Docker Compose]
         NGINX[Nginx<br/>정적 파일 · /api 같은 도메인]
-        APP[Spring Boot 모듈형 모놀리스<br/>auth · avatar · wardrobe · session<br/>recommendation · share · analytics]
-        CLIMATE[기상청 일별 평년값 파일<br/>서버가 뜰 때 메모리에]
-        DB[(PostgreSQL<br/>계정 · 아바타 선택값 · 옷장<br/>코디 세션 · 투표 · event_log)]
+        APP[Spring Boot 모듈형 모놀리스<br/>auth · avatar · wardrobe · session<br/>recommendation · share · analytics · fitting]
+        DB[(PostgreSQL<br/>계정 · 아바타 선택값 · 옷장<br/>코디 세션 · 투표 · event_log<br/>climate_normal 10년 평년값)]
     end
 
-    STORE[(S3 호환 비공개 버킷<br/>잘라 낸 옷 PNG · 만료 주소)]
-    WEATHER[Open-Meteo 예보 API<br/>D+0~14 · 기온 · 강수 확률 · 강수량 · 적설]
+    STORE[(S3 호환 비공개 버킷<br/>잘라 낸 옷 PNG · 내 모델 · 입혀 본 사진<br/>만료 주소)]
+    WEATHER[Open-Meteo<br/>예보 API D+0~14 · 기온 · 강수 확률 · 강수량 · 적설<br/>과거 자료 API 직전 10년 일 최고 · 최저]
+    FASHN[FASHN API<br/>내 모델 · 입혀 보기<br/>model-create · tryon-v1.6 · tryon-max]
 
     OWNER --> FE
     VISITOR -->|/s/shareToken| FE
@@ -36,6 +37,8 @@ flowchart LR
     TRACK -->|POST /api/events| NGINX
     NGINX --> APP
     APP -->|조회 · 저장 · 집계 SQL| DB
-    APP -->|옷 PNG 저장 · 만료 주소 발급| STORE
+    APP -->|이미지 저장 · 만료 주소 발급| STORE
     APP -->|D+0~14 · 3초 넘으면 평년값| WEATHER
-    APP -->|D+15 이후 · 예보 장애| CLIMATE
+    APP -->|지역을 처음 쓸 때 한 번 · 10년 과거 자료| WEATHER
+    APP -->|D+15 이후 · 예보 장애: 저장한 평년값| DB
+    APP -->|fitting 모듈 · 작업 등록 + 폴링<br/>설명문 또는 동의한 사진 · 옷 사진| FASHN
