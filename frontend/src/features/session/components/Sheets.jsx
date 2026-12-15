@@ -8,7 +8,9 @@ import styles from './input.module.css'
 const DOW = ['일', '월', '화', '수', '목', '금', '토']
 
 // 2-1 날짜 선택 시트. 오늘 ~ 1년 뒤만 고를 수 있고, 제목(연·월)을 누르면 연도·월 목록이 열린다.
-export function CalendarSheet({ today, value, onPick, onClose }) {
+// maxDays · subtitle: 쓰는 곳마다 고를 수 있는 날짜가 다르다(코디 준비: 1년, 투표 마감: poll.js POLL_MAX_DAYS)
+export function CalendarSheet({ today, value, onPick, onClose, maxDays = MAX_DAYS, subtitle }) {
+  const maxMonth = (addDays(today, maxDays).getFullYear() - today.getFullYear()) * 12 + addDays(today, maxDays).getMonth() - today.getMonth()
   const startMonth = value == null ? 0 : (addDays(today, value).getFullYear() - today.getFullYear()) * 12 + addDays(today, value).getMonth() - today.getMonth()
   const [monthOffset, setMonthOffset] = useState(startMonth)
   const [ymOpen, setYmOpen] = useState(false)
@@ -18,7 +20,7 @@ export function CalendarSheet({ today, value, onPick, onClose }) {
   const cells = [...Array(first.getDay()).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)]
 
   return (
-    <Sheet title="날짜 선택" subtitle={`오늘부터 1년 뒤(${dotDate(addDays(today, MAX_DAYS))})까지 고를 수 있어요`} onClose={onClose} footer={<span className={styles.hint}>제목(연·월)을 누르면 연도와 월을 바로 고를 수 있어요</span>}>
+    <Sheet title="날짜 선택" subtitle={subtitle ?? `오늘부터 1년 뒤(${dotDate(addDays(today, maxDays))})까지 고를 수 있어요`} onClose={onClose} footer={<span className={styles.hint}>제목(연·월)을 누르면 연도와 월을 바로 고를 수 있어요</span>}>
       <div className={styles.calHead}>
         <button type="button" className={styles.calNav} aria-label="이전 달" disabled={monthOffset <= 0} onClick={() => setMonthOffset((m) => m - 1)}>
           ‹
@@ -34,7 +36,7 @@ export function CalendarSheet({ today, value, onPick, onClose }) {
         >
           {first.getFullYear()}년 {first.getMonth() + 1}월 {ymOpen ? '▴' : '▾'}
         </button>
-        <button type="button" className={styles.calNav} aria-label="다음 달" disabled={monthOffset >= 12} onClick={() => setMonthOffset((m) => m + 1)}>
+        <button type="button" className={styles.calNav} aria-label="다음 달" disabled={monthOffset >= maxMonth} onClick={() => setMonthOffset((m) => m + 1)}>
           ›
         </button>
       </div>
@@ -50,7 +52,7 @@ export function CalendarSheet({ today, value, onPick, onClose }) {
           <div className={styles.ymList} role="group" aria-label="월">
             {Array.from({ length: 12 }, (_, i) => {
               const m = (ymYear - today.getFullYear()) * 12 + i - today.getMonth()
-              const ok = m >= 0 && m <= 12
+              const ok = m >= 0 && m <= maxMonth
               return (
                 <button
                   key={i}
@@ -80,7 +82,7 @@ export function CalendarSheet({ today, value, onPick, onClose }) {
             if (!n) return <span key={`e${i}`} />
             const date = new Date(first.getFullYear(), first.getMonth(), n)
             const off = daysBetween(today, date)
-            const ok = off >= 0 && off <= MAX_DAYS
+            const ok = off >= 0 && off <= maxDays
             return (
               <button
                 key={n}
