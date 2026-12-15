@@ -157,7 +157,7 @@ export default function AvatarCreatePage({ initialAvatar }) {
   }
 
   // ── 사진 분석. 실행마다 번호를 매겨, 멈춘(20초) 뒤에 늦게 온 결과는 버린다. 자동 재시도는 하지 않는다.
-  const runRef = useRef({ face: 0, body: 0 })
+  const runRef = useRef({ face: 0, body: 0, attempts: { face: 0, body: 0 } })
   const timers = useRef({})
   const stopTimer = (kind) => clearInterval(timers.current[kind])
   useEffect(() => {
@@ -191,10 +191,12 @@ export default function AvatarCreatePage({ initialAvatar }) {
   const runScan = (kind) => {
     const file = photos[kind]?.file
     if (!file) return
+    if (runRef.current.attempts[kind] >= 5) return
+    const attempt = ++runRef.current.attempts[kind]
     const id = ++runRef.current[kind]
     const started = Date.now()
     stopTimer(kind)
-    setScan(kind, { status: 'busy', elapsed: 0, issues: [], result: null })
+    setScan(kind, { status: 'busy', elapsed: 0, issues: [], result: null, attempt })
     timers.current[kind] = setInterval(() => {
       if (runRef.current[kind] !== id) return stopTimer(kind)
       const elapsed = Date.now() - started
@@ -203,6 +205,10 @@ export default function AvatarCreatePage({ initialAvatar }) {
         stopTimer(kind)
         setScan(kind, { status: 'timeout', elapsed })
         logAnalysis(kind, started, 'timeout')
+        if (attempt >= 5) {
+          if (kind === 'body') { setBodyShape(null); go('body') }
+          else go('faceCheck')
+        }
       } else setScans((all) => (['busy', 'retry'].includes(all[kind].status) ? { ...all, [kind]: { ...all[kind], elapsed } } : all))
     }, 300)
     ;(async () => {
@@ -214,6 +220,12 @@ export default function AvatarCreatePage({ initialAvatar }) {
         stopTimer(kind)
         if (result.issues?.length) {
           logAnalysis(kind, started, 'issue')
+          if (attempt >= 5) {
+            setScan(kind, { status: 'fail', attempt })
+            if (kind === 'body') { setBodyShape(null); go('body') }
+            else go('faceCheck')
+            return
+          }
           setScan(kind, { status: 'issue', issues: result.issues, result })
           return
         }
@@ -228,6 +240,10 @@ export default function AvatarCreatePage({ initialAvatar }) {
         const status = e?.message === 'MODEL_DOWNLOAD' ? 'model' : 'fail'
         logAnalysis(kind, started, status)
         setScan(kind, { status })
+        if (attempt >= 5) {
+          if (kind === 'body') { setBodyShape(null); go('body') }
+          else go('faceCheck')
+        }
       }
     })()
   }
@@ -324,6 +340,7 @@ export default function AvatarCreatePage({ initialAvatar }) {
             applyResult('face', scans.face.result, true)
             go('faceCheck')
           }}
+          attempt={scans.face.attempt ?? runRef.current.attempts.face}
           onRetry={() => runScan('face')}
           onSkip={() => {
             abandonScan('face')
@@ -375,6 +392,7 @@ export default function AvatarCreatePage({ initialAvatar }) {
             applyResult('body', scans.body.result, true)
             go('body')
           }}
+          attempt={scans.body.attempt ?? runRef.current.attempts.body}
           onRetry={() => runScan('body')}
           onSkip={() => {
             abandonScan('body')

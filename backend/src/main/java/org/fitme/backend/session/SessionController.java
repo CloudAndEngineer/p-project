@@ -171,6 +171,14 @@ public class SessionController {
         return jdbc.sql("SELECT body_type FROM avatar WHERE user_id = ?").param(me).query(String.class).optional().orElse(null);
     }
 
+    private Integer heightCm(UUID me) {
+        return jdbc.sql("SELECT height_cm FROM avatar WHERE user_id = ?").param(me).query(Integer.class).optional().orElse(null);
+    }
+
+    private String buildLevel(UUID me) {
+        return jdbc.sql("SELECT build FROM avatar WHERE user_id = ?").param(me).query(String.class).optional().orElse(null);
+    }
+
     /**
      * 코디 추천. body.excludedIds = 이번엔 뺀 옷(F-09, 최대 2벌). 보내면 그 조건으로 다시 고르고, 안 보내면 저장된 결과를 준다.
      * 구매 고민 세션이면 후보를 고정한 비교(9-4)를 준다.
@@ -193,7 +201,8 @@ public class SessionController {
         if (s.recommendedAt() == null || s.advice() == null || !want.equals(current)) {
             List<Map<String, Object>> owned = garments.list(me.userId(), "MINE");
             Map<String, Object> w = sessionWeather(s);
-            Map<String, Object> result = Engine.recommend(s.situationCode(), s.targetDate(), s.chips(), owned, w, want, boneType(me.userId()));
+            Map<String, Object> result = Engine.recommend(s.situationCode(), s.targetDate(), s.chips(), owned, w, want,
+                    boneType(me.userId()), heightCm(me.userId()), buildLevel(me.userId()));
             @SuppressWarnings("unchecked")
             List<Map<String, Object>> fits = (List<Map<String, Object>>) result.get("fits");
             // 빼고 나서 3개가 안 되면 빼지 않는다(2-2). 화면은 dropOk로 미리 막는다.

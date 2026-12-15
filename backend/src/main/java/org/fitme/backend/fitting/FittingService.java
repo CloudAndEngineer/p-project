@@ -108,9 +108,11 @@ public class FittingService {
     public Map<String, Object> createPersonModel(AuthUser me, Map<String, Object> body) {
         checkDailyLimit(me);
         PersonPrompt.Values values = personValues(me.userId(), body);
+        String image = Body.str(body, "imageReference");
         String face = Body.str(body, "faceReference");
+        if (image != null) input("imageReference", image);
         if (face != null) input("faceReference", face);
-        var spec = new FittingProvider.PersonSpec(PersonPrompt.build(values), face);
+        var spec = new FittingProvider.PersonSpec(PersonPrompt.build(values), image, face);
         return start(me.userId(), "PERSON_MODEL", null, () -> provider.submitPersonModel(spec));
     }
 

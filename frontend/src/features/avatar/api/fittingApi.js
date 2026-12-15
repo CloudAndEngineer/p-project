@@ -5,7 +5,7 @@ export const fittingApi = {
   status: () => api.get('/fitting/status'),
   // ① 값만(본문 없음 → 서버가 저장된 아바타 값으로 설명문을 만든다) · ③ faceReference(얼굴 사진 data URI)
   createPersonModel: (body) => api.post('/fitting/person-models', body),
-  // ② · ④ 전신 사진을 그대로 내 모델로(모델을 만들지 않음)
+  // Legacy compatibility only. Current flow creates a model with consented image references.
   setModelPhoto: (image) => api.put('/fitting/model/photo', { image }),
   job: (jobId) => api.get(`/fitting/jobs/${jobId}`),
 }

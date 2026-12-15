@@ -45,7 +45,8 @@ public class FakeFittingProvider implements FittingProvider {
         g.fillRoundRect(170, 220, 172, 260, 40, 40);
         g.fillRect(190, 470, 56, 270);
         g.fillRect(266, 470, 56, 270);
-        label(g, (spec.faceReference() != null ? "가짜 모델(얼굴 참고)" : "가짜 모델") + " · fast 1k");
+        String refs = spec.imageReference() != null && spec.faceReference() != null ? "얼굴·전신 참고" : spec.imageReference() != null ? "전신 참고" : spec.faceReference() != null ? "얼굴 참고" : "값 참고";
+        label(g, "가짜 모델(" + refs + ") · fast 1k");
         g.dispose();
         return put(img);
     }

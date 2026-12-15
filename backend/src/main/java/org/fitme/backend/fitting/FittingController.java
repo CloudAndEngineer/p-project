@@ -39,7 +39,8 @@ class FittingController {
         return service.createPersonModel(me, body == null ? Map.of() : body);
     }
 
-    /** ② 전신 사진을 그대로 내 모델로(크레딧 0) */
+    /** Legacy compatibility endpoint; current clients use person-model generation with consented references. */
+    @Deprecated
     @PutMapping("/api/fitting/model/photo")
     Map<String, Object> setModelPhoto(@AuthenticationPrincipal AuthUser me, @RequestBody Map<String, Object> body) {
         return service.setModelPhoto(me, body);
