@@ -9,13 +9,13 @@ PRD(`docs/PRD_v5.html`, 판 기록은 [PRD_history.md](../PRD_history.md))는 **
 | 파일 | 내용 |
 |---|---|
 | [weather.md](weather.md) | 날씨 조회 계층(Open-Meteo 예보 D+0~14 → Open-Meteo 10년 일평균 평년값), 날짜 범위(오늘 ~ +1년), 안 골랐을 때 기본값, 지역 단위, 테스트 고정값 |
-| [avatar.md](avatar.md) | 아바타 생성 1-1~1-10, 2D 부품 조립(3D는 구현 검토, 실사 내 모델 · 입혀 보기는 PRD 5-1), 사진 동의·브라우저 MediaPipe 분석(LLM 없음), 값 출처 표시, 기본값, 헤어·피부톤·퍼스널컬러·체형·성별, ② 보완 칩 입력 |
+| [avatar.md](avatar.md) | 아바타 생성 1-1~1-10, 2D 부품 조립(3D는 구현 검토, 실사 내 모델 · 입혀 보기는 PRD 5-1. 2026-12-16 확정: 아바타 = 실사 내 모델, 칩별 사진 자동 분석 기준 1-2-1), 사진 동의·브라우저 MediaPipe 분석(LLM 없음), 값 출처 표시, 기본값, 헤어·피부톤·퍼스널컬러·체형·성별, ② 보완 칩 입력 |
 | [wardrobe.md](wardrobe.md) | 옷장 등록 R0~R6: 빠르게 넣기(사진 없이, 1차 체크리스트 20개와 근거 출처) · 사진으로 넣기, 사진 종류별 처리, 저장 값, 확신 기준, 60칸 색 표, 겹치는 옷, 갖고 싶은 옷(스크린샷), 로그·검증 |
 | [recommendation.md](recommendation.md) | 추천 계산 순서, 날씨·상황(칩 6개)·② 보완 규칙, 거르기·점수표, 체형 규칙, 서로 다른 3개 + BEST, 이번엔 빼기, 내 옷만, 갖고 싶은 옷, 구매 고민, 기준 출처 |
 | [result-sharing.md](result-sharing.md) | 결과 화면 C3(3개 + BEST, 챙기세요·피하는 게 좋아요 카드, 입혀 본 사진은 제안), 추천 이유 표시, 아바타 움직임, 이번엔 빼고 다시 고르기, 투표·공유 권한, 구매 고민 비교 화면. 아바타 움직임은 구현 검토 |
 | [llm.md](llm.md) | AI 사용 범위: MVP는 LLM 없음, 외부 이미지 AI는 실사 내 모델 · 입혀 보기(FASHN, PRD 5-1)에만. 사진 분석은 브라우저 MediaPipe |
 | [architecture.md](architecture.md) | 반응형 웹(React 19 + Vite) 등 기술 스택·DB·데이터 모델·이벤트 로그와 관리자 화면·외부 이미지 AI(`fitting` 모듈)를 그렇게 정한 이유. 구조 자체는 설계 문서 |
-| [asset-spec.md](asset-spec.md) | 얼굴 부품·기준 몸·의상 템플릿(약 65개, 평면 + 입은 모습 한 쌍)·메시 정의 제작 규격, 렌더러 |
+| [asset-spec.md](asset-spec.md) | 빠르게 넣기 견본 옷 사진 규격(0장, 2026-12-16 확정). 얼굴 부품·기준 몸·의상 템플릿(약 65개, 평면 + 입은 모습 한 쌍)·메시 정의 제작 규격, 렌더러(2D 판) |
 | [references.md](references.md) | 외부 API와 기준 규칙의 출처 |
 | [changes-v4-to-v5.md](changes-v4-to-v5.md) | PRD v4 → v5: FR · NFR 번호가 F · N 어디로 갔는지, 뺀 것 · 새로 생긴 것, v5 목록에 없던 4개를 정한 결과 |
 | [changes-v1-to-v2.md](changes-v1-to-v2.md) | PRD v1 → v2 변경 기록(지난 기록, 더 덧붙이지 않는다) |
