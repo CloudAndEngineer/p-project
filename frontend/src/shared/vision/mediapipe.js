@@ -45,14 +45,38 @@ export async function runTask(get, onRetry, fn) {
   }
 }
 
-// 사진 파일 → 긴 변 max px 이하 캔버스. 원본은 메모리에서만 쓴다. k = 원본 대비 배율
+// Some browsers decode formats through <img> that createImageBitmap rejects.
+async function decodeImage(file) {
+  try {
+    return await createImageBitmap(file)
+  } catch {
+    const url = URL.createObjectURL(file)
+    try {
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      return image
+    } catch {
+      throw new Error('IMAGE_DECODE')
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  }
+}
+
+// 사진 파일 → 긴 변 max px 이하 캔버스. 원본은 메모리에서만 쓴다.
 export async function fileToCanvas(file, max = 900) {
-  const bitmap = await createImageBitmap(file)
-  const k = Math.min(1, max / Math.max(bitmap.width, bitmap.height))
-  const c = document.createElement('canvas')
-  c.width = Math.round(bitmap.width * k)
-  c.height = Math.round(bitmap.height * k)
-  c.getContext('2d', { willReadFrequently: true }).drawImage(bitmap, 0, 0, c.width, c.height)
-  bitmap.close()
-  return Object.assign(c, { scale: k })
+  const image = await decodeImage(file)
+  try {
+    const width = image.naturalWidth ?? image.width
+    const height = image.naturalHeight ?? image.height
+    const scale = Math.min(1, max / Math.max(width, height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(width * scale))
+    canvas.height = Math.max(1, Math.round(height * scale))
+    canvas.getContext('2d', { willReadFrequently: true }).drawImage(image, 0, 0, canvas.width, canvas.height)
+    return Object.assign(canvas, { scale })
+  } finally {
+    image.close?.()
+  }
 }

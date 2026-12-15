@@ -1,77 +1,79 @@
 .button {
+  --button-bg: transparent;
+  --button-border: transparent;
+  --button-ink: var(--color-ink);
+  --button-hover: var(--color-line-soft);
+  --button-pressed: var(--color-line);
   width: 100%;
   flex: none;
-  border: none;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-2);
+  border: 1px solid var(--button-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-4);
+  background: var(--button-bg);
+  color: var(--button-ink);
+  font-size: var(--type-control);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: var(--tracking-control);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.large {
-  height: 54px;
-  border-radius: var(--radius-field);
-  font-size: 16px;
-}
-
-.medium {
-  height: 50px;
-  border-radius: var(--radius-field);
-  font-size: 15px;
-}
-
+.large { min-height: var(--control-large); }
+.medium { min-height: var(--control-size); }
 .small {
-  height: 46px;
-  border-radius: 12px;
-  font-size: 14px;
+  min-height: var(--control-min);
+  font-size: var(--type-body);
 }
 
 .primary {
-  background: var(--color-olive);
-  color: #fff;
-  box-shadow: var(--shadow-primary);
+  --button-bg: var(--color-action, var(--color-olive));
+  --button-border: var(--button-bg);
+  --button-ink: #fff;
+  --button-hover: color-mix(in srgb, var(--button-bg), #fff 10%);
+  --button-pressed: color-mix(in srgb, var(--button-bg), #fff 18%);
 }
 
 .outline {
-  background: var(--color-card);
-  color: var(--color-olive);
-  border: 1px solid var(--color-olive);
-}
-
-.outline:disabled {
-  color: var(--color-ink-disabled);
-  border-color: var(--color-line);
+  --button-bg: var(--color-card);
+  --button-ink: var(--color-olive);
+  --button-border: var(--color-olive);
 }
 
 .neutral {
-  background: var(--color-card);
-  color: var(--color-ink);
-  border: 1px solid var(--color-line);
-  font-size: 14px;
+  --button-bg: var(--color-card);
+  --button-border: var(--color-line);
 }
 
 .ghost {
-  background: transparent;
-  color: var(--color-olive);
+  --button-ink: var(--color-olive);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--space-1);
 }
 
 .plain {
-  background: transparent;
-  color: var(--color-ink-muted);
-  font-weight: 400;
-  gap: 6px;
+  --button-ink: var(--color-ink-muted);
+  font-weight: 500;
 }
 
-.loading {
-  opacity: 0.82;
+@media (hover: hover) {
+  .button:enabled:hover { background: var(--button-hover); }
 }
 
-.primary.inactive {
+.button:enabled:active {
+  background: var(--button-pressed);
+}
+
+.button:disabled:not(.loading) {
   background: var(--color-disabled-bg);
+  border-color: transparent;
   color: var(--color-ink-disabled);
-  box-shadow: none;
+}
+
+.button.loading {
+  cursor: progress;
 }

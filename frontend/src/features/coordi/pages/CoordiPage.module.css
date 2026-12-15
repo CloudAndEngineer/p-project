@@ -59,7 +59,7 @@
 }
 
 .cardBody:hover {
-  background: #fbf8f1;
+  background: var(--color-card);
 }
 
 .cardText {

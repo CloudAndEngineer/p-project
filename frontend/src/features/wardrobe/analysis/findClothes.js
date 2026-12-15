@@ -270,6 +270,18 @@ const slotByShape = (b) => {
   return r > 1.35 ? 'BOTTOM' : r < 0.7 ? 'SHOES' : 'TOP'
 }
 
+function analyzeFlat(ctx) {
+  const mask = flatMask(ctx)
+  const { W, H } = ctx
+  const bounds = boundsOf(mask, W, H)
+  if (!bounds || bounds.total > W * H * 0.85) return []
+  const slot = slotByShape({ w: (bounds.x1 - bounds.x0) / W, h: (bounds.y1 - bounds.y0) / H })
+  const item = makeItem(ctx, mask, slot)
+  if (!item || item.tooSmall) return []
+  ctx.fg = mask
+  return [{ ...item, typeConf: 0.35 }]
+}
+
 // ── 공개 함수 ─────────────────────────────────────────────────────────
 
 // 사진 한 장 분석. ctx는 탭해서 추가 · 직접 자르기에 다시 쓴다(분석이 끝나면 화면이 버린다).
@@ -280,27 +292,38 @@ export async function analyzePhoto(file, { onRetry } = {}) {
   const data = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data
   const ctx = { canvas, W, H, data, cat: null, catAt: () => 0, people: [], main: null, fg: null }
   const q = quality(canvas)
-  const pose = await (await poseLandmarker(onRetry)).detect(canvas)
-  const people = (pose.landmarks ?? []).map(personOf).sort((a, b) => b.size - a.size)
+  const base = { screenshot: isScreenshot(file, W, H), quality: q, ctx, excluded: 0, w: W, h: H }
+  const fallback = () => {
+    const items = analyzeFlat(ctx)
+    return { ...base, photoType: items.length ? 'flat' : 'manual', items }
+  }
+  let people
+  try {
+    const pose = (await poseLandmarker(onRetry)).detect(canvas)
+    people = (pose.landmarks ?? []).map(personOf).sort((a, b) => b.size - a.size)
+  } catch {
+    return fallback()
+  }
   ctx.people = people
   const photoType = !people.length ? 'flat' : people.length === 1 || people[0].size > people[1].size * 2 ? 'worn' : 'multi'
-  const base = { photoType, screenshot: isScreenshot(file, W, H), quality: q, ctx, excluded: 0, w: W, h: H }
+  const result = { ...base, photoType }
 
-  if (photoType === 'flat') {
-    ctx.fg = flatMask(ctx)
-    const b = boundsOf(ctx.fg, W, H)
-    if (!b) return { ...base, items: [] }
-    const shape = { w: (b.x1 - b.x0) / W, h: (b.y1 - b.y0) / H }
-    const item = makeItem(ctx, ctx.fg, slotByShape(shape))
-    if (item) Object.assign(item, { typeConf: 0.35 }) // 펼친 옷은 모양만으로 종류를 알기 어렵다 → 꼭 묻는다
-    return { ...base, items: item ? [item] : [] }
+  if (photoType === 'flat') return fallback()
+
+  let mw, mh, raw
+  try {
+    const segmentation = (await segmenter(onRetry)).segment(canvas)
+    try {
+      const mask = segmentation.categoryMask
+      mw = mask.width
+      mh = mask.height
+      raw = mask.getAsUint8Array().slice()
+    } finally {
+      segmentation.close()
+    }
+  } catch {
+    return fallback()
   }
-
-  const seg = (await segmenter(onRetry)).segment(canvas)
-  const m = seg.categoryMask
-  const mw = m.width, mh = m.height
-  const raw = m.getAsUint8Array().slice()
-  m.close?.()
   const cat = new Uint8Array(W * H)
   for (let y = 0; y < H; y++) {
     const sy = Math.min(mh - 1, Math.floor((y * mh) / H)) * mw
@@ -308,10 +331,10 @@ export async function analyzePhoto(file, { onRetry } = {}) {
   }
   ctx.cat = cat
   ctx.catAt = (x, y) => cat[Math.max(0, Math.min(H - 1, Math.round(y))) * W + Math.max(0, Math.min(W - 1, Math.round(x)))]
-  if (photoType === 'multi') return { ...base, items: [] } // 여러 명: 자동으로 찾지 않고 탭해서 고른다
+  if (photoType === 'multi') return { ...result, items: [] } // 여러 명: 자동으로 찾지 않고 탭해서 고른다
   ctx.main = people[0]
   const { items, excluded } = wornItems(ctx, people[0])
-  return { ...base, items, excluded }
+  return { ...result, items, excluded }
 }
 
 // 탭해서 추가: 탭한 점이 옷이면 "옷 영역 ∩ 그 사람의 몸 구간"만 잘라 낸다(설계 규칙 6번)

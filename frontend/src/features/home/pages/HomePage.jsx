@@ -1,4 +1,3 @@
-import { useLayoutEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { logEvent } from '../../../shared/api/eventLog.js'
@@ -9,12 +8,11 @@ import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { useSavedOutfits } from '../../../shared/api/useSavedOutfits.js'
 import { outfitOf } from '../../../shared/model/garments.js'
 import { situationLabel } from '../../../shared/model/situations.js'
-import { AVATAR_VIEWBOX, avatarHeight } from '../../../shared/renderer/buildAvatarSvg.js'
-import { FitAvatar } from '../../../shared/renderer/FitAvatar.jsx'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { BASE_OUTFIT } from '../../../shared/renderer/outfits.js'
 import { useDeviceDrafts } from '../../../shared/storage/useDrafts.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
+import { Button } from '../../../shared/ui/Button.jsx'
 import { Logo } from '../../../shared/ui/Logo.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
@@ -31,26 +29,6 @@ const dayText = (iso) => {
   return Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일`
 }
 
-// 큰 버튼 안 아바타: 칸 높이에 맞춰 폭을 정한다(머리부터 신발까지, 비율 그대로)
-function FitInBox({ look }) {
-  const box = useRef(null)
-  const [w, setW] = useState(0)
-  useLayoutEffect(() => {
-    const el = box.current
-    if (!el) return undefined
-    const measure = () => setW(Math.max(0, Math.floor((el.clientHeight * AVATAR_VIEWBOX.width) / avatarHeight(look))))
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [look])
-  return (
-    <span ref={box} className={styles.bigArt} aria-hidden="true">
-      {w > 0 && <FitAvatar outfit={BASE_OUTFIT} look={look} width={w} alt="" />}
-    </span>
-  )
-}
-
 // 큰 버튼 하나(PRD v5 7-0 H1, 채택 UI 08). 이어 하기 값이 있으면 이어 하기가 먼저(아바타 → 옷),
 // 다음은 옷장 최소 조건 미달이면 [옷 넣기], 채웠으면 [오늘 코디 추천 받기].
 function bigAction({ drafts, closet }) {
@@ -59,7 +37,7 @@ function bigAction({ drafts, closet }) {
   if (!closet.ready) {
     return { key: 'closet', title: '옷 넣기', desc: `코디 추천에 필요한 옷: 상의 · 하의(또는 원피스) · 신발${closet.missing.length ? ` · 남은 것 ${closet.missing.join(' · ')}` : ''}`, to: '/closet/new' }
   }
-  return { key: 'coordi', title: '오늘 코디 추천 받기', desc: '내 옷장에서 상황 · 날씨에 맞는 코디 3개를 골라 드려요' }
+  return { key: 'coordi', title: '오늘 코디 추천 받기', desc: null }
 }
 
 // 저장한 코디 한 줄: 작은 아바타 + 상황 · 날짜(PRD v5 F-15). 누르면 옷장 › 저장한 코디 탭
@@ -70,7 +48,7 @@ function SavedRow({ item, look, onOpen }) {
   return (
     <li>
       <button type="button" className={styles.row} onClick={onOpen} aria-label={`${title}, ${day} 저장한 코디 보기`}>
-        <AvatarStage outfit={outfitOf(item.garments ?? [], BASE_OUTFIT)} look={look} avatarWidth={30} width={56} height={76} radius={10} fit alt="" />
+        <AvatarStage outfit={outfitOf(item.garments ?? [], BASE_OUTFIT)} look={look} width={60} height={80} radius={8} frame controls={false} className={styles.photoTile} alt="" />
         <span className={styles.rowText}>
           <b className={styles.rowTitle}>{title}</b>
           <span className={styles.rowMeta}>{day}</span>
@@ -153,7 +131,7 @@ export default function HomePage() {
   const busy = startCoordi.isPending
 
   return (
-    <Screen gap={16} tabs>
+    <Screen gap={16} tabs tone="neutral">
       <div className={styles.header}>
         <Logo size={24} />
       </div>
@@ -176,19 +154,15 @@ export default function HomePage() {
         </button>
       )}
 
-      <button type="button" className={styles.big} onClick={onBig} disabled={!action || busy} aria-busy={!action || busy}>
-        {action ? (
-          <span className={styles.bigText}>
-            <b className={styles.bigTitle}>{action.title}</b>
-            <span className={styles.bigDesc}>{action.desc}</span>
-          </span>
-        ) : (
-          <span className={styles.bigText}>
-            <Spinner />
-          </span>
-        )}
-        {avatar.data && <FitInBox look={look} />}
-      </button>
+      <div className={styles.primaryAction}>
+        <Button onClick={onBig} loading={busy} disabled={!action} className={styles.recommendButton}>
+          {action?.title ?? '옷장 불러오는 중'}
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 12h15m-6-6 6 6-6 6" />
+          </svg>
+        </Button>
+        {action?.desc && <p className={styles.actionHint}>{action.desc}</p>}
+      </div>
 
       <section className={styles.section} aria-labelledby="home-saved">
         <h2 id="home-saved" className={styles.sectionH}>저장한 코디</h2>

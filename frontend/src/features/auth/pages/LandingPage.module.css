@@ -175,3 +175,60 @@
   text-align: center;
   color: var(--color-ink-muted);
 }
+
+/* ── 결과 예시 카드 다듬기(2026-12-15): 같은 크기의 사진 칸 3개 · 칩 · 링크 ── */
+.example {
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-panel);
+}
+
+.exampleFigures {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 6px;
+}
+
+.exampleStage {
+  background: var(--color-line-soft);
+}
+
+.bestTag,
+.figTag {
+  top: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.bestTag {
+  background: var(--color-ink);
+  color: #fff;
+}
+
+.figTag {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-ink);
+}
+
+.chips {
+  gap: 4px;
+}
+
+.chip {
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-line-soft);
+  color: var(--color-ink);
+  font-size: var(--type-caption);
+  font-weight: 500;
+}
+
+.exampleMore {
+  font-size: var(--type-meta);
+  font-weight: 600;
+  color: var(--color-ink);
+}

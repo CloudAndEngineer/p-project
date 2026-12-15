@@ -1,7 +1,7 @@
 .stage {
   position: relative;
   flex: none;
-  background: linear-gradient(var(--color-avatar-bg-top), var(--color-avatar-bg-bottom));
+  background: var(--color-card);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -18,4 +18,86 @@
 
 .figureFit {
   margin: 0;
+}
+
+.photoFrame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, var(--color-card) 0%, var(--color-line-soft) 100%);
+}
+
+.studioBackdrop {
+  position: absolute;
+  inset: 0;
+  background-position: left, right;
+  background-repeat: no-repeat;
+  background-size: 50.1% 100%;
+  pointer-events: none;
+}
+
+.studioPhoto {
+  position: relative;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.photoStatus {
+  position: absolute;
+  inset-inline-start: var(--space-2);
+  inset-block-end: var(--space-2);
+  max-width: calc(100% - 2 * var(--space-2));
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-card);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: var(--type-caption);
+}
+
+button.photoStatus {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.studioPlaceholder {
+  width: 100%;
+  height: 100%;
+}
+
+.photoControls {
+  position: absolute;
+  inset-inline: var(--space-2);
+  inset-block-end: var(--space-2);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
+  font-size: var(--type-caption);
+}
+
+.photoControls button {
+  min-height: var(--control-min);
+  padding-inline: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-action);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 코디 사진이 없어 기본 모델 사진을 대신 보여 줄 때의 안내 */
+.photoNote {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--color-ink);
 }

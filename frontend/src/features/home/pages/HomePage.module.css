@@ -8,26 +8,25 @@
 .hello {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .name {
-  font-size: 14px;
+  font-size: var(--type-body);
   line-height: 1.4;
   color: var(--color-ink-muted);
 }
 
 .title {
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
+  font-size: var(--type-page);
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: var(--tracking-heading);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
 .pollCard:focus-visible,
-.big:focus-visible,
 .row:focus-visible,
 .entry:focus-visible {
   outline: 2px solid var(--color-olive);
@@ -38,11 +37,11 @@
 .pollCard {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--color-olive);
-  border-radius: 14px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
   background: var(--color-card);
   font: inherit;
   text-align: left;
@@ -52,89 +51,52 @@
 
 .pollBadge {
   flex: none;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--color-olive);
-  color: #fff;
-  font-size: 11.5px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-line-soft);
+  color: var(--color-ink-muted);
+  font-size: var(--type-caption);
   font-weight: 700;
 }
 
-/* ── 큰 버튼 하나 ── */
-.big {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  width: 100%;
-  min-width: 0;
-  height: 188px;
-  padding: 18px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-card);
-  background: var(--color-olive-light);
-  font: inherit;
-  text-align: left;
-  color: var(--color-ink);
-  cursor: pointer;
-  overflow: hidden;
+.primaryAction {
+  display: grid;
+  gap: var(--space-2);
 }
 
-.big:disabled {
-  cursor: progress;
+.recommendButton.recommendButton {
+  justify-content: space-between;
+  padding-inline: var(--space-5);
 }
 
-.bigText {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 58%;
+.recommendButton svg {
+  flex: none;
+  margin-inline-start: auto;
 }
 
-.bigTitle {
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 1.3;
-  word-break: keep-all;
-}
-
-.bigDesc {
-  font-size: 13px;
-  line-height: 1.45;
+.actionHint {
   color: var(--color-ink-muted);
-  word-break: keep-all;
-}
-
-/* 아바타 칸: 오른쪽에 세운다 */
-.bigArt {
-  position: absolute;
-  top: 12px;
-  bottom: 0;
-  right: 24px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  pointer-events: none;
+  font-size: var(--type-meta);
+  line-height: 1.5;
 }
 
 /* ── 저장한 코디 ── */
 .section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .sectionH {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--type-control);
   font-weight: 800;
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -143,11 +105,11 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
-  padding: 8px 12px 8px 8px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
   border: 1px solid var(--color-line);
-  border-radius: 14px;
+  border-radius: var(--radius-field);
   background: var(--color-card);
   font: inherit;
   text-align: left;
@@ -159,17 +121,17 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .rowTitle {
-  font-size: 14.5px;
+  font-size: var(--type-body);
 }
 
 .rowMeta {
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--color-ink-muted);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -177,17 +139,17 @@
 
 .chev {
   flex: none;
-  font-size: 13px;
+  font-size: var(--type-meta);
   font-weight: 700;
   color: var(--color-ink-muted);
 }
 
 .state {
   margin: 0;
-  padding: 16px 12px;
+  padding: var(--space-4) var(--space-3);
   border: 1px dashed var(--color-line);
-  border-radius: 14px;
-  font-size: 13px;
+  border-radius: var(--radius-field);
+  font-size: var(--type-meta);
   text-align: center;
   color: var(--color-ink-muted);
 }
@@ -196,16 +158,16 @@
 .entries {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .entry {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   min-width: 0;
   min-height: 60px;
-  padding: 10px 12px;
+  padding: var(--space-3) var(--space-3);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
   background: var(--color-card);
@@ -234,7 +196,13 @@
 .entryLabel {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--type-body);
   font-weight: 700;
   white-space: nowrap;
+}
+
+/* 아바타 사진 칸(2026-12-15): 연회색 바탕에 실사 사진을 꽉 차게 */
+.photoTile {
+  flex: none;
+  background: var(--color-line-soft);
 }

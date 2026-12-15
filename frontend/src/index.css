@@ -6,26 +6,51 @@
   --color-placeholder: #9c9686;
   --color-olive: #424e35;
   --color-olive-light: #e6ebdb;
-  --color-page: #f8f5ed;
-  --color-card: #fffdfa;
-  --color-line: #ded8cb;
-  --color-line-soft: #efeae0;
-  --color-disabled-bg: #e4ded1;
+  --color-page: #ffffff;
+  --color-card: #ffffff;
+  --color-line: #e9e9e9;
+  --color-line-soft: #f5f5f5;
+  --color-disabled-bg: #e4e6e8;
   --color-error: #b4441f;
   --color-error-text: #a63a16;
   --color-error-bg: #fbede8;
   --color-error-line: #e8c2b6;
   --color-error-soft: #f6e3da;
-  --color-avatar-bg-top: #f6f2ea;
-  --color-avatar-bg-bottom: #eae3d6;
 
-  --font-sans: 'IBM Plex Sans KR', system-ui, sans-serif;
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', sans-serif;
   --font-logo: 'DM Serif Display', Georgia, serif;
 
-  --radius-field: 14px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --type-caption: 12px;
+  --type-meta: 13px;
+  --type-body: 14px;
+  --type-control: 16px;
+  --type-section: 18px;
+  --type-title-sm: 20px;
+  --type-title: 24px;
+  --radius-sm: 4px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-pill: 999px;
+  --control-min: 44px;
+  --control-size: 48px;
+  --control-large: 56px;
+  --radius-field: var(--radius-panel);
   --radius-card: 16px;
   --shadow-primary: 0 2px 8px rgba(66, 78, 53, 0.2);
-  --tabbar-height: 62px;
+  --tabbar-height: 64px;
+  --nav-icon-size: 26px;
+  --type-nav: 11px;
+  --type-page: 26px;
+  --tracking-control: -0.02em;
+  --tracking-heading: -0.035em;
   /* 중앙 정렬 앱 뷰: 모든 화면이 같은 앱 폭(최대 480px)을 쓰고, 안쪽 좌우 여백만 화면 크기에 따라 조금 다르다 */
   --app-width: 480px;
   --gutter: 18px;
@@ -81,7 +106,7 @@ a:focus-visible {
 input:focus {
   outline: none;
   border-color: var(--color-olive) !important;
-  box-shadow: 0 0 0 3px rgba(66, 78, 53, 0.2);
+  box-shadow: 0 0 0 3px rgba(31, 31, 31, 0.12);
 }
 
 input::placeholder {
@@ -109,5 +134,40 @@ p {
   }
   to {
     width: 100%;
+  }
+}
+
+/* 모든 화면 공통 톤: 흰 바탕, 검정 행동 버튼, 코럴 선택 표시. (예전 data-tone="neutral" 화면 기준을 전체에 적용) */
+:root,
+[data-tone="neutral"] {
+  --color-ink: #1f1f1f;
+  --color-error-accent: #ff5160;
+  --color-ink-muted: #5f6368;
+  --color-ink-disabled: #757980;
+  --color-placeholder: #757980;
+  --color-olive: #1f1f1f;
+  --color-olive-light: #f4f4f4;
+  --color-action: #0a0a0a;
+  --color-accent: #ff485b;
+  --color-accent-ink: #bd233b;
+  --color-page: #ffffff;
+  --color-card: #ffffff;
+  --color-line: #e9e9e9;
+  --color-line-soft: #f5f5f5;
+  --color-disabled-bg: #e4e6e8;
+  --shadow-primary: none;
+}
+
+:is(button, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-olive);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

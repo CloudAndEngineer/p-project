@@ -8,14 +8,14 @@ import { Button } from '../../../shared/ui/Button.jsx'
 import { Logo } from '../../../shared/ui/Logo.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { authApi } from '../api/authApi.js'
-import { EXAMPLE_FITS } from '../model/example.js'
+import { EXAMPLE_FITS, exampleReferences } from '../model/example.js'
 import { signupFromParams, signupQuery } from '../model/signupFrom.js'
 import styles from './LandingPage.module.css'
 
 // 3단계: 설문의 사진 제공 부담 · 옷 넣기 수고 · 색 조합 고민에 첫 화면에서 답한다(PRD v5 7-0 첫 화면, 채택 UI 01)
 const STEPS = [
   ['사진 없이도 아바타를 만들어요', '얼굴 · 전신 사진은 넣어도, 건너뛰어도 돼요.'],
-  ['옷은 목록에서 체크해 넣어요', '상의 · 하의 · 신발 한 벌씩이면 바로 시작해요.'],
+  ['옷은 목록에서 체크해 넣어요', '상의 · 하의 · 신발 한 벌씩이면 시작해요. 많이 넣을수록 코디가 3개까지 늘어요.'],
   ['코디 3개 + BEST, 친구 투표까지', '고민되는 코디는 친구에게 골라 달라고 해요.'],
 ]
 
@@ -70,8 +70,9 @@ export default function LandingPage() {
       <button type="button" className={styles.example} onClick={() => navigate('/example')} aria-label="코디 결과 예시 보기">
         <span className={styles.exampleFigures} aria-hidden="true">
           {EXAMPLE_FITS.map((fit, i) => (
-            <span key={fit.key} className={`${styles.exampleFig} ${i === 0 ? styles.exampleBest : ''}`}>
-              <AvatarStage outfit={fit.outfit} look={exampleLook} width="100%" height={i === 0 ? 168 : 132} radius={14} fit alt="" />
+            <span key={fit.key} className={styles.exampleFig}>
+              {/* 실사 예시: 코디마다 기본 모델에게 옷을 입힌 사진(개발 서버, 처음 한 번 만들어 다시 쓴다) */}
+              <AvatarStage outfit={fit.outfit} garmentReferences={exampleReferences(fit)} look={exampleLook} width="100%" height={176} radius={10} frame autoGenerate controls={false} className={styles.exampleStage} alt="" />
               <b className={i === 0 ? styles.bestTag : styles.figTag}>{fit.label}</b>
             </span>
           ))}

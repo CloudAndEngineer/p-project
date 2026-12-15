@@ -41,13 +41,6 @@ export function Heading({ title, sub, aside }) {
 }
 
 // ── R1 등록 방법(wardrobe.md 1-1 R1) ─────────────────────────────────
-const EXAMPLES = [
-  ['👕', '펼친 옷'],
-  ['🧥', '옷걸이'],
-  ['🤳', '거울 셀카'],
-  ['🧍', '전신 사진'],
-]
-
 export function SourceCard({ icon, title, desc, badge, onClick }) {
   return (
     <button type="button" className={styles.source} onClick={onClick}>
@@ -74,17 +67,7 @@ export function PickStep({ onCamera, onAlbum, error, maxPhotos = 10, photoFor })
         {error && <span className={styles.error} role="alert">{error}</span>}
       </div>
 
-      <div className={styles.examples} aria-label="이런 사진이면 돼요">
-        {EXAMPLES.map(([ico, label]) => (
-          <div key={label} className={styles.example}>
-            <div className={styles.exampleTile} aria-hidden="true">{ico}</div>
-            {label}
-          </div>
-        ))}
-      </div>
-
       <div className={styles.footNotes}>
-        {!photoFor && <span className={cx(styles.note, styles.noteStrong)}>쇼핑몰 스크린샷은 ‘갖고 싶은 옷’에 넣어요 · 코디에는 쓰지 않아요</span>}
         <span className={styles.note}>상의 · 하의 · 아우터 · 원피스 · 신발을 넣을 수 있어요. 가방 · 모자 · 액세서리는 옷장에 넣지 않아요</span>
         <span className={styles.note}>사진은 이 기기 안에서만 분석해요. 옷 부분만 잘라 저장하고 원본은 바로 지워요</span>
       </div>
@@ -102,6 +85,7 @@ export function FindStep({ photo, index, total, items, strip, onToggle, onTap, o
   const drawing = useRef(false)
   const r = photo.result
   const multi = r?.photoType === 'multi'
+  const manual = r?.photoType === 'manual'
   const activeMode = multi && mode === 'none' ? 'tap' : mode
   const busy = ['queued', 'busy', 'retry'].includes(photo.status)
 
@@ -139,6 +123,7 @@ export function FindStep({ photo, index, total, items, strip, onToggle, onTap, o
   else if (r) {
     const n = items.filter((i) => !i.tooSmall).length
     if (multi) [title, sub] = ['내 옷을 탭해 주세요', '여러 명이 나온 사진은 옷을 자동으로 찾지 않아요']
+    else if (manual && !items.length) [title, sub] = ['옷을 직접 잘라 주세요', '자동으로 찾지 못했어요. 사진에서 옷 둘레를 그리면 등록할 수 있어요.']
     else if (!items.length) [title, sub] = ['옷을 찾지 못했어요', '[직접 자르기]로 옷 둘레를 그리거나 다른 사진을 올려 주세요']
     else [title, sub] = [`옷을 ${n}벌 찾았어요`, r.photoType === 'flat' ? '테두리가 틀렸으면 [직접 자르기]로 둘레를 그려 주세요' : '옷장에 넣을 옷만 체크해 주세요']
   }
@@ -150,7 +135,6 @@ export function FindStep({ photo, index, total, items, strip, onToggle, onTap, o
       {strip}
       {total > 1 && <span className={styles.counter}>사진 {index + 1} / {total}</span>}
       <Heading title={title} sub={sub} />
-      {r?.screenshot && <span className={styles.photoFor} role="status">쇼핑몰 스크린샷이라 ‘갖고 싶은 옷’에 넣어요 · 코디에는 쓰지 않아요</span>}
       <div className={styles.photoBox}>
         <div style={{ position: 'relative', display: 'inline-block' }}>
           <img src={photo.url} alt="올린 사진" className={styles.photo} draggable={false} />
@@ -223,9 +207,9 @@ export function FindStep({ photo, index, total, items, strip, onToggle, onTap, o
             </div>
           )}
           <div className={styles.chips}>
-            <button type="button" className={cx(styles.chip, styles.chipTool, activeMode === 'tap' && styles.chipToolOn)} onClick={() => setMode(mode === 'tap' ? 'none' : 'tap')} aria-pressed={activeMode === 'tap'}>
+            {!manual && <button type="button" className={cx(styles.chip, styles.chipTool, activeMode === 'tap' && styles.chipToolOn)} onClick={() => setMode(mode === 'tap' ? 'none' : 'tap')} aria-pressed={activeMode === 'tap'}>
               + 빠진 옷 탭해서 추가
-            </button>
+            </button>}
             <button type="button" className={cx(styles.chip, styles.chipTool, activeMode === 'cut' && styles.chipToolOn)} onClick={() => setMode(mode === 'cut' ? 'none' : 'cut')} aria-pressed={activeMode === 'cut'}>
               ✂ 직접 자르기
             </button>
@@ -459,7 +443,7 @@ export function PhotoStrip({ photos, current, onPick }) {
   )
 }
 
-function ReviewItem({ item, onChange, onColorJump }) {
+function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
   const [open, setOpen] = useState(false)
   const questions = questionsOf(item)
   const pending = questions.filter((q) => !q.answered)
@@ -498,6 +482,15 @@ function ReviewItem({ item, onChange, onColorJump }) {
           </button>
         )}
       </div>
+      {chooseDestination && !saved && (
+        <label className={styles.destination}>
+          저장 위치
+          <select value={item.owner ?? 'mine'} onChange={(event) => onChange({ ...item, owner: event.target.value })}>
+            <option value="mine">내 옷</option>
+            <option value="wish">갖고 싶은 옷</option>
+          </select>
+        </label>
+      )}
       {!saved && pending.map((q) => (
         <div key={q.key} className={styles.question}>
           <span>
@@ -566,14 +559,14 @@ function ReviewItem({ item, onChange, onColorJump }) {
 }
 
 // R4(wardrobe.md 1-1 R4). result: { saved, failed } — 일부만 저장됐을 때. saveLabel: 부모가 정한 저장 버튼 이름
-export function ReviewStep({ items, look, onChange, onColorJump, onSave, saveLabel, saving, error, blocker, result, onFinish }) {
+export function ReviewStep({ items, look, onChange, onColorJump, onSave, saveLabel, saving, error, blocker, result, onFinish, chooseDestination }) {
   const on = items.filter((i) => i.on)
   const mine = on.filter((i) => i.owner !== 'wish')
   const wish = on.filter((i) => i.owner === 'wish')
   const left = on.filter((i) => !i.savedId)
   const optional = left.reduce((n, i) => n + pendingOf(i).filter((q) => !q.required).length, 0)
   const partial = result && result.saved > 0 && result.failed > 0
-  const list = (xs) => xs.map((it) => <ReviewItem key={it.id} item={it} onChange={onChange} onColorJump={onColorJump} />)
+  const list = (xs) => xs.map((it) => <ReviewItem key={it.id} item={it} onChange={onChange} onColorJump={onColorJump} chooseDestination={chooseDestination} />)
   return (
     <>
       <Progress step={4} />
@@ -591,7 +584,7 @@ export function ReviewStep({ items, look, onChange, onColorJump, onSave, saveLab
       {wish.length > 0 && (
         <div className={styles.section}>
           <span className={styles.sectionTitle}>갖고 싶은 옷 {wish.length}벌</span>
-          <span className={styles.note}>쇼핑몰 스크린샷은 ‘갖고 싶은 옷’에 넣어요 · 코디에는 쓰지 않아요. 샀다면 옷장에서 [샀어요]를 눌러 주세요</span>
+          <span className={styles.note}>갖고 싶은 옷은 코디 추천에 쓰지 않아요.</span>
           {list(wish)}
         </div>
       )}

@@ -3,7 +3,6 @@
 // 필수 속성 = 종류 · 대표색. 종류를 모르면(0.4 미만) 답해야 저장, 대표색은 R3에서 항상 확인 — 1-4
 // 주인(내 옷 · 갖고 싶은 옷)은 묻지 않고 스크린샷인지로 정한다 — 1-3-1
 import { attrLabel, attrsOfType, cellOf, nearestCell, typeLabel, typeOf, typesOfSlot, GARMENT_TYPES, SLOTS } from '../../../shared/model/garments.js'
-import { ownerOfShot } from './target.js'
 
 export const SURE = 0.6
 export const UNSURE = 0.4
@@ -30,7 +29,7 @@ export function draftOf(found, photo) {
   return {
     id: found.id,
     photoId: photo.id,
-    owner: ownerOfShot(photo.screenshot),
+    owner: 'mine',
     on: found.on,
     tooSmall: found.tooSmall,
     slot: found.slot,

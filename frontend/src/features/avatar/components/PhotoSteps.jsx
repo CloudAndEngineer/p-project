@@ -16,7 +16,7 @@ export function StartStep({ onPhoto, onNoPhoto }) {
       <Progress stage={-1} />
       <div className={styles.startBody}>
         <AvatarBust look={DEFAULT_LOOK} width={150} height={200} alt="아바타 예시" />
-        <StepHead title={'나를 닮은 아바타부터\n만들어요'} sub="얼굴 → 몸 → 다듬기 순서로 진행해요" />
+        <StepHead title="내 아바타 만들기" />
       </div>
       <div className={styles.buttons}>
         <Button onClick={onPhoto}>사진으로 만들기</Button>
@@ -92,33 +92,17 @@ export function PhotoStep({ kind, photo, onPick, onRemove, consent, onConsent, o
     <>
       <Progress stage={k.stage} />
       <StepHead title={k.title} />
-      <div
-        className={styles.slot}
-        style={{ height: k.slot }}
-        role="button"
-        tabIndex={0}
-        onClick={openSlot}
-        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openSlot()}
-        aria-label={photo ? '사진 바꾸기' : '사진 올리기'}
-      >
-        {photo ? (
-          <>
-            <img src={photo.url} alt="올린 사진" />
-            <span className={styles.slotChange}>바꾸기</span>
-            <button
-              type="button"
-              className={styles.slotRemove}
-              aria-label="사진 지우기"
-              onClick={(e) => {
-                e.stopPropagation()
-                onRemove()
-              }}
-            >
-              ✕
-            </button>
-          </>
-        ) : (
-          '+ 사진 올리기'
+      <div className={styles.slot} style={{ height: k.slot }}>
+        <button type="button" className={styles.slotPick} onClick={openSlot} aria-label={photo ? '사진 바꾸기' : '사진 올리기'}>
+          {photo ? (
+            <>
+              <img src={photo.url} alt="올린 사진" />
+              <span className={styles.slotChange}>바꾸기</span>
+            </>
+          ) : '+ 사진 올리기'}
+        </button>
+        {photo && (
+          <button type="button" className={styles.slotRemove} aria-label="사진 지우기" onClick={onRemove}>✕</button>
         )}
       </div>
       <input ref={cameraRef} type="file" accept={ACCEPT} capture={k.capture} className={styles.hidden} onChange={onFile} data-testid={`${kind}-camera`} />
@@ -279,13 +263,13 @@ export function ScanStep({ kind, scan, onReupload, onProceed, onRetry, onSkip })
     note = '분석 도구를 받는 중에 연결이 끊겨 한 번 더 받고 있어요'
   } else if (scan.status === 'model') {
     title = '분석 도구를 내려받지 못했어요'
-    note = '인터넷 연결을 확인하고 다시 시도해 주세요. 한 번 받아 두면 다음부터는 바로 분석해요'
+    note = '인터넷 연결을 확인하고 다시 시도해 주세요.'
   } else if (scan.status === 'timeout') {
     title = '분석이 오래 걸려요'
-    note = '20초가 지나 분석을 멈췄어요. 다시 시도하거나 사진 없이 계속할 수 있어요'
+    note = '분석을 멈췄어요. 다시 시도하거나 사진 없이 계속해 주세요.'
   } else if (scan.status === 'fail') {
     title = '사진을 분석하지 못했어요'
-    note = '이 사진으로는 분석을 마치지 못했어요. 다시 시도하거나 사진 없이 계속할 수 있어요'
+    note = '다시 분석하거나 사진 없이 계속해 주세요.'
   } else if (scan.status === 'issue') {
     title = '사진을 확인해 주세요'
   } else if ((scan.elapsed ?? 0) >= 8000) {
@@ -307,12 +291,12 @@ export function ScanStep({ kind, scan, onReupload, onProceed, onRetry, onSkip })
       <div className={styles.scanFigure} aria-hidden="true">
         <svg viewBox="0 0 110 140">
           {kind === 'face' ? (
-            <path d="M55 12 C80 12 88 34 88 58 C88 88 72 108 55 108 C38 108 22 88 22 58 C22 34 30 12 55 12 Z" fill="none" stroke="#424e35" strokeWidth="2" strokeDasharray="5 4" />
+            <path d="M55 12 C80 12 88 34 88 58 C88 88 72 108 55 108 C38 108 22 88 22 58 C22 34 30 12 55 12 Z" fill="none" stroke="var(--color-olive)" strokeWidth="2" strokeDasharray="5 4" />
           ) : (
             <path
               d="M55 6 a11 11 0 1 1 0 22 a11 11 0 1 1 0 -22 M40 34 h30 l8 40 h-8 l-3 60 h-9 l-3 -40 l-3 40 h-9 l-3 -60 h-8 Z"
               fill="none"
-              stroke="#424e35"
+              stroke="var(--color-olive)"
               strokeWidth="2"
               strokeDasharray="5 4"
             />
@@ -346,7 +330,7 @@ export function ScanStep({ kind, scan, onReupload, onProceed, onRetry, onSkip })
           )
         })}
       </ul>
-      {note && <p className={styles.noteBox}>{note}</p>}
+      {note && <p id="photo-analysis-note" role={stopped ? "alert" : "status"} className={styles.noteBox}>{note}</p>}
       <Spacer />
       {scan.status === 'issue' && (
         <div className={`${styles.footer} ${styles.pairEven}`}>
@@ -361,7 +345,7 @@ export function ScanStep({ kind, scan, onReupload, onProceed, onRetry, onSkip })
           <Button variant="outline" onClick={onSkip}>
             사진 없이 계속
           </Button>
-          <Button onClick={onRetry}>다시 시도</Button>
+          <Button aria-describedby={note ? "photo-analysis-note" : undefined} onClick={onRetry}>다시 분석하기</Button>
         </div>
       )}
     </>

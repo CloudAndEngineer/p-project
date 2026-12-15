@@ -278,8 +278,8 @@ export default function AvatarCreatePage({ initialAvatar }) {
   const nickname = <span className={styles.user}>{me?.nickname || '핏미 회원'}님</span>
 
   return (
-    <Screen gap={14}>
-      {step !== 'editor' && <TopBar onBack={canGoBack ? onBack : undefined} backLabel="이전 단계" onLater={onLater} right={nickname} />}
+    <Screen gap={14} tone="neutral">
+      {step !== 'editor' && <TopBar onBack={canGoBack ? onBack : undefined} backLabel="이전 단계" onLater={onLater} right={nickname} home />}
       {step === 'start' && (
         <StartStep
           onPhoto={() => {

@@ -6,8 +6,8 @@ import { logEvent } from '../../../shared/api/eventLog.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { dateTimeText, QUESTION_MAX } from '../../../shared/model/poll.js'
-import { FitAvatar } from '../../../shared/renderer/FitAvatar.jsx'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
+import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
@@ -153,12 +153,13 @@ export default function PollSetupPage() {
                 onClick={() => toggle(f.fitId)}
                 className={`${styles.pickCard} ${on ? styles.pickCardOn : ''}`}
               >
-                <div className={styles.candStage} style={{ height: 190, borderRadius: 12 }}>
-                  <div>
-                    <FitAvatar outfit={outfitOfFit(f)} look={look} width={48} alt="" />
-                  </div>
-                </div>
-                <span className={`${styles.pickBadge} ${on ? styles.pickBadgeOn : ''}`}>{on ? LETTERS[i] : ''}</span>
+                {/* 사진 칸: 결과 화면과 같은 실사 사진(없으면 기본 모델 사진)을 칸에 꽉 차게 */}
+                <AvatarStage outfit={outfitOfFit(f)} look={look} width="100%" height={220} radius={8} frame controls={false} className={styles.pickStage} alt="" />
+                <span className={`${styles.pickBadge} ${on ? styles.pickBadgeOn : ''}`} aria-hidden="true">
+                  {on ? LETTERS[i] : (
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5 10 17l9-10" /></svg>
+                  )}
+                </span>
                 <span className={styles.pickText}>
                   <span className={styles.pickName}>
                     <b>{name}</b>
@@ -171,28 +172,32 @@ export default function PollSetupPage() {
           })}
         </div>
         <div style={{ flex: 1 }} />
-        <div className={styles.bottomBar}>
-          <span role="status" className={styles.bottomStatus}>
-            {n}개 선택됨<span className={styles.bottomHint}>{hint}</span>
+        {/* 아래 고정 영역 하나에 선택 상태 · 두 버튼을 모은다(C3 결과 화면 resultDock과 같은 모양) */}
+        <div className={styles.resultDock} aria-label="투표 열기">
+          <span role="status" className={styles.pickStatus}>
+            <b>{n}개 선택됨</b>
+            <span>{hint}</span>
+          </span>
+          <div className={styles.resultActions}>
+            <Button size="medium" inactive={n < MIN_CANDIDATES} loading={open.isPending} onClick={quickOpen}>
+              바로 투표 열기
+            </Button>
+            <Button
+              variant="neutral"
+              size="medium"
+              inactive={n < MIN_CANDIDATES}
+              onClick={() => {
+                setNow(Date.now())
+                setStep('setup')
+              }}
+            >
+              질문 · 마감 바꾸기
+            </Button>
+          </div>
+          <span className={styles.quickInfo}>
+            바로 열면 질문 ‘{qDefault}’ · 3시간 후 마감
           </span>
         </div>
-        <Button size="medium" inactive={n < MIN_CANDIDATES} loading={open.isPending} onClick={quickOpen}>
-          바로 투표 열기
-        </Button>
-        <span className={styles.quickInfo}>
-          질문 ‘{qDefault}’ · 3시간 후 마감
-        </span>
-        <Button
-          variant="outline"
-          size="medium"
-          inactive={n < MIN_CANDIDATES}
-          onClick={() => {
-            setNow(Date.now())
-            setStep('setup')
-          }}
-        >
-          질문 · 마감 바꾸기
-        </Button>
         {noticeDialog}
       </Screen>
     )

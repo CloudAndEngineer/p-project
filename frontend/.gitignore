@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# FASHN으로 만든 실사 사진(개발용, 커밋하지 않음)
+.fashn-photos/

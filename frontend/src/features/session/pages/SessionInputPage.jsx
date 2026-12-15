@@ -73,8 +73,8 @@ export default function SessionInputPage() {
   const back = () => (step === 'wish' ? setStep('occasion') : navigate(from && from !== '/coordi' ? from : '/home'))
 
   return (
-    <Screen gap={16}>
-      <TopBar onBack={save.isPending ? undefined : back} backLabel={step === 'wish' ? '어떤 날로 돌아가기' : '이전 화면으로'} />
+    <Screen tone="neutral" gap={16}>
+      <TopBar onBack={save.isPending ? undefined : back} backLabel={step === 'wish' ? '어떤 날로 돌아가기' : '이전 화면으로'} home={!save.isPending} />
       {step === 'occasion' ? (
         <OccasionStep
           today={today}

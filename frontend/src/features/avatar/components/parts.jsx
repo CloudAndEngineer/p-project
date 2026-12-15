@@ -107,7 +107,7 @@ export function AvatarBust({ look, width = 206, height = 250, tag, fade = false,
   return (
     <div className={`${styles.stage} ${fade ? styles.fadeIn : ''}`} style={{ width, height }}>
       <div className={styles.bustImg} style={{ left: (width - imgW) / 2, top: -height * 0.02 }}>
-        <FitAvatar outfit={PLAIN_OUTFIT} look={look} width={imgW} alt={alt} />
+        <FitAvatar outfit={PLAIN_OUTFIT} look={look} width={imgW} alt={alt} reuseLatest faceFrame={{ width, height, left: (width - imgW) / 2, top: -height * 0.02 }} />
       </div>
       {tag && <span className={`${styles.stageTag} ${styles.stageTagBottom}`}>{tag}</span>}
     </div>
@@ -138,7 +138,8 @@ export function AvatarFull({ look, height = 300, width, tag, tagAt = 'right', fa
         </div>
       )}
       <div className={styles.fullFigure} style={{ bottom: 8 }}>
-        <FitAvatar outfit={PLAIN_OUTFIT} look={look} width={figW} alt={alt} />
+        {/* 실사 사진은 배경을 지운 사람만(머리끝~발끝)을 그림과 같은 높이로 둔다. 그래서 키 눈금 · 부위 표시(%)가 그림과 같은 자리에 맞는다 */}
+        <FitAvatar outfit={PLAIN_OUTFIT} look={look} width={figW} alt={alt} reuseLatest bodyHeight={figH} />
       </div>
       {/* 부위 표시(%)는 그림 둘레 상자 기준이다. 판을 넓혀도 가운데 상자(기본 폭) 안에 그린다. */}
       {marks.length > 0 && (

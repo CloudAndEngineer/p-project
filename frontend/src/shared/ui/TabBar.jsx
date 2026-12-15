@@ -5,22 +5,24 @@ import styles from './TabBar.module.css'
 //  - 코디: 코디 탭 · 추천 단계 · 결과 · 내 투표 상세   - 옷장: 옷장 · 옷 등록 · 구매 후보 비교
 //  - 내 아바타: 아바타 보기 · 수정                       - 친구가 여는 투표 링크(/s/…)와 로그인 · 온보딩에는 두지 않는다.
 const ICON = {
-  home: (
-    <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" />
+  home: <path d="M3.5 10.6 12 3.5l8.5 7.1v8.8a1.3 1.3 0 0 1-1.3 1.3h-4.3v-6.1H9.1v6.1H4.8a1.3 1.3 0 0 1-1.3-1.3z" />,
+  coordi: (
+    <>
+      <path d="m8.2 4-5 3.4 2 4 2-.9v9.4h9.6v-9.4l2 .9 2-4-5-3.4c-.8 1.2-2.2 1.9-3.8 1.9S9 5.2 8.2 4Z" />
+      <path d="M10.1 13.5l1.3 1.3 2.6-2.7" />
+    </>
   ),
   closet: (
     <>
-      <path d="M12 7.2V6.6a1.9 1.9 0 1 1 1.9 1.9" />
-      <path d="M12 8.4 3.6 14.6a1.3 1.3 0 0 0 .8 2.4h15.2a1.3 1.3 0 0 0 .8-2.4z" />
+      <rect x="4.2" y="3.7" width="15.6" height="15.7" rx="1.5" />
+      <path d="M12 3.7v15.7M9 10.4v2.8m6-2.8v2.8M6.8 19.4v1.9m10.4-1.9v1.9" />
     </>
-  ),
-  coordi: (
-    <path d="M9 4h6l1.2 1.6L21 7.6l-1.6 4-2.4-.8V20H7v-9.2l-2.4.8L3 7.6l4.8-2z" />
   ),
   avatar: (
     <>
-      <circle cx="12" cy="8" r="3.6" />
-      <path d="M4.8 20.4a7.2 7.2 0 0 1 14.4 0" />
+      <circle cx="12" cy="12" r="8.8" />
+      <circle cx="12" cy="9.2" r="2.6" />
+      <path d="M6.9 17.7c.8-2.2 2.8-3.5 5.1-3.5s4.3 1.3 5.1 3.5" />
     </>
   ),
   // 옷 등록 방법 카드(촬영 · 갤러리 · 빠르게 넣기)
@@ -42,6 +44,13 @@ const ICON = {
   ),
 }
 
+const SELECTED_ICON = {
+  home: <path d="M2.7 10.4 11.1 3.3a1.4 1.4 0 0 1 1.8 0l8.4 7.1v8.9a2 2 0 0 1-2 2h-4.8v-6.4h-5v6.4H4.7a2 2 0 0 1-2-2z" />,
+  coordi: <path fillRule="evenodd" d="M8.4 3.2 2.6 7.1a1 1 0 0 0-.3 1.2l1.8 3.6a1 1 0 0 0 1.3.5l1.1-.5V19a1.8 1.8 0 0 0 1.8 1.8h7.4a1.8 1.8 0 0 0 1.8-1.8v-7.1l1.1.5a1 1 0 0 0 1.3-.5l1.8-3.6a1 1 0 0 0-.3-1.2l-5.8-3.9c-.9 1.4-2.2 2.1-3.6 2.1s-2.7-.7-3.6-2.1Zm5.2 8.8-2.1 2.1-1.1-1.1a.8.8 0 0 0-1.1 1.1l1.7 1.7a.8.8 0 0 0 1.1 0l2.6-2.7a.8.8 0 0 0-1.1-1.1Z" />,
+  closet: <path fillRule="evenodd" d="M5.6 3h12.8a2.2 2.2 0 0 1 2.2 2.2V18c0 1.1-.7 2-1.7 2.2v1.1h-1.7v-1.1H6.8v1.1H5.1v-1.1A2.2 2.2 0 0 1 3.4 18V5.2A2.2 2.2 0 0 1 5.6 3Zm5.7 2v13.3h1.4V5zm-2.9 5v3.6H9.9V10zm5.7 0v3.6h1.5V10z" />,
+  avatar: <path fillRule="evenodd" d="M12 2.3a9.7 9.7 0 1 0 0 19.4 9.7 9.7 0 0 0 0-19.4Zm0 3.9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0 7.6c-2.4 0-4.5 1.5-5.4 3.5a7.6 7.6 0 0 0 10.8 0 6 6 0 0 0-5.4-3.5Z" />,
+}
+
 const TABS = [
   { to: '/home', label: '홈', icon: 'home' },
   { to: '/coordi', label: '코디', icon: 'coordi' },
@@ -50,10 +59,10 @@ const TABS = [
 ]
 
 // 탭과 같은 선 아이콘(홈 카드 · 옷 등록 카드에서 재사용). name: home · closet · coordi · avatar · camera · gallery · bolt
-export function TabIcon({ name, size = 24, className = '' }) {
+export function TabIcon({ name, size = 24, className = '', selected = false }) {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" className={`${styles.icon} ${className}`}>
-      {ICON[name]}
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" className={`${selected ? styles.solidIcon : styles.icon} ${className}`}>
+      {selected ? SELECTED_ICON[name] : ICON[name]}
     </svg>
   )
 }
@@ -75,10 +84,8 @@ export function TabBar() {
       <div className={styles.inner}>
         {TABS.map((t) => (
           <Link key={t.to} to={t.to} aria-current={active === t.to ? 'page' : undefined} className={`${styles.tab} ${active === t.to ? styles.on : ''}`}>
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" className={styles.icon}>
-              {ICON[t.icon]}
-            </svg>
-            <span>{t.label}</span>
+            <TabIcon name={t.icon} selected={active === t.to} className={styles.navIcon} />
+            <span className={styles.label}>{t.label}</span>
           </Link>
         ))}
       </div>
