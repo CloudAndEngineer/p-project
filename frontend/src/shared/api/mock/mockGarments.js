@@ -319,7 +319,7 @@ const seasonOfMonth = (m) => (m <= 2 || m === 12 ? ['겨울', 3] : m <= 5 ? ['�
 // ② 보완 칩 이름(recommendation.md 4-2). 결과 근거에는 고른 칩 이름만 인용한다.
 const CHIP_LABEL = {
   'HEAD:SMALLER': '머리 크기 작아 보이게', 'SHOULDER:WIDER': '어깨 넓어 보이게', 'SHOULDER:NARROWER': '어깨 좁아 보이게',
-  'ARM:SLIMMER': '팔뚝 가늘어 보이게', 'WAIST:COVER_BELLY': '배는 가리게', 'WAIST:WAISTLINE': '허리 라인 있게',
+  'ARM:SLIMMER': '팔뚝 가늘어 보이게', 'WAIST:COVER_BELLY': '배 주변이 덜 부각되게', 'WAIST:WAISTLINE': '허리선이 드러나게',
   'LOWER:SLIMMER': '하체 가늘어 보이게', 'LOWER:VOLUME': '하체 볼륨 있어 보이게', 'CALF:SLIMMER': '종아리 가늘어 보이게',
   'LEGS:LONGER': '키·다리 길어 보이게', 'BUILD:BIGGER': '체격 있어 보이게', 'BUILD:SLIMMER': '체격 슬림해 보이게',
 }
@@ -354,18 +354,18 @@ function chipRules(chip, f) {
     const lower = f.bottom ?? f.onepiece
     if (lower && f.shoes && (lower.colorName === f.shoes.colorName || (isDark(lower) && isDark(f.shoes)))) plus.push('바지와 신발 색을 이어서')
   } else if (chip === 'WAIST:COVER_BELLY' || chip === 'BUILD:SLIMMER') {
-    if (top && isDark(top)) plus.push('어두운 상의로 세로선을')
-    if (top?.attrs?.neck === 'V') plus.push('V넥')
+    if (top && isDark(top)) plus.push('어두운 색 상의')
+    if (top?.attrs?.neck === 'V') plus.push('V넥 상의')
     if (chip === 'BUILD:SLIMMER' && top?.attrs?.neck === 'ROUND') minus += 1
   } else if (chip === 'HEAD:SMALLER') {
-    if (top?.attrs?.neck === 'V') plus.push('V넥')
+    if (top?.attrs?.neck === 'V') plus.push('V넥 상의')
     if (top?.attrs?.neck === 'TURTLE') minus += 1
   } else if (chip === 'SHOULDER:WIDER') {
     if (top?.attrs?.neck === 'BOAT') plus.push('보트넥')
-    if (f.outer?.type === 'JACKET') plus.push('형태 잡힌 재킷')
+    if (f.outer?.type === 'JACKET') plus.push('재킷')
   } else if (chip === 'SHOULDER:NARROWER') {
     if (top?.attrs?.neck === 'BOAT') minus += 1
-    if (f.outer?.type === 'JACKET') plus.push('각 잡힌 재킷')
+    if (f.outer?.type === 'JACKET') plus.push('재킷')
   } else if (chip === 'LOWER:SLIMMER') {
     if (f.bottom?.attrs?.rise === 'HIGH') plus.push('하이웨이스트 하의')
     if (top?.attrs?.length === 'LONG' && f.bottom?.attrs?.fit === 'WIDE') minus += 1
@@ -374,9 +374,9 @@ function chipRules(chip, f) {
     if (f.shoes?.type === 'BOOTS') plus.push('부츠 레이어드')
   } else if (chip === 'CALF:SLIMMER') {
     if (f.bottom?.attrs?.length === 'FLOOR') plus.push('발목 근처까지 오는 기장')
-    if (f.shoes?.type === 'BOOTS') plus.push('롱부츠')
+    if (f.shoes?.type === 'BOOTS') plus.push('부츠')
   } else if (chip === 'WAIST:WAISTLINE') {
-    if (f.outer?.type === 'COAT') plus.push('허리끈 있는 코트')
+    if (f.outer?.type === 'COAT') plus.push('코트(허리끈 여부는 확인 전)')
   } else if (chip === 'BUILD:BIGGER') {
     if (f.outer && f.top) plus.push('레이어드로 부피를 더해')
   }
