@@ -18,7 +18,6 @@ import { useToast } from '../../../shared/ui/toastContext.js'
 import { draftFromAvatar, effectiveHeight } from '../model/draft.js'
 import { BONE_TYPES, BUILD_LEVELS, FACE_SHAPES, GLASSES, HAIR_COLORS, HAIR_LENGTHS, labelOf, MORE_HAIR_COLORS, PERSONAL_COLORS, SKIN_TONES } from '../model/options.js'
 import { fittingApi } from '../api/fittingApi.js'
-import { MyModelCard } from '../components/MyModelCard.jsx'
 import styles from './MyAvatarPage.module.css'
 
 const updatedText = (iso) => {
@@ -60,6 +59,59 @@ function ValueList({ avatar }) {
         )
       })}
     </dl>
+  )
+}
+
+// 사진 이용 동의 설명(N-01). 상태와 설명을 나눠 보여 준다. 처리 경로는 코드에서 확인한 것만 쓴다:
+// 아바타 분석 = analyzePhotos.js(이 기기 MediaPipe, 업로드 없음) · 실사 내 모델 = personModel.js → /fitting(FitMe 서버 → FASHN)
+// 착장 미리보기 = TryOnPreview.jsx(개발 서버 /__fitme/try-on → FASHN). 외부 서비스의 보관 기간은 확인 전이라 쓰지 않는다.
+const STATES = [
+  { key: 'before', label: '동의 전', text: '사진 없이 골라서 아바타 만들기 · 다듬기, 실사 내 모델(사진 없이)' },
+  { key: 'agreed', label: '동의 후', text: '위 기능에 더해 얼굴 · 전신 사진으로 아바타 만들기' },
+  { key: 'withdrawn', label: '철회 후', text: '동의 전과 같아요. 지금 아바타와 실사 내 모델은 그대로 남아요' },
+]
+
+function PhotoUse({ agreed, hasAvatar }) {
+  const now = agreed ? ['agreed'] : ['before', 'withdrawn']
+  return (
+    <div className={styles.use}>
+      <b className={styles.useTitle}>쓸 수 있는 기능</b>
+      <ul className={styles.stateList}>
+        {STATES.map((s) => (
+          <li key={s.key} className={now.includes(s.key) ? styles.stateNow : ''}>
+            <span className={styles.stateLabel}>
+              {s.label}
+              {now.includes(s.key) && <span className={styles.nowTag}>지금</span>}
+            </span>
+            <span>{s.text}</span>
+          </li>
+        ))}
+      </ul>
+      <p className={styles.useNote}>
+        {agreed ? '철회하면 사진으로 만들 때 다시 물어봐요.' : `다음에 ${hasAvatar ? '[사진으로 다시 만들기]' : '아바타 만들기'}에서 사진 칸을 누를 때 다시 물어봐요.`}
+      </p>
+
+      <b className={styles.useTitle}>기능마다 사진을 이렇게 처리해요</b>
+      <dl className={styles.paths}>
+        <div>
+          <dt>
+            아바타 사진 분석 <span className={styles.localTag}>이 기기에서만 분석해요</span>
+          </dt>
+          <dd>얼굴 · 전신 사진을 이 기기의 브라우저에서 분석하고 서버로 보내지 않아요. 저장하는 것은 고른 값(얼굴형 · 체형 등)뿐이에요.</dd>
+        </div>
+        <div>
+          <dt>실사 내 모델</dt>
+          <dd>
+            사진 없이 만들면 고른 값으로 만든 설명만, 얼굴 사진으로 만들면 얼굴 사진을 가상 피팅 서비스(FASHN, 해외)로 보내요. 전신 사진은 FitMe 서버에 내 모델로 저장하고 입혀 볼 때 FASHN으로 보내요.
+            만든 모델은 FitMe 서버에 저장되고 계정을 삭제하면 지워져요. 사진을 보낼 때마다 따로 동의를 받아요.
+          </dd>
+        </div>
+        <div>
+          <dt>실사 착장 미리보기</dt>
+          <dd>고른 내 사진과 옷 사진을 가상 피팅 서비스(FASHN, 해외)로 보내 결과를 만들어요. 할 때마다 따로 동의를 받아요.</dd>
+        </div>
+      </dl>
+    </div>
   )
 }
 
@@ -134,7 +186,18 @@ export default function MyAvatarPage() {
             사진으로 다시 만들기
           </Button>
         </div>
-        {fitting.isSuccess && <MyModelCard current={fitting.data.model} />}
+        {fitting.isSuccess && (
+          <section className={styles.model} aria-label="실사 내 모델">
+            {fitting.data.model?.imageUrl && <img className={styles.modelImage} src={fitting.data.model.imageUrl} alt="실사 내 모델" />}
+            <span className={styles.modelText}>
+              <b>실사 내 모델</b>
+              <span className={styles.subLeft}>{fitting.data.model?.imageUrl ? '옷을 입혀 볼 때 쓰는 사람 이미지예요' : '아직 없어요 · 옷을 입혀 볼 때 쓰는 사람 이미지예요'}</span>
+              <Button variant="outline" size="small" onClick={() => navigate('/avatar/model')}>
+                {fitting.data.model?.imageUrl ? '다시 만들기' : '만들기'}
+              </Button>
+            </span>
+          </section>
+        )}
         <details className={styles.details}>
           <summary>아바타 설정</summary>
           {avatar.data.updatedAt && <p className={styles.updated}>{updatedText(avatar.data.updatedAt)}</p>}
@@ -158,9 +221,7 @@ export default function MyAvatarPage() {
         <div className={styles.accountRow}>
           <span className={styles.accountText}>
             <b>사진 이용 동의</b>
-            <span className={styles.sub}>
-              {agreed ? '동의함 · 사진은 이 기기의 브라우저 안에서만 분석하고 저장하지 않아요' : '동의하지 않음 · 사진으로 만들 때 다시 물어봐요'}
-            </span>
+            <span className={`${styles.state} ${agreed ? styles.stateOn : ''}`}>{agreed ? '✓ 동의함' : '동의하지 않음'}</span>
           </span>
           {agreed && (
             <Button variant="outline" size="small" onClick={() => setAsk('consent')}>
@@ -168,6 +229,10 @@ export default function MyAvatarPage() {
             </Button>
           )}
         </div>
+        <details className={styles.howto}>
+          <summary>사진을 어떻게 쓰나요?</summary>
+          <PhotoUse agreed={agreed} hasAvatar={Boolean(avatar.data)} />
+        </details>
         <button type="button" className={styles.accountLink} onClick={() => logout.mutate()} disabled={logout.isPending}>
           {logout.isPending && ask !== 'delete' ? '로그아웃 중…' : '로그아웃'}
         </button>
@@ -179,7 +244,7 @@ export default function MyAvatarPage() {
       {ask === 'consent' && (
         <ConfirmDialog
           title="사진 이용 동의를 철회할까요?"
-          body="철회하면 사진으로 아바타를 만들 때 다시 동의를 물어봐요. 지금 아바타는 그대로예요."
+          body="철회하면 사진으로 아바타를 만들 수 없고, 다음에 사진 칸을 누를 때 다시 물어봐요. 지금 아바타와 실사 내 모델은 그대로 남아요."
           confirmLabel="철회하기"
           loading={consent.isPending}
           onCancel={() => setAsk(null)}

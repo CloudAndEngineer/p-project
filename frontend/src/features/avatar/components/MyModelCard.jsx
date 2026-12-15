@@ -12,8 +12,8 @@ import styles from './avatar.module.css'
 // (사진별 동의, 5-1 [제안]). 사진이 나가지 않는 ①은 auto면 바로 시작한다.
 const SENT_TEXT = {
   NONE: '고른 값(성별 · 키 · 체격 · 피부 · 머리)으로 만든 설명만 보내요. 사진은 보내지 않아요.',
-  BODY: '전신 사진만 보내요. 새로 그리지 않고 이 사진에 옷을 입혀 봐요.',
-  BOTH: '전신 사진만 보내요. 새로 그리지 않고 이 사진에 옷을 입혀 봐요. 얼굴 사진은 보내지 않아요.',
+  BODY: '전신 사진을 FitMe 서버에 내 모델로 저장해요. 새로 그리지 않고, 옷을 입혀 볼 때 이 사진을 보내요.',
+  BOTH: '전신 사진을 FitMe 서버에 내 모델로 저장해요. 새로 그리지 않고, 옷을 입혀 볼 때 이 사진을 보내요. 얼굴 사진은 보내지 않아요.',
   FACE: '얼굴 사진과 고른 값으로 만든 설명을 보내요. 얼굴 · 머리는 사진을, 몸 · 키는 고른 값을 따라요.',
 }
 const PHOTO_NAME = { face: '얼굴 사진', body: '전신 사진' }
@@ -83,11 +83,15 @@ export function MyModelCard({ facePhoto = null, bodyPhoto = null, auto = false, 
       {state.status === 'done' && <p className={styles.noteLeft}>내 모델을 저장했어요. 옷을 입혀 볼 때 이 모습을 써요.</p>}
       {!busy && state.status !== 'done' && (
         <>
-          <p className={styles.noteBox}>{SENT_TEXT[kind]} 가상 피팅 서비스(FASHN, 해외)에서 만들어요.</p>
+          <p className={styles.noteBox}>
+            {SENT_TEXT[kind]} {photo === 'body' ? '입혀 볼 때는 가상 피팅 서비스(FASHN, 해외)를 써요.' : '가상 피팅 서비스(FASHN, 해외)에서 만들어요.'}
+          </p>
           {photo && (
             <label className={styles.modelConsent}>
               <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-              {PHOTO_NAME[photo]}을 해외 가상 피팅 서비스(FASHN)로 보내는 데 동의해요. 내 모델을 만드는 데만 써요.
+              {photo === 'body'
+                ? '[필수] 전신 사진을 FitMe 서버에 내 모델로 저장하고, 옷을 입혀 볼 때 해외 가상 피팅 서비스(FASHN)로 보내는 데 동의해요.'
+                : `[필수] ${PHOTO_NAME[photo]}을 해외 가상 피팅 서비스(FASHN)로 보내 내 모델을 만드는 데 동의해요.`}
             </label>
           )}
           <Button variant="outline" size="medium" inactive={Boolean(photo) && !agreed} onClick={() => run()}>

@@ -186,3 +186,160 @@
 .danger {
   color: var(--color-error-text);
 }
+
+.subLeft {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+/* ── 실사 내 모델 요약(만들기는 /avatar/model 화면에서) ── */
+.model {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+
+.modelImage {
+  flex: none;
+  width: 64px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: var(--radius-control);
+  background: var(--color-line-soft);
+}
+
+.modelText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: var(--type-body);
+}
+
+/* ── 사진 이용 동의: 상태(배지)와 설명(펼치기)을 나눈다 ── */
+.state {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-soft);
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.stateOn {
+  background: var(--color-ink);
+  color: #fff;
+}
+
+.howto {
+  border-bottom: 1px solid var(--color-line-soft);
+}
+
+.howto summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--color-ink);
+}
+
+.howto summary::after {
+  content: '펼치기 ▾';
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.howto[open] summary::after {
+  content: '접기 ▴';
+}
+
+.use {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.useTitle {
+  margin-top: var(--space-2);
+  font-size: 13px;
+}
+
+.useNote {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.stateList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stateList li {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-control);
+  color: var(--color-ink-muted);
+}
+
+.stateList .stateNow {
+  background: var(--color-line-soft);
+  color: var(--color-ink);
+}
+
+.stateLabel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-weight: 700;
+}
+
+.nowTag {
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 11px;
+}
+
+.paths {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.paths dt {
+  font-weight: 700;
+}
+
+.paths dd {
+  margin: 2px 0 0;
+  color: var(--color-ink-muted);
+}
+
+.localTag {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-soft);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
