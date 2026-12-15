@@ -111,16 +111,10 @@ export function subjectJosa(word) {
 // 질문마다 왜 묻는지 한 줄(wardrobe.md R4: 허리 높이 → "키 · 다리 길어 보이게". 나머지는 같은 형식으로 둔 문구)
 export const ASK_REASON = {
   type: '코디를 고를 때 가장 먼저 보는 값이에요',
-  sleeve: '날씨에 맞는 코디에 써요',
   neck: '얼굴 · 상체 균형 코디에 써요',
-  collar: '격식 있는 자리 코디에 써요',
-  closure: '아바타 옷 모양에 써요',
   length: '상의 · 하의 비율 코디에 써요',
   fit: '체형을 살리는 코디에 써요',
   rise: '키 · 다리 길어 보이게 코디에 써요',
-  pattern: '무늬끼리 부딪히지 않게 써요',
-  print: '아바타 옷에 그려요',
-  material: '계절 · 보온 판단에 써요',
 }
 
 // 확인 필요 질문(옷마다 최대 2개, 확신이 낮은 순, 종류 질문이 먼저). 처음 정한 목록을 askKeys로 고정한다(R4).
@@ -276,7 +270,7 @@ export function toPayload(item, clientRef) {
 // ── 겹치는 옷(R5, wardrobe.md 1-11) ─────────────────────────────────────
 // 사진 특징값 비교는 분류 모델이 없어 빼고, 색 칸 + 알려진 속성만 본다.
 // "거의 같아요" = 같은 색 + 비교한 속성 2개 이상 모두 같음. 빠르게 넣은 옷끼리는 같은 세부 종류 + 같은 색이면 "거의 같아요".
-const COMPARE = ['sleeve', 'neck', 'collar', 'length', 'fit', 'pattern', 'print', 'material']
+const COMPARE = ['neck', 'length', 'fit', 'rise']
 export function duplicateOf(item, list) {
   const mine = drawnAttrs(item)
   let best = null

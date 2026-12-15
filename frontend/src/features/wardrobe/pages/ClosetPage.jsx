@@ -115,7 +115,12 @@ export default function ClosetPage() {
       const cleared = Object.fromEntries(Object.keys(g.attrs ?? {}).map((k) => [k, null]))
       update.mutate({ id: g.garmentId, body: { type: value, attrs: cleared } })
     }
-    else update.mutate({ id: g.garmentId, body: { attrs: { ...(g.attrs ?? {}), [key]: value } } })
+    // 예전에 저장된 없앤 속성(소매 · 카라 등)은 보내지 않는다(저장 검증에서 거절됨)
+    else {
+      const keys = new Set(attrsOfType(g.type).map((s) => s.key))
+      const kept = Object.fromEntries(Object.entries(g.attrs ?? {}).filter(([k]) => keys.has(k)))
+      update.mutate({ id: g.garmentId, body: { attrs: { ...kept, [key]: value } } })
+    }
   }
 
   const openSaved = (o) => {

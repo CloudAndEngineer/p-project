@@ -14,6 +14,6 @@ export default defineConfig(({ mode }) => {
         maxImages: Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, 30) : 8,
       }),
     ],
-    server: { proxy: { '/api': 'http://localhost:8080' } },
+    server: { proxy: { '/api': { target: 'http://localhost:8080', xfwd: true } } },
   }
 })

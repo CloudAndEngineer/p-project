@@ -1,35 +1,25 @@
 import { useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { Alert } from '../../../shared/ui/Alert.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Screen, Spacer } from '../../../shared/ui/Screen.jsx'
 import { TextField } from '../../../shared/ui/TextField.jsx'
 import { TopBar } from '../../../shared/ui/TopBar.jsx'
-import { useToast } from '../../../shared/ui/toastContext.js'
 import { formatMinSec, useCountdown } from '../../../shared/ui/useNow.js'
 import text from '../../../shared/ui/text.module.css'
-import { authApi, PROVIDER_NAMES } from '../api/authApi.js'
-import { OrDivider } from '../components/OrDivider.jsx'
-import { SocialButtons } from '../components/SocialButtons.jsx'
+import { authApi } from '../api/authApi.js'
 import { useSignedIn } from '../hooks/useSignedIn.js'
 import styles from './LoginPage.module.css'
 
-// 같은 이메일로 15분 안에 5번 틀리면 5분 동안 이메일 로그인이 막힌다(서버가 판단). 소셜 로그인은 계속 쓸 수 있다.
+// 로그인은 이메일 · 비밀번호만(PRD v5). 같은 이메일로 15분 안에 5번 틀리면 5분 동안 막힌다(서버가 판단).
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const [params] = useSearchParams()
-  const toast = useToast()
   const signedIn = useSignedIn()
   const passwordRef = useRef(null)
 
-  const oauthProvider = params.get('provider')
-  const initialNotice =
-    location.state?.notice ??
-    (params.get('oauthError') === 'cancelled' && PROVIDER_NAMES[oauthProvider]
-      ? `${PROVIDER_NAMES[oauthProvider]} 로그인을 취소했어요. 다른 방법으로 로그인해 주세요.`
-      : '')
+  const initialNotice = location.state?.notice ?? ''
 
   const [email, setEmail] = useState(location.state?.email ?? '')
   const [password, setPassword] = useState('')
@@ -62,14 +52,6 @@ export default function LoginPage() {
     },
   })
 
-  const social = useMutation({
-    mutationFn: (provider) => authApi.startSocialLogin(provider),
-    onSuccess: (user, provider) => {
-      toast(`${PROVIDER_NAMES[provider]}로 로그인했어요`)
-      signedIn(user)
-    },
-  })
-
   const onSubmit = (e) => {
     e.preventDefault()
     if (login.isPending || locked) return
@@ -87,7 +69,6 @@ export default function LoginPage() {
 
   const emailEmpty = emptyTried && !email.trim()
   const passwordEmpty = emptyTried && !password
-  const busy = login.isPending || social.isPending
 
   return (
     <Screen gap={20}>
@@ -151,7 +132,7 @@ export default function LoginPage() {
           <Alert tone="error" id="lerr">
             <span>로그인 시도가 너무 많아요. 잠시 후 다시 시도해 주세요.</span>
             <span className={styles.lockDetail}>
-              남은 시간 <b className={styles.tabular}>{formatMinSec(lock.remaining)}</b> · Google 로그인은 지금도 쓸 수 있어요
+              남은 시간 <b className={styles.tabular}>{formatMinSec(lock.remaining)}</b>
             </span>
           </Alert>
         )}
@@ -160,9 +141,6 @@ export default function LoginPage() {
           {login.isPending ? '로그인 중…' : locked ? `${formatMinSec(lock.remaining)} 후 다시 시도` : '로그인'}
         </Button>
       </form>
-
-      <OrDivider />
-      <SocialButtons onSelect={(provider) => social.mutate(provider)} disabled={busy} />
 
       <Spacer />
       <div className={text.linkRow}>

@@ -92,39 +92,32 @@ export function nearestCell(hex) {
   return best
 }
 
-// ── 속성(설계 규칙 5 · 7 · 8번). 첫 값이 기본 모양이다. ─────────────────────
+// ── 속성. 첫 값이 기본 모양이다. ─────────────────────────────────────────
+// 추천 엔진(recommendation.md 5-2 · 5-3, backend recommend/Engine.java)이 점수에 쓰는 속성만 둔다(2026-12-16).
+//   상의 · 원피스: 넥라인 · 기장(② 보완 칩) / 하의: 기장 · 핏 · 허리 높이(② 보완 칩, 와이드 핏은 큰비 날씨 감점)
+//   아우터 · 신발: 엔진이 종류만 보므로 속성 없음
+// 소매 · 카라 · 여밈 · 무늬 · 프린트 · 소재는 점수에 쓰지 않아 없앴다. 소매는 종류(반팔 티 · 긴팔 티)로 나뉜다.
 export const ATTRS = {
-  sleeve: { label: '소매', options: [['SHORT', '반팔'], ['LONG', '긴팔'], ['THREE_QUARTER', '7부'], ['SLEEVELESS', '민소매']] },
   neck: { label: '넥라인', options: [['ROUND', '라운드넥'], ['V', '브이넥'], ['TURTLE', '터틀넥'], ['BOAT', '보트넥']] },
-  collar: { label: '카라', options: [['NONE', '없음'], ['SHIRT', '셔츠 카라'], ['CHINA', '차이나'], ['LAPEL', '라펠'], ['HOOD', '후드']] },
-  closure: { label: '여밈', options: [['NONE', '없음'], ['BUTTON', '단추'], ['ZIPPER', '지퍼'], ['DOUBLE', '더블 버튼']] },
   length: { label: '기장', options: [['REGULAR', '기본'], ['CROP', '크롭'], ['LONG', '롱'], ['MINI', '미니'], ['KNEE', '무릎'], ['MIDI', '미디'], ['ANKLE', '발목'], ['FLOOR', '바닥']] },
   fit: { label: '핏', options: [['REGULAR', '레귤러'], ['SLIM', '슬림'], ['OVER', '오버'], ['WIDE', '와이드']] },
   rise: { label: '허리 높이', options: [['MID', '기본'], ['HIGH', '하이웨이스트'], ['LOW', '로우라이즈']] },
-  pattern: { label: '무늬', options: [['SOLID', '무지'], ['STRIPE', '스트라이프'], ['CHECK', '체크'], ['DOT', '도트'], ['FLORAL', '꽃']] },
-  print: { label: '프린트', options: [['NONE', '없음'], ['LOGO', '작은 로고'], ['GRAPHIC', '가운데 그래픽']] },
-  material: { label: '소재', options: [['BASIC', '기본'], ['KNIT', '니트'], ['DENIM', '데님'], ['PADDING', '패딩']] },
 }
 
-// 종류마다 쓰는 속성과 고를 수 있는 값(설계 규칙 8번 "부품 등급 · 조합"). 값 목록이 없으면 ATTRS 전체.
-const TOP_BASE = { sleeve: null, neck: null, length: ['REGULAR', 'CROP', 'LONG'], fit: ['REGULAR', 'SLIM', 'OVER'], pattern: null, print: null }
+// 종류마다 쓰는 속성과 고를 수 있는 값. 값 목록이 없으면 ATTRS 전체. 여기 없는 종류는 속성이 없다.
+const TOP_BASE = { neck: null, length: ['REGULAR', 'CROP', 'LONG'] }
 const PANTS = { length: ['ANKLE', 'FLOOR'], fit: ['REGULAR', 'SLIM', 'WIDE'], rise: null }
 const ATTRS_BY_TYPE = {
   TEE: TOP_BASE,
   LONGTEE: TOP_BASE,
-  SHIRT: { sleeve: null, collar: ['SHIRT', 'CHINA'], length: ['REGULAR', 'CROP', 'LONG'], fit: ['REGULAR', 'SLIM', 'OVER'], pattern: null },
-  KNIT: { sleeve: null, neck: null, collar: ['NONE', 'SHIRT'], closure: ['NONE', 'BUTTON'], fit: ['REGULAR', 'SLIM', 'OVER'], pattern: null },
-  HOODIE: { closure: ['NONE', 'ZIPPER'], fit: ['REGULAR', 'OVER'], pattern: null, print: null },
+  SHIRT: { length: ['REGULAR', 'CROP', 'LONG'] },
+  KNIT: { neck: null },
   DENIM: PANTS,
   SLACKS: PANTS,
   SLIM: { length: ['ANKLE', 'FLOOR'], rise: null },
   SHORTS: { fit: ['REGULAR', 'WIDE'], rise: null },
-  SKIRT: { length: ['MINI', 'KNEE', 'MIDI', 'LONG'], rise: null, pattern: null },
-  JACKET: { collar: ['LAPEL', 'SHIRT', 'NONE'], closure: ['BUTTON', 'DOUBLE', 'ZIPPER', 'NONE'], material: ['BASIC', 'DENIM', 'KNIT'] },
-  COAT: { collar: ['LAPEL', 'SHIRT', 'NONE'], closure: ['BUTTON', 'DOUBLE'], length: ['LONG', 'REGULAR'] },
-  PADDING: { collar: ['NONE', 'HOOD', 'CHINA'] },
-  LONG_PADDING: { collar: ['HOOD', 'NONE', 'CHINA'] },
-  DRESS: { sleeve: null, neck: null, collar: ['NONE', 'SHIRT'], length: ['KNEE', 'MINI', 'MIDI', 'LONG'], pattern: null },
+  SKIRT: { length: ['MINI', 'KNEE', 'MIDI', 'LONG'], rise: null },
+  DRESS: { neck: null, length: ['KNEE', 'MINI', 'MIDI', 'LONG'] },
 }
 export function attrsOfType(type) {
   const spec = ATTRS_BY_TYPE[type] ?? {}
@@ -144,35 +137,21 @@ export function resolvedAttrs(type, attrs = {}) {
 }
 
 // ── 템플릿(렌더러 조각) ───────────────────────────────────────────────
-// 서버의 garment.template 값과 같은 모양: { kind, color, denim?, long?, length?, fit?, print?, printHex?, pattern?, color2? }
+// 서버의 garment.template 값과 같은 모양: { kind, color, denim?, long?, length? }
 const SKIRT_LEN = { MINI: 'mini', KNEE: 'knee', MIDI: 'midi', LONG: 'long' }
-export function templateOf(type, colorHex, attrs = {}, color2) {
+export function templateOf(type, colorHex, attrs = {}) {
   const t = typeOf(type)
   if (!t) return null
   const a = resolvedAttrs(type, attrs)
   const piece = { kind: t.kind, color: colorHex }
   if (t.denim) piece.denim = true
   if (t.long) piece.long = true
-  if (t.slot === 'TOP' || t.slot === 'ONEPIECE') {
-    if (t.kind === 'tee' && a.sleeve && a.sleeve !== 'SHORT' && a.sleeve !== 'SLEEVELESS') piece.kind = 'longtee'
-    if (t.kind === 'longtee' && (a.sleeve === 'SHORT' || a.sleeve === 'SLEEVELESS')) piece.kind = 'tee'
-    if (a.print && a.print !== 'NONE') Object.assign(piece, { print: a.print, printHex: color2 ?? contrastOf(colorHex) })
-    if (a.pattern && a.pattern !== 'SOLID') Object.assign(piece, { pattern: a.pattern, color2: color2 ?? contrastOf(colorHex) })
-    if (t.slot === 'ONEPIECE') Object.assign(piece, { length: SKIRT_LEN[a.length] ?? 'knee', sleeve: a.sleeve })
-  }
+  if (t.slot === 'ONEPIECE') piece.length = SKIRT_LEN[a.length] ?? 'knee'
   if (t.slot === 'BOTTOM') {
     if (t.kind === 'skirt') piece.length = SKIRT_LEN[a.length] ?? 'midi'
     if (a.fit === 'WIDE' && t.kind !== 'skirt' && t.kind !== 'shorts') piece.kind = 'wide'
-    if (t.kind === 'skirt' && a.pattern && a.pattern !== 'SOLID') Object.assign(piece, { pattern: a.pattern, color2: color2 ?? contrastOf(colorHex) })
   }
-  if (t.slot === 'OUTER' && t.kind === 'coat' && a.length === 'REGULAR') piece.kind = 'jacket'
   return piece
-}
-
-// 무늬 · 프린트 보조색을 모를 때: 밝은 옷엔 어두운 색, 어두운 옷엔 밝은 색
-function contrastOf(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  return 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '#3A3A3A' : '#EDEAE3'
 }
 
 const SLOT_KEY = { TOP: 'top', BOTTOM: 'bottom', OUTER: 'outer', SHOES: 'shoes' }

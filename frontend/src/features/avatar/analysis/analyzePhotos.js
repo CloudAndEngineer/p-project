@@ -4,11 +4,13 @@
 // 분석 방식은 디자인 시안 "아바타 생성 흐름 v2"의 mp-analyze.js를 옮기고, 결과를 설계 문서의 코드값으로 바꿨다.
 // 시안 v5: 키는 사진으로 알 수 없어 추정하지 않는다. 성별도 추정하지 않는다.
 // 사진 품질 문제(옆얼굴·어두움·여러 명·발끝 잘림·헐렁한 옷)는 issues로 돌려주고, 화면이 [다시 올리기]/[이대로 진행]을 묻는다.
-import { FACE_MODEL, POSE_MODEL, SEG_MODEL, fileToCanvas, fileset, loader } from '../../../shared/vision/mediapipe.js'
+import { FACE_MODEL, POSE_MODEL, SEG_MODEL, fileToCanvas, fileset, loader, runTask } from '../../../shared/vision/mediapipe.js'
 
 const faceLandmarker = loader('face', (m) => m.FaceLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: FACE_MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 2 }))
+// 포즈는 마스크 없이 돌린다. CPU에서 outputSegmentationMasks를 켜면 tasks-vision 1.3.0 WASM이 멈춘다
+// (image_frame.cc "Check failed: 1 == ChannelSize()"). 몸 윤곽은 아래 분할 모델에서 받는다.
 const poseLandmarker = loader('pose', (m) =>
-  m.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: POSE_MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', numPoses: 1, outputSegmentationMasks: true }),
+  m.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: POSE_MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', numPoses: 1 }),
 )
 const segmenter = loader('seg', (m) =>
   m.ImageSegmenter.createFromOptions(fileset, { baseOptions: { modelAssetPath: SEG_MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', outputCategoryMask: true, outputConfidenceMasks: false }),
@@ -92,7 +94,7 @@ function detectGlasses(ctx, P, cheekW, skinRGB) {
 export async function analyzeFace(file, { onRetry } = {}) {
   const c = await fileToCanvas(file)
   const W = c.width, H = c.height, ctx = c.getContext('2d', { willReadFrequently: true })
-  const result = (await faceLandmarker(onRetry)).detect(c)
+  const result = await runTask(faceLandmarker, onRetry, (t) => t.detect(c))
   if (!result.faceLandmarks?.length) throw new Error('FACE_NOT_FOUND')
   const issues = []
   if (result.faceLandmarks.length > 1) issues.push('MULTI')
@@ -127,7 +129,7 @@ export async function analyzeFace(file, { onRetry } = {}) {
   // 머리카락(분할 1번)으로 퍼스널컬러 대비·머리색·길이·앞머리를 어림한다. 못 찾으면 머리는 "확인 필요"로 둔다.
   let hairL = null, hairColor = null, hairLength = null, bangs = null, hairLow = true
   try {
-    const seg = (await segmenter(onRetry)).segment(c)
+    const seg = await runTask(segmenter, onRetry, (t) => t.segment(c))
     const mask = seg.categoryMask.getAsUint8Array(), mw = seg.categoryMask.width, mh = seg.categoryMask.height
     const data = ctx.getImageData(0, 0, W, H).data, ls = [], rs = [], gs = [], bsx = []
     const x0 = P(234)[0] - cheekW * 0.7, x1 = P(454)[0] + cheekW * 0.7
@@ -193,16 +195,34 @@ export async function analyzeFace(file, { onRetry } = {}) {
 export async function analyzeBody(file, { onRetry } = {}) {
   const c = await fileToCanvas(file)
   const W = c.width, H = c.height
-  const result = (await poseLandmarker(onRetry)).detect(c)
+  const result = await runTask(poseLandmarker, onRetry, (t) => t.detect(c))
   if (!result.landmarks?.length) throw new Error('BODY_NOT_FOUND')
   const L = result.landmarks[0]
   const P = (i) => [L[i].x * W, L[i].y * H]
-  const mk = result.segmentationMasks?.[0]
+  const sh = [P(11), P(12)], hp = [P(23), P(24)]
+  const cx = (sh[0][0] + sh[1][0] + hp[0][0] + hp[1][0]) / 4
+  const shY = (sh[0][1] + sh[1][1]) / 2, hipY = (hp[0][1] + hp[1][1]) / 2
+  // 몸 윤곽: 분할 모델(selfie_multiclass)에서 배경(0)이 아닌 칸(머리카락 · 피부 · 옷 · 소품) 중
+  // 몸통 가운데와 이어진 칸만 사람으로 본다. 분할 모델은 사람을 따로 구분하지 않아, 의자에 걸린 옷 같은 것도 "옷"으로 잡기 때문이다.
+  const seg = await runTask(segmenter, onRetry, (t) => t.segment(c))
+  const mk = seg.categoryMask
   if (!mk) throw new Error('BODY_NOT_FOUND')
-  const mw = mk.width, mh = mk.height, mf = mk.getAsFloat32Array()
+  const mw = mk.width, mh = mk.height, cat = mk.getAsUint8Array()
+  const mf = new Uint8Array(mw * mh)
+  const seed = Math.floor(((shY + hipY) / 2 / H) * mh) * mw + Math.floor((cx / W) * mw)
+  if (!(cat[seed] > 0)) throw new Error('BODY_NOT_FOUND')
+  mf[seed] = 1
+  for (const stack = [seed]; stack.length; ) {
+    const i = stack.pop(), x = i % mw
+    for (const j of [x > 0 ? i - 1 : -1, x < mw - 1 ? i + 1 : -1, i - mw, i + mw])
+      if (j >= 0 && j < mf.length && !mf[j] && cat[j] !== 0) {
+        mf[j] = 1
+        stack.push(j)
+      }
+  }
   const on = (x, y) => {
     const mx = Math.floor((x / W) * mw), my = Math.floor((y / H) * mh)
-    return mx >= 0 && my >= 0 && mx < mw && my < mh && mf[my * mw + mx] > 0.5
+    return mx >= 0 && my >= 0 && mx < mw && my < mh && mf[my * mw + mx] === 1
   }
   const span = (y, xc) => {
     if (!on(xc, y)) return [xc, xc]
@@ -211,9 +231,6 @@ export async function analyzeBody(file, { onRetry } = {}) {
     while (b < W - 1 && on(b + 1, y)) b++
     return [a, b]
   }
-  const sh = [P(11), P(12)], hp = [P(23), P(24)]
-  const cx = (sh[0][0] + sh[1][0] + hp[0][0] + hp[1][0]) / 4
-  const shY = (sh[0][1] + sh[1][1]) / 2, hipY = (hp[0][1] + hp[1][1]) / 2
   const shoulderW = Math.abs(sh[0][0] - sh[1][0])
   const nose = P(0)
   let topY = nose[1]
@@ -233,7 +250,7 @@ export async function analyzeBody(file, { onRetry } = {}) {
   const S = span(rowY.shoulder, cx), Wt = span(rowY.waist, cx), Hp = span(rowY.hip, cx)
   const sW = S[1] - S[0], wW = Wt[1] - Wt[0], hW = Hp[1] - Hp[0]
   let area = 0
-  for (let i = 0; i < mf.length; i++) if (mf[i] > 0.5) area++
+  for (let i = 0; i < mf.length; i++) area += mf[i]
   area *= (W / mw) * (H / mh)
   mk.close?.()
 

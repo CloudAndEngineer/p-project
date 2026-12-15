@@ -14,8 +14,9 @@ export const fileset = { wasmLoaderPath, wasmBinaryPath }
 const cache = {}
 
 // 모델 파일을 받지 못하면 한 번만 자동으로 다시 받는다(onRetry로 화면에 알림). 그래도 안 되면 MODEL_DOWNLOAD.
+// forget(): 캐시를 비워 다음 호출 때 모델을 새로 만든다(runTask가 WASM이 멈춘 모델을 버릴 때 쓴다).
 export function loader(key, create) {
-  return async (onRetry) => {
+  return Object.assign(async (onRetry) => {
     if (!cache[key]) cache[key] = vision().then(create)
     try {
       return await cache[key]
@@ -29,6 +30,18 @@ export function loader(key, create) {
         throw new Error('MODEL_DOWNLOAD')
       }
     }
+  }, { forget: () => { cache[key] = null } })
+}
+
+// 모델을 받아 fn(모델)을 돌린다. WASM이 멈추면(WebAssembly.RuntimeError: Aborted) 그 모델은 다시 쓸 수 없으므로
+// 캐시에서 버린다. 그래야 화면의 [다시 시도]가 멈춘 모델을 다시 부르지 않고 새로 만든다.
+export async function runTask(get, onRetry, fn) {
+  const task = await get(onRetry)
+  try {
+    return fn(task)
+  } catch (e) {
+    if (e instanceof WebAssembly.RuntimeError) get.forget()
+    throw e
   }
 }
 

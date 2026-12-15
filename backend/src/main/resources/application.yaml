@@ -1,0 +1,82 @@
+spring:
+  application:
+    name: fitme-backend
+  # backend/.env가 있으면 읽는다(예시: .env.example). OS 환경 변수가 있으면 그쪽이 우선.
+  # @fitme.backend-dir@는 빌드할 때 pom.xml이 backend 폴더의 절대 경로로 바꿔 넣는다(실행 폴더와 무관하게 찾게).
+  config:
+    import: optional:file:@fitme.backend-dir@/.env[.properties]
+  # 개발용 DB. IntelliJ처럼 작업 폴더가 저장소 최상위여도 backend/compose.yaml을 쓴다.
+  docker:
+    compose:
+      file: @fitme.backend-dir@/compose.yaml
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 4MB
+      max-request-size: 40MB
+  # 메일: SPRING_MAIL_HOST 등을 넣으면 실제로 보낸다. 비워 두면 메일 내용(링크)을 서버 로그에 찍는다.
+  mail:
+    host: ${SPRING_MAIL_HOST:}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 14d
+      cookie:
+        http-only: true
+        same-site: lax
+  # Vite 프록시 · 배포 리버스 프록시 뒤에서 원래 주소(https, 호스트)를 쓰게 한다
+  forward-headers-strategy: framework
+
+fitme:
+  # 메일 링크(가입 인증 · 비밀번호 재설정)가 여는 화면 주소
+  frontend-url: ${FITME_FRONTEND_URL:http://localhost:5173}
+  mail-from: ${FITME_MAIL_FROM:FitMe <no-reply@fitme.app>}
+  # 잘라 낸 옷 사진 저장 폴더(로컬 디스크). 배포 때 S3 호환 저장소로 바꾼다(D-09).
+  storage-dir: ${FITME_STORAGE_DIR:@fitme.backend-dir@/data/images}
+  # 운영자 계정(관리자 A-1). 둘 다 넣으면 시작할 때 만들거나 비밀번호를 맞춘다.
+  admin:
+    email: ${FITME_ADMIN_EMAIL:}
+    password: ${FITME_ADMIN_PASSWORD:}
+  # 개발용 예시 계정(minji@fitme.app / fitme2026, 옷 12벌). 운영에서는 false.
+  seed-demo: ${FITME_SEED_DEMO:true}
+  weather:
+    forecast-url: https://api.open-meteo.com/v1/forecast
+    archive-url: https://archive-api.open-meteo.com/v1/archive
+    geocoding-url: https://geocoding-api.open-meteo.com/v1/search
+    timeout-ms: 3000
+  event-retention-days: 90
+  # 가상 피팅 [제안](docs/research/virtual-fitting.md). 키가 없으면 가짜 제공자(크레딧 0)로 돈다.
+  fitting:
+    provider: ${FITTING_PROVIDER:auto}
+    fashn-api-key: ${FASHN_API_KEY:}
+    fashn-base-url: https://api.fashn.ai/v1
+    daily-limit: ${FITTING_DAILY_LIMIT:20}
+    poll-interval-ms: 1500
+    timeout-ms: 180000
+    fake-delay-ms: 2000
+
+management:
+  health:
+    mail:
+      enabled: false # 메일 설정이 없으면 링크를 로그에 찍으므로, 메일 서버 연결 여부로 앱을 DOWN 처리하지 않는다
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    org.fitme: INFO

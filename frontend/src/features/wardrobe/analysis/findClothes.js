@@ -169,7 +169,8 @@ const DENIM_HUE = (hex) => {
 function guessOf(slot, color, extra = {}) {
   if (slot === 'TOP') {
     const sleeve = extra.sleeve
-    return { type: sleeve?.v === 'SHORT' || sleeve?.v === 'SLEEVELESS' ? 'TEE' : 'LONGTEE', typeConf: 0.5, attrs: sleeve ? { sleeve: { v: sleeve.v, conf: sleeve.conf } } : {} }
+    // 소매 길이는 종류(반팔 티 · 긴팔 티)를 고르는 데만 쓴다. 속성으로는 저장하지 않는다
+    return { type: sleeve?.v === 'SHORT' || sleeve?.v === 'SLEEVELESS' ? 'TEE' : 'LONGTEE', typeConf: 0.5, attrs: {} }
   }
   if (slot === 'BOTTOM') {
     if (extra.bareLegs) return { type: 'SHORTS', typeConf: 0.45, attrs: {} }
