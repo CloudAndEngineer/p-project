@@ -1,0 +1,149 @@
+package org.fitme.backend.fitting;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.util.Base64;
+import java.util.Map;
+import java.util.UUID;
+import javax.imageio.ImageIO;
+import org.fitme.backend.TestcontainersConfiguration;
+import org.fitme.backend.auth.AuthUser;
+import org.fitme.backend.auth.UserStore;
+import org.fitme.backend.common.ApiException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+/** 가짜 제공자(크레딧 0)로 작업 표 · 내 모델 · 하루 제한 · 소유자 확인 · 엔진 고르기를 본다. */
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest(properties = {
+        "fitme.fitting.provider=fake", "fitme.fitting.fake-delay-ms=0",
+        "fitme.fitting.poll-interval-ms=0", "fitme.fitting.daily-limit=3"})
+class FittingServiceTest {
+
+    @Autowired FittingService service;
+    @Autowired UserStore users;
+    @Autowired JdbcClient jdbc;
+
+    AuthUser me;
+
+    @BeforeEach
+    void user() {
+        String email = "fit-" + UUID.randomUUID() + "@test.fitme";
+        me = new AuthUser(users.create(email, "EMAIL", null, "테스트", "x", true), email, "USER");
+    }
+
+    void avatar() {
+        jdbc.sql("INSERT INTO avatar (user_id, face_shape, gender, build) VALUES (?, 'OVAL', 'FEMALE', 'REGULAR')").param(me.userId()).update();
+    }
+
+    static String png() throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "png", out);
+        return "data:image/png;base64," + Base64.getEncoder().encodeToString(out.toByteArray());
+    }
+
+    Map<String, Object> waitDone(Map<String, Object> job) throws InterruptedException {
+        for (int i = 0; i < 50 && "RUNNING".equals(job.get("status")); i++) {
+            Thread.sleep(20);
+            job = service.get(me, (String) job.get("jobId"));
+        }
+        return job;
+    }
+
+    @Test
+    void 값으로_내_모델을_만들고_그_모델에_옷을_입힌다() throws Exception {
+        assertThatThrownBy(() -> service.createTryOn(me, Map.of("garmentImage", png())))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("MODEL_REQUIRED"));
+
+        avatar();
+        Map<String, Object> person = waitDone(service.createPersonModel(me, Map.of("gender", "FEMALE", "buildLevel", "SLIM")));
+        assertThat(person.get("status")).isEqualTo("SUCCEEDED");
+        assertThat((String) person.get("imageUrl")).startsWith("/api/images/" + me.userId() + "/");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> model = (Map<String, Object>) service.status(me).get("model");
+        assertThat(model).containsEntry("source", "GENERATED").containsEntry("imageUrl", person.get("imageUrl"));
+
+        Map<String, Object> tryOn = waitDone(service.createTryOn(me, Map.of("garmentImage", png(), "category", "TOP", "prompt", "open jacket")));
+        assertThat(tryOn).containsEntry("kind", "TRY_ON").containsEntry("status", "SUCCEEDED").containsEntry("provider", "fake");
+    }
+
+    @Test
+    void 전신_사진을_내_모델로_쓰면_만든_모델_파일을_지운다() throws Exception {
+        avatar();
+        waitDone(service.createPersonModel(me, Map.of()));
+        String generatedKey = jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ?").param(me.userId()).query(String.class).single();
+
+        Map<String, Object> model = service.setModelPhoto(me, Map.of("image", png()));
+        assertThat(model).containsEntry("source", "PHOTO");
+        assertThat(jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ?").param(me.userId()).query(String.class).single())
+                .isNotEqualTo(generatedKey);
+
+        service.deleteModel(me);
+        assertThat(service.status(me).get("model")).isNull();
+    }
+
+    @Test
+    void 하루_횟수를_넘으면_막고_잘못된_사진과_남의_작업은_거절한다() throws Exception {
+        avatar();
+        for (int i = 0; i < 3; i++) service.createPersonModel(me, Map.of());
+        assertThat(service.status(me)).containsEntry("usedToday", 3);
+        assertThatThrownBy(() -> service.createPersonModel(me, Map.of()))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("DAILY_LIMIT"));
+
+        AuthUser other = new AuthUser(users.create("o-" + UUID.randomUUID() + "@test.fitme", "EMAIL", null, "남", "x", true), "o@t", "USER");
+        assertThatThrownBy(() -> service.createTryOn(other, Map.of("personImage", "data:image/gif;base64,R0lGOD", "garmentImage", png())))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.details().toString()).contains("IMAGE_FORMAT"));
+        String myJob = jdbc.sql("SELECT job_id::text FROM ai_job WHERE user_id = ? LIMIT 1").param(me.userId()).query(String.class).single();
+        assertThatThrownBy(() -> service.get(other, myJob))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("NOT_FOUND"));
+    }
+
+    @Test
+    void 사진_없는_옷은_입혀_볼_수_없다() throws Exception {
+        service.setModelPhoto(me, Map.of("image", png()));
+        long garmentId = jdbc.sql("INSERT INTO garment (owner_user_id, owner, source, slot, type) VALUES (?, 'MINE', 'QUICK', 'TOP', 'TSHIRT') RETURNING garment_id")
+                .param(me.userId()).query(Long.class).single();
+        assertThatThrownBy(() -> service.createTryOn(me, Map.of("garmentId", garmentId)))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("GARMENT_PHOTO_REQUIRED"));
+    }
+
+    @Test
+    void 아바타가_없으면_사람_모델을_만들지_않는다() {
+        assertThatThrownBy(() -> service.createPersonModel(me, Map.of("gender", "MALE")))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("AVATAR_REQUIRED"));
+        assertThat(service.status(me)).containsEntry("usedToday", 0);
+    }
+
+    @Test
+    void 엔진은_옷_종류로_고르고_더_정확하게는_Max다() throws Exception {
+        assertThat(FittingService.engineFor("TOP", false)).isEqualTo("V16");
+        assertThat(FittingService.engineFor("BOTTOM", false)).isEqualTo("V16");
+        assertThat(FittingService.engineFor("ONEPIECE", false)).isEqualTo("V16");
+        assertThat(FittingService.engineFor("SHOES", false)).isEqualTo("MAX");
+        assertThat(FittingService.engineFor("OUTER", false)).isEqualTo("MAX");
+        assertThat(FittingService.engineFor("TOP", true)).isEqualTo("MAX");
+
+        service.setModelPhoto(me, Map.of("image", png()));
+        assertThatThrownBy(() -> service.createTryOn(me, Map.of("garmentImage", png())))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.details().toString()).contains("category"));
+        Map<String, Object> shoes = waitDone(service.createTryOn(me, Map.of("garmentImage", png(), "category", "SHOES")));
+        assertThat(shoes).containsEntry("status", "SUCCEEDED");
+    }
+
+    @Test
+    void 설명문은_빈_값을_건너뛰고_체형_앞머리_안경을_넣는다() {
+        String bare = PersonPrompt.build(new PersonPrompt.Values("MALE", 176, null, null, null, null, null, null, null));
+        assertThat(bare).contains("black short hair above the ears", "average build").doesNotContain(", ,");
+        String full = PersonPrompt.build(new PersonPrompt.Values("FEMALE", 163, "REGULAR", "SHADE_21", "SHOULDER", "CHOCO", "WAVE", "FULL", "ROUND"));
+        assertThat(full).contains("fuller hips", "with full bangs", "wearing round glasses");
+        String curtain = PersonPrompt.build(new PersonPrompt.Values("FEMALE", 163, null, null, "CHEST", null, null, "CURTAIN", null));
+        assertThat(curtain).contains("curtain bangs");
+    }
+}

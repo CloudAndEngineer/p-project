@@ -35,7 +35,7 @@ public class JobController {
         } catch (IllegalArgumentException e) {
             throw ApiException.notFound("작업을 찾을 수 없어요");
         }
-        return jdbc.sql("SELECT job_id, garment_id, status, error_code FROM ai_job WHERE job_id = ? AND user_id = ?")
+        return jdbc.sql("SELECT job_id, garment_id, status, error_code FROM ai_job WHERE job_id = ? AND user_id = ? AND kind = 'TAGGING'")
                 .params(jobId, me.userId()).query(Job.class).optional()
                 .orElseThrow(() -> ApiException.notFound("작업을 찾을 수 없어요"));
     }
