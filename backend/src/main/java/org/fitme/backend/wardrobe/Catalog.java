@@ -167,27 +167,17 @@ public final class Catalog {
     /** 화면 속성 키 → garment 컬럼 */
     public static final Map<String, String> ATTR_COLUMNS = new LinkedHashMap<>();
 
+    // 추천 엔진(recommend/Engine.java)이 점수에 쓰는 속성만 둔다(2026-12-16). 상의 · 원피스: 넥라인 · 기장,
+    // 하의: 기장 · 핏 · 허리 높이. 소매 · 카라 · 여밈 · 무늬 · 프린트 · 소재는 없앴다(V4 마이그레이션에서 컬럼 삭제).
     static {
-        ATTRS.put("sleeve", List.of("SHORT", "LONG", "THREE_QUARTER", "SLEEVELESS"));
         ATTRS.put("neck", List.of("ROUND", "V", "TURTLE", "BOAT"));
-        ATTRS.put("collar", List.of("NONE", "SHIRT", "CHINA", "LAPEL", "HOOD"));
-        ATTRS.put("closure", List.of("NONE", "BUTTON", "ZIPPER", "DOUBLE"));
         ATTRS.put("length", List.of("REGULAR", "CROP", "LONG", "MINI", "KNEE", "MIDI", "ANKLE", "FLOOR"));
         ATTRS.put("fit", List.of("REGULAR", "SLIM", "OVER", "WIDE"));
         ATTRS.put("rise", List.of("MID", "HIGH", "LOW"));
-        ATTRS.put("pattern", List.of("SOLID", "STRIPE", "CHECK", "DOT", "FLORAL"));
-        ATTRS.put("print", List.of("NONE", "LOGO", "GRAPHIC"));
-        ATTRS.put("material", List.of("BASIC", "KNIT", "DENIM", "PADDING"));
-        ATTR_COLUMNS.put("sleeve", "sleeve");
         ATTR_COLUMNS.put("neck", "neckline");
-        ATTR_COLUMNS.put("collar", "collar");
-        ATTR_COLUMNS.put("closure", "closure");
         ATTR_COLUMNS.put("length", "length");
         ATTR_COLUMNS.put("fit", "fit");
         ATTR_COLUMNS.put("rise", "waist_rise");
-        ATTR_COLUMNS.put("pattern", "pattern");
-        ATTR_COLUMNS.put("print", "print");
-        ATTR_COLUMNS.put("material", "material_group");
     }
 
     private static Map<String, List<String>> spec(Object... kv) {
@@ -203,28 +193,18 @@ public final class Catalog {
     private static final Map<String, Map<String, List<String>>> ATTRS_BY_TYPE = new LinkedHashMap<>();
 
     static {
-        var topBase = spec("sleeve", null, "neck", null, "length", v("REGULAR", "CROP", "LONG"), "fit", v("REGULAR", "SLIM", "OVER"),
-                "pattern", null, "print", null);
+        var topBase = spec("neck", null, "length", v("REGULAR", "CROP", "LONG"));
         var pants = spec("length", v("ANKLE", "FLOOR"), "fit", v("REGULAR", "SLIM", "WIDE"), "rise", null);
         ATTRS_BY_TYPE.put("TEE", topBase);
         ATTRS_BY_TYPE.put("LONGTEE", topBase);
-        ATTRS_BY_TYPE.put("SHIRT", spec("sleeve", null, "collar", v("SHIRT", "CHINA"), "length", v("REGULAR", "CROP", "LONG"),
-                "fit", v("REGULAR", "SLIM", "OVER"), "pattern", null));
-        ATTRS_BY_TYPE.put("KNIT", spec("sleeve", null, "neck", null, "collar", v("NONE", "SHIRT"), "closure", v("NONE", "BUTTON"),
-                "fit", v("REGULAR", "SLIM", "OVER"), "pattern", null));
-        ATTRS_BY_TYPE.put("HOODIE", spec("closure", v("NONE", "ZIPPER"), "fit", v("REGULAR", "OVER"), "pattern", null, "print", null));
+        ATTRS_BY_TYPE.put("SHIRT", spec("length", v("REGULAR", "CROP", "LONG")));
+        ATTRS_BY_TYPE.put("KNIT", spec("neck", null));
         ATTRS_BY_TYPE.put("DENIM", pants);
         ATTRS_BY_TYPE.put("SLACKS", pants);
         ATTRS_BY_TYPE.put("SLIM", spec("length", v("ANKLE", "FLOOR"), "rise", null));
         ATTRS_BY_TYPE.put("SHORTS", spec("fit", v("REGULAR", "WIDE"), "rise", null));
-        ATTRS_BY_TYPE.put("SKIRT", spec("length", v("MINI", "KNEE", "MIDI", "LONG"), "rise", null, "pattern", null));
-        ATTRS_BY_TYPE.put("JACKET", spec("collar", v("LAPEL", "SHIRT", "NONE"), "closure", v("BUTTON", "DOUBLE", "ZIPPER", "NONE"),
-                "material", v("BASIC", "DENIM", "KNIT")));
-        ATTRS_BY_TYPE.put("COAT", spec("collar", v("LAPEL", "SHIRT", "NONE"), "closure", v("BUTTON", "DOUBLE"), "length", v("LONG", "REGULAR")));
-        ATTRS_BY_TYPE.put("PADDING", spec("collar", v("NONE", "HOOD", "CHINA")));
-        ATTRS_BY_TYPE.put("LONG_PADDING", spec("collar", v("HOOD", "NONE", "CHINA")));
-        ATTRS_BY_TYPE.put("DRESS", spec("sleeve", null, "neck", null, "collar", v("NONE", "SHIRT"), "length", v("KNEE", "MINI", "MIDI", "LONG"),
-                "pattern", null));
+        ATTRS_BY_TYPE.put("SKIRT", spec("length", v("MINI", "KNEE", "MIDI", "LONG"), "rise", null));
+        ATTRS_BY_TYPE.put("DRESS", spec("neck", null, "length", v("KNEE", "MINI", "MIDI", "LONG")));
     }
 
     /** 이 종류의 속성별 고를 수 있는 값(첫 값 = 기본 모양) */
@@ -250,7 +230,7 @@ public final class Catalog {
 
     private static final Map<String, String> SKIRT_LEN = Map.of("MINI", "mini", "KNEE", "knee", "MIDI", "midi", "LONG", "long");
 
-    /** 템플릿(렌더러 조각): { kind, color, denim?, long?, length?, print?, printHex?, pattern?, color2?, sleeve? } */
+    /** 템플릿(렌더러 조각): { kind, color, denim?, long?, length? }. color2는 예전 호출과 맞추려고 받기만 한다 */
     public static Map<String, Object> templateOf(String typeCode, String colorHex, Map<String, ?> attrs, String color2) {
         Type x = type(typeCode);
         if (x == null) return null;
@@ -260,40 +240,12 @@ public final class Catalog {
         piece.put("color", colorHex);
         if (x.denim()) piece.put("denim", true);
         if (x.longPiece()) piece.put("long", true);
-        String sleeve = a.get("sleeve");
-        String print = a.get("print");
-        String pattern = a.get("pattern");
-        if (x.slot().equals("TOP") || x.slot().equals("ONEPIECE")) {
-            if (x.kind().equals("tee") && sleeve != null && !sleeve.equals("SHORT") && !sleeve.equals("SLEEVELESS")) piece.put("kind", "longtee");
-            if (x.kind().equals("longtee") && ("SHORT".equals(sleeve) || "SLEEVELESS".equals(sleeve))) piece.put("kind", "tee");
-            if (print != null && !print.equals("NONE")) {
-                piece.put("print", print);
-                piece.put("printHex", color2 != null ? color2 : contrastOf(colorHex));
-            }
-            if (pattern != null && !pattern.equals("SOLID")) {
-                piece.put("pattern", pattern);
-                piece.put("color2", color2 != null ? color2 : contrastOf(colorHex));
-            }
-            if (x.slot().equals("ONEPIECE")) {
-                piece.put("length", SKIRT_LEN.getOrDefault(a.get("length"), "knee"));
-                piece.put("sleeve", sleeve);
-            }
-        }
+        if (x.slot().equals("ONEPIECE")) piece.put("length", SKIRT_LEN.getOrDefault(a.get("length"), "knee"));
         if (x.slot().equals("BOTTOM")) {
             if (x.kind().equals("skirt")) piece.put("length", SKIRT_LEN.getOrDefault(a.get("length"), "midi"));
             if ("WIDE".equals(a.get("fit")) && !x.kind().equals("skirt") && !x.kind().equals("shorts")) piece.put("kind", "wide");
-            if (x.kind().equals("skirt") && pattern != null && !pattern.equals("SOLID")) {
-                piece.put("pattern", pattern);
-                piece.put("color2", color2 != null ? color2 : contrastOf(colorHex));
-            }
         }
-        if (x.slot().equals("OUTER") && x.kind().equals("coat") && "REGULAR".equals(a.get("length"))) piece.put("kind", "jacket");
         return piece;
-    }
-
-    private static String contrastOf(String hex) {
-        int[] c = rgb(hex);
-        return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 140 ? "#3A3A3A" : "#EDEAE3";
     }
 
     /** 옷 목록 → 아바타 착장 { top, bottom, shoes, outer }. 원피스는 상의 · 하의 자리를 함께 차지한다(투표 후보). */
