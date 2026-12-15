@@ -7,7 +7,7 @@ import { Button } from '../../../shared/ui/Button.jsx'
 import { Screen, Spacer } from '../../../shared/ui/Screen.jsx'
 import { TopBar } from '../../../shared/ui/TopBar.jsx'
 import { moveSelection } from '../../../shared/ui/selectionKeys.js'
-import { PhotoCards, SideCards } from '../../result/components/OutfitParts.jsx'
+import { PhotoCards, CarryAvoid } from '../../result/components/OutfitParts.jsx'
 import result from '../../result/components/result.module.css'
 import { EXAMPLE_AVOID, EXAMPLE_BRING, EXAMPLE_FITS, EXAMPLE_SITUATION, EXAMPLE_WEATHER, exampleReferences } from '../model/example.js'
 import { signupQuery } from '../model/signupFrom.js'
@@ -36,7 +36,7 @@ export default function ExamplePage() {
     <Screen gap={12}>
       <TopBar onBack={() => navigate('/')} backLabel="첫 화면으로" />
       <header className={result.resultHeading}>
-        <h1>오늘의 코디</h1>
+        <h1>추천 코디</h1>
         <p>{EXAMPLE_SITUATION} · {EXAMPLE_WEATHER.text} · {EXAMPLE_WEATHER.source}</p>
       </header>
       <p className={styles.banner}>예시 옷장으로 만든 결과예요. 가입하면 내 옷으로 골라 드려요.</p>
@@ -71,7 +71,7 @@ export default function ExamplePage() {
       </section>
 
       <section className={result.resultDetails} aria-label="코디 참고 사항">
-        <SideCards carry={carry} avoid={avoid} open={null} onToggle={() => {}} />
+        <CarryAvoid carry={carry} avoid={avoid} />
         <ul className={result.reasonChips} aria-label="고른 근거">
           {fit.reasons.slice(0, 3).map((r) => <li key={r}>{r}</li>)}
         </ul>
