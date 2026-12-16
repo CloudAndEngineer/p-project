@@ -294,17 +294,25 @@ const routes = [
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
     const personJob = await mockLatestPersonJob(db) // 끝났으면 내 모델까지 저장한다(서버가 화면과 상관없이 저장하는 것과 같다)
     save(db)
-    return ok({ provider: 'fake', dailyLimit: MOCK_FITTING_LIMIT, usedToday: mockFittingUsedToday(db), model: db.fittingModels?.[db.sessionEmail] ?? null, personJob })
+    return ok({ provider: 'fake', dailyLimit: MOCK_TRY_ON_LIMIT, usedToday: mockFittingUsedToday(db, 'TRY_ON'), modelDailyLimit: MOCK_MODEL_LIMIT, modelUsedToday: mockFittingUsedToday(db, 'PERSON_MODEL'), model: db.fittingModels?.[db.sessionEmail] ?? null, personJob })
   }],
   ['POST', /^\/fitting\/person-models$/, async (db, body) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
     if (!db.accounts[db.sessionEmail].hasAvatar) return fail(409, 'AVATAR_REQUIRED', '먼저 아바타를 만들어 주세요')
     if ((await mockLatestPersonJob(db))?.status === 'RUNNING') return fail(409, 'MODEL_IN_PROGRESS', '아바타를 이미 만들고 있어요. 끝나면 다시 만들 수 있어요')
-    if (mockFittingUsedToday(db) >= MOCK_FITTING_LIMIT) return fail(429, 'DAILY_LIMIT', '오늘 입혀 보기를 모두 썼어요. 내일 다시 할 수 있어요')
+    if (mockFittingUsedToday(db, 'PERSON_MODEL') >= MOCK_MODEL_LIMIT) return fail(429, 'DAILY_LIMIT', '오늘 아바타를 만들 수 있는 횟수를 다 썼어요. 내일 다시 만들 수 있어요', { dailyLimit: MOCK_MODEL_LIMIT, kind: 'PERSON_MODEL' })
     if (body.faceReference != null && !/^data:image\/(jpeg|png|webp);base64,/.test(body.faceReference)) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { faceReference: 'IMAGE_FORMAT' } })
     if (body.imageReference != null && !/^data:image\/(jpeg|png|webp);base64,/.test(body.imageReference)) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { imageReference: 'IMAGE_FORMAT' } })
+    // 보낸 사진마다 동의 표시가 있어야 한다(백엔드와 같음, 이슈 #56 A3)
+    const consent = body.photoConsent ?? {}
+    const agreed = Array.isArray(consent.photos) && consent.version ? consent.photos : []
+    const fieldErrors = {}
+    if (body.faceReference && !agreed.includes('FACE')) fieldErrors.faceReference = 'CONSENT_REQUIRED'
+    if (body.imageReference && !agreed.includes('BODY')) fieldErrors.imageReference = 'CONSENT_REQUIRED'
+    if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
+    const sentPhotos = [body.faceReference && 'FACE', body.imageReference && 'BODY'].filter(Boolean)
     const jobId = `fit-${newToken()}`
-    db.fittingJobs = { ...(db.fittingJobs ?? {}), [jobId]: { owner: db.sessionEmail, kind: 'PERSON_MODEL', face: Boolean(body.faceReference), body: Boolean(body.imageReference), createdAt: Date.now() } }
+    db.fittingJobs = { ...(db.fittingJobs ?? {}), [jobId]: { owner: db.sessionEmail, kind: 'PERSON_MODEL', face: Boolean(body.faceReference), body: Boolean(body.imageReference), sentPhotos: sentPhotos.length ? sentPhotos : null, consentVersion: sentPhotos.length ? consent.version : null, createdAt: Date.now() } }
     save(db)
     return ok(mockFittingJobView(db, jobId), 202)
   }],
@@ -338,7 +346,7 @@ const routes = [
       const reused = mockReusableOutfitJob(db, email, outfitKey, modelKey)
       if (reused) return ok(mockFittingJobView(db, reused), 202)
     }
-    if (mockFittingUsedToday(db) >= MOCK_FITTING_LIMIT) return fail(429, 'DAILY_LIMIT', '오늘 입혀 보기를 모두 썼어요. 내일 다시 할 수 있어요')
+    if (mockFittingUsedToday(db, 'TRY_ON') >= MOCK_TRY_ON_LIMIT) return fail(429, 'DAILY_LIMIT', '오늘 입혀 보기를 모두 썼어요. 내일 다시 할 수 있어요', { dailyLimit: MOCK_TRY_ON_LIMIT, kind: 'TRY_ON' })
     const order = ['BOTTOM', 'TOP', 'ONEPIECE', 'SHOES', 'OUTER']
     layers.sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot))
     const jobId = `fit-${newToken()}`
@@ -773,12 +781,14 @@ function savedOutfitCopy(s, fit, now) {
   }
 }
 // ── 실사 내 모델(가짜 제공자)
-const MOCK_FITTING_LIMIT = 20
+// 하루 횟수는 입혀 보기 20 · 아바타 만들기 3을 따로 센다(백엔드와 같음, 이슈 #56 A5). 가짜 작업은 실패하지 않는다
+const MOCK_TRY_ON_LIMIT = 20
+const MOCK_MODEL_LIMIT = 3
 const MOCK_FITTING_MS = 3000
-const mockFittingUsedToday = (db) => {
+const mockFittingUsedToday = (db, kind) => {
   const start = new Date()
   start.setHours(0, 0, 0, 0)
-  return Object.values(db.fittingJobs ?? {}).filter((j) => j.owner === db.sessionEmail && j.createdAt >= start.getTime()).length
+  return Object.values(db.fittingJobs ?? {}).filter((j) => j.owner === db.sessionEmail && j.kind === kind && j.createdAt >= start.getTime()).length
 }
 // 가짜 내 모델: 예시 모델 사진(팀이 FASHN으로 만든 가상 인물)을 가짜 DB(localStorage)에 넣을 수 있게 작게 줄여 쓴다(크레딧 없음).
 // 2D 그림은 쓰지 않는다(2026-12-16). 그림을 못 만들면(테스트 환경 등) 사진 주소를 그대로 쓴다.
@@ -842,13 +852,13 @@ function mockFittingJobView(db, jobId, modelImage = null) {
   const elapsedMs = Date.now() - job.createdAt
   const done = elapsedMs >= MOCK_FITTING_MS
   if (job.kind === 'TRY_ON') {
-    return { jobId, kind: job.kind, status: done ? 'SUCCEEDED' : 'RUNNING', provider: 'fake', imageUrl: done ? mockTryOnSvg(db, job) : null, elapsedMs, error: null }
+    return { jobId, kind: job.kind, status: done ? 'SUCCEEDED' : 'RUNNING', provider: 'fake', imageUrl: done ? mockTryOnSvg(db, job) : null, elapsedMs, credits: 0, error: null }
   }
   if (done && !job.imageUrl) {
     job.imageUrl = modelImage ?? SAMPLE_MODEL
     db.fittingModels = { ...(db.fittingModels ?? {}), [job.owner]: { imageUrl: job.imageUrl, source: 'GENERATED' } }
   }
-  return { jobId, kind: job.kind, status: done ? 'SUCCEEDED' : 'RUNNING', provider: 'fake', imageUrl: done ? job.imageUrl : null, elapsedMs, error: null }
+  return { jobId, kind: job.kind, status: done ? 'SUCCEEDED' : 'RUNNING', provider: 'fake', imageUrl: done ? job.imageUrl : null, elapsedMs, credits: 0, error: null }
 }
 async function mockLatestPersonJob(db) {
   const mine = Object.entries(db.fittingJobs ?? {}).filter(([, j]) => j.owner === db.sessionEmail && j.kind === 'PERSON_MODEL')

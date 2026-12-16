@@ -154,13 +154,6 @@
   border-bottom: 1px solid var(--color-line-soft);
 }
 
-.accountRow .rowButton {
-  /* 공용 Button은 width: 100%라 줄 안에서는 글자 폭으로 줄인다 */
-  width: auto;
-  flex: none;
-  white-space: nowrap;
-}
-
 .accountText {
   min-width: 0;
   display: flex;
@@ -219,127 +212,60 @@
   font-size: var(--type-body);
 }
 
-/* ── 사진 이용 동의: 상태(배지)와 설명(펼치기)을 나눈다 ── */
+/* ── 사진 분석 동의: 이름 · 한 줄 설명(왼쪽)과 상태 · [철회](오른쪽) ── */
+/* 상태와 [철회]는 같은 크기 · 모양, 색만 다르다 */
 .state {
-  align-self: flex-start;
-  margin-top: 2px;
-  padding: 2px 8px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line-soft);
   border-radius: var(--radius-pill);
   background: var(--color-line-soft);
   color: var(--color-ink-muted);
+  font: inherit;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1;
 }
 
 .stateOn {
+  border-color: var(--color-ink);
   background: var(--color-ink);
   color: #fff;
 }
 
-.howto {
-  border-bottom: 1px solid var(--color-line-soft);
+.stateButton {
+  border-color: var(--color-ink);
+  background: #fff;
+  color: var(--color-ink);
+  cursor: pointer;
 }
 
-.howto summary {
-  min-height: 44px;
+.stateButton:focus-visible {
+  outline: 2px solid var(--color-olive);
+  outline-offset: 2px;
+}
+
+.rowEnd {
   display: flex;
   align-items: center;
-  cursor: pointer;
-  font-size: 14px;
-  color: var(--color-ink);
-}
-
-.howto summary::after {
-  content: '펼치기 ▾';
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--color-ink-muted);
-}
-
-.howto[open] summary::after {
-  content: '접기 ▴';
-}
-
-.use {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-bottom: var(--space-4);
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.useTitle {
-  margin-top: var(--space-2);
-  font-size: 13px;
-}
-
-.useNote {
-  margin: 0;
-  color: var(--color-ink-muted);
-}
-
-.stateList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.stateList li {
-  display: grid;
-  grid-template-columns: 76px 1fr;
   gap: 8px;
-  padding: 6px 8px;
-  border-radius: var(--radius-control);
-  color: var(--color-ink-muted);
+  flex: none;
 }
 
-.stateList .stateNow {
-  background: var(--color-line-soft);
-  color: var(--color-ink);
+/* 사진 분석 동의의 상태와 [철회]는 너비까지 같게 */
+.rowEnd .state {
+  width: 72px;
+  min-width: 0;
+  padding: 0;
 }
 
-.stateLabel {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  font-weight: 700;
-}
-
-.nowTag {
-  padding: 0 6px;
-  border-radius: var(--radius-pill);
-  background: var(--color-ink);
-  color: #fff;
-  font-size: 11px;
-}
-
-.paths {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.paths dt {
-  font-weight: 700;
-}
-
-.paths dd {
-  margin: 2px 0 0;
-  color: var(--color-ink-muted);
-}
-
-.localTag {
-  margin-left: 4px;
-  padding: 1px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--color-line-soft);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--color-ink);
+.rowEnd .state {
+  align-self: center;
+  margin-top: 0;
+  white-space: nowrap;
 }

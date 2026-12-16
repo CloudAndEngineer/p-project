@@ -2,6 +2,9 @@ import { fileToCanvas } from '../../../shared/vision/mediapipe.js'
 import { fittingApi } from '../api/fittingApi.js'
 
 // 사진 참조는 종류별 동의가 있는 경우만 전송한다. 확인한 값은 언제나 설명문에 담는다.
+// 보낼 때 동의 표시(문구 판 · 사진 종류)를 함께 보내고, 서버가 확인 · 기록한다(PRD F-20, 이슈 #56 A3).
+// 1-10 동의 문구를 바꾸면 판을 올린다.
+export const PHOTO_SEND_VERSION = 'send-2026-12-16'
 export function modelCase({ face, body }) {
   if (body) return face ? 'BOTH' : 'BODY'
   return face ? 'FACE' : 'NONE'
@@ -22,6 +25,8 @@ export async function startPersonModel({ face = null, body = null, values }) {
   const input = { ...values }
   if (face) input.faceReference = await photoDataUri(face)
   if (body) input.imageReference = await photoDataUri(body)
+  const photos = [face && 'FACE', body && 'BODY'].filter(Boolean)
+  if (photos.length) input.photoConsent = { version: PHOTO_SEND_VERSION, photos }
   const job = await fittingApi.createPersonModel(input)
   cases.set(job.jobId, modelCase({ face, body }).toLowerCase())
   return job

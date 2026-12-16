@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fittingApi } from '../../features/avatar/api/fittingApi.js'
 import { logEvent } from '../api/eventLog.js'
@@ -10,6 +11,7 @@ import { garmentSampleSource } from '../ui/garmentSample.js'
 // - 아직 입히지 않았으면 start()로 입힌다(FASHN 1회 · 하루 횟수 1회). 서버는 이미 입힌 조합이면 새로 보내지 않는다.
 // - 사진 없이 빠르게 넣은 옷은 팀 견본 옷 사진(색을 바꾼 것)을 함께 보내 대신 입힌다.
 // - 내 모델이 없으면 쓰지 않는다(enabled=false). 예시 모델에는 입히지 않는다.
+// - 이 화면에서 시작한 작업이 끝나면 tryon_completed · tryon_failed를 남긴다(걸린 초 · 쓴 크레딧 예상값, PRD 11-2 · 이슈 #56 A4).
 const SLOTS = ['OUTER', 'TOP', 'ONEPIECE', 'BOTTOM', 'SHOES']
 const POLL_MS = 1500
 
@@ -43,6 +45,7 @@ export function useOutfitTryOn(garments, { enabled = true } = {}) {
     refetchInterval: (query) => (query.state.data?.status === 'RUNNING' ? POLL_MS : false),
   })
 
+  const started = useRef(null) // 이 화면에서 시작한 작업 ID(끝났을 때 이벤트를 한 번만 남긴다)
   const run = useMutation({
     mutationFn: async () => {
       const sampleImages = {}
@@ -53,6 +56,7 @@ export function useOutfitTryOn(garments, { enabled = true } = {}) {
     },
     onSuccess: (job) => {
       queryClient.setQueryData(key, job)
+      if (job?.status === 'RUNNING') started.current = job.jobId
       logEvent('tryon_started', { garment_count: ids.length, sample_count: items.filter((g) => !g.imageUrl).length, mode: 'outfit' })
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.fitting, exact: true }),
@@ -60,6 +64,13 @@ export function useOutfitTryOn(garments, { enabled = true } = {}) {
 
   const job = on ? found.data : null
   const failed = job?.status === 'FAILED'
+  useEffect(() => {
+    if (!job || started.current !== job.jobId || job.status === 'RUNNING') return
+    started.current = null
+    const props = { mode: 'outfit', garment_count: ids.length, seconds: Math.round((job.elapsedMs ?? 0) / 1000), credits: job.credits ?? null }
+    if (job.status === 'SUCCEEDED') logEvent('tryon_completed', props)
+    else logEvent('tryon_failed', { ...props, error_code: job.error?.code ?? null })
+  }, [job, ids.length])
   return {
     count: ids.length,
     samples: items.filter((g) => !g.imageUrl).length,

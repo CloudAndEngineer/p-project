@@ -103,7 +103,7 @@ PRD 8-1을 따르고, 구현에서 정해진 버전을 적었다.
 | 백엔드 | **Spring Boot 4.1 · Java 21 · Maven**, 모듈형 모놀리스(Spring Modulith) | 확정 (구현) | 권한 규칙 · 트랜잭션 삭제 · 입력 검증을 한 앱에서. 서버는 API와 DB 두 개 |
 | 백엔드 구성 | Spring Web MVC, Spring Security, Bean Validation, **`JdbcClient`(SQL 직접, JPA 엔티티 없음)**, `RestClient`(Open-Meteo · FASHN), Spring Mail(메일 인증) | 확정 (구현) | 표가 단순하고 집계 SQL이 많아 SQL을 직접 쓴다. `pom.xml`에 data-jpa 스타터가 남아 있지만 엔티티는 없다(`ddl-auto: none`) |
 | DB | **PostgreSQL 17** | 확정 | 관계 · CASCADE 삭제 · CHECK · `jsonb` · `text[]` · UUID. 이벤트 로그도 같은 DB에 둔다 |
-| DB 마이그레이션 | **Flyway** (`V1__init.sql` ~ `V6__outfit_try_on_reuse.sql`) | 확정 (구현) | 스키마를 SQL 파일로 판 관리 |
+| DB 마이그레이션 | **Flyway** (`V1__init.sql` ~ `V7__fitting_credits_photo_consent.sql`) | 확정 (구현) | 스키마를 SQL 파일로 판 관리 |
 | 개발 DB | `spring-boot-docker-compose` + `backend/compose.yaml`(postgres:17) | 확정 (구현) | `./mvnw spring-boot:run`이면 DB가 같이 뜬다(Docker Desktop 필요) |
 | 이미지 저장 | 지금: 서버 로컬 디스크(`FITME_STORAGE_DIR`), 권한 확인 뒤 `/api/images/{owner}/{file}`로 내려 준다. 배포: **S3 호환 비공개 버킷 + 만료 주소** | DB 확정 · 저장소 제안 | 저장하는 이미지는 잘라 낸 옷 PNG, 상품 사진, 내 모델 1장, 입혀 본 사진(PRD 8-1). 만료 주소가 아닌 것은 구현과 다름(N-04, 이슈로 고침) |
 | 비동기 작업 | **DB 작업 표(`ai_job`) + 화면 폴링(1.5초)** | 확정 (구현) | 큐 서버 없이 재시도 · 상태 조회. 가상 피팅은 스케줄러 없이 화면이 물어볼 때 제공자에게 확인한다(2.3-4) |
@@ -821,6 +821,9 @@ erDiagram
         timestamptz last_polled_at "nullable"
         text outfit_key "nullable, 코디 입혀 보기의 옷 조합(V6)"
         text model_key "nullable, 입힐 때 쓴 내 모델 이미지 키(V6)"
+        int credits "nullable, 쓴 FASHN 크레딧 예상값(V7)"
+        text sent_photos "nullable, 보낸 사진 FACE BODY(V7, 동의 기록)"
+        text consent_version "nullable, 보낼 때 동의 문구 판(V7)"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -863,7 +866,7 @@ erDiagram
 | `region` | 광역 → 기초 2단계. 좌표는 시 · 군 · 구청 | 시드. 자기 참조(`parent_code`) | weather.md |
 | `climate_station`, `climate_normal` | Open-Meteo 과거 자료 직전 10년 일평균(지역별) | 시드 없음. 지역을 처음 쓸 때 채우고, 예보 범위 밖이거나 예보를 못 받을 때만 읽는다. `climate_station`은 지금 지역 하나에 한 행(지역 코드 = station_id) | weather.md |
 | `event_log` | 화면 열기와 핵심 동작 | 외래 키 없음. `name`은 서버 허용 목록(PRD 11-2). `props`에 이름 · 이메일 · 사진 · 글을 넣지 않는다. 90일 뒤 원본을 지우고 집계만 남긴다 | F-13, F-14, N-14 |
-| `ai_job` | 오래 걸리는 작업 한 건: 구매 후보 태깅, 내 모델 만들기, 입혀 보기 | `kind` CHECK `TAGGING` · `PERSON_MODEL` · `TRY_ON`. `kind = 'TAGGING'`이면 `garment_id` NOT NULL(CHECK). `provider`(`fake` · `fashn`)와 `provider_job_id`로 제공자에게 결과를 묻는다. `result_key`는 결과 이미지를 우리 저장소로 복사한 키(FASHN 결과 주소는 3일 뒤 지워짐). `last_polled_at`으로 제공자에게 묻는 간격(1.5초)을 지킨다. 코디 입혀 보기는 `outfit_key`(옷 조합) · `model_key`(내 모델)를 적어 같은 조합을 다시 쓴다(V6, 2.4-6). 하루 횟수(20회, 제안)는 오늘(KST) 만든 `PERSON_MODEL` · `TRY_ON` 행으로 센다 | F-11, F-18, F-19, N-13 |
+| `ai_job` | 오래 걸리는 작업 한 건: 구매 후보 태깅, 내 모델 만들기, 입혀 보기 | `kind` CHECK `TAGGING` · `PERSON_MODEL` · `TRY_ON`. `kind = 'TAGGING'`이면 `garment_id` NOT NULL(CHECK). `provider`(`fake` · `fashn`)와 `provider_job_id`로 제공자에게 결과를 묻는다. `result_key`는 결과 이미지를 우리 저장소로 복사한 키(FASHN 결과 주소는 3일 뒤 지워짐). `last_polled_at`으로 제공자에게 묻는 간격(1.5초)을 지킨다. 코디 입혀 보기는 `outfit_key`(옷 조합) · `model_key`(내 모델)를 적어 같은 조합을 다시 쓴다(V6, 2.4-6). `credits`는 쓴 FASHN 크레딧 예상값(V7, 요금표로 제출할 때 계산, 가짜 제공자 0, 모르면 null). 하루 횟수는 오늘(KST) 시작한 행을 `kind`별로 센다: `TRY_ON` 20 · `PERSON_MODEL` 3, `FAILED`는 세지 않는다 | F-11, F-18, F-19, N-13 |
 | `person_model` | 실사 내 모델 한 장 | PK = `user_id`(1:1), `app_user` CASCADE. `source` CHECK `GENERATED` · `PHOTO`(예전에 저장한 전신 사진 원본. 내 모델로 쓰지 않고, 새로 만들면 지운다). 다시 만들면 행을 덮어쓰고 이전 이미지를 지운다. 아바타가 없으면 만들지 않는다 | F-18, PRD 5-1 |
 
 **구현에만 있는 컬럼.** `V1__init.sql`에는 ERD에 없는 `[구현 추가]` 컬럼이 있다: `app_user.password_hash` · `email_verified_at`, `auth_token` 표(메일 인증 · 비밀번호 재설정), `garment.seasons` · `value_sources` · `tag_status` · `client_ref`, `purchase_candidate.created_at`, `style_session.recommended_at`, `weather_result.layers`, `outfit.active`. ERD에 올릴지는 12장에서 정한다. 값이 ERD와 다른 곳도 있다(구현과 다름, 이슈로 고침): `style_session.purpose`는 `RECOMMEND`(ERD `OUTFIT`), `poll.close_mode`는 `AT` · `MANUAL`(ERD `H1` · `H3` · `MIDNIGHT` · `CUSTOM`), `vote.choice`는 `NEITHER`(ERD `NONE`).
@@ -988,8 +991,8 @@ v3 → v4 차이표는 이전 판(`git show e96d4b4:docs/02-design/features/fit-
 | GET | `/api/sessions/{id}/poll` | 내 투표(진행 · 마감, 득표는 마감 뒤) | 구현 | F-10 |
 | POST | `/api/sessions/{id}/polls` | 투표 열기(세션당 한 번), 공유 토큰 발급 | 구현 | F-10 |
 | PATCH | `/api/sessions/{id}/polls/{pollId}` | 지금 마감 `{status: CLOSED}` | 구현 | F-10 |
-| GET | `/api/fitting/status` | 제공자(`fake` · `fashn`) · 하루 한도 · 오늘 쓴 횟수 · 내 모델 · 가장 최근 내 모델 작업(`personJob`, 없으면 null) | 구현(제안 기능) | F-18, F-19 |
-| POST | `/api/fitting/person-models` | 확인값 설명문 + 사진별 동의 참조로 내 모델 생성 (202 + 작업) | 구현 | F-18 |
+| GET | `/api/fitting/status` | 제공자(`fake` · `fashn`) · 입혀 보기 하루 한도 · 오늘 쓴 횟수(`dailyLimit` · `usedToday`) · 아바타 만들기 하루 한도 · 오늘 쓴 횟수(`modelDailyLimit` · `modelUsedToday`) · 내 모델 · 가장 최근 내 모델 작업(`personJob`, 없으면 null) | 구현(제안 기능) | F-18, F-19 |
+| POST | `/api/fitting/person-models` | 확인값 설명문 + 사진별 동의 참조로 내 모델 생성 (202 + 작업). 사진을 보내면 `photoConsent {version, photos: ["FACE", "BODY"]}` 필수, 없으면 400 `CONSENT_REQUIRED` | 구현 | F-18, F-20 |
 | DELETE | `/api/fitting/model` | 내 모델 지우기 | 구현 | F-18, PRD 5-1 |
 | POST | `/api/fitting/try-ons` | 입혀 보기(202 + 작업) | 구현(제안 기능) | F-19 |
 | GET | `/api/fitting/jobs/{id}` | 내 모델 · 입혀 보기 작업 상태(물을 때 제공자 확인) | 구현 | F-18, F-19 |
@@ -1119,7 +1122,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 
 - 설명문은 서버가 저장된 아바타 값으로 만든다. 사용자 입력 문장을 받지 않는다.
 - 사진 참조는 생성 요청에만 포함하며 전신 사진을 완성 모델로 직접 저장하는 흐름은 사용하지 않는다.
-- **Errors**: `409 AVATAR_REQUIRED`, `409 MODEL_IN_PROGRESS`(이미 만드는 중), `429 DAILY_LIMIT`(`details.dailyLimit`), `429 RATE_LIMITED`(제공자 요청 한도), `400 VALIDATION_ERROR`(`IMAGE_FORMAT` · `TOO_LARGE`: jpeg · png · webp, 10MB), `502 AI_UNAVAILABLE`(키 · 크레딧 문제).
+- **Errors**: `409 AVATAR_REQUIRED`, `409 MODEL_IN_PROGRESS`(이미 만드는 중), `429 DAILY_LIMIT`(아바타 만들기 하루 3회, `details.dailyLimit` · `details.kind`), `429 RATE_LIMITED`(제공자 요청 한도), `400 VALIDATION_ERROR`(`IMAGE_FORMAT` · `TOO_LARGE`: jpeg · png · webp, 10MB), `502 AI_UNAVAILABLE`(키 · 크레딧 문제).
 - 생성 설명문은 요청에 포함된 값으로 구성되며, 클라이언트는 아바타 저장 후 같은 확인값을 전달한다.
 
 #### `POST /api/fitting/try-ons` (F-19, 제안)
@@ -1162,7 +1165,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 - 이미지는 JSON 안의 data URI로 받는다. 서버는 외부 주소를 받아 대신 가져오지 않는다.
 - 외부 API 키는 서버 환경 변수 · `backend/.env`에만 둔다. 응답 · 로그에 남기지 않는다(N-13).
 - 날씨를 담은 화면에는 Open-Meteo 출처를 표시하고, 평년값이면 "평년"을 표시한다(N-06).
-- 가상 피팅 하루 횟수는 사용자당 오늘(KST) 만든 내 모델 · 입혀 보기 작업 수로 센다. 운영자는 제한이 없다.
+- 가상 피팅 하루 횟수는 사용자당 오늘(KST) 시작한 작업을 종류별로 따로 센다: 입혀 보기 20회(`FITTING_DAILY_LIMIT`), 내 모델 만들기 3회(`FITTING_MODEL_DAILY_LIMIT`). 입혀 보기를 다 써도 아바타는 만들 수 있다. 실패한 작업은 세지 않는다. 운영자는 제한이 없다(이슈 #56 A5 · C3).
 
 ---
 
@@ -1185,7 +1188,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 | R6 | 옷장(내 옷 · 갖고 싶은 옷 · 저장한 코디) | `/closet` | `GET /api/me/garments`, `GET /api/me/saved-outfits`, `PATCH …/purchase`, 저장 해제 | F-05, F-15 |
 | 2-1 · ② | 코디 준비(상황 · 날짜 · 지역 / 어떻게 보이고 싶나요) | `/sessions/new`, `/sessions/:id/input` | `POST`/`PATCH /api/sessions`, `GET /api/weather` | F-06 |
 | C3 | 코디 결과(BEST · 2 · 3, 날씨 줄, 챙기세요 · 피하는 게 좋아요, 사진 카드, 빼기, 저장, 투표 입구) | `/sessions/:id/result`, `/coordi` | `POST …/recommendations`, `PUT`/`DELETE …/fits/{rank}/save` | F-07~F-09, F-15 |
-| C3 입혀 본 사진 | 고른 코디를 내 모델에 입힌 사진, 옷마다 [더 정확하게] | C3 안(제안) | `POST /api/fitting/try-ons`, `GET /api/fitting/jobs/{id}`, `GET /api/fitting/status` | F-19 |
+| 코디 입혀 본 사진 | 코디를 내 모델에 한 번에 입힌 사진, 없으면 [입혀 보기], 실패하면 견본 옷 사진 + [다시 입혀 보기] | C3 · 투표 결과 · 저장한 코디 · 구매 고민 | `GET` · `POST /api/fitting/outfit-try-ons`, `GET /api/fitting/jobs/{id}` | F-19 |
 | 투표 만들기 · 진행 중 | 후보 2~3개 · 질문 · 마감 / 링크 복사 · 참여 수 · [지금 마감] · 마감 결과 | `/sessions/:id/poll/new`, `/sessions/:id/poll` | `POST …/polls`, `GET …/poll`, `PATCH …/polls/{pollId}` | F-10 |
 | 투표(방문자) | 로그인 없이 투표 · 한마디 · [나도 코디 추천받기] | `/s/:shareToken` | `/api/share/*` | F-10, N-03 |
 | 구매 고민 | 후보 1벌 → 함께 입을 코디 → 비슷한 옷 → 판단 | `/sessions/:id/purchase` | `POST /api/sessions`(PURCHASE), `POST …/recommendations`, `PATCH …/purchase` | F-11 |
@@ -1268,7 +1271,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | 410 | `TOKEN_EXPIRED` · `TOKEN_INVALID` | 메일 링크 만료 · 사용함 | 다시 보내기 |
 | 413 | `PAYLOAD_TOO_LARGE` | 사진 크기 초과 | 다시 고르기 |
 | 429 | `LOGIN_LOCKED` | 로그인 시도 초과 | 잠시 뒤 |
-| 429 | `DAILY_LIMIT` | 가상 피팅 하루 횟수(20회, 제안) 초과. `details.dailyLimit` | "오늘 입혀 보기를 모두 썼어요. 내일 다시 할 수 있어요"(F-19) |
+| 429 | `DAILY_LIMIT` | 하루 횟수 초과(입혀 보기 20회 · 아바타 만들기 3회 따로). `details.dailyLimit` · `details.kind` | 입혀 보기: "오늘 입혀 보기를 모두 썼어요. 내일 다시 할 수 있어요"(F-19) · 아바타: "오늘 아바타를 만들 수 있는 횟수를 다 썼어요. 내일 다시 만들 수 있어요" |
 | 429 | `RATE_LIMITED` | 제공자 요청 한도 · 방문자 쓰기 한도 | 잠시 뒤 다시 |
 | 502 | `AI_UNAVAILABLE` | FASHN 키 오류 · 크레딧 부족 · 제공자 장애(제출 거절) | "잠시 뒤에 다시"(크레딧 부족은 운영 문제라 사용자에게 드러내지 않음). 서버 로그에 경고 |
 | 500 | `INTERNAL_ERROR` | 서버 오류 | 공통 오류 화면 |
@@ -1284,7 +1287,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | `AI_TIMEOUT` | 180초 안에 끝나지 않음 | [다시 시도] |
 | `AI_FAILED` | 그 밖의 제공자 실패, 결과 이미지 없음, 제공자를 바꿔 다시 켬 | [다시 시도] |
 
-- 실패한 작업은 과금되지 않는다(PRD 5-1). PRD F-19는 실패를 하루 횟수에서 빼지 않는다(쓴 횟수로 세지 않는다)고 정했는데, 구현은 실패한 작업도 센다(구현과 다름, 이슈로 고침).
+- 실패한 작업은 과금되지 않아 하루 횟수에 세지 않는다(PRD F-19).
 
 ### 6.2 Error Response Format
 
@@ -1315,7 +1318,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 - [ ] **업로드 검사**: 확장자가 아니라 앞 바이트로 형식 검사(png · jpeg · webp), 크기 상한(옷 PNG 2MB, 상품 사진 1.2MB, 가상 피팅 입력 10MB), 저장 키는 서버가 만든 UUID. 외부 주소를 받아 서버가 대신 가져오지 않는다(SSRF 방지).
 - [ ] **이미지 접근**: 소유자만 `/api/images/{owner}/{file}`로 읽는다. 배포 때 비공개 버킷 + 만료 주소(N-04).
 - [ ] **외부 키**: `FASHN_API_KEY`, 메일 · DB 비밀번호, 운영자 계정은 서버 환경 변수나 `backend/.env`(Git 제외)에만 둔다. 프론트 번들에 넣지 않는다. 키는 용도(개발 · 데모 · 운영)와 사람마다 나누고, 노출되면 대시보드에서 바로 폐기한다(N-13).
-- [ ] **비용 막기**: 가상 피팅은 로그인 필수, 사용자당 하루 20회(제안, `FITTING_DAILY_LIMIT`), 제공자에게 묻는 간격 1.5초, 작업 시간 제한 180초.
+- [ ] **비용 막기**: 가상 피팅은 로그인 필수, 입혀 보기 하루 20회(`FITTING_DAILY_LIMIT`) · 아바타 만들기 하루 3회(`FITTING_MODEL_DAILY_LIMIT`), 제공자에게 묻는 간격 1.5초, 작업 시간 제한 180초.
 - [ ] **방문자 입력**: 투표 선택 · 이유 칩을 서버 목록과 대조, 한마디 80자 · 3번(N-07). 요청 수 제한은 계획.
 - [ ] **이벤트 로그**: 이름 · 이메일 · 사진 · 글 내용을 넣지 않는다. 90일 뒤 지운다(N-14).
 - [ ] **HTTPS**: Nginx에서 TLS 종료, HTTP는 HTTPS로 이동.
@@ -1357,7 +1360,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | F-16 | 1-8까지 고르고 닫음 → 1-1에서 [이어서 만들기]로 1-8. 사진은 남지 않고 저장 · 로그아웃이면 지워짐 | 프론트 단위 · E2E |
 | F-17 | R3에서 [나중에 하기] → 다시 들어오면 찾은 옷 · 고른 색 그대로 R3. 원본 사진은 없음, 7일 뒤 지워짐 | 프론트 단위 · E2E |
 | F-18 | 아래 8.3 | 통합 · E2E |
-| F-19 | 내 모델 + 사진 있는 상의 1벌 → 1분 안에 결과 저장 또는 실패 안내. 하루 20회를 쓰면 429 `DAILY_LIMIT`. 실패는 횟수에 세지 않는다. 사진 없는 옷은 409 `GARMENT_PHOTO_REQUIRED` | 통합(가짜 제공자) |
+| F-19 | 내 모델 + 사진 있는 상의 1벌 → 1분 안에 결과 저장 또는 실패 안내. 입혀 보기 20회 · 아바타 만들기 3회를 따로 세고 넘으면 429 `DAILY_LIMIT`. 실패는 횟수에 세지 않는다. 사진 없는 옷은 409 `GARMENT_PHOTO_REQUIRED` | 통합(가짜 제공자) |
 | F-20 | 분석 미동의는 기본값 칩 흐름. 생성 카드의 얼굴·전신별 참조 동의를 그대로 요청에 반영하고 미동의 사진 전송 0건. 5회 분석 실패 뒤 사진 없이 진행 | 단위(가입 API 검증) · E2E(가입 → 1-10) |
 
 ### 8.3 F-18 사진·동의 분기 확인 기준
@@ -1459,7 +1462,8 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | `FITME_SEED_DEMO` | 개발용 예시 계정(운영에서는 `false`) | Server |
 | `FITTING_PROVIDER` | `auto` · `fake` · `fashn` | Server |
 | `FASHN_API_KEY` | FASHN 키(용도 · 사람마다 따로) | Server |
-| `FITTING_DAILY_LIMIT` | 하루 횟수(기본 20) | Server |
+| `FITTING_DAILY_LIMIT` | 입혀 보기 하루 횟수(기본 20) | Server |
+| `FITTING_MODEL_DAILY_LIMIT` | 아바타 만들기 하루 횟수(기본 3) | Server |
 
 값은 `backend/.env`(Git 제외, 예시는 `.env.example`) 또는 OS 환경 변수로 넣는다. OS 환경 변수가 우선한다.
 
@@ -1545,8 +1549,8 @@ p-project/
 | 항목 | PRD | 영향 받는 곳 | 이 문서의 가정 |
 |---|---|---|---|
 | FASHN 국외 전송 고지 전문 | F-20 확인 필요 | 모델 생성 동의 안내, 개인정보 처리방침 | 수신자·국가·목적·보관·삭제 정책을 정확히 명시 |
-| 입혀 보기 엔진 | 5-1 제안 | `FittingService.engineFor` | 상의 · 하의 · 원피스 v1.6, 신발 · 아우터 · [더 정확하게] Max |
-| 하루 횟수 | 5-1 · N-13 제안 20회 | `ai_job` 세기 | 20회, 실패는 세지 않게 고친다 |
+| 입혀 보기 엔진 | 이슈 #56 C1 | `createOutfitTryOn` | 코디 한 장을 Max로 한 번에. 옷 하나씩 입히는 `engineFor`(v1.6 · Max)는 화면이 쓰지 않는다 |
+| 하루 횟수 | 이슈 #56 A5 · C3 | `ai_job` 세기 | 입혀 보기 20 · 아바타 만들기 3을 따로, 실패는 세지 않음 |
 | FASHN 두 참조 조합 | 5-1 검증 과제 | FASHN 호출 기록·출력 | 얼굴·전신 참조를 함께 보낸 요청 성공·품질·비용을 확인 |
 | 붙일 화면 | 5-1 제안 | 1-10 · H2 · C3 | 5.1 표대로. 팀 UI 설계 문서를 다시 그린 뒤 확정 |
 | 입혀 본 사진 보관 | 9장 보관 제안 | 저장소 · `ai_job.result_key` | 계정 · 내 모델을 지울 때 함께 지운다. 기간 보관은 정하지 않음 |
@@ -1565,15 +1569,13 @@ p-project/
 
 | # | PRD · 이 문서 | 지금 코드 |
 |---|---|---|
-| 1 | 가상 피팅 실패는 하루 횟수에 세지 않는다(F-19) | 실패한 작업도 센다 |
-| 2 | 동의하지 않은 사진은 보내지 않는다(5-1 · N-01) | 화면은 동의한 사진만 보낸다. 서버는 동의 여부를 저장 · 확인하지 않는다 |
-| 3 | 내 모델을 지우면 그 모델로 입혀 본 사진도 지운다(5-1 · 9장) | 내 모델 이미지만 지운다 |
-| 4 | 설명문은 저장된 아바타 값으로 만든다 | 요청 본문으로 값을 덮어쓸 수 있고 키 범위가 140~210(아바타는 140~200) |
-| 5 | 입혀 보기의 사람 이미지는 내 모델 | 아무 `personImage` data URI나 받는다 |
-| 6 | 이미지는 만료 주소로만(N-04) | 로컬 디스크 + 소유자 확인 경로(캐시 30일) |
-| 7 | 이벤트 이름은 서버 허용 목록(PRD 11-2) | 형식만 검사 |
-| 8 | 사진 브라우저 분석 및 모델 생성 시 사진별 참조 전송 동의(F-20) | 분석 동의는 `/api/me/photo-consent`, FASHN 참조는 생성 요청에서 각각 선택된다 |
-| 9 | 옷 지우기(R6, "삭제된 옷 포함") | `DELETE /api/me/garments/{id}` 없음 |
+| 1 | 내 모델을 지우면 그 모델로 입혀 본 사진도 지운다(5-1 · 9장) | 내 모델 이미지만 지운다 |
+| 2 | 설명문은 저장된 아바타 값으로 만든다 | 요청 본문으로 값을 덮어쓸 수 있고 키 범위가 140~210(아바타는 140~200) |
+| 3 | 입혀 보기의 사람 이미지는 내 모델 | 아무 `personImage` data URI나 받는다 |
+| 4 | 이미지는 만료 주소로만(N-04) | 로컬 디스크 + 소유자 확인 경로(캐시 30일) |
+| 5 | 이벤트 이름은 서버 허용 목록(PRD 11-2) | 형식만 검사 |
+| 6 | 사진 분석 동의도 시각 · 문구 판을 서버에 남긴다(F-20) | 분석 동의는 시각(`app_user.photo_consent_at`)만 남기고 문구 판은 남기지 않는다. 보내기 동의는 작업마다 사진 종류 · 문구 판을 남긴다(V7) |
+| 7 | 옷 지우기(R6, "삭제된 옷 포함") | `DELETE /api/me/garments/{id}` 없음 |
 | 10 | ERD 코드 값 `OUTFIT` · `H1 H3 MIDNIGHT CUSTOM` · `NONE` | `RECOMMEND` · `AT MANUAL` · `NEITHER` |
 | 11 | 지역 목록 API(2-1) | 보안 설정에만 `/api/regions`가 열려 있고 컨트롤러가 없다(화면 상수 사용) |
 | 12 | V1의 `[구현 추가]` 컬럼(3.2) | ERD에 없다. ERD에 올릴지, 지울지 정한다 |
@@ -1592,5 +1594,6 @@ p-project/
 | 0.4.2 | 2026-12-16 | PRD 5-1 기준을 반영: 두 종류 사진 참조·설명문 생성, 사진별 외부 전송 동의, 기본값 및 분석 5회 실패 흐름, 키 추천 신호 | CloudAndEngineer |
 | 0.4.2 | 2026-12-16 | PRD 5-1 · 5-2 확정 변경(MVP 아바타 = 실사 내 모델, 2D 렌더러 · 옷 템플릿 제외, 빠르게 넣은 옷은 견본 옷 사진)을 머리말 안내와 원칙 · 스택 · M0 · 빠르게 넣은 옷 줄에 표시. 테이블(`garment_template` · `avatar`) · API 세부는 팀 결정 뒤 | CloudAndEngineer |
 | 0.4.3 | 2026-12-16 | 아바타 만들기를 4개 화면(1-1 · 1-4 · 1-8 · 1-10)으로 줄임, 화면을 떠나도 내 모델 작업을 끝내는 서버 확인(`background-poll-ms`), `personJob` · `MODEL_IN_PROGRESS` 추가 | ji-hyeon-im |
+| 0.4.6 | 2026-12-16 | 이슈 #56 결정 반영: 입혀 보기 하루 20회 · 아바타 만들기 하루 3회를 따로 세고 실패는 세지 않음(A5 · C3), `ai_job.credits`(V7) · 이벤트에 쓴 크레딧 예상값(A4), 사진 보내기 동의를 서버가 확인 · 기록(A3, V7), 코디 한 장 Max(C1), 실패 화면(C5), 12.2에서 고친 줄 삭제 |
 | 0.4.5 | 2026-12-16 | 코디 입혀 보기 결과를 다시 씀: `ai_job.outfit_key` · `model_key`(V6), `GET /api/fitting/outfit-try-ons` 추가, `POST`에 `sampleImages`(사진 없는 옷은 견본 옷 사진) · 같은 조합은 새로 보내지 않음, 투표 소유자 후보에 `garments`. 2.4-6을 코디 한 벌 방식으로 다시 씀 |
 | 0.4.4 | 2026-12-16 | 2D 부품 아바타 코드 삭제(아바타 자리는 실사 내 모델 → 예시 모델 사진), 아바타 표에서 얼굴형 · 눈 · 쌍꺼풀 · 눈썹 · 입 · 테 색 · 컷 · 펌 · 묶음 · 부위 보정 칸 삭제(V5), `PUT /api/me/avatar` 예시 갱신, 만들 수 없는 실패(하루 횟수 · 서비스 불가)는 예시 모델로 이어 감 |

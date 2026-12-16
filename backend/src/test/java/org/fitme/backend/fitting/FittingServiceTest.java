@@ -26,7 +26,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(properties = {
         "fitme.fitting.provider=fake", "fitme.fitting.fake-delay-ms=0",
-        "fitme.fitting.poll-interval-ms=0", "fitme.fitting.background-poll-ms=3600000", "fitme.fitting.daily-limit=3"})
+        "fitme.fitting.poll-interval-ms=0", "fitme.fitting.background-poll-ms=3600000", "fitme.fitting.daily-limit=3", "fitme.fitting.model-daily-limit=3"})
 class FittingServiceTest {
 
     @Autowired FittingService service;
@@ -88,7 +88,7 @@ class FittingServiceTest {
     void 전신_사진을_보내면_원본이_아니라_새로_만든_모델을_저장한다() throws Exception {
         avatar();
         String photo = png();
-        Map<String, Object> job = waitDone(service.createPersonModel(me, Map.of("imageReference", photo)));
+        Map<String, Object> job = waitDone(service.createPersonModel(me, Map.of("imageReference", photo, "photoConsent", Map.of("version", "send-test", "photos", List.of("BODY")))));
         assertThat(job).containsEntry("kind", "PERSON_MODEL").containsEntry("status", "SUCCEEDED");
         String key = jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ? AND source = 'GENERATED'").param(me.userId()).query(String.class).single();
         assertThat(images.read(key)).isNotEqualTo(ImageStore.decode(photo).bytes());
@@ -102,7 +102,7 @@ class FittingServiceTest {
         assertThatThrownBy(() -> service.createTryOn(me, Map.of("garmentImage", png(), "category", "TOP")))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("MODEL_REQUIRED"));
 
-        waitDone(service.createPersonModel(me, Map.of("imageReference", png())));
+        waitDone(service.createPersonModel(me, Map.of("imageReference", png(), "photoConsent", Map.of("version", "send-test", "photos", List.of("BODY")))));
         @SuppressWarnings("unchecked")
         Map<String, Object> model = (Map<String, Object>) service.status(me).get("model");
         assertThat(model).containsEntry("source", "GENERATED");
@@ -116,7 +116,7 @@ class FittingServiceTest {
     void 하루_횟수를_넘으면_막고_잘못된_사진과_남의_작업은_거절한다() throws Exception {
         avatar();
         for (int i = 0; i < 3; i++) service.createPersonModel(me, Map.of());
-        assertThat(service.status(me)).containsEntry("usedToday", 3);
+        assertThat(service.status(me)).containsEntry("modelUsedToday", 3).containsEntry("usedToday", 0);
         assertThatThrownBy(() -> service.createPersonModel(me, Map.of()))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("DAILY_LIMIT"));
 
@@ -126,6 +126,60 @@ class FittingServiceTest {
         String myJob = jdbc.sql("SELECT job_id::text FROM ai_job WHERE user_id = ? LIMIT 1").param(me.userId()).query(String.class).single();
         assertThatThrownBy(() -> service.get(other, myJob))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("NOT_FOUND"));
+    }
+
+    @Test
+    void 아바타_만들기와_입혀_보기는_하루_횟수를_따로_세고_실패는_세지_않는다() throws Exception {
+        avatar();
+        Map<String, Object> made = waitDone(service.createPersonModel(me, Map.of()));
+        assertThat(made).containsEntry("credits", 0); // 가짜 제공자는 크레딧 0
+        assertThat(service.status(me)).containsEntry("modelUsedToday", 1).containsEntry("usedToday", 0)
+                .containsEntry("modelDailyLimit", 3).containsEntry("dailyLimit", 3);
+
+        // 입혀 보기를 다 써도 아바타는 만들 수 있다
+        long top = photoGarment(me, "TOP");
+        long bottom = photoGarment(me, "BOTTOM");
+        long shoes = photoGarment(me, "SHOES");
+        waitDone(service.createOutfitTryOn(me, Map.of("garmentIds", List.of(top))));
+        waitDone(service.createOutfitTryOn(me, Map.of("garmentIds", List.of(bottom))));
+        waitDone(service.createOutfitTryOn(me, Map.of("garmentIds", List.of(shoes))));
+        assertThatThrownBy(() -> service.createOutfitTryOn(me, Map.of("garmentIds", List.of(top, bottom))))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("DAILY_LIMIT"));
+        waitDone(service.createPersonModel(me, Map.of()));
+        assertThat(service.status(me)).containsEntry("modelUsedToday", 2).containsEntry("usedToday", 3);
+
+        // 실패한 작업은 크레딧이 들지 않아 세지 않는다
+        jdbc.sql("UPDATE ai_job SET status = 'FAILED' WHERE user_id = ? AND kind = 'TRY_ON'").param(me.userId()).update();
+        assertThat(service.status(me)).containsEntry("usedToday", 0);
+    }
+
+    @Test
+    void 동의하지_않은_사진은_거절하고_보낸_사진과_동의_문구_판을_서버에_남긴다() throws Exception {
+        avatar();
+        // 동의 없이 사진을 보내면 거절(작업도 만들지 않는다)
+        assertThatThrownBy(() -> service.createPersonModel(me, Map.of("faceReference", png())))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.details().toString()).contains("faceReference=CONSENT_REQUIRED"));
+        assertThatThrownBy(() -> service.createPersonModel(me, Map.of("faceReference", png(), "imageReference", png(),
+                "photoConsent", Map.of("version", "send-test", "photos", List.of("FACE")))))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.details().toString()).contains("imageReference=CONSENT_REQUIRED"));
+        assertThat(service.status(me)).containsEntry("modelUsedToday", 0);
+
+        waitDone(service.createPersonModel(me, Map.of("faceReference", png(), "imageReference", png(),
+                "photoConsent", Map.of("version", "send-test", "photos", List.of("FACE", "BODY")))));
+        waitDone(service.createPersonModel(me, Map.of()));
+        // 기록은 서버에만 남는다: 사진을 보낸 작업에 종류 · 문구 판, 사진 없이 만든 작업은 비어 있다
+        List<String> rows = jdbc.sql("SELECT coalesce(sent_photos, '-') || '/' || coalesce(consent_version, '-') FROM ai_job WHERE user_id = ? AND kind = 'PERSON_MODEL' ORDER BY created_at")
+                .param(me.userId()).query(String.class).list();
+        assertThat(rows).containsExactly("FACE,BODY/send-test", "-/-");
+    }
+
+    @Test
+    void 크레딧_예상값은_요금표를_따른다() {
+        assertThat(FittingService.personCredits(false, false)).isEqualTo(1);
+        assertThat(FittingService.personCredits(false, true)).isEqualTo(3);
+        assertThat(FittingService.personCredits(true, false)).isNull(); // 전신 참조 요금은 아직 모른다
+        assertThat(FittingService.tryOnCredits("V16")).isEqualTo(1);
+        assertThat(FittingService.tryOnCredits("MAX")).isEqualTo(2);
     }
 
     @Test
