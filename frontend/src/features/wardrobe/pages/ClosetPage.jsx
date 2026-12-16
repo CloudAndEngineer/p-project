@@ -107,7 +107,7 @@ export default function ClosetPage() {
     },
     onError: () => toast('옮기지 못했어요. 다시 눌러 주세요'),
   })
-  // 옷 지우기: 옷장 · 코디 추천에서 빠진다. 이미 저장한 코디에는 "지운 옷"으로 남는다
+  // 옷 빼기: 옷장 · 코디 추천에서 빠진다. 이미 저장한 코디에는 "지운 옷"으로 남는다
   const remove = useMutation({
     mutationFn: (g) => wardrobeApi.remove(g.garmentId),
     onSuccess: (_r, g) => {
@@ -116,9 +116,9 @@ export default function ClosetPage() {
       setAsking(false)
       setOpenId(null)
       setEditing(false)
-      toast('옷을 지웠어요')
+      toast('옷장에서 뺐어요')
     },
-    onError: () => toast('옷을 지우지 못했어요. 다시 시도해 주세요'),
+    onError: () => toast('옷을 빼지 못했어요. 다시 시도해 주세요'),
   })
   const startRecommend = useStartRecommend('closet')
   const startFromToast = useStartRecommend('garment_saved')
@@ -302,17 +302,17 @@ export default function ClosetPage() {
                 내 옷으로 옮기기
               </Button>
             )}
-            <button type="button" className={styles.deleteGarment} onClick={() => setAsking(true)}>
-              이 옷 지우기
-            </button>
+            <Button size="medium" variant="outline" className={styles.deleteGarment} onClick={() => setAsking(true)}>
+              이 옷 빼기
+            </Button>
           </div>
         </Sheet>
       )}
       {open && asking && (
         <ConfirmDialog
-          title="이 옷을 지울까요?"
-          body={tab === 'wish' ? '갖고 싶은 옷 목록에서 빠져요.' : '옷장과 코디 추천에서 빠져요. 이미 저장한 코디에는 지운 옷으로 남아요.'}
-          confirmLabel="지우기"
+          title="이 옷을 뺄까요?"
+          body={tab === 'wish' ? '갖고 싶은 옷 목록에서 빠져요.' : '옷장과 코디 추천에서 빠져요. 이미 저장한 코디에는 그대로 남아요.'}
+          confirmLabel="빼기"
           loading={remove.isPending}
           onCancel={() => setAsking(false)}
           onConfirm={() => remove.mutate(open)}
