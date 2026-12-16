@@ -1,8 +1,10 @@
 package org.fitme.backend.fitting;
 
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -148,6 +150,61 @@ public class FittingService {
                 prompt);
         checkDailyLimit(me);
         return start(me.userId(), "TRY_ON", garmentId, () -> provider.submitTryOn(spec));
+    }
+
+    /**
+     * 코디 한 벌을 내 모델에 한 번에 입힌다(C3 실제처럼 입혀 보기). 옷 사진들을 바닥에 펼친 한 장(OutfitBoard)으로 모아
+     * tryon-max 한 번에 보낸다. FASHN 문서가 코디 전체는 "한 장으로 한 번에"를 권하고, 한 벌씩 이어 입히면
+     * 얼굴 · 앞서 입힌 옷이 단계마다 조금씩 다시 그려진다. 하루 횟수는 1회, 크레딧은 1(1k) · [더 정확하게]는 2k.
+     * 같은 슬롯은 한 벌만(코디는 슬롯마다 한 벌). 사진 없는 옷은 화면이 빼고 보낸다(GARMENT_PHOTO_REQUIRED).
+     */
+    public Map<String, Object> createOutfitTryOn(AuthUser me, Map<String, Object> body) {
+        List<Long> ids = garmentIds(body);
+        Map<String, byte[]> bySlot = new LinkedHashMap<>();
+        for (long id : ids) {
+            GarmentBytes g = garmentBytes(me.userId(), id);
+            if (g.slot() == null || !CATEGORIES.contains(g.slot())) throw ApiException.fields(Map.of("garmentIds", "SLOT_UNKNOWN"));
+            if (bySlot.putIfAbsent(g.slot(), g.bytes()) != null) throw ApiException.fields(Map.of("garmentIds", "SAME_SLOT"));
+        }
+        String personImage = modelDataUri(me.userId());
+        boolean precise = Boolean.TRUE.equals(body.get("precise"));
+        var spec = new FittingProvider.TryOnSpec("MAX", personImage, OutfitBoard.compose(bySlot), "OUTFIT",
+                precise ? "QUALITY" : "BALANCED", outfitPrompt(bySlot.keySet()));
+        checkDailyLimit(me);
+        return start(me.userId(), "TRY_ON", null, () -> provider.submitTryOn(spec));
+    }
+
+    /**
+     * 코디 한 벌용 지시문. 사진 속 옷을 모두 입히고, 아우터는 앞을 열어 안의 옷이 보이게, 사람은 그대로.
+     * 사진에 없는 슬롯은 내 모델이 원래 입은 옷을 두라고 적는다(예: 신발 사진이 없으면 원래 신발).
+     */
+    static String outfitPrompt(Set<String> slots) {
+        List<String> parts = new ArrayList<>();
+        if (slots.contains("OUTER")) parts.add("the outerwear");
+        if (slots.contains("ONEPIECE")) parts.add("the one-piece");
+        if (slots.contains("TOP")) parts.add("the top");
+        if (slots.contains("BOTTOM")) parts.add("the bottoms");
+        if (slots.contains("SHOES")) parts.add("the shoes");
+        StringBuilder p = new StringBuilder("Dress the person in the complete outfit laid out in the product image: ")
+                .append(String.join(", ", parts)).append(". Wear every item naturally with realistic fit, folds and layering.");
+        if (slots.contains("OUTER")) p.append(" Wear the outerwear open at the front over the ").append(slots.contains("ONEPIECE") ? "one-piece" : "top").append(" so it stays visible.");
+        if (!slots.contains("SHOES")) p.append(" Keep the original shoes.");
+        if (!slots.contains("BOTTOM") && !slots.contains("ONEPIECE")) p.append(" Keep the original bottoms.");
+        p.append(" Keep the face, hair, body shape, pose and background exactly as they are.");
+        return p.toString();
+    }
+
+    private static List<Long> garmentIds(Map<String, Object> body) {
+        Object v = body == null ? null : body.get("garmentIds");
+        if (!(v instanceof List<?> list) || list.isEmpty()) throw ApiException.fields(Map.of("garmentIds", "REQUIRED"));
+        if (list.size() > CATEGORIES.size()) throw ApiException.fields(Map.of("garmentIds", "TOO_MANY"));
+        List<Long> ids = new ArrayList<>();
+        for (Object o : list) {
+            if (!(o instanceof Number n) || n.longValue() <= 0) throw ApiException.fields(Map.of("garmentIds", "INVALID"));
+            if (ids.contains(n.longValue())) throw ApiException.fields(Map.of("garmentIds", "DUPLICATE"));
+            ids.add(n.longValue());
+        }
+        return ids;
     }
 
     private Map<String, Object> start(UUID userId, String kind, Long garmentId, Supplier<String> submit) {
@@ -360,6 +417,19 @@ public class FittingService {
     }
 
     private record Garment(String dataUri, String slot) {}
+
+    private record GarmentBytes(byte[] bytes, String slot) {}
+
+    private GarmentBytes garmentBytes(UUID userId, long garmentId) {
+        record Stored(String imageKey, String slot) {}
+        Stored s = jdbc.sql("SELECT image_key, slot FROM garment WHERE garment_id = ? AND owner_user_id = ?")
+                .params(garmentId, userId).query((rs, i) -> new Stored(rs.getString("image_key"), rs.getString("slot"))).optional()
+                .orElseThrow(() -> ApiException.notFound("옷을 찾을 수 없어요"));
+        byte[] bytes = s.imageKey() == null ? null : images.read(s.imageKey());
+        if (bytes == null || imageExt(bytes) == null) throw ApiException.conflict("GARMENT_PHOTO_REQUIRED", "사진을 붙이면 입혀 볼 수 있어요");
+        return new GarmentBytes(bytes, s.slot());
+    }
+
 
     private Garment garment(UUID userId, long garmentId) {
         record Stored(String imageKey, String slot) {}

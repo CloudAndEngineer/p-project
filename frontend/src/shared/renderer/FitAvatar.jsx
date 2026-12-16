@@ -22,7 +22,8 @@ export function FitAvatar({ outfit, garmentReferences, look, width = 120, alt = 
   // 키 눈금 화면에서 사람 영역을 찾지 못한 사진은 눈금이 어긋나므로 그림을 쓴다
   const usablePhoto = bodyHeight && !photo?.body ? null : photo
   const height = Math.round((width * avatarHeight(look)) / AVATAR_VIEWBOX.width)
-  const awaitingPhoto = frame && available && (!photo || loading)
+  // 사진을 확인하거나 만드는 동안만 빈 판. 실사 사진을 못 쓰면(키 · 기본 모델 사진 없음 등) 2D 그림을 보여 준다
+  const awaitingPhoto = frame && available && !photo && (loading || pending)
   const imageStyle = frame
     ? undefined
     : { width, height, maxWidth: 'none' }
