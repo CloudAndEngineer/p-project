@@ -99,7 +99,7 @@ const emailOk = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 
 function userOf(db, email) {
   const acc = db.accounts[email]
-  const garmentCount = db.garments.filter((g) => g.owner === email && g.source === 'OWNED').length
+  const garmentCount = db.garments.filter((g) => g.owner === email && g.source === 'OWNED' && !g.deletedAt).length
   return { userId: acc.userId ?? Object.keys(db.accounts).indexOf(email) + 1, email, nickname: acc.nickname, role: acc.role ?? 'USER', hasAvatar: acc.hasAvatar, garmentCount, photoConsent: acc.photoConsent === true }
 }
 
@@ -462,7 +462,7 @@ const routes = [
     }
     const cand = myGarment(db, s.candidateGarmentId, 'CANDIDATE') ?? myGarment(db, s.candidateGarmentId, 'OWNED')
     if (!cand || cand.tagStatus !== 'DONE') return fail(409, 'CONFLICT', '구매 후보를 먼저 확인해 주세요')
-    const owned = db.garments.filter((g) => g.owner === db.sessionEmail && g.source === 'OWNED' && g !== cand)
+    const owned = db.garments.filter((g) => g.owner === db.sessionEmail && g.source === 'OWNED' && g !== cand && !g.deletedAt)
     return ok({ candidate: garmentView(cand), ...recommendForCandidate(cand, owned) })
   }],
 
@@ -516,7 +516,7 @@ const routes = [
   ['GET', /^\/me\/garments(?:\?(.*))?$/, (db, _b, [query]) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
     const kind = new URLSearchParams(query ?? '').get('kind')
-    const items = db.garments.filter((g) => g.owner === db.sessionEmail && (!kind || g.source === kind) && g.tagStatus === 'DONE')
+    const items = db.garments.filter((g) => g.owner === db.sessionEmail && (!kind || g.source === kind) && g.tagStatus === 'DONE' && !g.deletedAt)
     return ok({ items: items.reverse().map(garmentView) })
   }],
 
@@ -544,6 +544,15 @@ const routes = [
   }],
 
   // 구매 판단(FR-43). BOUGHT면 내 옷으로 옮겨 일반 추천 후보가 된다.
+  // 옷 지우기: 지운 표시만(저장한 코디에는 "지운 옷"으로 남는다)
+  ['DELETE', /^\/me\/garments\/(\d+)$/, (db, _b, [id]) => {
+    const g = myGarment(db, id)
+    if (!g) return fail(404, 'NOT_FOUND', '옷을 찾을 수 없어요')
+    g.deletedAt = new Date().toISOString()
+    save(db)
+    return ok(null, 204)
+  }],
+
   ['PATCH', /^\/me\/garments\/(\d+)\/purchase$/, (db, body, [id]) => {
     const g = myGarment(db, id, 'CANDIDATE')
     if (!g) return fail(404, 'NOT_FOUND', '구매 후보를 찾을 수 없어요')
@@ -722,7 +731,7 @@ const routes = [
 ]
 
 function myGarment(db, id, source) {
-  const g = db.garments.find((x) => x.garmentId === Number(id) && x.owner === db.sessionEmail)
+  const g = db.garments.find((x) => x.garmentId === Number(id) && x.owner === db.sessionEmail && !x.deletedAt)
   return g && (!source || g.source === source) ? g : null
 }
 

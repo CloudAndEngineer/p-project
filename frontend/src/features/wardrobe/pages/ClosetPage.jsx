@@ -14,6 +14,7 @@ import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { BASE_OUTFIT } from '../../../shared/renderer/outfits.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
+import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Sheet } from '../../../shared/ui/Sheet.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
@@ -68,6 +69,7 @@ export default function ClosetPage() {
   const [openId, setOpenId] = useState(() => location.state?.open ?? null)
   const [openOutfit, setOpenOutfit] = useState(null)
   const [editing, setEditing] = useState(false)
+  const [asking, setAsking] = useState(false) // 옷 지우기 확인
 
   const owned = useQuery({ queryKey: queryKeys.garments('OWNED'), queryFn: () => wardrobeApi.list('OWNED') })
   const wish = useQuery({ queryKey: queryKeys.garments('CANDIDATE'), queryFn: () => wardrobeApi.list('CANDIDATE') })
@@ -104,6 +106,19 @@ export default function ClosetPage() {
       toast('내 옷으로 옮겼어요 · 다음 코디 추천부터 써요')
     },
     onError: () => toast('옮기지 못했어요. 다시 눌러 주세요'),
+  })
+  // 옷 지우기: 옷장 · 코디 추천에서 빠진다. 이미 저장한 코디에는 "지운 옷"으로 남는다
+  const remove = useMutation({
+    mutationFn: (g) => wardrobeApi.remove(g.garmentId),
+    onSuccess: (_r, g) => {
+      logEvent('garment_deleted', { item_id: g.garmentId, tab })
+      queryClient.invalidateQueries({ queryKey: ['me'] })
+      setAsking(false)
+      setOpenId(null)
+      setEditing(false)
+      toast('옷을 지웠어요')
+    },
+    onError: () => toast('옷을 지우지 못했어요. 다시 시도해 주세요'),
   })
   const startRecommend = useStartRecommend('closet')
   const startFromToast = useStartRecommend('garment_saved')
@@ -147,6 +162,7 @@ export default function ClosetPage() {
   const isNew = (g) => savedIds.includes(g.garmentId)
   const quickNoPhoto = (g) => g.entry === 'QUICK' && !g.imageUrl
   const close = () => {
+    setAsking(false)
     setOpenId(null)
     setEditing(false)
   }
@@ -286,8 +302,21 @@ export default function ClosetPage() {
                 내 옷으로 옮기기
               </Button>
             )}
+            <button type="button" className={styles.deleteGarment} onClick={() => setAsking(true)}>
+              이 옷 지우기
+            </button>
           </div>
         </Sheet>
+      )}
+      {open && asking && (
+        <ConfirmDialog
+          title="이 옷을 지울까요?"
+          body={tab === 'wish' ? '갖고 싶은 옷 목록에서 빠져요.' : '옷장과 코디 추천에서 빠져요. 이미 저장한 코디에는 지운 옷으로 남아요.'}
+          confirmLabel="지우기"
+          loading={remove.isPending}
+          onCancel={() => setAsking(false)}
+          onConfirm={() => remove.mutate(open)}
+        />
       )}
 
       {openOutfit && (

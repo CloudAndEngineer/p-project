@@ -14,6 +14,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -128,6 +129,18 @@ public class GarmentController {
         store.update(id, GarmentRules.editColumns(g, body, newKey));
         if (oldKey != null) runAfterCommit(() -> images.deleteQuietly(oldKey));
         return store.find(me.userId(), id).orElseThrow();
+    }
+
+    /**
+     * 옷 지우기(R6). 지운 표시(deleted_at)만 한다: 옷장 · 코디 추천에서는 빠지고,
+     * 이미 저장한 코디 · 투표에서는 "지운 옷"으로 남아야 해서 행과 사진은 지우지 않는다(architecture.md 데이터 규칙).
+     */
+    @DeleteMapping("/{id}")
+    @Transactional
+    ResponseEntity<Void> delete(@AuthenticationPrincipal AuthUser me, @PathVariable long id) {
+        store.find(me.userId(), id).orElseThrow(() -> ApiException.notFound("옷을 찾을 수 없어요"));
+        store.markDeleted(id);
+        return ResponseEntity.noContent().build();
     }
 
     /** 구매 판단(F-11). BOUGHT면 내 옷으로 옮겨 일반 추천 후보가 된다. */
