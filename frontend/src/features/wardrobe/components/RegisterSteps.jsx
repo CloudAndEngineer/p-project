@@ -197,15 +197,6 @@ export function FindStep({ photo, index, total, items, strip, onToggle, onTap, o
 
       {r && (
         <div className={styles.section}>
-          {items.length > 0 && (
-            <div className={styles.chips}>
-              {items.map((it) => (
-                <button key={it.id} type="button" className={cx(styles.chip, it.on && styles.chipOn, it.tooSmall && styles.chipOff)} disabled={it.tooSmall} onClick={() => onToggle(it.id)} aria-pressed={it.on}>
-                  {it.type ? typeLabel(it.type) : slotLabel(it.slot) || '옷'} {it.tooSmall ? '· 너무 작아요' : it.on ? '✓' : ''}
-                </button>
-              ))}
-            </div>
-          )}
           <div className={styles.chips}>
             {!manual && <button type="button" className={cx(styles.chip, styles.chipTool, activeMode === 'tap' && styles.chipToolOn)} onClick={() => setMode(mode === 'tap' ? 'none' : 'tap')} aria-pressed={activeMode === 'tap'}>
               + 빠진 옷 탭해서 추가
