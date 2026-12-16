@@ -2,7 +2,8 @@
 // - 사람 수 · 몸 구간: MediaPipe Pose Landmarker(최대 3명)
 // - 입은 옷 영역: MediaPipe 멀티클래스 셀피 분할(0 배경 · 1 머리 · 2 몸 피부 · 3 얼굴 피부 · 4 옷 · 5 기타)
 // - 옷만 있는 사진: 가장자리 색을 배경으로 보고 나머지를 옷으로 본다(휴대폰의 피사체 분리를 대신하는 간단한 방법)
-// - "무슨 옷인지"(종류 · 넥라인 등)는 분류 모델이 아직 없어 몸 구간 · 맨살 비율로만 짐작하고, 확신을 낮게 둔다(확인 필요).
+// - "무슨 옷인지"(종류)는 짐작하지 않는다. 분류 모델이 없어 짐작하면 대부분 틀렸다(옷만 있는 사진은 모두 '긴팔 티'로 나옴).
+//   입은 사진은 몸 구간(상의 · 하의 · 신발)만 힌트로 남기고, 종류는 R4에서 사용자가 고른다.
 // 기준값(흐림 · 어두움 · 크기)은 설계 규칙처럼 예시이고 실제 사진으로 조정한다.
 import { POSE_MODEL, SEG_MODEL, fileToCanvas, fileset, loader } from '../../../shared/vision/mediapipe.js'
 
@@ -15,7 +16,6 @@ const segmenter = loader('seg', (m) =>
 
 const CLOTHES = 4
 const OTHERS = 5
-const SKIN = 2
 const MIN_SIDE = 160 // 잘라 낸 옷의 짧은 변(원본 기준)이 이보다 작으면 넣지 않는다(설계 규칙 4번)
 const ANALYZE_MAX = 900 // 분석에 쓰는 사진의 긴 변(속도)
 const SOURCE_MAX = 2048 // 잘라 낼 때 쓰는 사진의 긴 변(화질)
@@ -179,24 +179,8 @@ function cropOf(ctx, mask, b) {
   }
 }
 
-// 종류 · 속성 짐작(확신은 낮게). 분류 모델이 들어오면 이 부분을 바꾼다.
-const DENIM_HUE = (hex) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  return b > r + 18 && b > g && r < 150
-}
-function guessOf(slot, color, extra = {}) {
-  if (slot === 'TOP') {
-    const sleeve = extra.sleeve
-    // 소매 길이는 종류(반팔 티 · 긴팔 티)를 고르는 데만 쓴다. 속성으로는 저장하지 않는다
-    return { type: sleeve?.v === 'SHORT' || sleeve?.v === 'SLEEVELESS' ? 'TEE' : 'LONGTEE', typeConf: 0.5, attrs: {} }
-  }
-  if (slot === 'BOTTOM') {
-    if (extra.bareLegs) return { type: 'SHORTS', typeConf: 0.45, attrs: {} }
-    return DENIM_HUE(color.hex) ? { type: 'DENIM', typeConf: 0.55, attrs: {} } : { type: 'SLACKS', typeConf: 0.45, attrs: {} }
-  }
-  if (slot === 'SHOES') return { type: 'SNEAKERS', typeConf: 0.45, attrs: {} }
-  return { type: null, typeConf: 0.3, attrs: {} }
-}
+// 종류는 짐작하지 않는다(type: null → R4에서 꼭 고르는 질문). 분류 모델이 들어오면 여기서 채운다.
+const guessOf = () => ({ type: null, typeConf: 0, attrs: {} })
 
 function makeItem(ctx, mask, slot, extra = {}) {
   const { canvas, W, H } = ctx
@@ -205,7 +189,7 @@ function makeItem(ctx, mask, slot, extra = {}) {
   const data = ctx.data
   const color = colorsOf(data, mask, W, b)
   const shortSide = Math.min(b.x1 - b.x0, b.y1 - b.y0) / canvas.scale
-  const g = slot ? guessOf(slot, color, extra) : { type: null, typeConf: 0.3, attrs: {} }
+  const g = guessOf()
   return {
     id: newId(),
     slot: slot ?? null,
@@ -217,21 +201,6 @@ function makeItem(ctx, mask, slot, extra = {}) {
     on: shortSide >= MIN_SIDE,
     via: extra.via ?? 'auto',
   }
-}
-
-// 팔 · 다리 맨살 비율: 팔꿈치~손목, 무릎~발목 사이 점의 분할 클래스
-function bareRatio(ctx, lm, a, b) {
-  let bare = 0, n = 0
-  for (const side of [0, 1]) {
-    const p = lm[a[side]], q = lm[b[side]]
-    if (!seen(p) || !seen(q)) continue
-    for (const t of [0.3, 0.5, 0.7]) {
-      const c = ctx.catAt((p.x + (q.x - p.x) * t) * ctx.W, (p.y + (q.y - p.y) * t) * ctx.H)
-      if (c === SKIN) bare++
-      if (c === SKIN || c === CLOTHES) n++
-    }
-  }
-  return n >= 2 ? { ratio: bare / n, sides: n / 3 } : null
 }
 
 function wornItems(ctx, person) {
@@ -256,13 +225,9 @@ function wornItems(ctx, person) {
       }
     }
   }
-  const arms = bareRatio(ctx, person.lm, L.el, L.wr)
-  const upper = bareRatio(ctx, person.lm, L.sh, L.el)
-  const sleeve = arms ? { v: upper && upper.ratio > 0.6 ? 'SLEEVELESS' : arms.ratio > 0.6 ? 'SHORT' : 'LONG', conf: arms.sides > 1 ? 0.65 : 0.5 } : null
-  const legs = bareRatio(ctx, person.lm, L.kn, L.an)
   const items = [
-    makeItem(ctx, masks.TOP, 'TOP', { sleeve }),
-    makeItem(ctx, masks.BOTTOM, 'BOTTOM', { bareLegs: legs && legs.ratio > 0.6 }),
+    makeItem(ctx, masks.TOP, 'TOP'),
+    makeItem(ctx, masks.BOTTOM, 'BOTTOM'),
     makeItem(ctx, masks.SHOES, 'SHOES'),
   ].filter(Boolean)
   // 가방 · 모자 등(분할의 "기타")은 넣지 않는다. 개수만 센다.
@@ -283,21 +248,16 @@ function flatMask(ctx) {
   for (let i = 0; i < W * H; i++) if (data[i * 4 + 3] > 128 && dist([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]], bg) > 40) mask[i] = 1
   return mask
 }
-const slotByShape = (b) => {
-  const r = b.h / Math.max(0.001, b.w)
-  return r > 1.35 ? 'BOTTOM' : r < 0.7 ? 'SHOES' : 'TOP'
-}
-
 function analyzeFlat(ctx) {
   const mask = flatMask(ctx)
   const { W, H } = ctx
   const bounds = boundsOf(mask, W, H)
   if (!bounds || bounds.total > W * H * 0.85) return []
-  const slot = slotByShape({ w: (bounds.x1 - bounds.x0) / W, h: (bounds.y1 - bounds.y0) / H })
-  const item = makeItem(ctx, mask, slot)
+  // 옷만 있는 사진은 모양(가로 · 세로 비율)만으로 상의 · 하의 · 아우터를 가를 수 없어 비워 둔다
+  const item = makeItem(ctx, mask, null)
   if (!item || item.tooSmall) return []
   ctx.fg = mask
-  return [{ ...item, typeConf: 0.35 }]
+  return [item]
 }
 
 // ── 공개 함수 ─────────────────────────────────────────────────────────
@@ -424,8 +384,7 @@ export function addByLasso(ctx, points) {
   const use = m > a * 0.3 ? mask : area
   const b = boundsOf(use, W, H)
   const cy = (b.y0 + b.y1) / 2 / H
-  const slot = ctx.main ? bandOf(ctx.main, cy) : slotByShape({ w: (b.x1 - b.x0) / W, h: (b.y1 - b.y0) / H })
+  const slot = ctx.main ? bandOf(ctx.main, cy) : null
   const item = makeItem(ctx, use, slot, { via: 'cut' })
-  if (item) item.typeConf = Math.min(item.typeConf, 0.35)
   return item ?? { error: '조금 더 크게 그려 주세요' }
 }

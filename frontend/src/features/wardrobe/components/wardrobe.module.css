@@ -1933,3 +1933,15 @@
   flex: none;
   background: var(--color-line-soft);
 }
+
+/* 종류 고르기: 상의 · 하의 · 아우터 · 원피스 · 신발 묶음 */
+.typeGroup {
+  display: grid;
+  gap: 4px;
+  margin-top: var(--space-2);
+}
+.typeGroupLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
