@@ -58,6 +58,13 @@ class FittingController {
         return service.createTryOn(me, body);
     }
 
+    /** 코디 한 벌을 내 모델에 한 번에 입히기(C3). 본문 {garmentIds: [...], precise?} */
+    @PostMapping("/api/fitting/outfit-try-ons")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    Map<String, Object> createOutfitTryOn(@AuthenticationPrincipal AuthUser me, @RequestBody Map<String, Object> body) {
+        return service.createOutfitTryOn(me, body);
+    }
+
     @GetMapping("/api/fitting/jobs/{id}")
     Map<String, Object> job(@AuthenticationPrincipal AuthUser me, @PathVariable String id) {
         return service.get(me, id);

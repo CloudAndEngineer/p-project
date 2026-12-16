@@ -16,7 +16,9 @@ import { Button } from '../../../shared/ui/Button.jsx'
 import { Screen, Spacer } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
+import { fittingApi } from '../../avatar/api/fittingApi.js'
 import { resultApi } from '../api/resultApi.js'
+import { MyModelStage } from '../components/MyModelStage.jsx'
 import { CarryAvoid, PhotoCards, WhyPanel } from '../components/OutfitParts.jsx'
 import { FeedbackPanel } from '../components/PollParts.jsx'
 import { useSessionPoll } from '../hooks/useSessionPoll.js'
@@ -112,6 +114,9 @@ export default function ResultPage() {
   const [firstSaveFit, setFirstSaveFit] = useState(null)
   const stageRef = useRef(null)
   const [allowClosetPhotos, setAllowClosetPhotos] = useState(false)
+  // 내 아바타 → [모델 만들기]로 만든 실사 내 모델. 있으면 큰 판에 2D 아바타 대신 세우고 백엔드로 코디를 입힌다
+  const fitting = useQuery({ queryKey: queryKeys.fitting, queryFn: fittingApi.status, retry: false })
+  const myModel = fitting.data?.model ?? null
 
   const session = useQuery({ queryKey: queryKeys.session(sessionId), queryFn: () => resultApi.session(sessionId) })
   // 처음 열 때는 뺀 옷 없이(이번엔 빼기는 이번 추천에만, 다시 열면 원래대로). 같은 화면 안에서는 캐시를 그대로 쓴다.
@@ -288,6 +293,9 @@ export default function ResultPage() {
         ))}
       </div>
       <div ref={stageRef} role="tabpanel" id="result-stage" aria-labelledby={`result-tab-${fit.rank}`} className={styles.stagePanel}>
+        {myModel ? (
+          <MyModelStage model={myModel} items={photoItems} height={296} radius={8} className={styles.stageMain} alt={`${fitName(fit.rank)} 착장 미리보기`} />
+        ) : (
         <AvatarStage
         outfit={outfitOfFit({ ...fit, items: photoItems })}
         garmentReferences={garmentReferences}
@@ -300,6 +308,7 @@ export default function ResultPage() {
         className={styles.stageMain}
         alt={`${fitName(fit.rank)} 착장 미리보기`}
         />
+        )}
       </div>
 
       {/* 아바타 바로 아래: 입은 옷(탭하면 이번엔 빼기) */}
@@ -368,7 +377,7 @@ export default function ResultPage() {
         )}
       </section>
 
-      {import.meta.env.DEV && hasPhotos && !allowClosetPhotos && (
+      {import.meta.env.DEV && !myModel && hasPhotos && !allowClosetPhotos && (
         <Button size="small" variant="outline" onClick={() => setAllowClosetPhotos(true)}>
           옷 사진을 FASHN에 보내 착장에 반영
         </Button>

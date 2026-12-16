@@ -7,5 +7,7 @@ export const fittingApi = {
   createPersonModel: (body) => api.post('/fitting/person-models', body),
   // Legacy compatibility only. Current flow creates a model with consented image references.
   setModelPhoto: (image) => api.put('/fitting/model/photo', { image }),
+  // 코디 한 벌을 내 모델에 한 번에(C3). garmentIds: 사진 있는 내 옷(슬롯마다 한 벌) · precise: 고화질(2k)
+  tryOnOutfit: (body) => api.post('/fitting/outfit-try-ons', body),
   job: (jobId) => api.get(`/fitting/jobs/${jobId}`),
 }

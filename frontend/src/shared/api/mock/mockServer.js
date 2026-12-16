@@ -317,6 +317,30 @@ const routes = [
     save(db)
     return ok(null, 204)
   }],
+  // 코디 한 벌을 한 번에(가짜): 내 모델 위에 사진 있는 옷들을 자리에 맞춰 겹친 그림(실제로 입힌 결과가 아니다). 하루 횟수는 1회
+  ['POST', /^\/fitting\/outfit-try-ons$/, (db, body) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    const email = db.sessionEmail
+    const base = db.fittingModels?.[email]?.imageUrl
+    if (!base) return fail(409, 'MODEL_REQUIRED', '먼저 내 모델을 만들어 주세요')
+    const ids = Array.isArray(body.garmentIds) ? body.garmentIds : []
+    if (ids.length === 0 || ids.length > 5) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { garmentIds: 'REQUIRED' } })
+    const layers = []
+    for (const id of ids) {
+      const g = db.garments.find((x) => String(x.garmentId) === String(id) && x.owner === email)
+      if (!g) return fail(404, 'NOT_FOUND', '옷을 찾을 수 없어요')
+      if (!g.imageUrl) return fail(409, 'GARMENT_PHOTO_REQUIRED', '사진을 붙이면 입혀 볼 수 있어요')
+      if (layers.some((l) => l.slot === g.slot)) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { garmentIds: 'SAME_SLOT' } })
+      layers.push({ slot: g.slot, garmentId: g.garmentId })
+    }
+    if (mockFittingUsedToday(db) >= MOCK_FITTING_LIMIT) return fail(429, 'DAILY_LIMIT', '오늘 입혀 보기를 모두 썼어요. 내일 다시 할 수 있어요')
+    const order = ['BOTTOM', 'TOP', 'ONEPIECE', 'SHOES', 'OUTER']
+    layers.sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot))
+    const jobId = `fit-${newToken()}`
+    db.fittingJobs = { ...(db.fittingJobs ?? {}), [jobId]: { owner: email, kind: 'TRY_ON', createdAt: Date.now(), base, layers, precise: Boolean(body.precise) } }
+    save(db)
+    return ok(mockFittingJobView(db, jobId), 202)
+  }],
   ['GET', /^\/fitting\/jobs\/([^/]+)$/, async (db, _b, [jobId]) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
     const job = db.fittingJobs?.[jobId]
@@ -769,10 +793,29 @@ function mockModelImage() {
     .catch(() => null)
   return mockModelImageJob
 }
+// 가짜 입혀 보기 그림: 내 모델 위에 옷 사진을 자리에 맞춰 겹친다
+const TRY_ON_BOX = { TOP: [62, 92, 76, 80], ONEPIECE: [60, 92, 80, 130], BOTTOM: [66, 170, 68, 90], SHOES: [70, 262, 60, 30], OUTER: [52, 88, 96, 96] }
+function mockTryOnSvg(db, job) {
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+  const parts = job.layers.map((l) => {
+    const g = db.garments.find((x) => String(x.garmentId) === String(l.garmentId))
+    const [x, y, w, h] = TRY_ON_BOX[l.slot] ?? TRY_ON_BOX.TOP
+    return g?.imageUrl ? `<image href="${esc(g.imageUrl)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" opacity="0.92"/>` : ''
+  })
+  return (
+    'data:image/svg+xml;charset=utf-8,' +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><image href="${esc(job.base)}" width="200" height="300" preserveAspectRatio="xMidYMid slice"/>${parts.join('')}<text x="100" y="14" font-size="10" text-anchor="middle" fill="#555">가짜 입혀 보기 · ${job.layers.length}벌 한 번에${job.precise ? ' · 고화질' : ''}</text></svg>`,
+    )
+  )
+}
 function mockFittingJobView(db, jobId, modelImage = null) {
   const job = db.fittingJobs[jobId]
   const elapsedMs = Date.now() - job.createdAt
   const done = elapsedMs >= MOCK_FITTING_MS
+  if (job.kind === 'TRY_ON') {
+    return { jobId, kind: job.kind, status: done ? 'SUCCEEDED' : 'RUNNING', provider: 'fake', imageUrl: done ? mockTryOnSvg(db, job) : null, elapsedMs, error: null }
+  }
   if (done && !job.imageUrl) {
     job.imageUrl = modelImage ?? mockPersonSvg(job.face || job.body)
     db.fittingModels = { ...(db.fittingModels ?? {}), [job.owner]: { imageUrl: job.imageUrl, source: 'GENERATED' } }

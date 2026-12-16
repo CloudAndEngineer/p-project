@@ -56,7 +56,6 @@
   font: inherit;
   text-align: left;
   color: var(--color-ink);
-  cursor: pointer;
 }
 
 .exampleFigures {
@@ -70,6 +69,19 @@
   position: relative;
   display: block;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.exampleFig:focus-visible,
+.exampleMore:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
 }
 
 .bestTag,
@@ -109,9 +121,15 @@
 }
 
 .exampleMore {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: 13px;
   font-weight: 700;
   color: var(--color-ink-muted);
+  cursor: pointer;
 }
 
 /* ── 3단계 ── */

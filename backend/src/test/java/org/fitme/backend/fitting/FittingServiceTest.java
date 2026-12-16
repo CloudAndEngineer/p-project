@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.imageio.ImageIO;
@@ -13,6 +14,7 @@ import org.fitme.backend.TestcontainersConfiguration;
 import org.fitme.backend.auth.AuthUser;
 import org.fitme.backend.auth.UserStore;
 import org.fitme.backend.common.ApiException;
+import org.fitme.backend.wardrobe.ImageStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +32,7 @@ class FittingServiceTest {
     @Autowired FittingService service;
     @Autowired UserStore users;
     @Autowired JdbcClient jdbc;
+    @Autowired ImageStore images;
 
     AuthUser me;
 
@@ -135,6 +138,50 @@ class FittingServiceTest {
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.details().toString()).contains("category"));
         Map<String, Object> shoes = waitDone(service.createTryOn(me, Map.of("garmentImage", png(), "category", "SHOES")));
         assertThat(shoes).containsEntry("status", "SUCCEEDED");
+    }
+
+    long photoGarment(AuthUser who, String slot) throws Exception {
+        String key = images.save(who.userId(), ImageStore.decode(png()));
+        return jdbc.sql("INSERT INTO garment (owner_user_id, owner, source, slot, type, image_key) VALUES (?, 'MINE', 'PHOTO', ?, 'X', ?) RETURNING garment_id")
+                .params(who.userId(), slot, key).query(Long.class).single();
+    }
+
+    @Test
+    void 코디_한_벌을_한_장으로_모아_한_번에_입히고_횟수는_1회다() throws Exception {
+        long top = photoGarment(me, "TOP");
+        long bottom = photoGarment(me, "BOTTOM");
+        long outer = photoGarment(me, "OUTER");
+        assertThatThrownBy(() -> service.createOutfitTryOn(me, Map.of("garmentIds", List.of(top, bottom))))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("MODEL_REQUIRED"));
+
+        service.setModelPhoto(me, Map.of("image", png()));
+        Map<String, Object> job = waitDone(service.createOutfitTryOn(me, Map.of("garmentIds", List.of(top, bottom, outer))));
+        assertThat(job).containsEntry("kind", "TRY_ON").containsEntry("status", "SUCCEEDED");
+        assertThat(service.status(me)).containsEntry("usedToday", 1);
+
+        long top2 = photoGarment(me, "TOP");
+        assertThatThrownBy(() -> service.createOutfitTryOn(me, Map.of("garmentIds", List.of(top, top2))))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.details().toString()).contains("SAME_SLOT"));
+        assertThatThrownBy(() -> service.createOutfitTryOn(me, Map.of("garmentIds", List.of())))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.details().toString()).contains("garmentIds"));
+        long quick = jdbc.sql("INSERT INTO garment (owner_user_id, owner, source, slot, type) VALUES (?, 'MINE', 'QUICK', 'SHOES', 'SNEAKERS') RETURNING garment_id")
+                .param(me.userId()).query(Long.class).single();
+        assertThatThrownBy(() -> service.createOutfitTryOn(me, Map.of("garmentIds", List.of(top, quick))))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("GARMENT_PHOTO_REQUIRED"));
+
+        AuthUser other = new AuthUser(users.create("o-" + UUID.randomUUID() + "@test.fitme", "EMAIL", null, "남", "x", true), "o@t", "USER");
+        service.setModelPhoto(other, Map.of("image", png()));
+        assertThatThrownBy(() -> service.createOutfitTryOn(other, Map.of("garmentIds", List.of(top))))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("NOT_FOUND"));
+    }
+
+    @Test
+    void 코디_지시문은_아우터를_열어_입히고_없는_옷은_원래대로_둔다() {
+        String p = FittingService.outfitPrompt(java.util.Set.of("OUTER", "TOP", "BOTTOM"));
+        assertThat(p).contains("the outerwear, the top, the bottoms", "open at the front over the top", "Keep the original shoes", "Keep the face");
+        assertThat(FittingService.outfitPrompt(java.util.Set.of("ONEPIECE", "SHOES"))).contains("the one-piece, the shoes").doesNotContain("original");
+        String board = OutfitBoard.compose(Map.of("TOP", Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")));
+        assertThat(board).startsWith("data:image/jpeg;base64,");
     }
 
     @Test
