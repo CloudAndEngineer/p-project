@@ -2,11 +2,14 @@ import { GarmentPhotoSample } from '../ui/GarmentPhotoSample.jsx'
 import styles from '../ui/AvatarStage.module.css'
 import { BASE_OUTFIT } from './outfits.js'
 import { usePersonImage } from './usePersonImage.js'
+import { useOutfitTryOn } from './useOutfitTryOn.js'
 
 // 아바타 자리(PRD v5 5-1 · 7장). 2D 부품 그림은 쓰지 않는다(2026-12-16).
 // - 사람: 실사 내 모델이 있으면 그 사진, 없으면 예시 모델 사진(usePersonImage).
-// - 코디: 사람 사진은 옷을 입히지 않은 기본 모습이다. 코디를 입힌 사진은 코디 결과의 MyModelStage(FASHN 입혀 보기)만 만든다.
-//   그래서 기본 옷차림이 아니면 사진 옆에 입을 옷을 견본 옷 사진으로 세로로 보여 준다.
+// - 코디(garments = 내 옷 목록): 이 코디를 내 모델에 입힌 사진(FASHN)이 있으면 그 사진(useOutfitTryOn, 서버가 조합마다 기억).
+//   아직 없으면 입히지 않은 내 모델 옆에 입을 옷을 견본 옷 사진으로 세로로 보이고, tryOn이면 [입혀 보기] 버튼을 둔다.
+//   버튼을 누를 때만 크레딧을 쓴다. 판 전체가 버튼인 작은 칸(홈 · 옷장 목록 · 투표 후보 고르기)은 tryOn을 주지 않는다.
+// - 예시 모델에는 입히지 않는다. 남의 몸에 입힌 사진으로 코디를 판단하지 않게, 견본 옷 사진만 옆에 둔다.
 // - look이 없으면(친구 투표 방문자) 사람 없이 옷만 보인다. 방문자에게는 실사 이미지를 보이지 않는다(result-sharing.md).
 const SLOT_ORDER = ['outer', 'top', 'bottom', 'shoes']
 const SLOT_OF = { outer: 'OUTER', top: 'TOP', bottom: 'BOTTOM', shoes: 'SHOES' }
@@ -50,10 +53,13 @@ function Pieces({ pieces, alone }) {
   )
 }
 
-export function FitAvatar({ outfit, look, width = 120, alt = '아바타 착장', frame = false, controls = true }) {
+export function FitAvatar({ outfit, garments, look, width = 120, alt = '아바타 착장', frame = false, controls = true, tryOn = false }) {
   const showPerson = look != null
   const person = usePersonImage({ enabled: showPerson })
-  const pieces = isBase(outfit) ? [] : outfitPieces(outfit)
+  const own = showPerson && !person.loading && !person.sample
+  const dress = useOutfitTryOn(isBase(outfit) ? [] : garments, { enabled: own })
+  const dressed = own ? dress.imageUrl : null
+  const pieces = dressed || isBase(outfit) ? [] : outfitPieces(outfit)
 
   // 방문자: 사람 없이 견본 옷 사진만
   if (!showPerson) {
@@ -64,26 +70,46 @@ export function FitAvatar({ outfit, look, width = 120, alt = '아바타 착장',
     )
   }
 
-  const image = person.loading ? (
+  const image = person.loading || dress.checking ? (
     <div className={styles.studioPlaceholder} aria-hidden="true" style={frame ? undefined : { width, height: Math.round(width * 1.5) }} />
   ) : (
     <img
       className={frame ? styles.studioPhoto : undefined}
-      src={person.src}
-      alt={person.sample ? `${alt} · 예시 모델` : alt}
+      src={dressed ?? person.src}
+      alt={person.sample ? `${alt} · 예시 모델` : dressed ? alt : pieces.length ? `${alt} · 옷은 아직 입히지 않은 내 모델` : alt}
       draggable="false"
       style={frame ? undefined : { display: 'block', width, height: 'auto', maxWidth: 'none', userSelect: 'none' }}
     />
   )
   if (!frame) return image
+  const canDress = own && !dressed && dress.count > 0
   return (
     <>
       {image}
       <Pieces pieces={pieces} />
-      {controls && !person.loading && (person.sample || pieces.length > 0) && (
+      {canDress && dress.running && (
+        <span className={styles.photoStatus} role="status">
+          {tryOn ? '내 모델에 코디를 입히고 있어요 · 20초 안팎' : '입히는 중'}
+        </span>
+      )}
+      {canDress && !dress.running && tryOn && !dress.checking && (
+        <div className={styles.photoControls}>
+          {controls && (
+            <span role={dress.error ? 'alert' : 'status'} className={styles.photoNote}>
+              {dress.error ?? (dress.samples > 0 ? `옷 ${dress.count}벌을 입혀요 · 사진 없는 옷 ${dress.samples}벌은 견본 옷 사진으로` : `옷 ${dress.count}벌을 입혀요`)}
+            </span>
+          )}
+          <button type="button" onClick={dress.start}>
+            {dress.error ? '다시 입혀 보기' : '입혀 보기'}
+          </button>
+        </div>
+      )}
+      {controls && !person.loading && !(canDress && (tryOn || dress.running)) && (person.sample || pieces.length > 0) && (
         <div className={styles.photoControls}>
           <span role="status" className={styles.photoNote}>
-            {person.sample ? '예시 모델이에요 · 내 아바타를 만들면 바뀌어요' : '옷은 아직 입히지 않은 내 모델이에요'}
+            {person.sample
+              ? pieces.length > 0 ? '예시 모델이에요 · 내 아바타를 만들면 이 코디를 입혀 볼 수 있어요' : '예시 모델이에요 · 내 아바타를 만들면 바뀌어요'
+              : '옷은 아직 입히지 않은 내 모델이에요'}
           </span>
         </div>
       )}

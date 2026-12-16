@@ -134,17 +134,22 @@ public class PollStore {
                 .param(pollId).query(Note.class).list();
     }
 
-    /** 후보 착장: 렌더러가 그리는 모양만(옷 ID · 옷장 정보 없음) */
+    /**
+     * 후보 착장. 방문자: 화면이 그리는 모양(outfit)만(옷 ID · 옷장 정보 없음).
+     * 소유자: 옷 목록(garments)도 준다. 그 코디를 내 모델에 입힌 사진을 찾아 보이는 데 쓴다(2026-12-16).
+     */
     private List<Map<String, Object>> candidateViews(Poll p, boolean owner) {
         List<Map<String, Object>> list = new ArrayList<>();
         for (Candidate c : candidates(p.pollId())) {
             Map<String, Object> v = new LinkedHashMap<>();
             v.put("letter", c.letter());
+            List<Map<String, Object>> items = sessions.outfitItems(p.owner(), c.outfitId());
             if (owner) {
                 v.put("fitId", "F" + c.rankOrder());
                 v.put("best", c.rankOrder() == 1);
+                v.put("garments", items);
             }
-            v.put("outfit", Catalog.outfitOf(sessions.outfitItems(p.owner(), c.outfitId())));
+            v.put("outfit", Catalog.outfitOf(items));
             list.add(v);
         }
         return list;

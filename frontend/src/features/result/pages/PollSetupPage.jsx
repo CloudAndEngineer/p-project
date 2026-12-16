@@ -156,7 +156,7 @@ export default function PollSetupPage() {
                 className={`${styles.pickCard} ${on ? styles.pickCardOn : ''}`}
               >
                 {/* 사진 칸: 결과 화면과 같은 실사 사진(없으면 기본 모델 사진)을 칸에 꽉 차게 */}
-                <AvatarStage outfit={outfitOfFit(f)} look={look} width="100%" height={220} radius={8} frame controls={false} className={styles.pickStage} alt="" />
+                <AvatarStage outfit={outfitOfFit(f)} garments={f.items} look={look} width="100%" height={220} radius={8} frame controls={false} className={styles.pickStage} alt="" />
                 <span className={`${styles.pickBadge} ${on ? styles.pickBadgeOn : ''}`} aria-hidden="true">
                   {on ? LETTERS[i] : ''}
                 </span>

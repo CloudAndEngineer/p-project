@@ -24,7 +24,7 @@ export function CandidateStages({ candidates, look, size, letterOlive = false })
     <div className={styles.cands} style={{ gridTemplateColumns: `repeat(${candidates.length || 2}, minmax(0, 1fr))` }}>
       {candidates.map((c) => (
         <div key={c.letter} className={`${styles.candStage} ${styles.photoCard}`}>
-          <AvatarStage outfit={c.outfit} look={look} width="100%" height={size.height} radius={8} frame controls={false} alt={`${c.letter} 코디`} />
+          <AvatarStage outfit={c.outfit} garments={c.garments} tryOn={look != null} look={look} width="100%" height={size.height} radius={8} frame controls={false} alt={`${c.letter} 코디`} />
           <span className={`${styles.letter} ${letterOlive ? styles.letterOlive : ''}`}>{c.letter}</span>
         </div>
       ))}

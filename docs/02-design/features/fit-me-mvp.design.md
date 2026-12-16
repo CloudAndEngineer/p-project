@@ -103,7 +103,7 @@ PRD 8-1을 따르고, 구현에서 정해진 버전을 적었다.
 | 백엔드 | **Spring Boot 4.1 · Java 21 · Maven**, 모듈형 모놀리스(Spring Modulith) | 확정 (구현) | 권한 규칙 · 트랜잭션 삭제 · 입력 검증을 한 앱에서. 서버는 API와 DB 두 개 |
 | 백엔드 구성 | Spring Web MVC, Spring Security, Bean Validation, **`JdbcClient`(SQL 직접, JPA 엔티티 없음)**, `RestClient`(Open-Meteo · FASHN), Spring Mail(메일 인증) | 확정 (구현) | 표가 단순하고 집계 SQL이 많아 SQL을 직접 쓴다. `pom.xml`에 data-jpa 스타터가 남아 있지만 엔티티는 없다(`ddl-auto: none`) |
 | DB | **PostgreSQL 17** | 확정 | 관계 · CASCADE 삭제 · CHECK · `jsonb` · `text[]` · UUID. 이벤트 로그도 같은 DB에 둔다 |
-| DB 마이그레이션 | **Flyway** (`V1__init.sql` · `V2__email_login_only.sql` · `V3__fitting.sql`) | 확정 (구현) | 스키마를 SQL 파일로 판 관리 |
+| DB 마이그레이션 | **Flyway** (`V1__init.sql` ~ `V6__outfit_try_on_reuse.sql`) | 확정 (구현) | 스키마를 SQL 파일로 판 관리 |
 | 개발 DB | `spring-boot-docker-compose` + `backend/compose.yaml`(postgres:17) | 확정 (구현) | `./mvnw spring-boot:run`이면 DB가 같이 뜬다(Docker Desktop 필요) |
 | 이미지 저장 | 지금: 서버 로컬 디스크(`FITME_STORAGE_DIR`), 권한 확인 뒤 `/api/images/{owner}/{file}`로 내려 준다. 배포: **S3 호환 비공개 버킷 + 만료 주소** | DB 확정 · 저장소 제안 | 저장하는 이미지는 잘라 낸 옷 PNG, 상품 사진, 내 모델 1장, 입혀 본 사진(PRD 8-1). 만료 주소가 아닌 것은 구현과 다름(N-04, 이슈로 고침) |
 | 비동기 작업 | **DB 작업 표(`ai_job`) + 화면 폴링(1.5초)** | 확정 (구현) | 큐 서버 없이 재시도 · 상태 조회. 가상 피팅은 스케줄러 없이 화면이 물어볼 때 제공자에게 확인한다(2.3-4) |
@@ -505,23 +505,30 @@ sequenceDiagram
 
 설명문은 성별·키·체격·피부톤·머리·골격 등 확인된 값으로 만든다. 미입력 성별은 중립이다. 사용자가 입력한 키는 대략적인 비율 힌트로 쓰이며 결과의 실제 키·체형을 보장하지 않는다. 사진 분석 동의 거부·5회 실패 시 기본값을 편집하고 설명문만 보내 생성한다.
 
-#### 2.4-6. 입혀 보기 (PRD 5-1, F-19 제안)
+#### 2.4-6. 입혀 보기 (PRD 5-1, F-19)
+
+코디 한 벌을 내 모델에 한 번에 입힌다(#54). 서버는 내 모델 + 옷 조합마다 결과를 기억하고, 코디가 보이는 화면(코디 결과 · 투표 결과 · 저장한 코디 · 구매 고민)은 그 사진을 다시 쓴다(2026-12-16, V6).
 
 ```mermaid
 sequenceDiagram
-    participant FE as React (C3)
+    participant FE as React (코디 화면)
     participant API as fitting
     participant DB as PostgreSQL
     participant OBJ as 이미지 저장소
     participant FA as FASHN
 
-    Note over FE: 고른 코디의 사진 있는 옷만. 하의 → 상의 → 신발 → 아우터 차례
-    loop 옷마다
-        FE->>API: POST /api/fitting/try-ons {garmentId, precise?}
-        API->>DB: 내 옷 · 사진 있나 (없으면 409 GARMENT_PHOTO_REQUIRED) · 내 모델 있나 (없으면 409 MODEL_REQUIRED) · 오늘 횟수
-        API->>API: 엔진 고르기 (상의 · 하의 · 원피스 v1.6, 신발 · 아우터 · [더 정확하게] Max)
-        API->>FA: tryon (사람 이미지 + 옷 이미지)
-        API->>DB: ai_job (TRY_ON, RUNNING)
+    FE->>API: GET /api/fitting/outfit-try-ons?garmentIds=1,2,3
+    API->>DB: 지금 내 모델(model_key) + 옷 조합(outfit_key)의 RUNNING · SUCCEEDED 작업
+    API-->>FE: {job} 또는 {job: null} (크레딧 안 씀)
+    Note over FE: job이 있으면 그 사진. 없으면 입히지 않은 내 모델 + 견본 옷 사진, 큰 판은 [입혀 보기]
+    FE->>API: POST /api/fitting/outfit-try-ons {garmentIds, sampleImages?: {옷 ID: data URI}}
+    API->>DB: 내 옷 · 슬롯마다 한 벌 · 사진 없는 옷은 sampleImages 필수(없으면 409 GARMENT_PHOTO_REQUIRED) · 내 모델(없으면 409 MODEL_REQUIRED)
+    alt 같은 조합을 이미 입혔거나 입히는 중
+        API-->>FE: 202 그 작업 (새로 보내지 않음, 하루 횟수 그대로)
+    else 처음
+        API->>API: 옷 사진을 한 장(OutfitBoard)으로 모으기, 오늘 횟수 확인
+        API->>FA: tryon-max (내 모델 + 코디 한 장)
+        API->>DB: ai_job (TRY_ON, RUNNING, outfit_key, model_key)
         API-->>FE: 202 작업
         loop 1.5초마다
             FE->>API: GET /api/fitting/jobs/{id}
@@ -530,8 +537,11 @@ sequenceDiagram
     end
 ```
 
-- 앞 옷을 입힌 결과를 다음 옷의 사람 이미지로 쓰려면 화면이 `personImage`로 넘긴다(지금 API는 받는다). 결과를 쌓는 방식은 화면 설계 때 정한다(12장).
-- 사진 없는 옷(빠르게 넣은 옷)은 2D 아바타로만 보인다. 확정 (2026-12-16): 견본 옷 사진(`TEMPLATE` 출처)으로 입힌다.
+- `outfit_key`: 옷 ID 오름차순 + 사진 출처(`p` 내 사진 · `s` 견본 옷 사진). 옷에 사진을 붙이면 다른 조합이다. `model_key`: 입힐 때 쓴 내 모델 이미지 키. 내 모델을 새로 만들면 예전 결과는 쓰지 않는다.
+- 사진 없는 옷(빠르게 넣은 옷)은 화면이 팀 견본 옷 사진의 색을 바꿔 `sampleImages`로 보낸다(2026-12-16 확정).
+- 자동으로 입히지 않는다. 사용자가 [입혀 보기]를 누를 때만 크레딧을 쓴다(2026-12-16. 이전: BEST 자동, PRD 5-2 #1. 팀 확인은 이슈 #56 C4).
+- 내 모델이 없으면(예시 모델) 입히지 않는다. 친구 투표 방문자에게는 입힌 사진을 보이지 않는다(result-sharing.md 8장).
+- [더 정확하게](`precise`)는 같은 조합이어도 새로 입힌다. 옷 하나씩 입히는 `POST /api/fitting/try-ons`는 남아 있지만 화면은 쓰지 않는다.
 
 #### 2.4-7. 이벤트 로그와 관리자 화면 (F-13, F-14)
 
@@ -809,6 +819,8 @@ erDiagram
         text provider_job_id "nullable"
         text result_key "nullable, 결과 이미지"
         timestamptz last_polled_at "nullable"
+        text outfit_key "nullable, 코디 입혀 보기의 옷 조합(V6)"
+        text model_key "nullable, 입힐 때 쓴 내 모델 이미지 키(V6)"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -851,7 +863,7 @@ erDiagram
 | `region` | 광역 → 기초 2단계. 좌표는 시 · 군 · 구청 | 시드. 자기 참조(`parent_code`) | weather.md |
 | `climate_station`, `climate_normal` | Open-Meteo 과거 자료 직전 10년 일평균(지역별) | 시드 없음. 지역을 처음 쓸 때 채우고, 예보 범위 밖이거나 예보를 못 받을 때만 읽는다. `climate_station`은 지금 지역 하나에 한 행(지역 코드 = station_id) | weather.md |
 | `event_log` | 화면 열기와 핵심 동작 | 외래 키 없음. `name`은 서버 허용 목록(PRD 11-2). `props`에 이름 · 이메일 · 사진 · 글을 넣지 않는다. 90일 뒤 원본을 지우고 집계만 남긴다 | F-13, F-14, N-14 |
-| `ai_job` | 오래 걸리는 작업 한 건: 구매 후보 태깅, 내 모델 만들기, 입혀 보기 | `kind` CHECK `TAGGING` · `PERSON_MODEL` · `TRY_ON`. `kind = 'TAGGING'`이면 `garment_id` NOT NULL(CHECK). `provider`(`fake` · `fashn`)와 `provider_job_id`로 제공자에게 결과를 묻는다. `result_key`는 결과 이미지를 우리 저장소로 복사한 키(FASHN 결과 주소는 3일 뒤 지워짐). `last_polled_at`으로 제공자에게 묻는 간격(1.5초)을 지킨다. 하루 횟수(20회, 제안)는 오늘(KST) 만든 `PERSON_MODEL` · `TRY_ON` 행으로 센다 | F-11, F-18, F-19, N-13 |
+| `ai_job` | 오래 걸리는 작업 한 건: 구매 후보 태깅, 내 모델 만들기, 입혀 보기 | `kind` CHECK `TAGGING` · `PERSON_MODEL` · `TRY_ON`. `kind = 'TAGGING'`이면 `garment_id` NOT NULL(CHECK). `provider`(`fake` · `fashn`)와 `provider_job_id`로 제공자에게 결과를 묻는다. `result_key`는 결과 이미지를 우리 저장소로 복사한 키(FASHN 결과 주소는 3일 뒤 지워짐). `last_polled_at`으로 제공자에게 묻는 간격(1.5초)을 지킨다. 코디 입혀 보기는 `outfit_key`(옷 조합) · `model_key`(내 모델)를 적어 같은 조합을 다시 쓴다(V6, 2.4-6). 하루 횟수(20회, 제안)는 오늘(KST) 만든 `PERSON_MODEL` · `TRY_ON` 행으로 센다 | F-11, F-18, F-19, N-13 |
 | `person_model` | 실사 내 모델 한 장 | PK = `user_id`(1:1), `app_user` CASCADE. `source` CHECK `GENERATED` · `PHOTO`(예전에 저장한 전신 사진 원본. 내 모델로 쓰지 않고, 새로 만들면 지운다). 다시 만들면 행을 덮어쓰고 이전 이미지를 지운다. 아바타가 없으면 만들지 않는다 | F-18, PRD 5-1 |
 
 **구현에만 있는 컬럼.** `V1__init.sql`에는 ERD에 없는 `[구현 추가]` 컬럼이 있다: `app_user.password_hash` · `email_verified_at`, `auth_token` 표(메일 인증 · 비밀번호 재설정), `garment.seasons` · `value_sources` · `tag_status` · `client_ref`, `purchase_candidate.created_at`, `style_session.recommended_at`, `weather_result.layers`, `outfit.active`. ERD에 올릴지는 12장에서 정한다. 값이 ERD와 다른 곳도 있다(구현과 다름, 이슈로 고침): `style_session.purpose`는 `RECOMMEND`(ERD `OUTFIT`), `poll.close_mode`는 `AT` · `MANUAL`(ERD `H1` · `H3` · `MIDNIGHT` · `CUSTOM`), `vote.choice`는 `NEITHER`(ERD `NONE`).
@@ -871,6 +883,7 @@ erDiagram
 | `region` | (`parent_code`) | 2단계 필터 |
 | `event_log` | (`occurred_at`), (`name`, `occurred_at`), (`visit_key`, `occurred_at`) | 관리자 화면 집계 · 퍼널 · 90일 삭제 |
 | `ai_job` | (`user_id`, `created_at`) — `ai_job_user_created_idx` | 하루 횟수 세기, 내 작업 찾기 |
+| `ai_job` | (`user_id`, `outfit_key`, `model_key`, `created_at` DESC) WHERE `outfit_key` IS NOT NULL — `ai_job_outfit_idx` | 이미 입힌 코디 찾기(V6) |
 | `person_model` | PK(`user_id`) | 계정당 한 장 |
 
 ### 3.4 v4 ERD에서 바꾼 점
@@ -1579,4 +1592,5 @@ p-project/
 | 0.4.2 | 2026-12-16 | PRD 5-1 기준을 반영: 두 종류 사진 참조·설명문 생성, 사진별 외부 전송 동의, 기본값 및 분석 5회 실패 흐름, 키 추천 신호 | CloudAndEngineer |
 | 0.4.2 | 2026-12-16 | PRD 5-1 · 5-2 확정 변경(MVP 아바타 = 실사 내 모델, 2D 렌더러 · 옷 템플릿 제외, 빠르게 넣은 옷은 견본 옷 사진)을 머리말 안내와 원칙 · 스택 · M0 · 빠르게 넣은 옷 줄에 표시. 테이블(`garment_template` · `avatar`) · API 세부는 팀 결정 뒤 | CloudAndEngineer |
 | 0.4.3 | 2026-12-16 | 아바타 만들기를 4개 화면(1-1 · 1-4 · 1-8 · 1-10)으로 줄임, 화면을 떠나도 내 모델 작업을 끝내는 서버 확인(`background-poll-ms`), `personJob` · `MODEL_IN_PROGRESS` 추가 | ji-hyeon-im |
+| 0.4.5 | 2026-12-16 | 코디 입혀 보기 결과를 다시 씀: `ai_job.outfit_key` · `model_key`(V6), `GET /api/fitting/outfit-try-ons` 추가, `POST`에 `sampleImages`(사진 없는 옷은 견본 옷 사진) · 같은 조합은 새로 보내지 않음, 투표 소유자 후보에 `garments`. 2.4-6을 코디 한 벌 방식으로 다시 씀 |
 | 0.4.4 | 2026-12-16 | 2D 부품 아바타 코드 삭제(아바타 자리는 실사 내 모델 → 예시 모델 사진), 아바타 표에서 얼굴형 · 눈 · 쌍꺼풀 · 눈썹 · 입 · 테 색 · 컷 · 펌 · 묶음 · 부위 보정 칸 삭제(V5), `PUT /api/me/avatar` 예시 갱신, 만들 수 없는 실패(하루 횟수 · 서비스 불가)는 예시 모델로 이어 감 |

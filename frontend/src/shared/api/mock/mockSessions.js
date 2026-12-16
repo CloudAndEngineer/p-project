@@ -86,7 +86,7 @@ export function seedDemoSessions(db, email, now = Date.now()) {
       createdAt: iso(p.createdAt),
       closesAt: iso(p.closesAt),
       closedAt: p.status === 'CLOSED' ? iso(p.closesAt) : null,
-      candidates: session.fits.slice(0, 2).map((fit, i) => ({ letter: 'AB'[i], fitId: fit.fitId, best: fit.rank === 1, outfit: outfitOfFit(fit) })),
+      candidates: session.fits.slice(0, 2).map((fit, i) => ({ letter: 'AB'[i], fitId: fit.fitId, best: fit.rank === 1, outfit: outfitOfFit(fit), garments: fit.items })),
       votes: p.votes,
       notes: p.notes.map((n, i) => ({ noteId: `n-${spec.id}-${i}`, voter: Object.keys(p.votes)[i] ?? 'demo-v0', text: n.text, createdAt: iso(now - n.ago) })),
       notesSent: {},

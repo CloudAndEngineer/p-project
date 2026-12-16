@@ -48,7 +48,7 @@ function SavedRow({ item, look, onOpen }) {
   return (
     <li>
       <button type="button" className={styles.row} onClick={onOpen} aria-label={`${title}, ${day} 저장한 코디 보기`}>
-        <AvatarStage outfit={outfitOf(item.garments ?? [], BASE_OUTFIT)} look={look} width={60} height={80} radius={8} frame controls={false} className={styles.photoTile} alt="" />
+        <AvatarStage outfit={outfitOf(item.garments ?? [], BASE_OUTFIT)} garments={item.garments} look={look} width={60} height={80} radius={8} frame controls={false} className={styles.photoTile} alt="" />
         <span className={styles.rowText}>
           <b className={styles.rowTitle}>{title}</b>
           <span className={styles.rowMeta}>{day}</span>

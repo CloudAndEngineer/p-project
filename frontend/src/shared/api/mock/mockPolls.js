@@ -94,7 +94,8 @@ export function ownerPollView(poll) {
     status: poll.status,
     closesAt: poll.closesAt,
     closedAt: poll.closedAt,
-    candidates: poll.candidates.map(({ letter, fitId, best, outfit }) => ({ letter, fitId, best, outfit })),
+    // 소유자만 옷 목록(garments)도 받는다: 그 코디를 입힌 내 모델 사진을 찾는 데 쓴다
+    candidates: poll.candidates.map(({ letter, fitId, best, outfit, garments }) => ({ letter, fitId, best, outfit, garments: garments ?? [] })),
     participantCount: Object.keys(poll.votes).length,
     result: poll.status === 'CLOSED' ? tally(poll) : null,
     notes: [...poll.notes].reverse().map(noteView),

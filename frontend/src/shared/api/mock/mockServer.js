@@ -320,23 +320,42 @@ const routes = [
     const email = db.sessionEmail
     const base = db.fittingModels?.[email]?.imageUrl
     if (!base) return fail(409, 'MODEL_REQUIRED', '먼저 내 모델을 만들어 주세요')
-    const ids = Array.isArray(body.garmentIds) ? body.garmentIds : []
-    if (ids.length === 0 || ids.length > 5) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { garmentIds: 'REQUIRED' } })
+    const picked = mockOutfitLayers(db, email, body.garmentIds)
+    if (picked.error) return picked.error
+    const samples = body.sampleImages && typeof body.sampleImages === 'object' ? body.sampleImages : {}
     const layers = []
-    for (const id of ids) {
-      const g = db.garments.find((x) => String(x.garmentId) === String(id) && x.owner === email)
-      if (!g) return fail(404, 'NOT_FOUND', '옷을 찾을 수 없어요')
-      if (!g.imageUrl) return fail(409, 'GARMENT_PHOTO_REQUIRED', '사진을 붙이면 입혀 볼 수 있어요')
-      if (layers.some((l) => l.slot === g.slot)) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { garmentIds: 'SAME_SLOT' } })
-      layers.push({ slot: g.slot, garmentId: g.garmentId })
+    for (const l of picked.layers) {
+      // 사진 없는 옷은 화면이 보낸 견본 옷 사진으로 입힌다(백엔드와 같음)
+      if (l.sample) {
+        const src = samples[String(l.garmentId)]
+        if (typeof src !== 'string' || !src.startsWith('data:image/')) return fail(409, 'GARMENT_PHOTO_REQUIRED', '사진을 붙이면 입혀 볼 수 있어요')
+        layers.push({ ...l, src })
+      } else layers.push(l)
+    }
+    const outfitKey = mockOutfitKey(picked.layers)
+    const modelKey = mockModelKey(base)
+    if (!body.precise) {
+      const reused = mockReusableOutfitJob(db, email, outfitKey, modelKey)
+      if (reused) return ok(mockFittingJobView(db, reused), 202)
     }
     if (mockFittingUsedToday(db) >= MOCK_FITTING_LIMIT) return fail(429, 'DAILY_LIMIT', '오늘 입혀 보기를 모두 썼어요. 내일 다시 할 수 있어요')
     const order = ['BOTTOM', 'TOP', 'ONEPIECE', 'SHOES', 'OUTER']
     layers.sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot))
     const jobId = `fit-${newToken()}`
-    db.fittingJobs = { ...(db.fittingJobs ?? {}), [jobId]: { owner: email, kind: 'TRY_ON', createdAt: Date.now(), base, layers, precise: Boolean(body.precise) } }
+    db.fittingJobs = { ...(db.fittingJobs ?? {}), [jobId]: { owner: email, kind: 'TRY_ON', createdAt: Date.now(), base, layers, precise: Boolean(body.precise), outfitKey, modelKey } }
     save(db)
     return ok(mockFittingJobView(db, jobId), 202)
+  }],
+  // 이 코디를 지금 내 모델에 입힌 결과(크레딧을 쓰지 않음). 없으면 job null
+  ['GET', /^\/fitting\/outfit-try-ons\?(.*)$/, (db, _b, [query]) => {
+    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
+    const email = db.sessionEmail
+    const ids = (new URLSearchParams(query).get('garmentIds') ?? '').split(',').filter(Boolean)
+    const picked = mockOutfitLayers(db, email, ids)
+    if (picked.error) return picked.error
+    const base = db.fittingModels?.[email]?.imageUrl
+    const jobId = base ? mockReusableOutfitJob(db, email, mockOutfitKey(picked.layers), mockModelKey(base)) : null
+    return ok({ job: jobId ? mockFittingJobView(db, jobId) : null })
   }],
   ['GET', /^\/fitting\/jobs\/([^/]+)$/, async (db, _b, [jobId]) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
@@ -584,7 +603,7 @@ const routes = [
       question: body.question.trim(), status: 'OPEN', createdAt: new Date().toISOString(), closesAt: new Date(Date.parse(body.closesAt)).toISOString(), closedAt: null,
       candidates: body.fitIds.map((fitId, i) => {
         const fit = s.fits.find((x) => x.fitId === fitId)
-        return { letter: 'ABC'[i], fitId, best: fit.rank === 1, outfit: outfitOfFit(fit) }
+        return { letter: 'ABC'[i], fitId, best: fit.rank === 1, outfit: outfitOfFit(fit), garments: fit.items }
       }),
       votes: {}, notes: [], notesSent: {},
     }
@@ -783,12 +802,33 @@ function mockModelImage() {
 }
 // 가짜 입혀 보기 그림: 내 모델 위에 옷 사진을 자리에 맞춰 겹친다
 const TRY_ON_BOX = { TOP: [62, 92, 76, 80], ONEPIECE: [60, 92, 80, 130], BOTTOM: [66, 170, 68, 90], SHOES: [70, 262, 60, 30], OUTER: [52, 88, 96, 96] }
+// 코디 옷 확인(내 옷 · 슬롯마다 한 벌). sample: 사진이 없어 견본 옷 사진으로 입힐 옷
+function mockOutfitLayers(db, email, garmentIds) {
+  const ids = Array.isArray(garmentIds) ? garmentIds : []
+  if (ids.length === 0 || ids.length > 5) return { error: fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { garmentIds: 'REQUIRED' } }) }
+  const layers = []
+  for (const id of ids) {
+    const g = db.garments.find((x) => String(x.garmentId) === String(id) && x.owner === email)
+    if (!g) return { error: fail(404, 'NOT_FOUND', '옷을 찾을 수 없어요') }
+    if (layers.some((l) => l.slot === g.slot)) return { error: fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { garmentIds: 'SAME_SLOT' } }) }
+    layers.push({ slot: g.slot, garmentId: g.garmentId, sample: !g.imageUrl })
+  }
+  return { layers }
+}
+const mockOutfitKey = (layers) => [...layers].sort((a, b) => Number(a.garmentId) - Number(b.garmentId)).map((l) => `${l.garmentId}${l.sample ? 's' : 'p'}`).join('-')
+const mockModelKey = (imageUrl) => `${imageUrl.length}:${imageUrl.slice(-40)}`
+function mockReusableOutfitJob(db, email, outfitKey, modelKey) {
+  const mine = Object.entries(db.fittingJobs ?? {}).filter(([, j]) => j.owner === email && j.kind === 'TRY_ON' && j.outfitKey === outfitKey && j.modelKey === modelKey)
+  if (!mine.length) return null
+  return mine.reduce((a, b) => (b[1].createdAt > a[1].createdAt ? b : a))[0]
+}
 function mockTryOnSvg(db, job) {
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
   const parts = job.layers.map((l) => {
     const g = db.garments.find((x) => String(x.garmentId) === String(l.garmentId))
     const [x, y, w, h] = TRY_ON_BOX[l.slot] ?? TRY_ON_BOX.TOP
-    return g?.imageUrl ? `<image href="${esc(g.imageUrl)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" opacity="0.92"/>` : ''
+    const src = l.src ?? g?.imageUrl
+    return src ? `<image href="${esc(src)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" opacity="0.92"/>` : ''
   })
   return (
     'data:image/svg+xml;charset=utf-8,' +

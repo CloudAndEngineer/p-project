@@ -1,5 +1,6 @@
 package org.fitme.backend.fitting;
 
+import java.util.List;
 import java.util.Map;
 import org.fitme.backend.auth.AuthUser;
 import org.springframework.http.HttpStatus;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -50,11 +52,17 @@ class FittingController {
         return service.createTryOn(me, body);
     }
 
-    /** 코디 한 벌을 내 모델에 한 번에 입히기(C3). 본문 {garmentIds: [...], precise?} */
+    /** 코디 한 벌을 내 모델에 한 번에 입히기(C3). 본문 {garmentIds: [...], sampleImages?: {옷 ID: data URI}, precise?}. 이미 입힌 조합이면 그 작업을 돌려준다 */
     @PostMapping("/api/fitting/outfit-try-ons")
     @ResponseStatus(HttpStatus.ACCEPTED)
     Map<String, Object> createOutfitTryOn(@AuthenticationPrincipal AuthUser me, @RequestBody Map<String, Object> body) {
         return service.createOutfitTryOn(me, body);
+    }
+
+    /** 이 코디(옷 ID 쉼표 목록)를 지금 내 모델에 입힌 결과. {job: 작업 | null}. 크레딧을 쓰지 않는다 */
+    @GetMapping("/api/fitting/outfit-try-ons")
+    Map<String, Object> findOutfitTryOn(@AuthenticationPrincipal AuthUser me, @RequestParam List<Long> garmentIds) {
+        return service.findOutfitTryOn(me, garmentIds);
     }
 
     @GetMapping("/api/fitting/jobs/{id}")

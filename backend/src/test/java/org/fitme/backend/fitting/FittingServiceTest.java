@@ -196,6 +196,43 @@ class FittingServiceTest {
     }
 
     @Test
+    void 사진_없는_옷은_견본_옷_사진으로_입히고_같은_코디는_다시_보내지_않는다() throws Exception {
+        long top = photoGarment(me, "TOP");
+        long shoes = jdbc.sql("INSERT INTO garment (owner_user_id, owner, source, slot, type) VALUES (?, 'MINE', 'QUICK', 'SHOES', 'SNEAKERS') RETURNING garment_id")
+                .param(me.userId()).query(Long.class).single();
+        // 내 모델이 없으면 결과도 없다(화면은 예시 모델)
+        assertThat(service.findOutfitTryOn(me, List.of(top, shoes))).containsEntry("job", null);
+
+        storedModel(me, "GENERATED");
+        assertThat(service.findOutfitTryOn(me, List.of(top, shoes))).containsEntry("job", null);
+        Map<String, Object> body = Map.of("garmentIds", List.of(shoes, top), "sampleImages", Map.of(String.valueOf(shoes), png()));
+        Map<String, Object> job = waitDone(service.createOutfitTryOn(me, body));
+        assertThat(job).containsEntry("status", "SUCCEEDED");
+        assertThat(service.status(me)).containsEntry("usedToday", 1);
+
+        // 같은 조합(순서만 다름)은 새로 보내지 않고 그 결과를 돌려준다. 하루 횟수도 그대로
+        Map<String, Object> again = service.createOutfitTryOn(me, Map.of("garmentIds", List.of(top, shoes), "sampleImages", Map.of(String.valueOf(shoes), png())));
+        assertThat(again).containsEntry("jobId", job.get("jobId"));
+        assertThat(service.status(me)).containsEntry("usedToday", 1);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> found = (Map<String, Object>) service.findOutfitTryOn(me, List.of(top, shoes)).get("job");
+        assertThat(found).containsEntry("jobId", job.get("jobId")).containsEntry("imageUrl", job.get("imageUrl"));
+        // 다른 조합은 결과가 없다
+        assertThat(service.findOutfitTryOn(me, List.of(top))).containsEntry("job", null);
+        // 견본 사진이 이상하면 거절
+        assertThatThrownBy(() -> service.createOutfitTryOn(me, Map.of("garmentIds", List.of(shoes), "sampleImages", Map.of(String.valueOf(shoes), "data:image/gif;base64,R0lGOD"))))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.details().toString()).contains("sampleImages"));
+
+        // 내 모델을 새로 만들면 예전 결과는 쓰지 않는다
+        jdbc.sql("DELETE FROM person_model WHERE user_id = ?").param(me.userId()).update();
+        storedModel(me, "GENERATED");
+        assertThat(service.findOutfitTryOn(me, List.of(top, shoes))).containsEntry("job", null);
+        Map<String, Object> fresh = service.createOutfitTryOn(me, body);
+        assertThat(fresh.get("jobId")).isNotEqualTo(job.get("jobId"));
+        assertThat(service.status(me)).containsEntry("usedToday", 2);
+    }
+
+    @Test
     void 코디_지시문은_아우터를_열어_입히고_없는_옷은_원래대로_둔다() {
         String p = FittingService.outfitPrompt(java.util.Set.of("OUTER", "TOP", "BOTTOM"));
         assertThat(p).contains("the outerwear, the top, the bottoms", "open at the front over the top", "Keep the original shoes", "Keep the face");
