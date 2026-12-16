@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,24 +25,17 @@ class FittingController {
         this.service = service;
     }
 
-    /** 제공자(fake · fashn) · 오늘 쓴 횟수 · 내 모델 */
+    /** 제공자(fake · fashn) · 오늘 쓴 횟수 · 내 모델 · 최근 내 모델 만들기 작업(personJob) */
     @GetMapping("/api/fitting/status")
     Map<String, Object> status(@AuthenticationPrincipal AuthUser me) {
         return service.status(me);
     }
 
-    /** ① 값으로 · ③ 얼굴 참고로 내 모델 만들기 */
+    /** 값 설명문 + 동의한 얼굴 · 전신 참조로 내 모델 만들기 */
     @PostMapping("/api/fitting/person-models")
     @ResponseStatus(HttpStatus.ACCEPTED)
     Map<String, Object> createPersonModel(@AuthenticationPrincipal AuthUser me, @RequestBody(required = false) Map<String, Object> body) {
         return service.createPersonModel(me, body == null ? Map.of() : body);
-    }
-
-    /** Legacy compatibility endpoint; current clients use person-model generation with consented references. */
-    @Deprecated
-    @PutMapping("/api/fitting/model/photo")
-    Map<String, Object> setModelPhoto(@AuthenticationPrincipal AuthUser me, @RequestBody Map<String, Object> body) {
-        return service.setModelPhoto(me, body);
     }
 
     @DeleteMapping("/api/fitting/model")

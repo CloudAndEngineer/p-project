@@ -12,4 +12,5 @@ export const queryKeys = {
   poll: (sessionId) => ['sessions', sessionId, 'poll'],
   savedOutfits: ['me', 'saved-outfits'],
   fitting: ['me', 'fitting'],
+  personJob: (id) => ['me', 'person-job', id ?? null],
 }

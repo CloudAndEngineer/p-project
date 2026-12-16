@@ -66,6 +66,7 @@ fitme:
     daily-limit: ${FITTING_DAILY_LIMIT:20}
     poll-interval-ms: 1500
     timeout-ms: 180000
+    background-poll-ms: 5000 # 화면을 떠난 사용자의 작업 결과도 서버가 확인해 저장한다
     fake-delay-ms: 2000
 
 management:

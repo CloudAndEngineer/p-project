@@ -7,6 +7,7 @@ import { ADMIN_PERIODS, adminSummary } from './mockAdmin.js'
 import { applyTagEdit, garmentView, isCropImage, isMockColor, isMockType, newCandidate, newRegistered, recommendForCandidate, recommendForSession, runMockTagging, seedGarments, validateRegistered } from './mockGarments.js'
 import { NOTE_MAX, NOTES_PER_VOTER, outfitOfFit, ownerPollView, pollInputErrors, refreshPoll, seedPolls, visitorPollView, voteInputError } from './mockPolls.js'
 import { seedDemoSessions } from './mockSessions.js'
+import SAMPLE_MODEL from '../../../assets/avatar/sample-model.jpg'
 
 const DB_KEY = 'fitme-mock-db'
 // 운영자 시드 계정(관리자 A-1). README에 적어 둔다.
@@ -55,6 +56,8 @@ function load() {
       for (const g of db.garments) {
         if (g.source === 'OWNED' && g.tagStatus === 'DONE' && !g.imageUrl && !g.entry) g.entry = 'QUICK'
       }
+      // 예전에 전신 사진 원본을 그대로 저장한 내 모델은 지운다(이제는 사진을 참고해 새로 만든다, #53)
+      for (const [email, model] of Object.entries(db.fittingModels ?? {})) if (model.source === 'PHOTO') delete db.fittingModels[email]
       // 친구 투표 v6 이전의 공유 데이터면 예시 투표로 바꾼다
       if (!db.polls) Object.assign(db, seedPolls())
       // 최근 코디 목록(코디 탭)을 보여 줄 예시 세션이 없던 가짜 DB면 채운다
@@ -274,12 +277,10 @@ const routes = [
 
   ['PUT', /^\/me\/avatar$/, (db, body) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
-    // avatar.md 1-7(v5): 키 140~200, 보정값 −1·0·+1, 모르는 코드면 400
+    // avatar.md 1-7(v5): 키 140~200. 얼굴형 · 부위 보정 등 지운 칸은 받지 않는다(DB V5)
     const fieldErrors = {}
     const h = body?.body?.heightCm
     if (h != null && !(Number.isInteger(h) && h >= 140 && h <= 200)) fieldErrors['body.heightCm'] = '키는 140~200cm로 입력해 주세요'
-    for (const [k, n] of Object.entries(body?.body?.adjustments ?? {})) if (!(Number.isInteger(n) && n >= -1 && n <= 1)) fieldErrors['body.adjustments.' + k] = '보정값은 −1~+1이에요'
-    if (!['OVAL', 'ROUND', 'LONG', 'SQUARE', 'INVERTED_TRIANGLE'].includes(body?.parts?.faceShape)) fieldErrors['parts.faceShape'] = '모르는 얼굴형이에요'
     if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
     const acc = db.accounts[db.sessionEmail]
     acc.hasAvatar = true
@@ -289,13 +290,16 @@ const routes = [
   }],
 
   // 실사 내 모델(PRD v5 5-1, 백엔드 fitting 모듈). 가짜 제공자: 크레딧 없이 3초 뒤에 결과를 돌려준다.
-  ['GET', /^\/fitting\/status$/, (db) => {
+  ['GET', /^\/fitting\/status$/, async (db) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
-    return ok({ provider: 'fake', dailyLimit: MOCK_FITTING_LIMIT, usedToday: mockFittingUsedToday(db), model: db.fittingModels?.[db.sessionEmail] ?? null })
+    const personJob = await mockLatestPersonJob(db) // 끝났으면 내 모델까지 저장한다(서버가 화면과 상관없이 저장하는 것과 같다)
+    save(db)
+    return ok({ provider: 'fake', dailyLimit: MOCK_FITTING_LIMIT, usedToday: mockFittingUsedToday(db), model: db.fittingModels?.[db.sessionEmail] ?? null, personJob })
   }],
-  ['POST', /^\/fitting\/person-models$/, (db, body) => {
+  ['POST', /^\/fitting\/person-models$/, async (db, body) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
     if (!db.accounts[db.sessionEmail].hasAvatar) return fail(409, 'AVATAR_REQUIRED', '먼저 아바타를 만들어 주세요')
+    if ((await mockLatestPersonJob(db))?.status === 'RUNNING') return fail(409, 'MODEL_IN_PROGRESS', '아바타를 이미 만들고 있어요. 끝나면 다시 만들 수 있어요')
     if (mockFittingUsedToday(db) >= MOCK_FITTING_LIMIT) return fail(429, 'DAILY_LIMIT', '오늘 입혀 보기를 모두 썼어요. 내일 다시 할 수 있어요')
     if (body.faceReference != null && !/^data:image\/(jpeg|png|webp);base64,/.test(body.faceReference)) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { faceReference: 'IMAGE_FORMAT' } })
     if (body.imageReference != null && !/^data:image\/(jpeg|png|webp);base64,/.test(body.imageReference)) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { imageReference: 'IMAGE_FORMAT' } })
@@ -303,13 +307,6 @@ const routes = [
     db.fittingJobs = { ...(db.fittingJobs ?? {}), [jobId]: { owner: db.sessionEmail, kind: 'PERSON_MODEL', face: Boolean(body.faceReference), body: Boolean(body.imageReference), createdAt: Date.now() } }
     save(db)
     return ok(mockFittingJobView(db, jobId), 202)
-  }],
-  ['PUT', /^\/fitting\/model\/photo$/, (db, body) => {
-    if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
-    if (!/^data:image\/(jpeg|png|webp);base64,/.test(body.image ?? '')) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { image: 'IMAGE_FORMAT' } })
-    db.fittingModels = { ...(db.fittingModels ?? {}), [db.sessionEmail]: { imageUrl: body.image, source: 'PHOTO' } }
-    save(db)
-    return ok(db.fittingModels[db.sessionEmail])
   }],
   ['DELETE', /^\/fitting\/model$/, (db) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
@@ -764,33 +761,24 @@ const mockFittingUsedToday = (db) => {
   start.setHours(0, 0, 0, 0)
   return Object.values(db.fittingJobs ?? {}).filter((j) => j.owner === db.sessionEmail && j.createdAt >= start.getTime()).length
 }
-// 가짜 사람 모델 그림(실제 사람 이미지가 아니다)
-const mockPersonSvg = (face) =>
-  'data:image/svg+xml;charset=utf-8,' +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><rect width="200" height="300" fill="#eeeeec"/><circle cx="100" cy="62" r="28" fill="#c9b7a3"/><rect x="66" y="98" width="68" height="92" rx="18" fill="#fafafa"/><rect x="70" y="186" width="26" height="90" rx="10" fill="#8c8c8c"/><rect x="104" y="186" width="26" height="90" rx="10" fill="#8c8c8c"/><text x="100" y="294" font-size="11" text-anchor="middle" fill="#777">가짜 내 모델${face ? ' · 얼굴 참고' : ''}</text></svg>`,
-  )
-// 개발 서버에 이미 만든 기본 모델 사진(scripts/fashn-model.mjs)이 있으면 그 사진을 내 모델로 다시 쓴다(크레딧 없음).
-// 가짜 DB(localStorage)에 넣을 수 있게 작게 줄인다.
+// 가짜 내 모델: 예시 모델 사진(팀이 FASHN으로 만든 가상 인물)을 가짜 DB(localStorage)에 넣을 수 있게 작게 줄여 쓴다(크레딧 없음).
+// 2D 그림은 쓰지 않는다(2026-12-16). 그림을 못 만들면(테스트 환경 등) 사진 주소를 그대로 쓴다.
 let mockModelImageJob
 function mockModelImage() {
-  if (!import.meta.env.DEV || typeof document === 'undefined') return Promise.resolve(null)
-  mockModelImageJob ??= fetch('/__fitme/model-photo')
-    .then((response) => (response.ok ? response.json() : null))
-    .then((data) => (data?.image ? new Promise((resolve) => {
-      const image = new Image()
-      image.onload = () => {
-        const scale = Math.min(1, 720 / image.naturalHeight)
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.round(image.naturalWidth * scale)
-        canvas.height = Math.round(image.naturalHeight * scale)
-        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
-        resolve(canvas.toDataURL('image/jpeg', 0.85))
-      }
-      image.onerror = () => resolve(null)
-      image.src = data.image
-    }) : null))
-    .catch(() => null)
+  if (typeof document === 'undefined') return Promise.resolve(SAMPLE_MODEL)
+  mockModelImageJob ??= new Promise((resolve) => {
+    const image = new Image()
+    image.onload = () => {
+      const scale = Math.min(1, 720 / image.naturalHeight)
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(image.naturalWidth * scale)
+      canvas.height = Math.round(image.naturalHeight * scale)
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+      resolve(canvas.toDataURL('image/jpeg', 0.85))
+    }
+    image.onerror = () => resolve(SAMPLE_MODEL)
+    image.src = SAMPLE_MODEL
+  })
   return mockModelImageJob
 }
 // 가짜 입혀 보기 그림: 내 모델 위에 옷 사진을 자리에 맞춰 겹친다
@@ -817,10 +805,16 @@ function mockFittingJobView(db, jobId, modelImage = null) {
     return { jobId, kind: job.kind, status: done ? 'SUCCEEDED' : 'RUNNING', provider: 'fake', imageUrl: done ? mockTryOnSvg(db, job) : null, elapsedMs, error: null }
   }
   if (done && !job.imageUrl) {
-    job.imageUrl = modelImage ?? mockPersonSvg(job.face || job.body)
+    job.imageUrl = modelImage ?? SAMPLE_MODEL
     db.fittingModels = { ...(db.fittingModels ?? {}), [job.owner]: { imageUrl: job.imageUrl, source: 'GENERATED' } }
   }
   return { jobId, kind: job.kind, status: done ? 'SUCCEEDED' : 'RUNNING', provider: 'fake', imageUrl: done ? job.imageUrl : null, elapsedMs, error: null }
+}
+async function mockLatestPersonJob(db) {
+  const mine = Object.entries(db.fittingJobs ?? {}).filter(([, j]) => j.owner === db.sessionEmail && j.kind === 'PERSON_MODEL')
+  if (!mine.length) return null
+  const [jobId] = mine.reduce((a, b) => (b[1].createdAt > a[1].createdAt ? b : a))
+  return mockFittingJobView(db, jobId, await mockModelImage())
 }
 const pollOfSession = (db, sessionId) => Object.values(db.polls).find((p) => p.sessionId === sessionId) ?? null
 const pollOfShare = (db, token) => (Object.hasOwn(db.shares, token) ? db.polls[db.shares[token]] ?? null : null)

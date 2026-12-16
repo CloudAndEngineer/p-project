@@ -113,7 +113,6 @@ export default function ResultPage() {
   // 첫 저장 안내는 그 저장을 한 코디(fitId)에만, 그 화면에서만 보인다(탭 전환 · 해제 후 재저장 · 다시 열기에는 안 보임)
   const [firstSaveFit, setFirstSaveFit] = useState(null)
   const stageRef = useRef(null)
-  const [allowClosetPhotos, setAllowClosetPhotos] = useState(false)
   // 내 아바타 → [모델 만들기]로 만든 실사 내 모델. 있으면 큰 판에 2D 아바타 대신 세우고 백엔드로 코디를 입힌다
   const fitting = useQuery({ queryKey: queryKeys.fitting, queryFn: fittingApi.status, retry: false })
   const myModel = fitting.data?.model ?? null
@@ -211,11 +210,6 @@ export default function ResultPage() {
     ...closetById.get(g.garmentId),
     imageUrl: closetById.get(g.garmentId)?.imageUrl ?? g.imageUrl,
   }))
-  const hasPhotos = photoItems.some((item) => item.imageUrl)
-  // 실사 착장: 코디의 옷을 모두 아바타(기본 모델)에게 입힌다. 등록한 옷 사진은 [옷 사진을 FASHN에 보내 착장에 반영]에 동의했을 때만 보내고,
-  // 그 전에는 같은 종류 · 색의 참고 이미지로 입힌다(사진 없이 넣은 옷과 같은 방식).
-  const garmentReferences = photoItems
-    .map(({ type, slot, colorHex, imageUrl }) => ({ type, slot, color: colorHex, imageUrl: allowClosetPhotos ? imageUrl : undefined }))
   const few = r.fits.length < 3 ? fewFitsHint(r.fits.length, closet.items) : null
   const pickedItem = photoItems.find((g) => g.garmentId === picked) ?? null
   const isSaved = (saved.data?.items ?? []).some((o) => o.sessionId === sessionId && o.rank === fit.rank && sameItems(o, fit))
@@ -298,12 +292,10 @@ export default function ResultPage() {
         ) : (
         <AvatarStage
         outfit={outfitOfFit({ ...fit, items: photoItems })}
-        garmentReferences={garmentReferences}
         look={look}
         height={296}
         radius={8}
         frame
-        autoGenerate
         light
         className={styles.stageMain}
         alt={`${fitName(fit.rank)} 착장 미리보기`}
@@ -377,11 +369,6 @@ export default function ResultPage() {
         )}
       </section>
 
-      {import.meta.env.DEV && !myModel && hasPhotos && !allowClosetPhotos && (
-        <Button size="small" variant="outline" onClick={() => setAllowClosetPhotos(true)}>
-          옷 사진을 FASHN에 보내 착장에 반영
-        </Button>
-      )}
       <section className={styles.resultDetails} aria-label="코디 참고 사항">
         <CarryAvoid carry={carry} avoid={avoid} weather={r.weather} />
         {/* 모자란 정보 안내(겉옷 없음 등)만 한 줄씩. '추천에 반영한 조건' 카드는 두지 않는다(원하는 핏은 [왜 이 코디예요?]에 있음) */}

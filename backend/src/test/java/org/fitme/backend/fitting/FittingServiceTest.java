@@ -26,7 +26,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(properties = {
         "fitme.fitting.provider=fake", "fitme.fitting.fake-delay-ms=0",
-        "fitme.fitting.poll-interval-ms=0", "fitme.fitting.daily-limit=3"})
+        "fitme.fitting.poll-interval-ms=0", "fitme.fitting.background-poll-ms=3600000", "fitme.fitting.daily-limit=3"})
 class FittingServiceTest {
 
     @Autowired FittingService service;
@@ -43,7 +43,7 @@ class FittingServiceTest {
     }
 
     void avatar() {
-        jdbc.sql("INSERT INTO avatar (user_id, face_shape, gender, build) VALUES (?, 'OVAL', 'FEMALE', 'REGULAR')").param(me.userId()).update();
+        jdbc.sql("INSERT INTO avatar (user_id, gender, build) VALUES (?, 'FEMALE', 'REGULAR')").param(me.userId()).update();
     }
 
     static String png() throws Exception {
@@ -77,16 +77,36 @@ class FittingServiceTest {
         assertThat(tryOn).containsEntry("kind", "TRY_ON").containsEntry("status", "SUCCEEDED").containsEntry("provider", "fake");
     }
 
-    @Test
-    void 전신_사진을_내_모델로_쓰면_만든_모델_파일을_지운다() throws Exception {
-        avatar();
-        waitDone(service.createPersonModel(me, Map.of()));
-        String generatedKey = jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ?").param(me.userId()).query(String.class).single();
+    /** 내 모델 한 장을 바로 넣는다. source PHOTO는 예전에 전신 사진 원본을 그대로 저장한 행(#53). */
+    String storedModel(AuthUser who, String source) throws Exception {
+        String key = images.save(who.userId(), ImageStore.decode(png()));
+        jdbc.sql("INSERT INTO person_model (user_id, image_key, source) VALUES (?, ?, ?)").params(who.userId(), key, source).update();
+        return key;
+    }
 
-        Map<String, Object> model = service.setModelPhoto(me, Map.of("image", png()));
-        assertThat(model).containsEntry("source", "PHOTO");
-        assertThat(jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ?").param(me.userId()).query(String.class).single())
-                .isNotEqualTo(generatedKey);
+    @Test
+    void 전신_사진을_보내면_원본이_아니라_새로_만든_모델을_저장한다() throws Exception {
+        avatar();
+        String photo = png();
+        Map<String, Object> job = waitDone(service.createPersonModel(me, Map.of("imageReference", photo)));
+        assertThat(job).containsEntry("kind", "PERSON_MODEL").containsEntry("status", "SUCCEEDED");
+        String key = jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ? AND source = 'GENERATED'").param(me.userId()).query(String.class).single();
+        assertThat(images.read(key)).isNotEqualTo(ImageStore.decode(photo).bytes());
+    }
+
+    @Test
+    void 예전에_저장한_전신_사진_원본은_내_모델로_쓰지_않고_새로_만들면_지운다() throws Exception {
+        avatar();
+        String oldKey = storedModel(me, "PHOTO");
+        assertThat(service.status(me).get("model")).isNull();
+        assertThatThrownBy(() -> service.createTryOn(me, Map.of("garmentImage", png(), "category", "TOP")))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("MODEL_REQUIRED"));
+
+        waitDone(service.createPersonModel(me, Map.of("imageReference", png())));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> model = (Map<String, Object>) service.status(me).get("model");
+        assertThat(model).containsEntry("source", "GENERATED");
+        assertThat(images.read(oldKey)).isNull();
 
         service.deleteModel(me);
         assertThat(service.status(me).get("model")).isNull();
@@ -110,7 +130,7 @@ class FittingServiceTest {
 
     @Test
     void 사진_없는_옷은_입혀_볼_수_없다() throws Exception {
-        service.setModelPhoto(me, Map.of("image", png()));
+        storedModel(me, "GENERATED");
         long garmentId = jdbc.sql("INSERT INTO garment (owner_user_id, owner, source, slot, type) VALUES (?, 'MINE', 'QUICK', 'TOP', 'TSHIRT') RETURNING garment_id")
                 .param(me.userId()).query(Long.class).single();
         assertThatThrownBy(() -> service.createTryOn(me, Map.of("garmentId", garmentId)))
@@ -133,7 +153,7 @@ class FittingServiceTest {
         assertThat(FittingService.engineFor("OUTER", false)).isEqualTo("MAX");
         assertThat(FittingService.engineFor("TOP", true)).isEqualTo("MAX");
 
-        service.setModelPhoto(me, Map.of("image", png()));
+        storedModel(me, "GENERATED");
         assertThatThrownBy(() -> service.createTryOn(me, Map.of("garmentImage", png())))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.details().toString()).contains("category"));
         Map<String, Object> shoes = waitDone(service.createTryOn(me, Map.of("garmentImage", png(), "category", "SHOES")));
@@ -154,7 +174,7 @@ class FittingServiceTest {
         assertThatThrownBy(() -> service.createOutfitTryOn(me, Map.of("garmentIds", List.of(top, bottom))))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("MODEL_REQUIRED"));
 
-        service.setModelPhoto(me, Map.of("image", png()));
+        storedModel(me, "GENERATED");
         Map<String, Object> job = waitDone(service.createOutfitTryOn(me, Map.of("garmentIds", List.of(top, bottom, outer))));
         assertThat(job).containsEntry("kind", "TRY_ON").containsEntry("status", "SUCCEEDED");
         assertThat(service.status(me)).containsEntry("usedToday", 1);
@@ -170,7 +190,7 @@ class FittingServiceTest {
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("GARMENT_PHOTO_REQUIRED"));
 
         AuthUser other = new AuthUser(users.create("o-" + UUID.randomUUID() + "@test.fitme", "EMAIL", null, "남", "x", true), "o@t", "USER");
-        service.setModelPhoto(other, Map.of("image", png()));
+        storedModel(other, "GENERATED");
         assertThatThrownBy(() -> service.createOutfitTryOn(other, Map.of("garmentIds", List.of(top))))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("NOT_FOUND"));
     }

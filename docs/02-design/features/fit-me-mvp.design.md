@@ -343,13 +343,13 @@ stateDiagram-v2
 ```
 
 - **태깅**(`TAGGING`): 갖고 싶은 옷 상품 사진의 색 · 종류를 서버가 근사한다(옷 분류 모델이 없어 픽셀 규칙, 늘 "확인 필요"). 커밋 뒤 같은 프로세스에서 돈다. `POST /api/jobs/{id}/retry`로 다시 한다.
-- **가상 피팅**(`PERSON_MODEL` · `TRY_ON`): 제출이 성공해야 행을 만든다(제출 거절은 작업이 아니라 요청 오류, 6장). 스케줄러가 없다. 화면이 `GET /api/fitting/jobs/{id}`로 물으면 서버가 `last_polled_at`을 조건부로 고쳐 한 요청만 통과시키고, 그 요청이 제공자에게 결과를 묻는다. 끝나면 결과 이미지를 저장소로 복사해 `result_key`에 적고, `PERSON_MODEL`이면 `person_model`을 바꾼다.
+- **가상 피팅**(`PERSON_MODEL` · `TRY_ON`): 제출이 성공해야 행을 만든다(제출 거절은 작업이 아니라 요청 오류, 6장). 화면이 `GET /api/fitting/jobs/{id}`로 물으면 서버가 `last_polled_at`을 조건부로 고쳐 한 요청만 통과시키고, 그 요청이 제공자에게 결과를 묻는다. 끝나면 결과 이미지를 저장소로 복사해 `result_key`에 적고, `PERSON_MODEL`이면 `person_model`을 바꾼다. 화면을 떠나도 끝나도록 서버가 5초(`fitting.background-poll-ms`)마다 `RUNNING` 작업을 같은 방법으로 확인한다. 먼저 끝낸 쪽만 결과를 남긴다. 내 모델은 동시에 하나만 만든다(`409 MODEL_IN_PROGRESS`).
 - 180초(`fitting.timeout-ms`)가 지나도 `RUNNING`이면 `FAILED`(`AI_TIMEOUT`).
 - 서버를 다른 제공자로 다시 켜면(fake ↔ fashn) 남은 작업은 `FAILED`(`AI_FAILED`).
 
 ### 2.4 Data Flow
 
-#### 2.4-1. 아바타 만들기 (1-1 ~ 1-10)
+#### 2.4-1. 아바타 만들기 (1-1 · 1-4 · 1-8 · 1-10)
 
 ```mermaid
 sequenceDiagram
@@ -360,26 +360,28 @@ sequenceDiagram
     participant API as Spring Boot
     participant DB as PostgreSQL
 
-    U->>FE: 1-1 시작
+    U->>FE: 1-1 얼굴 사진 (선택)
     FE->>LS: 만들던 값이 있나 (F-16)
-    alt 사진으로 만들기
-        FE->>U: 사진 이용 동의 (가입 때 안 했으면, 계정당 한 번)
+    opt 얼굴 사진을 고름
+        FE->>U: 사진 이용 동의 (안 했으면, 계정당 한 번)
         FE->>API: PUT /api/me/photo-consent
-        U->>FE: 얼굴 · 전신 사진 선택
-        FE->>MP: 특징점 · 포즈 · 분할 (기기 안)
-        MP-->>FE: 얼굴형 · 피부톤 · 헤어 · 안경 · 어깨/골반 · 체격 · 체형
-        Note over FE: 사진은 메모리에서만 쓰고 버린다
-    else 사진 없이 직접 고를게요
-        FE->>FE: 기본값으로 1-4
+        FE->>MP: 같은 화면에서 분석 (기기 안)
+        MP-->>FE: 피부톤 · 머리 · 안경 · 퍼스널컬러
     end
-    U->>FE: 1-5 편집 · 1-8 몸 · 1-9 부위 칩
+    U->>FE: 1-4 얼굴 값 확인 · 수정
+    U->>FE: 1-8 성별 · 키 입력, 체격 · 체형 선택
+    opt 사진으로 채우기
+        FE->>MP: 전신 사진 분석 (기기 안)
+        MP-->>FE: 체격 · 체형 (늘 확인 필요)
+    end
     FE->>LS: 화면마다 값 저장 ([나중에 하기] 포함)
-    U->>FE: 1-10 완성
+    U->>FE: 1-10 요약 확인 · 사진별 전송 동의 · [아바타 만들기]
     FE->>API: PUT /api/me/avatar (선택값 + 값 출처)
-    API->>API: 범위 검증 (키 140~200 · 보정 -1~+1 · 얼굴형)
+    API->>API: 범위 검증 (키 140~200)
     API->>DB: avatar upsert
     API-->>FE: 200 아바타
     FE->>LS: 이어 하기 값 지움
+    Note over FE,API: 이어서 내 모델 만들기 (2.4-5)
 ```
 
 #### 2.4-2. 옷 넣기 (R0 · Q1 · Q2 · R1~R6)
@@ -495,6 +497,7 @@ sequenceDiagram
         FE->>API: GET /api/fitting/jobs/{id}
         API->>FA: 결과 확인
     end
+    Note over API,FA: 화면을 떠나면 서버가 5초마다 대신 확인
     API->>OBJ: 결과 이미지 복사
     API->>DB: 작업 완료 · person_model 이미지 갱신
     API-->>FE: 200 완료
@@ -612,25 +615,15 @@ erDiagram
     AVATAR {
         uuid user_id PK, FK "계정당 1개"
         text gender "FEMALE MALE NONE"
-        text face_shape "5종"
         text skin_tone "SHADE_13 ~ SHADE_25, UNKNOWN"
         text personal_color "4계절, UNKNOWN"
-        text eyes
-        boolean double_eyelid
-        text eyebrows
-        text mouth
         text glasses "NONE 포함"
-        text glasses_color "nullable"
         text hair_length "5단계"
-        text hair_cut
-        text hair_perm
-        text hair_tie
         text bangs
         text hair_color "15색"
         smallint height_cm "140-200"
         text build "SLIM REGULAR CHUBBY MUSCULAR"
         text body_type "STRAIGHT WAVE NATURAL UNKNOWN"
-        jsonb body_adjustments "7부위, -1 0 +1"
         jsonb value_sources "DEFAULT AI EDITED CHECK"
         text asset_version
         timestamptz updated_at
@@ -834,7 +827,7 @@ erDiagram
 | 옷 사진 등록 이어 하기 (F-17): 잘라 낸 이미지 · 색 · 속성 · 멈춘 화면 | IndexedDB, 7일 | wardrobe.md 1-17 |
 | ② 보완 칩 [적용하기] 값 | `localStorage`. 세션에는 그 회차에 쓴 값만 `concern_chips`로 | avatar.md 1-9 |
 | 최근 지역 3개, 투표자 토큰 원본, 방문 키 | `localStorage` | weather.md, result-sharing.md 4-1, PRD 11-2 |
-| 내 모델을 만들 때 보내는 얼굴 사진(③) | 서버 메모리에서 FASHN으로 넘기고 버린다. 표 · 저장소에 남기지 않는다 | PRD 5-1, 9장 |
+| 내 모델을 만들 때 보내는 얼굴 · 전신 참조 사진 | 서버 메모리에서 FASHN으로 넘기고 버린다. 표 · 저장소에 남기지 않는다 | PRD 5-1, 9장 |
 
 사진 원본은 서버 저장소에 남기지 않는다. FASHN이 만든 모델 결과만 `person_model.image_key`에 저장한다.
 
@@ -843,7 +836,7 @@ erDiagram
 | 테이블 | 설명 | 주요 제약 | 관련 |
 |---|---|---|---|
 | `app_user` | 소유자 계정. 방문자는 저장하지 않는다 | `email` UNIQUE. 로그인은 이메일 · 비밀번호만이라 `auth_provider` CHECK는 `EMAIL` 하나다(V2). `provider_subject`는 비워 둔다. 사진 외부 전송 동의(PRD 5-1, 제안)를 서버에 둘지는 12장. `role`은 관리자 화면(`/admin`) 접근에만 쓴다. `photo_consent_at`은 사진 동의를 계정에 둘 때만(확인 필요, avatar.md 3장) | F-01, F-12, F-14 |
-| `avatar` | 계정당 하나. **이미지가 아니라 선택값**이다. 렌더러가 이 값과 정적 에셋으로 그린다 | PK = `user_id`(1:1). `height_cm` CHECK 140~200. `body_adjustments` 예: `{"shoulder": 1, "waist": -1}`, 값은 −1 · 0 · +1. 부품 코드는 앱에서 에셋 목록(`asset_version`)과 대조. 몸무게는 받지 않는다 | F-02, F-03, avatar.md 1-3~1-8 |
+| `avatar` | 계정당 하나. **이미지가 아니라 선택값**이다. 실사 내 모델 설명문(PRD 5-1)과 추천 계산에 쓴다. 모델 이미지는 `person_model`에 따로 둔다 | PK = `user_id`(1:1). `height_cm` CHECK 140~200. 몸무게는 받지 않는다. 얼굴형 · 눈 · 쌍꺼풀 · 눈썹 · 입 · 테 색 · 컷 · 펌 · 묶음 · 부위 보정 칸은 2D 부품 그림에만 쓰여 V5(2026-12-16)에서 지웠다 | F-02, F-03, avatar.md 1-3~1-8 |
 | `garment` | **내 옷과 갖고 싶은 옷을 한 표에** 둔다. 기본 제공 의상은 없다(추천은 내 옷만) | `owner_user_id` NOT NULL. `formality` CHECK 1~5, `warmth` CHECK 0~3, `color_step` CHECK −2~+2. `source = 'QUICK'`이면 `image_key` NULL. `slot = 'SHOES'`일 때만 `shoe_type`. 삭제는 `deleted_at` 표시 | F-04, F-05, wardrobe.md 1-5 · 1-9 · 1-16 |
 | `garment_template` | 의상 템플릿 정의. 몸판 에셋 · 메시 정의 위치, 고를 수 있는 핏 · 기장 · 부품 | 시드. 에셋 파일과 같은 판(`version`)으로 관리 | asset-spec.md |
 | `purchase_candidate` | 구매 후보만의 값 | 구매 후보로 넣은 `garment`에만(앱 검증). 구매 후보의 `owner` 값은 확인 필요(result-sharing.md 4-4). "샀어요"면 `decision = BOUGHT`이고 `owner`를 `MINE`으로 바꾼다 | F-11 |
@@ -859,7 +852,7 @@ erDiagram
 | `climate_station`, `climate_normal` | Open-Meteo 과거 자료 직전 10년 일평균(지역별) | 시드 없음. 지역을 처음 쓸 때 채우고, 예보 범위 밖이거나 예보를 못 받을 때만 읽는다. `climate_station`은 지금 지역 하나에 한 행(지역 코드 = station_id) | weather.md |
 | `event_log` | 화면 열기와 핵심 동작 | 외래 키 없음. `name`은 서버 허용 목록(PRD 11-2). `props`에 이름 · 이메일 · 사진 · 글을 넣지 않는다. 90일 뒤 원본을 지우고 집계만 남긴다 | F-13, F-14, N-14 |
 | `ai_job` | 오래 걸리는 작업 한 건: 구매 후보 태깅, 내 모델 만들기, 입혀 보기 | `kind` CHECK `TAGGING` · `PERSON_MODEL` · `TRY_ON`. `kind = 'TAGGING'`이면 `garment_id` NOT NULL(CHECK). `provider`(`fake` · `fashn`)와 `provider_job_id`로 제공자에게 결과를 묻는다. `result_key`는 결과 이미지를 우리 저장소로 복사한 키(FASHN 결과 주소는 3일 뒤 지워짐). `last_polled_at`으로 제공자에게 묻는 간격(1.5초)을 지킨다. 하루 횟수(20회, 제안)는 오늘(KST) 만든 `PERSON_MODEL` · `TRY_ON` 행으로 센다 | F-11, F-18, F-19, N-13 |
-| `person_model` | 실사 내 모델 한 장 | PK = `user_id`(1:1), `app_user` CASCADE. `source` CHECK `GENERATED` · `PHOTO`. 다시 만들면 행을 덮어쓰고 이전 이미지를 지운다. 아바타가 없으면 만들지 않는다 | F-18, PRD 5-1 |
+| `person_model` | 실사 내 모델 한 장 | PK = `user_id`(1:1), `app_user` CASCADE. `source` CHECK `GENERATED` · `PHOTO`(예전에 저장한 전신 사진 원본. 내 모델로 쓰지 않고, 새로 만들면 지운다). 다시 만들면 행을 덮어쓰고 이전 이미지를 지운다. 아바타가 없으면 만들지 않는다 | F-18, PRD 5-1 |
 
 **구현에만 있는 컬럼.** `V1__init.sql`에는 ERD에 없는 `[구현 추가]` 컬럼이 있다: `app_user.password_hash` · `email_verified_at`, `auth_token` 표(메일 인증 · 비밀번호 재설정), `garment.seasons` · `value_sources` · `tag_status` · `client_ref`, `purchase_candidate.created_at`, `style_session.recommended_at`, `weather_result.layers`, `outfit.active`. ERD에 올릴지는 12장에서 정한다. 값이 ERD와 다른 곳도 있다(구현과 다름, 이슈로 고침): `style_session.purpose`는 `RECOMMEND`(ERD `OUTFIT`), `poll.close_mode`는 `AT` · `MANUAL`(ERD `H1` · `H3` · `MIDNIGHT` · `CUSTOM`), `vote.choice`는 `NEITHER`(ERD `NONE`).
 
@@ -959,7 +952,7 @@ v3 → v4 차이표는 이전 판(`git show e96d4b4:docs/02-design/features/fit-
 |---|---|---|---|---|
 | GET | `/api/me` | 현재 사용자(역할 · 사진 이용 동의 포함) | 구현 | F-01 |
 | PUT | `/api/me/photo-consent` | 사진 이용 동의(브라우저 분석) · 철회 `{agreed}` | 구현 | N-01 |
-| PUT | `/api/me/photo-transfer-consent` | 사진 외부 전송 동의 · 철회, 사진 종류별 `{face, body}` | 계획 | PRD 5-1, F-20, N-01 |
+| PUT | `/api/me/photo-transfer-consent` | 사진 외부 전송 동의 기록(얼굴 · 전신). 지금은 만들 때마다 화면에서 고르고 저장하지 않는다. 동의 시각을 남길지 정하면 만든다 | 확인 필요 | PRD 5-1, F-20, N-01 |
 | DELETE | `/api/me` | 계정과 모든 데이터 · 이미지 삭제 | 구현 | F-12 |
 | GET | `/api/me/avatar` | 아바타 선택값(없으면 404) | 구현 | F-02, F-03 |
 | PUT | `/api/me/avatar` | 아바타 선택값 저장(만들기 · 고치기 같은 요청) | 구현 | F-02, F-03 |
@@ -982,9 +975,8 @@ v3 → v4 차이표는 이전 판(`git show e96d4b4:docs/02-design/features/fit-
 | GET | `/api/sessions/{id}/poll` | 내 투표(진행 · 마감, 득표는 마감 뒤) | 구현 | F-10 |
 | POST | `/api/sessions/{id}/polls` | 투표 열기(세션당 한 번), 공유 토큰 발급 | 구현 | F-10 |
 | PATCH | `/api/sessions/{id}/polls/{pollId}` | 지금 마감 `{status: CLOSED}` | 구현 | F-10 |
-| GET | `/api/fitting/status` | 제공자(`fake` · `fashn`) · 하루 한도 · 오늘 쓴 횟수 · 내 모델 | 구현(제안 기능) | F-18, F-19 |
+| GET | `/api/fitting/status` | 제공자(`fake` · `fashn`) · 하루 한도 · 오늘 쓴 횟수 · 내 모델 · 가장 최근 내 모델 작업(`personJob`, 없으면 null) | 구현(제안 기능) | F-18, F-19 |
 | POST | `/api/fitting/person-models` | 확인값 설명문 + 사진별 동의 참조로 내 모델 생성 (202 + 작업) | 구현 | F-18 |
-| PUT | `/api/fitting/model/photo` | 레거시 직접 사진 저장 경로. 현재 모델 생성 흐름에서는 사용하지 않음 | 레거시 | — |
 | DELETE | `/api/fitting/model` | 내 모델 지우기 | 구현 | F-18, PRD 5-1 |
 | POST | `/api/fitting/try-ons` | 입혀 보기(202 + 작업) | 구현(제안 기능) | F-19 |
 | GET | `/api/fitting/jobs/{id}` | 내 모델 · 입혀 보기 작업 상태(물을 때 제공자 확인) | 구현 | F-18, F-19 |
@@ -1025,17 +1017,15 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 {
   "gender": "FEMALE",
   "personalColor": "SUMMER_COOL",
-  "parts": { "faceShape": "OVAL", "eyes": "…", "lid": "DOUBLE", "glasses": "NONE",
-             "hair": { "length": "…", "cut": "…", "perm": "…", "tie": "…", "bangs": "…" } },
-  "colors": { "skinTone": "SHADE_21", "hairColor": "…", "glassesColor": null },
-  "body": { "heightCm": 163, "buildLevel": "REGULAR", "boneType": "UNKNOWN",
-            "adjustments": { "waist": 1, "thigh": 0 } },
-  "valueSources": { "faceShape": "AI", "skinTone": "EDITED", "heightCm": "DEFAULT" },
+  "parts": { "glasses": "NONE", "hair": { "length": "SHOULDER", "bangs": "NONE" } },
+  "colors": { "skinTone": "SHADE_21", "hairColor": "BLACK" },
+  "body": { "heightCm": 163, "buildLevel": "REGULAR", "boneType": "UNKNOWN" },
+  "valueSources": { "skinTone": "EDITED", "buildLevel": "CHECK", "heightCm": "DEFAULT" },
   "assetVersion": "v1"
 }
 ```
 
-- **Response (200)**: 저장된 아바타. **Errors**: `400 VALIDATION_ERROR`(키 140~200 밖, 보정값 −1~+1 밖, 모르는 얼굴형).
+- **Response (200)**: 저장된 아바타. **Errors**: `400 VALIDATION_ERROR`(키 140~200 밖). 지운 값(`faceShape` · `eyes` · `lid` · `eyebrows` · `mouth` · `glassesColor` · `hair.cut` · `hair.perm` · `hair.tie` · `body.adjustments`)은 예전 화면이 보내도 무시한다(V5, 2026-12-16).
 - 사진 관련 필드는 없다. 분석 결과는 `valueSources`의 값으로만 남는다. 값 이름의 정본은 [avatar.md](../../design/avatar.md) 1-3~1-8이다.
 
 #### `POST /api/me/garments`
@@ -1116,7 +1106,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 
 - 설명문은 서버가 저장된 아바타 값으로 만든다. 사용자 입력 문장을 받지 않는다.
 - 사진 참조는 생성 요청에만 포함하며 전신 사진을 완성 모델로 직접 저장하는 흐름은 사용하지 않는다.
-- **Errors**: `409 AVATAR_REQUIRED`, `429 DAILY_LIMIT`(`details.dailyLimit`), `429 RATE_LIMITED`(제공자 요청 한도), `400 VALIDATION_ERROR`(`IMAGE_FORMAT` · `TOO_LARGE`: jpeg · png · webp, 10MB), `502 AI_UNAVAILABLE`(키 · 크레딧 문제).
+- **Errors**: `409 AVATAR_REQUIRED`, `409 MODEL_IN_PROGRESS`(이미 만드는 중), `429 DAILY_LIMIT`(`details.dailyLimit`), `429 RATE_LIMITED`(제공자 요청 한도), `400 VALIDATION_ERROR`(`IMAGE_FORMAT` · `TOO_LARGE`: jpeg · png · webp, 10MB), `502 AI_UNAVAILABLE`(키 · 크레딧 문제).
 - 생성 설명문은 요청에 포함된 값으로 구성되며, 클라이언트는 아바타 저장 후 같은 확인값을 전달한다.
 
 #### `POST /api/fitting/try-ons` (F-19, 제안)
@@ -1175,8 +1165,8 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 | — | 가입 · 메일 인증 · 로그인 · 비밀번호 재설정 | `/signup`, `/signup/verify`, `/verify`, `/login`, `/password/*` | `/api/auth/*` | F-01 |
 | H1 | 홈 | `/home` | `GET /api/me`, `GET /api/sessions`, `GET /api/me/saved-outfits`, `GET /api/me/garments` | 7-0 |
 | H2 | 내 아바타(동의 철회 · 로그아웃 · 계정 삭제 · 내 모델) | `/avatar` | `GET /api/me/avatar`, `PUT /api/me/photo-consent`, `DELETE /api/me`, `/api/fitting/*`(제안) | F-12, F-18 |
-| 1-1 ~ 1-10 | 아바타 만들기(시작 · 얼굴 사진 · 분석 · 확인 · 편집 · 전신 · 몸 · 부위 칩 · 완성) | `/start`, `/avatar/new`, `/avatar/edit` | `PUT /api/me/photo-consent`, `PUT /api/me/avatar`. 분석은 브라우저 | F-02, F-03, F-16 |
-| 1-10 · H2 내 모델 | 실사 내 모델 만들기 · 만드는 중(15~45초) · [다시 만들기] · 출처 표시 | 1-10 · H2 안(제안) | `POST /api/fitting/person-models`, `GET /api/fitting/jobs/{id}`, `DELETE /api/fitting/model` | F-18 |
+| 1-1 · 1-4 · 1-8 · 1-10 | 아바타 만들기(얼굴 사진 · 얼굴 값 확인 · 몸 정보 · 최종 확인) | `/start`, `/avatar/new`, `/avatar/edit`(1-4부터) | `PUT /api/me/photo-consent`, `PUT /api/me/avatar`. 분석은 브라우저 | F-02, F-03, F-16 |
+| 1-10 · H2 내 모델 | 사진별 전송 동의 · [아바타 만들기] · 만드는 중(나가도 계속) · 완성 · 실패. 앱 전체에 완성 알림 하나 | 1-10 · H2 안. 예전 `/avatar/model`은 `/avatar/edit`로 보냄 | `POST /api/fitting/person-models`, `GET /api/fitting/status`, `GET /api/fitting/jobs/{id}` | F-18 |
 | R0 · Q1 · Q2 | 넣는 방법 · 빠르게 넣기(목록 체크 · 한 벌씩) | `/closet/new` | `POST /api/me/garments`(REGISTER, QUICK) | F-04 |
 | R1 ~ R5 | 사진으로 넣기(등록 방법 · 옷 찾기 · 색 확인 · 요약 · 겹치는 옷) | `/closet/new` | `POST /api/me/garments`(REGISTER, PHOTO / CANDIDATE), `GET /api/jobs/{id}` | F-04, F-05, F-17 |
 | R6 | 옷장(내 옷 · 갖고 싶은 옷 · 저장한 코디) | `/closet` | `GET /api/me/garments`, `GET /api/me/saved-outfits`, `PATCH …/purchase`, 저장 해제 | F-05, F-15 |
@@ -1209,7 +1199,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 |---|---|---|
 | API 클라이언트 · 가짜 API | `src/shared/api/` (`client.js`, `mock/`) | `fetch`, CSRF 헤더, 오류 변환, `VITE_API_MOCK` 전환 |
 | 이벤트 전송 | `src/shared/api/eventLog.js` | 방문 키 · 화면 ID를 붙여 `POST /api/events` |
-| 렌더러 | `src/shared/renderer/` (`buildAvatarSvg.js`, `FitAvatar.jsx`) | 아바타 값 + 옷 목록 → SVG. 같은 입력이면 같은 그림 |
+| 아바타 자리 | `src/shared/renderer/` (`FitAvatar.jsx`, `usePersonImage.js`) | 실사 내 모델 사진, 없으면 예시 모델 사진(`src/assets/avatar/sample-model.jpg`). 기본 옷차림이 아니면 견본 옷 사진을 옆에 보인다. 2D SVG 렌더러(`buildAvatarSvg.js` 등)는 2026-12-16에 지웠다 |
 | 사진 분석 | `src/shared/vision/mediapipe.js` | MediaPipe 모델 불러오기 · 분석 |
 | 이어 하기 저장 | `src/shared/storage/` (`drafts.js`) | F-16 · F-17 기기 저장, 로그아웃 때 지움 |
 | 화면 틀 · 공용 UI | `src/shared/ui/` (`Screen`, `TabBar`, `TopBar`, `Sheet`, `Toast` …) | 하단 탭 · 단계 화면 틀 · 시트 · 토스트 |
@@ -1232,10 +1222,12 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 - [ ] 0개면 "상의 + 하의(또는 원피스)와 신발이 1벌 이상 있어야 해요" + [옷 넣기]
 - [ ] (제안) 입혀 본 사진: 하의 → 상의 → 신발 → 아우터 진행 표시, 빠르게 넣은 옷은 견본 옷 사진으로(2026-12-16 확정. 이전: 2D 아바타로만)
 
-#### 1-2 · 1-6 사진 (5-1 제안 포함)
+#### 1-1 · 1-8 사진, 1-10 최종 확인
 - [ ] 사진 분석 동의는 사진 선택 전에 받는다. FASHN 외부 참조 전송 동의는 내 모델 생성 시 얼굴·전신별로 받으며 분석 동의와 분리한다(F-20).
-- [ ] 사진 이용 동의(가입 때 또는 1-2, 계정당 한 번) 전에는 파일 선택을 열지 않는다
-- [ ] 입혀 보기에 쓰려면 사진 종류마다 외부 전송 동의(가입 때 또는 1-10), "본인 사진만" 안내
+- [ ] 사진 이용 동의(가입 때 또는 사진을 고를 때, 계정당 한 번) 전에는 파일 선택을 열지 않는다
+- [ ] [아바타 만들기] 전에는 외부로 아무것도 보내지 않고, 1-10에서 동의한 사진만 보낸다. "본인 사진만" 안내
+- [ ] 사진이 채운 값은 1-4 · 1-8에서 칩으로 보이고 고칠 수 있다. 사진을 지우면 직접 고르지 않은 값만 되돌린다
+- [ ] 만드는 중에 나가도 결과가 저장되고 알림이 뜬다
 
 ---
 
@@ -1257,6 +1249,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | 409 | `POLL_EXISTS` · `POLL_CLOSED` · `NOTE_LIMIT` | 세션당 투표 한 번, 마감된 투표, 한마디 3번 초과 | 원인 문구 |
 | 409 | `CONFLICT` | 추천 전 투표 열기, 태깅 전 구매 고민 | 원인 문구 |
 | 409 | `AVATAR_REQUIRED` | 아바타 없이 내 모델 만들기(F-18) | [아바타 만들기] |
+| 409 | `MODEL_IN_PROGRESS` | 내 모델을 만드는 중에 또 만들기(F-18) | "이미 만들고 있어요" |
 | 409 | `MODEL_REQUIRED` | 내 모델 없이 입혀 보기 | [내 모델 만들기] |
 | 409 | `GARMENT_PHOTO_REQUIRED` | 사진 없는 옷(빠르게 넣은 옷) 입혀 보기 | "사진을 붙이면 입혀 볼 수 있어요" |
 | 410 | `TOKEN_EXPIRED` · `TOKEN_INVALID` | 메일 링크 만료 · 사용함 | 다시 보내기 |
@@ -1348,7 +1341,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | F-13 | 로그인 전 첫 화면 → `event_log` 1행(방문 키 · 화면 ID · 이름), 사진 · 한마디 · 위치 없음 | 통합 · E2E |
 | F-14 | 운영자가 기간을 고르면 KPI · 퍼널 수가 이벤트 로그 집계와 같다. 일반 사용자는 403 | 통합 |
 | F-15 | 코디 2개 저장 → 최신순 2개가 저장 때 옷 · 날씨 그대로. 저장 해제하면 빠짐. 지운 옷이 든 코디는 `deleted: true` | 통합 |
-| F-16 | 1-6까지 고르고 닫음 → 1-1에서 [이어서 만들기]로 1-6. 사진은 남지 않고 저장 · 로그아웃이면 지워짐 | 프론트 단위 · E2E |
+| F-16 | 1-8까지 고르고 닫음 → 1-1에서 [이어서 만들기]로 1-8. 사진은 남지 않고 저장 · 로그아웃이면 지워짐 | 프론트 단위 · E2E |
 | F-17 | R3에서 [나중에 하기] → 다시 들어오면 찾은 옷 · 고른 색 그대로 R3. 원본 사진은 없음, 7일 뒤 지워짐 | 프론트 단위 · E2E |
 | F-18 | 아래 8.3 | 통합 · E2E |
 | F-19 | 내 모델 + 사진 있는 상의 1벌 → 1분 안에 결과 저장 또는 실패 안내. 하루 20회를 쓰면 429 `DAILY_LIMIT`. 실패는 횟수에 세지 않는다. 사진 없는 옷은 409 `GARMENT_PHOTO_REQUIRED` | 통합(가짜 제공자) |
@@ -1413,7 +1406,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | Component | 화면 조각 | `src/features/{feature}/`, `src/shared/ui/` |
 | Hook · Query | TanStack Query 훅, 폼 상태 | `src/shared/api/use*.js`, `src/features/{feature}/` |
 | API | `fetch` 래퍼 · 가짜 API · 오류 변환 | `src/shared/api/` |
-| Renderer | 2D 아바타 · 착장(React 밖 순수 함수 + 얇은 React 래퍼) | `src/shared/renderer/` |
+| Renderer | 아바타 자리(실사 내 모델 · 예시 모델 사진 + 견본 옷 사진). 2D 그림은 없다(2026-12-16) | `src/shared/renderer/` |
 | Vision | MediaPipe 분석 | `src/shared/vision/` |
 | Storage | 이 기기 저장(이어 하기) | `src/shared/storage/` |
 
@@ -1560,7 +1553,7 @@ p-project/
 | # | PRD · 이 문서 | 지금 코드 |
 |---|---|---|
 | 1 | 가상 피팅 실패는 하루 횟수에 세지 않는다(F-19) | 실패한 작업도 센다 |
-| 2 | 동의하지 않은 사진은 보내지 않는다(5-1 · N-01) | 외부 전송 동의를 저장 · 확인하지 않는다. 동의 API가 없다 |
+| 2 | 동의하지 않은 사진은 보내지 않는다(5-1 · N-01) | 화면은 동의한 사진만 보낸다. 서버는 동의 여부를 저장 · 확인하지 않는다 |
 | 3 | 내 모델을 지우면 그 모델로 입혀 본 사진도 지운다(5-1 · 9장) | 내 모델 이미지만 지운다 |
 | 4 | 설명문은 저장된 아바타 값으로 만든다 | 요청 본문으로 값을 덮어쓸 수 있고 키 범위가 140~210(아바타는 140~200) |
 | 5 | 입혀 보기의 사람 이미지는 내 모델 | 아무 `personImage` data URI나 받는다 |
@@ -1585,3 +1578,5 @@ p-project/
 | 0.4 | 2026-12-15 | 문서 전체를 PRD v5(단일 기준)에 맞춤. 기본 제공 옷 · LLM 해석 · FR 번호 · 드레스 코드 · 소셜 로그인 삭제. 스택을 구현(Spring Boot 4.1 · Java 21 · JdbcClient · Flyway · PostgreSQL 17 · React 19)에 맞춤. 외부 이미지 AI FASHN과 `fitting` 모듈, 내 모델 · 입혀 보기 데이터 흐름(사진 경우 ①~④), 3장에 `person_model` · `ai_job` 확장(V3)과 `auth_provider` EMAIL만(V2) 추가. 4장 API를 컨트롤러 기준으로 다시 씀(구현 · 계획 · 제안 표시), 5장 화면을 PRD 7장 ID로, 6장 가상 피팅 오류, 7장 해외 전송 동의 · 키 · EXIF, 8장 F-01~F-19 테스트와 F-18 사진 경우 테스트, 12장 제안 항목과 구현과 다른 곳 | CloudAndEngineer |
 | 0.4.2 | 2026-12-16 | PRD 5-1 기준을 반영: 두 종류 사진 참조·설명문 생성, 사진별 외부 전송 동의, 기본값 및 분석 5회 실패 흐름, 키 추천 신호 | CloudAndEngineer |
 | 0.4.2 | 2026-12-16 | PRD 5-1 · 5-2 확정 변경(MVP 아바타 = 실사 내 모델, 2D 렌더러 · 옷 템플릿 제외, 빠르게 넣은 옷은 견본 옷 사진)을 머리말 안내와 원칙 · 스택 · M0 · 빠르게 넣은 옷 줄에 표시. 테이블(`garment_template` · `avatar`) · API 세부는 팀 결정 뒤 | CloudAndEngineer |
+| 0.4.3 | 2026-12-16 | 아바타 만들기를 4개 화면(1-1 · 1-4 · 1-8 · 1-10)으로 줄임, 화면을 떠나도 내 모델 작업을 끝내는 서버 확인(`background-poll-ms`), `personJob` · `MODEL_IN_PROGRESS` 추가 | ji-hyeon-im |
+| 0.4.4 | 2026-12-16 | 2D 부품 아바타 코드 삭제(아바타 자리는 실사 내 모델 → 예시 모델 사진), 아바타 표에서 얼굴형 · 눈 · 쌍꺼풀 · 눈썹 · 입 · 테 색 · 컷 · 펌 · 묶음 · 부위 보정 칸 삭제(V5), `PUT /api/me/avatar` 예시 갱신, 만들 수 없는 실패(하루 횟수 · 서비스 불가)는 예시 모델로 이어 감 |
