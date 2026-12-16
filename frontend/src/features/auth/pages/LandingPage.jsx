@@ -63,15 +63,15 @@ export default function LandingPage() {
         내 옷장에서 골라 드려요
       </h1>
 
-      {/* 결과 예시: 누르면 가입 전에 읽기 전용 코디 결과(/example)를 본다(01) */}
-      <button type="button" className={styles.example} onClick={() => navigate('/example')} aria-label="코디 결과 예시 보기">
-        <span className={styles.exampleFigures} aria-hidden="true">
+      {/* 결과 예시: 사진을 누르면 그 코디로, [결과 보기]는 BEST로 읽기 전용 코디 결과(/example)를 연다(01) */}
+      <section className={styles.example} aria-label="코디 결과 예시">
+        <span className={styles.exampleFigures}>
           {EXAMPLE_FITS.map((fit, i) => (
-            <span key={fit.key} className={styles.exampleFig}>
+            <button key={fit.key} type="button" className={styles.exampleFig} onClick={() => navigate(`/example?fit=${fit.key}`)} aria-label={`${fit.label} 코디 예시 보기`}>
               {/* 실사 예시: 코디를 입은 예시 사진(src/assets/examples, 프런트에 고정) */}
               <ExamplePhoto src={fit.photo} height={176} radius={10} className={styles.exampleStage} />
-              <b className={i === 0 ? styles.bestTag : styles.figTag}>{fit.label}</b>
-            </span>
+              <b className={i === 0 ? styles.bestTag : styles.figTag} aria-hidden="true">{fit.label}</b>
+            </button>
           ))}
         </span>
         <span className={styles.chips}>
@@ -81,8 +81,10 @@ export default function LandingPage() {
             </span>
           ))}
         </span>
-        <span className={styles.exampleMore}>예시 옷장으로 만든 결과 보기 ›</span>
-      </button>
+        <button type="button" className={styles.exampleMore} onClick={() => navigate('/example')}>
+          예시 옷장으로 만든 결과 보기 ›
+        </button>
+      </section>
 
       <ol className={styles.steps}>
         {STEPS.map(([title, desc], i) => (

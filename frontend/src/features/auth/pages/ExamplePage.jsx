@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { logEvent } from '../../../shared/api/eventLog.js'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Screen, Spacer } from '../../../shared/ui/Screen.jsx'
@@ -20,7 +20,9 @@ const avoid = EXAMPLE_AVOID.map((label) => ({ code: label, label }))
 // 서버를 부르지 않고, 하단 탭이 없다.
 export default function ExamplePage() {
   const navigate = useNavigate()
-  const [rank, setRank] = useState(0)
+  // ?fit=best|second|third: 첫 화면에서 누른 코디 사진부터 보여 준다
+  const [params] = useSearchParams()
+  const [rank, setRank] = useState(() => Math.max(0, EXAMPLE_FITS.findIndex((f) => f.key === params.get('fit'))))
   const [why, setWhy] = useState(false)
   const [hint, setHint] = useState(false)
   const fit = EXAMPLE_FITS[rank]
