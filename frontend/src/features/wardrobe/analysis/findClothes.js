@@ -20,7 +20,7 @@ const MIN_SIDE = 160 // 잘라 낸 옷의 짧은 변(원본 기준)이 이보다
 const ANALYZE_MAX = 900 // 분석에 쓰는 사진의 긴 변(속도)
 const SOURCE_MAX = 2048 // 잘라 낼 때 쓰는 사진의 긴 변(화질)
 const CROP_MAX = 1024 // 저장하는 잘라 낸 사진의 긴 변
-const CROP_MAX_BYTES = 1_900_000 // 서버 상한(PNG 2MB)보다 조금 작게. 넘으면 크기를 줄여 다시 만든다
+const CROP_MAX_BYTES = 2 * 1024 * 1024 // 서버 상한(ImageStore.MAX_CROP_BYTES, PNG 2MB). 넘으면 크기를 줄여 다시 만든다
 
 let seq = 0
 const newId = () => `it${Date.now().toString(36)}${(++seq).toString(36)}`

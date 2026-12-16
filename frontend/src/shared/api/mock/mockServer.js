@@ -2,6 +2,7 @@
 // 로그인 방식은 D-06에서 아직 정하지 않았다. 아래 /auth 경로와 오류 코드는 시안 흐름을 따른 초안이다.
 // 데이터는 localStorage에 두어, 메일 링크를 열거나 새로고침해도 이어진다.
 
+import { clearMockImages, mockImagesReady, packImages, unpackImages } from './mockImages.js'
 import { isAttrValue } from '../../model/garments.js'
 import { ADMIN_PERIODS, adminSummary } from './mockAdmin.js'
 import { applyTagEdit, garmentView, isCropImage, isMockColor, isMockType, newCandidate, newRegistered, recommendForCandidate, recommendForSession, runMockTagging, seedGarments, validateRegistered } from './mockGarments.js'
@@ -49,7 +50,7 @@ function load() {
   try {
     const raw = localStorage.getItem(DB_KEY)
     if (raw) {
-      const db = JSON.parse(raw)
+      const db = unpackImages(raw)
       // 옷장이 생기기 전에 만든 가짜 DB면 옷장 12벌을 채운다
       if (!db.garments) Object.assign(db, { garments: seedGarments(Object.keys(db.accounts)), jobs: {} })
       // 사진도 '빠르게 넣기' 표시도 없던 예시 옷은 옷장에서 숨겨졌는데 추천에는 쓰였다 → 빠르게 넣은 옷으로 바꿔 옷장에 보이게 한다
@@ -79,7 +80,7 @@ function load() {
 }
 
 function save(db) {
-  localStorage.setItem(DB_KEY, JSON.stringify(db))
+  localStorage.setItem(DB_KEY, packImages(db))
   window.dispatchEvent(new Event('fitme-mock-db'))
 }
 
@@ -880,6 +881,7 @@ const pollOfShare = (db, token) => (Object.hasOwn(db.shares, token) ? db.polls[d
 
 export async function handleMockRequest(method, path, body = {}, headers = {}) {
   await new Promise((r) => setTimeout(r, LATENCY_MS))
+  await mockImagesReady(localStorage.getItem(DB_KEY))
   const db = load()
   for (const [m, pattern, handler] of routes) {
     const match = m === method && path.match(pattern)
@@ -899,6 +901,7 @@ export const mockMailbox = {
   },
   reset() {
     localStorage.removeItem(DB_KEY)
+    clearMockImages()
     window.dispatchEvent(new Event('fitme-mock-db'))
   },
 }
