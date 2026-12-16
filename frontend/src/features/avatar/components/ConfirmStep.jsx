@@ -24,10 +24,10 @@ const BODY_ROWS = [
 const PHOTO_NAME = { face: '얼굴 사진', body: '전신 사진' }
 // 다시 눌러도 오늘은 만들 수 없는 실패: 하루 횟수를 다 씀 · 서비스를 쓸 수 없음(키 · 크레딧). 이때는 예시 모델로 이어 간다(avatar.md 1-11).
 const BLOCKED = {
-  DAILY_LIMIT: '오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 만들 수 있어요.',
+  DAILY_LIMIT: '오늘 아바타를 만들 수 있는 횟수를 다 썼어요. 내일 다시 만들 수 있어요.',
   AI_UNAVAILABLE: '지금은 아바타를 만들 수 없어요. 잠시 뒤에 다시 만들어 주세요.',
 }
-const PHOTO_USE = { face: '얼굴 · 머리를 닮게 만드는 참고용', body: '체형 · 자세 참고용' }
+const PHOTO_USE = { face: '얼굴 · 머리를 닮게 해요', body: '체형을 닮게 해요' }
 
 function Summary({ title, rows, draft, onEdit }) {
   return (
@@ -124,24 +124,26 @@ export function ConfirmStep({ draft, photos, lostPhotos, started, making, model,
       <Summary title="얼굴" rows={FACE_ROWS} draft={draft} onEdit={() => onEdit('faceCheck')} />
       <Summary title="몸" rows={BODY_ROWS} draft={draft} onEdit={() => onEdit('body')} />
 
-      <section className={styles.modelCard} aria-label="보내는 것">
-        <b className={styles.sectionTitle}>가상 피팅 서비스(FASHN, 해외)에서 만들어요</b>
+      <section className={styles.modelCard} aria-label="사진 보내기 동의">
+        <b className={styles.sectionTitle}>
+          사진 보내기 <small>선택</small>
+        </b>
         {kinds.length > 0 ? (
           <>
-            <p className={styles.noteLeft}>위 값은 설명문으로 보내요. 사진은 동의한 것만 보내고, 동의하지 않아도 만들 수 있어요. 본인 사진만 보내 주세요. 사진 원본은 FitMe에 저장하지 않아요.</p>
+            <p className={styles.noteLeft}>체크한 사진만 해외 서비스(FASHN)로 보내 아바타를 만들어요. 체크하지 않아도 만들 수 있어요.</p>
             {kinds.map((k) => (
               <label key={k} className={styles.modelConsent}>
                 <input type="checkbox" checked={agreed[k]} disabled={sending} onChange={(e) => setAgreed((a) => ({ ...a, [k]: e.target.checked }))} />
                 <img src={photos[k].url} alt="" />
                 <span>
-                  <b>[선택]</b> {PHOTO_NAME[k]}을 해외(FASHN)로 보내는 데 동의해요
+                  <b>{PHOTO_NAME[k]} 보내기</b>
                   <small>{PHOTO_USE[k]}</small>
                 </span>
               </label>
             ))}
           </>
         ) : (
-          <p className={styles.noteLeft}>위 값만 설명문으로 보내요. 사진은 보내지 않아요.</p>
+          <p className={styles.noteLeft}>사진은 보내지 않고 위 값으로만 만들어요.</p>
         )}
         {lostPhotos && (
           <p className={styles.noteLeft}>

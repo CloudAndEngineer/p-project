@@ -23,7 +23,7 @@ export function PersonModelWatcher() {
     waiting.current = null
     const ok = job.status === 'SUCCEEDED'
     queryClient.setQueryData(queryKeys.fitting, (s) => (s ? { ...s, personJob: job, model: ok ? { imageUrl: job.imageUrl, source: 'GENERATED' } : s.model } : s))
-    if (ok) logEvent('person_model_created', { photo_case: photoCaseOf(job.jobId), seconds: Math.round((job.elapsedMs ?? 0) / 1000) })
+    if (ok) logEvent('person_model_created', { photo_case: photoCaseOf(job.jobId), seconds: Math.round((job.elapsedMs ?? 0) / 1000), credits: job.credits ?? null })
     toast(ok ? '아바타가 완성됐어요' : '아바타를 만들지 못했어요. 내 아바타에서 다시 만들 수 있어요')
   }, [job, running, queryClient, toast])
   return null
