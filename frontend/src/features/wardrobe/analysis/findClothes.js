@@ -17,7 +17,10 @@ const CLOTHES = 4
 const OTHERS = 5
 const SKIN = 2
 const MIN_SIDE = 160 // 잘라 낸 옷의 짧은 변(원본 기준)이 이보다 작으면 넣지 않는다(설계 규칙 4번)
-const CROP_MAX = 320 // 저장하는 잘라 낸 사진의 긴 변
+const ANALYZE_MAX = 900 // 분석에 쓰는 사진의 긴 변(속도)
+const SOURCE_MAX = 2048 // 잘라 낼 때 쓰는 사진의 긴 변(화질)
+const CROP_MAX = 1024 // 저장하는 잘라 낸 사진의 긴 변
+const CROP_MAX_BYTES = 1_900_000 // 서버 상한(PNG 2MB)보다 조금 작게. 넘으면 크기를 줄여 다시 만든다
 
 let seq = 0
 const newId = () => `it${Date.now().toString(36)}${(++seq).toString(36)}`
@@ -143,22 +146,37 @@ function colorsOf(data, mask, W, b) {
   return { hex: hexOf(groups[0].c), hex2: second }
 }
 
-function cropOf(canvas, mask, b) {
-  const W = canvas.width
-  const bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1
-  const k = Math.min(1, CROP_MAX / Math.max(bw, bh))
-  const src = canvas.getContext('2d', { willReadFrequently: true }).getImageData(b.x0, b.y0, bw, bh)
+// 잘라 낸 옷: 분석용 마스크(작은 사진 기준)를 부드럽게 키워 원본 화질 사진(ctx.source)에 씌운다
+function cropOf(ctx, mask, b) {
+  const { W, H } = ctx
+  const src = ctx.source ?? ctx.canvas
+  const k = src.width / W // 분석 사진 → 원본 사진 배율
+  // 마스크 테두리가 잘리지 않게 한 칸 여유를 둔다
+  const x0 = Math.max(0, b.x0 - 1), y0 = Math.max(0, b.y0 - 1)
+  const x1 = Math.min(W - 1, b.x1 + 1), y1 = Math.min(H - 1, b.y1 + 1)
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1
+  const alpha = document.createElement('canvas')
+  alpha.width = bw
+  alpha.height = bh
+  const actx = alpha.getContext('2d')
+  const img = actx.createImageData(bw, bh)
   for (let y = 0; y < bh; y++)
-    for (let x = 0; x < bw; x++) if (!mask[(b.y0 + y) * W + b.x0 + x]) src.data[(y * bw + x) * 4 + 3] = 0
-  const full = document.createElement('canvas')
-  full.width = bw
-  full.height = bh
-  full.getContext('2d').putImageData(src, 0, 0)
-  const out = document.createElement('canvas')
-  out.width = Math.max(1, Math.round(bw * k))
-  out.height = Math.max(1, Math.round(bh * k))
-  out.getContext('2d').drawImage(full, 0, 0, out.width, out.height)
-  return out.toDataURL('image/png')
+    for (let x = 0; x < bw; x++) if (mask[(y0 + y) * W + x0 + x]) img.data[(y * bw + x) * 4 + 3] = 255
+  actx.putImageData(img, 0, 0)
+  const sx = x0 * k, sy = y0 * k, sw = bw * k, sh = bh * k
+  for (let max = CROP_MAX; ; max = Math.round(max * 0.8)) {
+    const s = Math.min(1, max / Math.max(sw, sh))
+    const out = document.createElement('canvas')
+    out.width = Math.max(1, Math.round(sw * s))
+    out.height = Math.max(1, Math.round(sh * s))
+    const o = out.getContext('2d')
+    o.imageSmoothingQuality = 'high'
+    o.drawImage(src, sx, sy, sw, sh, 0, 0, out.width, out.height)
+    o.globalCompositeOperation = 'destination-in'
+    o.drawImage(alpha, 0, 0, out.width, out.height)
+    const url = out.toDataURL('image/png')
+    if ((url.length - 22) * 0.75 <= CROP_MAX_BYTES || max <= 320) return url
+  }
 }
 
 // 종류 · 속성 짐작(확신은 낮게). 분류 모델이 들어오면 이 부분을 바꾼다.
@@ -193,7 +211,7 @@ function makeItem(ctx, mask, slot, extra = {}) {
     slot: slot ?? null,
     ...g,
     color,
-    crop: cropOf(canvas, mask, b),
+    crop: cropOf(ctx, mask, b),
     box: { l: b.x0 / W, t: b.y0 / H, w: (b.x1 - b.x0) / W, h: (b.y1 - b.y0) / H },
     tooSmall: shortSide < MIN_SIDE,
     on: shortSide >= MIN_SIDE,
@@ -284,13 +302,27 @@ function analyzeFlat(ctx) {
 
 // ── 공개 함수 ─────────────────────────────────────────────────────────
 
+function shrink(source, max) {
+  const k = Math.min(1, max / Math.max(source.width, source.height))
+  if (k === 1) return source
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(source.width * k))
+  c.height = Math.max(1, Math.round(source.height * k))
+  const g = c.getContext('2d', { willReadFrequently: true })
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(source, 0, 0, c.width, c.height)
+  return Object.assign(c, { scale: source.scale * k })
+}
+
 // 사진 한 장 분석. ctx는 탭해서 추가 · 직접 자르기에 다시 쓴다(분석이 끝나면 화면이 버린다).
 export async function analyzePhoto(file, { onRetry } = {}) {
-  const canvas = await fileToCanvas(file, 900)
+  // 한 번만 디코딩: 원본 화질(긴 변 2048)로 읽고, 분석용은 거기서 줄인다
+  const source = await fileToCanvas(file, SOURCE_MAX)
+  const canvas = shrink(source, ANALYZE_MAX)
   const W = canvas.width, H = canvas.height
   if (Math.min(W, H) / canvas.scale < MIN_SIDE) throw new Error('TOO_SMALL')
   const data = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data
-  const ctx = { canvas, W, H, data, cat: null, catAt: () => 0, people: [], main: null, fg: null }
+  const ctx = { canvas, source, W, H, data, cat: null, catAt: () => 0, people: [], main: null, fg: null }
   const q = quality(canvas)
   const base = { screenshot: isScreenshot(file, W, H), quality: q, ctx, excluded: 0, w: W, h: H }
   const fallback = () => {
