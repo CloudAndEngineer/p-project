@@ -264,11 +264,10 @@ export function FoundList({ items, onToggle, onNext, nextLabel, toolError }) {
 // ── R3 색 확인(wardrobe.md 1-1 R3 · 1-9) ─────────────────────────────
 // items: 체크한 옷 전부(찾은 옷 줄), index: 지금 옷. onOk: ① [맞아요], onConfirm: ②③에서 [이 색으로], onUnsure: 잘 모르겠어요,
 // onAllSame: 이 옷과 나머지도 사진 색 그대로, onJump(i): 찾은 옷 줄에서 다른 옷으로
-export function ColorStep({ item, items, index, look, onChange, onOk, onConfirm, onUnsure, onAllSame, onJump }) {
+export function ColorStep({ item, items, index, onChange, onOk, onConfirm, onUnsure, onAllSame, onJump }) {
   const [mode, setMode] = useState('ask') // ask · fine · grid
   const c = item.color
   const typeCode = item.type ?? DEFAULT_TYPE[item.slot] ?? 'TEE'
-  const mineOn = items.filter((i) => i.owner !== 'wish')
   const pick = (cell) => {
     logEvent('color_selected', { color: cell.name })
     onChange({ ...colorFromCell(cell, 'grid'), photoHex: c.photoHex })
@@ -306,12 +305,6 @@ export function ColorStep({ item, items, index, look, onChange, onOk, onConfirm,
             <span className={styles.trioImage}><GarmentIcon type={typeCode} slot={item.slot} color={c.hex} size={74} /></span>
             이 색으로 저장 · <b>{c.name}</b>
           </span>
-          {item.owner !== 'wish' && (
-            <span className={styles.trioCell}>
-              <AvatarStage outfit={previewOutfit(mineOn)} look={look} avatarWidth={44} width="100%" height={112} radius={10} alt="고른 색을 입힌 내 아바타" />
-              내 아바타
-            </span>
-          )}
         </div>
 
         {mode === 'ask' && (
