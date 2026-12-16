@@ -2,13 +2,12 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { logEvent } from '../../../shared/api/eventLog.js'
 import { useMe } from '../../../shared/api/useMe.js'
-import { lookFromAvatar } from '../../../shared/renderer/look.js'
-import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Logo } from '../../../shared/ui/Logo.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { authApi } from '../api/authApi.js'
-import { EXAMPLE_FITS, exampleReferences } from '../model/example.js'
+import { ExamplePhoto } from '../components/ExamplePhoto.jsx'
+import { EXAMPLE_FITS } from '../model/example.js'
 import { signupFromParams, signupQuery } from '../model/signupFrom.js'
 import styles from './LandingPage.module.css'
 
@@ -18,8 +17,6 @@ const STEPS = [
   ['옷은 목록에서 체크해 넣어요', '상의 · 하의 · 신발 한 벌씩이면 시작해요. 많이 넣을수록 코디가 3개까지 늘어요.'],
   ['코디 3개 + BEST, 친구 투표까지', '고민되는 코디는 친구에게 골라 달라고 해요.'],
 ]
-
-const exampleLook = lookFromAvatar(null)
 
 // 첫 화면(entry, PRD v5 7-0): 오른쪽 위 [로그인] · 제목 · 결과 예시(눌러 보기, 01) · 3단계 · 사진 안내 · [시작하기].
 // 투표에서 왔으면(?from=vote&ref=…&state=…, 7-5 가입 유도) "○○님 투표에서 왔어요"를 보이고 from · ref를 가입까지 넘긴다.
@@ -71,8 +68,8 @@ export default function LandingPage() {
         <span className={styles.exampleFigures} aria-hidden="true">
           {EXAMPLE_FITS.map((fit, i) => (
             <span key={fit.key} className={styles.exampleFig}>
-              {/* 실사 예시: 코디마다 기본 모델에게 옷을 입힌 사진(개발 서버, 처음 한 번 만들어 다시 쓴다) */}
-              <AvatarStage outfit={fit.outfit} garmentReferences={exampleReferences(fit)} look={exampleLook} width="100%" height={176} radius={10} frame autoGenerate controls={false} className={styles.exampleStage} alt="" />
+              {/* 실사 예시: 코디를 입은 예시 사진(src/assets/examples, 프런트에 고정) */}
+              <ExamplePhoto src={fit.photo} height={176} radius={10} className={styles.exampleStage} />
               <b className={i === 0 ? styles.bestTag : styles.figTag}>{fit.label}</b>
             </span>
           ))}

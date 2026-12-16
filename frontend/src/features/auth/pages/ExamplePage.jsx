@@ -1,19 +1,17 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { logEvent } from '../../../shared/api/eventLog.js'
-import { lookFromAvatar } from '../../../shared/renderer/look.js'
-import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Screen, Spacer } from '../../../shared/ui/Screen.jsx'
 import { TopBar } from '../../../shared/ui/TopBar.jsx'
 import { moveSelection } from '../../../shared/ui/selectionKeys.js'
 import { PhotoCards, CarryAvoid } from '../../result/components/OutfitParts.jsx'
 import result from '../../result/components/result.module.css'
-import { EXAMPLE_AVOID, EXAMPLE_BRING, EXAMPLE_FITS, EXAMPLE_SITUATION, EXAMPLE_WEATHER, exampleReferences } from '../model/example.js'
+import { ExamplePhoto } from '../components/ExamplePhoto.jsx'
+import { EXAMPLE_AVOID, EXAMPLE_BRING, EXAMPLE_FITS, EXAMPLE_SITUATION, EXAMPLE_WEATHER } from '../model/example.js'
 import { signupQuery } from '../model/signupFrom.js'
 import styles from './ExamplePage.module.css'
 
-const look = lookFromAvatar(null)
 const carry = EXAMPLE_BRING.map((label) => ({ code: label, label }))
 const avoid = EXAMPLE_AVOID.map((label) => ({ code: label, label }))
 
@@ -62,7 +60,7 @@ export default function ExamplePage() {
         ))}
       </div>
       <div role="tabpanel" id="example-stage" aria-labelledby={`example-tab-${rank}`} className={result.stagePanel}>
-        <AvatarStage outfit={fit.outfit} garmentReferences={exampleReferences(fit)} look={look} height={296} radius={8} frame autoGenerate controls={false} className={result.stageMain} alt={`${fit.label} 코디를 입은 예시 아바타`} />
+        <ExamplePhoto src={fit.photo} height={296} radius={8} className={result.stageMain} alt={`${fit.label} 코디를 입은 예시 모델`} />
       </div>
 
       <section className={result.wornItems} aria-labelledby="example-worn">
