@@ -154,7 +154,15 @@
   border-bottom: 1px solid var(--color-line-soft);
 }
 
+.accountRow .rowButton {
+  /* 공용 Button은 width: 100%라 줄 안에서는 글자 폭으로 줄인다 */
+  width: auto;
+  flex: none;
+  white-space: nowrap;
+}
+
 .accountText {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -192,7 +200,7 @@
   color: var(--color-ink-muted);
 }
 
-/* ── 실사 내 모델 요약(만들기는 /avatar/model 화면에서) ── */
+/* ── 실사 내 모델 요약(만들기는 1-10 최종 확인에서) ── */
 .model {
   display: flex;
   align-items: center;
@@ -202,14 +210,6 @@
   border-radius: var(--radius-card);
 }
 
-.modelImage {
-  flex: none;
-  width: 64px;
-  height: 96px;
-  object-fit: cover;
-  border-radius: var(--radius-control);
-  background: var(--color-line-soft);
-}
 
 .modelText {
   display: flex;

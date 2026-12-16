@@ -191,6 +191,8 @@
   margin: 0;
   font-size: 13px;
   text-align: center;
+  word-break: keep-all;
+  text-wrap: balance;
   color: var(--color-ink-muted);
 }
 

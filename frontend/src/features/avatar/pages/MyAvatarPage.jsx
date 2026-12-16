@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../../shared/api/client.js'
 import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useLogout, useMe } from '../../../shared/api/useMe.js'
@@ -16,8 +16,8 @@ import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import { draftFromAvatar, effectiveHeight } from '../model/draft.js'
-import { BONE_TYPES, BUILD_LEVELS, FACE_SHAPES, GLASSES, HAIR_COLORS, HAIR_LENGTHS, labelOf, MORE_HAIR_COLORS, PERSONAL_COLORS, SKIN_TONES } from '../model/options.js'
-import { fittingApi } from '../api/fittingApi.js'
+import { BONE_TYPES, BUILD_LEVELS, GLASSES, HAIR_COLORS, HAIR_LENGTHS, labelOf, MORE_HAIR_COLORS, PERSONAL_COLORS, SKIN_TONES } from '../model/options.js'
+import { usePersonModel } from '../model/usePersonModel.js'
 import styles from './MyAvatarPage.module.css'
 
 const updatedText = (iso) => {
@@ -28,9 +28,8 @@ const updatedText = (iso) => {
 // 값 출처(PRD v5 7-0 H2: 사진 · 직접 · 기본값). 저장 코드(avatar.md 1-3 valueSources): AI · CHECK → 사진, EDITED → 직접, DEFAULT → 기본값
 const SOURCE_TEXT = { AI: '사진', CHECK: '사진', EDITED: '직접', USER: '직접', DEFAULT: '기본값' }
 
-// H2에 보여 줄 값(1-4 · 1-5 · 1-8에서 고른 것 중 대표 항목)
+// H2에 보여 줄 값(1-4 · 1-8에서 고른 것)
 const ROWS = [
-  { key: 'faceShape', label: '얼굴형', text: (v) => labelOf(FACE_SHAPES, v.faceShape) },
   { key: 'skinTone', label: '피부톤', text: (v) => labelOf(SKIN_TONES, v.skinTone) },
   { key: 'personalColor', label: '퍼스널컬러', text: (v) => labelOf(PERSONAL_COLORS, v.personalColor) },
   { key: 'hairLength', label: '머리 길이', text: (v) => labelOf(HAIR_LENGTHS, v.hairLength) || '기본 길이' },
@@ -63,7 +62,7 @@ function ValueList({ avatar }) {
 }
 
 // 사진 이용 동의 설명(N-01). 상태와 설명을 나눠 보여 준다. 처리 경로는 코드에서 확인한 것만 쓴다:
-// 아바타 분석 = analyzePhotos.js(이 기기 MediaPipe, 업로드 없음) · 실사 내 모델 = personModel.js → /fitting(FitMe 서버 → FASHN)
+// 아바타 분석 = analyzePhotos.js(이 기기 MediaPipe, 업로드 없음) · 실사 내 모델 = personModel.js(1-10 [아바타 만들기]) → /fitting(FitMe 서버 → FASHN)
 // 착장 미리보기 = TryOnPreview.jsx(개발 서버 /__fitme/try-on → FASHN). 외부 서비스의 보관 기간은 확인 전이라 쓰지 않는다.
 const STATES = [
   { key: 'before', label: '동의 전', text: '사진 없이 골라서 아바타 만들기 · 다듬기, 실사 내 모델(사진 없이)' },
@@ -97,12 +96,12 @@ function PhotoUse({ agreed, hasAvatar }) {
           <dt>
             아바타 사진 분석 <span className={styles.localTag}>이 기기에서만 분석해요</span>
           </dt>
-          <dd>얼굴 · 전신 사진을 이 기기의 브라우저에서 분석하고 서버로 보내지 않아요. 저장하는 것은 고른 값(얼굴형 · 체형 등)뿐이에요.</dd>
+          <dd>얼굴 · 전신 사진을 이 기기의 브라우저에서 분석하고 서버로 보내지 않아요. 저장하는 것은 확인한 값(피부톤 · 체형 등)뿐이에요.</dd>
         </div>
         <div>
           <dt>실사 내 모델</dt>
           <dd>
-            사진 없이 만들면 고른 값으로 만든 설명만, 얼굴 사진으로 만들면 얼굴 사진을 가상 피팅 서비스(FASHN, 해외)로 보내요. 전신 사진은 FitMe 서버에 내 모델로 저장하고 입혀 볼 때 FASHN으로 보내요.
+            사진 없이 만들면 고른 값으로 만든 설명만, 얼굴 · 전신 사진으로 만들면 동의한 사진도 함께 가상 피팅 서비스(FASHN, 해외)로 보내 새로 만들어요. 사진 원본은 FitMe 서버에 저장하지 않아요.
             만든 모델은 FitMe 서버에 저장되고 계정을 삭제하면 지워져요. 사진을 보낼 때마다 따로 동의를 받아요.
           </dd>
         </div>
@@ -115,7 +114,7 @@ function PhotoUse({ agreed, hasAvatar }) {
   )
 }
 
-// 내 아바타(H2, PRD v5 7-0 · 채택 UI 08): 저장한 아바타와 값마다 출처 · [다듬기](→ 1-5) · [사진으로 다시 만들기](→ 1-1).
+// 내 아바타(H2, PRD v5 7-0 · 채택 UI 08): 저장한 아바타와 값마다 출처 · [다듬기](→ 1-4) · [사진으로 다시 만들기](→ 1-1).
 // 아래에 사진 이용 동의(철회, N-01) · 로그아웃 · 계정 삭제(F-12). 설정 화면은 따로 두지 않는다(MVP).
 export default function MyAvatarPage() {
   const navigate = useNavigate()
@@ -125,7 +124,7 @@ export default function MyAvatarPage() {
   const avatar = useMyAvatar()
   const consent = useSetPhotoConsent()
   // 실사 내 모델(PRD v5 5-1). 불러오지 못해도 아바타 화면은 그대로 보인다.
-  const fitting = useQuery({ queryKey: queryKeys.fitting, queryFn: fittingApi.status, enabled: Boolean(avatar.data), retry: false })
+  const making = usePersonModel({ enabled: Boolean(avatar.data) })
   const [ask, setAsk] = useState(null) // 'consent' | 'delete'
   const leaveTo = (message) => {
     toast(message)
@@ -171,7 +170,7 @@ export default function MyAvatarPage() {
         <AvatarStage outfit={BASE_OUTFIT} look={lookFromAvatar(null)} avatarWidth={90} width="100%" height={320} dim={0.35} alt="아직 만들지 않은 아바타" />
         <div className={styles.empty}>
           <b>아직 내 아바타가 없어요</b>
-          <span className={styles.sub}>얼굴형 · 헤어 · 체형을 골라 나를 닮은 아바타를 만들어요</span>
+          <span className={styles.sub}>머리 · 피부톤 · 체형을 골라 나를 닮은 아바타를 만들어요</span>
         </div>
         <Button onClick={() => navigate('/avatar/new')}>아바타 만들기</Button>
       </div>
@@ -179,22 +178,31 @@ export default function MyAvatarPage() {
   } else {
     body = (
       <div className={styles.preview}>
-        <AvatarStage outfit={BASE_OUTFIT} look={lookFromAvatar(avatar.data)} width="100%" radius={0} frame reuseLatest className={styles.stage} alt="저장된 내 전신 아바타" />
+        <AvatarStage outfit={BASE_OUTFIT} look={lookFromAvatar(avatar.data)} width="100%" radius={0} frame className={styles.stage} alt="저장된 내 전신 아바타" />
         <div className={styles.actions}>
           <Button onClick={() => navigate('/avatar/edit')}>아바타 다듬기</Button>
           <Button variant="outline" onClick={() => navigate('/avatar/new')}>
             사진으로 다시 만들기
           </Button>
         </div>
-        {fitting.isSuccess && (
+        {making.ready && (
           <section className={styles.model} aria-label="실사 내 모델">
-            {fitting.data.model?.imageUrl && <img className={styles.modelImage} src={fitting.data.model.imageUrl} alt="실사 내 모델" />}
             <span className={styles.modelText}>
               <b>실사 내 모델</b>
-              <span className={styles.subLeft}>{fitting.data.model?.imageUrl ? '옷을 입혀 볼 때 쓰는 사람 이미지예요' : '아직 없어요 · 옷을 입혀 볼 때 쓰는 사람 이미지예요'}</span>
-              <Button variant="outline" size="small" onClick={() => navigate('/avatar/model')}>
-                {fitting.data.model?.imageUrl ? '다시 만들기' : '만들기'}
-              </Button>
+              <span className={styles.subLeft} role={making.running ? 'status' : undefined}>
+                {making.running
+                  ? '새로 만들고 있어요. 다른 화면에 있어도 끝나면 알려 드려요'
+                  : making.failed
+                    ? `지난번에 만들지 못했어요.${making.model ? ' 지금 모습은 그대로예요' : ''}`
+                    : making.model
+                      ? '위 사진이 내 모델이에요 · 옷을 입혀 볼 때 써요'
+                      : '아직 없어서 위에 예시 모델을 보여 드려요'}
+              </span>
+              {!making.running && (making.failed || !making.model) && (
+                <Button variant="outline" size="small" onClick={() => navigate('/avatar/edit')}>
+                  {making.failed ? '다시 만들기' : '만들기'}
+                </Button>
+              )}
             </span>
           </section>
         )}
@@ -224,7 +232,7 @@ export default function MyAvatarPage() {
             <span className={`${styles.state} ${agreed ? styles.stateOn : ''}`}>{agreed ? '✓ 동의함' : '동의하지 않음'}</span>
           </span>
           {agreed && (
-            <Button variant="outline" size="small" onClick={() => setAsk('consent')}>
+            <Button variant="outline" size="small" className={styles.rowButton} onClick={() => setAsk('consent')}>
               동의 철회
             </Button>
           )}

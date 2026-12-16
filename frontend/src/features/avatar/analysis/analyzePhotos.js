@@ -1,6 +1,6 @@
 // 얼굴·전신 사진을 브라우저 안에서 MediaPipe로 분석한다. 사진은 서버로 보내지 않는다(NFR-01, 설계 문서 2.1-3).
 // 내려받는 것은 MediaPipe 모델 파일뿐이다(Google 저장소). WASM은 앱과 함께 배포한다.
-// Design Ref: avatar.md 1-2 — 특징점·포즈·분할 → 얼굴형·피부톤·퍼스널컬러·머리 모양·안경·체격(4종)·체형 후보
+// Design Ref: avatar.md 1-2 — 특징점·포즈·분할 → 피부톤·퍼스널컬러·머리 모양·안경·체격(4종)·체형 후보
 // 분석 방식은 디자인 시안 "아바타 생성 흐름 v2"의 mp-analyze.js를 옮기고, 결과를 설계 문서의 코드값으로 바꿨다.
 // 시안 v5: 키는 사진으로 알 수 없어 추정하지 않는다. 성별도 추정하지 않는다.
 // 사진 품질 문제(옆얼굴·어두움·여러 명·발끝 잘림·헐렁한 옷)는 issues로 돌려주고, 화면이 [다시 올리기]/[이대로 진행]을 묻는다.
@@ -102,16 +102,9 @@ export async function analyzeFace(file, { onRetry } = {}) {
   const P = (i) => [L[i].x * W, L[i].y * H]
   const d = (a, b) => Math.hypot(P(a)[0] - P(b)[0], P(a)[1] - P(b)[1])
   const faceH = d(10, 152), cheekW = d(234, 454)
-  const ratio = faceH / cheekW, jawR = d(172, 397) / cheekW
+  const ratio = faceH / cheekW
   const yaw = (P(1)[0] - (P(234)[0] + P(454)[0]) / 2) / cheekW
   if (Math.abs(yaw) > 0.12) issues.push('SIDE')
-
-  // 하트형은 MVP 얼굴형에 없어(avatar.md 1-4) 계란형으로 둔다.
-  let faceShape = 'OVAL'
-  if (ratio < 1.12) faceShape = jawR > 0.86 ? 'SQUARE' : 'ROUND'
-  else if (ratio > 1.32) faceShape = 'LONG'
-  else if (jawR > 0.9) faceShape = 'SQUARE'
-  else if (jawR < 0.72) faceShape = 'INVERTED_TRIANGLE'
 
   const rad = cheekW * 0.045
   const skinRGB = sample(ctx, [P(50), P(280), P(118), P(347)], rad, (r, g, b) => r > g && r - b > 8 && r + g + b > 120 && r + g + b < 730)
@@ -173,11 +166,10 @@ export async function analyzeFace(file, { onRetry } = {}) {
     overlay: {
       points: contour.concat(features).map(n),
       cheeks: [50, 280].map(n),
-      lines: [[n(10), n(152)], [n(234), n(454)], [n(172), n(397)]],
+      lines: [[n(10), n(152)], [n(234), n(454)]],
     },
     metrics: { ratio, ita, yaw, skinHex: hex(skinRGB) },
     values: {
-      faceShape,
       skinTone: shadeFromIta(ita),
       personalColor,
       ...(hairColor && { hairColor }),

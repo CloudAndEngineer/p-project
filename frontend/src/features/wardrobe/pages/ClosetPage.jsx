@@ -201,7 +201,7 @@ export default function ClosetPage() {
             {savedList.map((o) => (
               <li key={o.savedOutfitId}>
                 <button type="button" className={styles.outfitCard} onClick={() => openSaved(o)} aria-haspopup="dialog">
-                  <AvatarStage outfit={outfitOfSaved(o)} look={look} width={84} height={112} radius={8} frame controls={false} className={styles.photoTile} alt="저장한 코디를 입은 아바타" />
+                  <AvatarStage outfit={outfitOfSaved(o)} garments={o.garments} look={look} width={84} height={112} radius={8} frame controls={false} className={styles.photoTile} alt="저장한 코디를 입은 아바타" />
                   <span className={styles.outfitText}>
                     <b>{[dateText(o.targetDate ?? o.savedAt), situationLabel(o.situationCode), weatherText(o.weather)].filter(Boolean).join(' · ')}</b>
                     <span className={styles.note}>{(o.garments ?? []).map((g) => g.name ?? typeLabel(g.type)).join(' · ')}</span>
@@ -298,7 +298,7 @@ export default function ClosetPage() {
           footer={<Button size="medium" variant="outline" loading={unsave.isPending} onClick={() => unsaveOutfit(openOutfit)}>저장 해제</Button>}
         >
           <div className={styles.outfitDetail}>
-            <AvatarStage outfit={outfitOfSaved(openOutfit)} look={look} width={150} height={200} radius={8} frame controls={false} className={styles.photoTile} alt="저장한 코디를 입은 아바타" />
+            <AvatarStage outfit={outfitOfSaved(openOutfit)} garments={openOutfit.garments} tryOn look={look} width={150} height={200} radius={8} frame controls={false} className={styles.photoTile} alt="저장한 코디를 입은 아바타" />
             <ul className={styles.outfitItems}>
               {(openOutfit.garments ?? []).map((g) => (
                 <li key={g.garmentId} className={cx(g.deleted && styles.outfitDeleted)}>

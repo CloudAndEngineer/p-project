@@ -225,7 +225,7 @@ export function StyleWishStep({ look, wish, setWish, saving, saveError, onSkip, 
         <span className={styles.sub}>아바타 몸은 그대로 두고, 옷으로 보완할 곳만 골라요</span>
       </div>
       {/* 머리부터 신발까지: 판 높이에 맞춰 아바타 크기를 정하고 가운데에(칩을 골라도 아바타는 그대로) */}
-      <AvatarStage outfit={BASE_OUTFIT} look={look} width="100%" height={300} radius={8} frame reuseLatest alt="내 아바타" />
+      <AvatarStage outfit={BASE_OUTFIT} look={look} width="100%" height={300} radius={8} frame alt="내 아바타" />
 
       <ul className={styles.summary} aria-label="고른 곳">
         <li>{chosen.length ? `고른 곳 ${chosen.length}개` : '고른 곳이 없어요'}</li>

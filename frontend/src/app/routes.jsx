@@ -16,7 +16,6 @@ import AvatarCheckPage from '../features/avatar/pages/AvatarCheckPage.jsx'
 import AvatarCreatePage from '../features/avatar/pages/AvatarCreatePage.jsx'
 import AvatarEditPage from '../features/avatar/pages/AvatarEditPage.jsx'
 import TryOnPage from '../features/result/pages/TryOnPage.jsx'
-import MyModelPage from '../features/avatar/pages/MyModelPage.jsx'
 import MyAvatarPage from '../features/avatar/pages/MyAvatarPage.jsx'
 import CoordiPage from '../features/coordi/pages/CoordiPage.jsx'
 import HomePage from '../features/home/pages/HomePage.jsx'
@@ -67,7 +66,8 @@ export function AppRoutes() {
       <Route path="/coordi" element={<RequireAuth><CoordiPage /></RequireAuth>} />
       <Route path="/avatar" element={<RequireAuth><MyAvatarPage /></RequireAuth>} />
       <Route path="/avatar/new" element={<RequireAuth><AvatarCreatePage /></RequireAuth>} />
-      <Route path="/avatar/model" element={<RequireAuth><MyModelPage /></RequireAuth>} />
+      {/* 예전 실사 내 모델 만들기 화면: 아바타 만들기 한 흐름(1-1 → 1-4 → 1-8 → 1-10)으로 합쳤다 */}
+      <Route path="/avatar/model" element={<Navigate to="/avatar/edit" replace />} />
       <Route path="/avatar/edit" element={<RequireAuth><AvatarEditPage /></RequireAuth>} />
       <Route path="/closet" element={<RequireAuth><ClosetPage /></RequireAuth>} />
       <Route path="/closet/new" element={<RequireAuth><RegisterPage /></RequireAuth>} />

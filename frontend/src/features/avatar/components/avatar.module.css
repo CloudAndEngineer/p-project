@@ -57,13 +57,6 @@
   line-height: 1.5;
 }
 
-.note {
-  font-size: var(--type-caption);
-  color: var(--color-ink-muted);
-  line-height: 1.5;
-  text-align: center;
-}
-
 .noteLeft {
   font-size: var(--type-caption);
   color: var(--color-ink-muted);
@@ -110,12 +103,6 @@
 .buttons {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-}
-
-.pair {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
   gap: var(--space-2);
 }
 
@@ -182,12 +169,6 @@
   margin-left: 6px;
 }
 
-.indent {
-  margin-left: 12px;
-  padding-left: 10px;
-  border-left: 2px solid var(--color-line-soft);
-}
-
 .disabled {
   opacity: 0.35;
   pointer-events: none;
@@ -209,12 +190,6 @@
 .grid3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-2);
-}
-
-.grid4 {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
   gap: var(--space-2);
 }
 
@@ -455,341 +430,6 @@
   display: none;
 }
 
-/* ── 분석 중 */
-.scanFigure {
-  align-self: center;
-  width: 150px;
-  height: 170px;
-  border-radius: var(--radius-card);
-  background: var(--color-card);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.scanFigure svg {
-  width: 110px;
-  height: 140px;
-  animation: pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 0.85;
-  }
-}
-
-.rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  list-style: none;
-}
-
-.row {
-  background: var(--color-card);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-panel);
-  padding: var(--space-3) var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.rowHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: var(--type-meta);
-}
-
-.rowState {
-  font-size: var(--type-caption);
-  color: var(--color-ink-disabled);
-}
-
-.rowState[data-state='done'] {
-  color: #1f7a3a;
-  font-weight: 700;
-}
-
-.rowState[data-state='busy'] {
-  color: var(--color-olive);
-  font-weight: 700;
-}
-
-.rowState[data-state='stop'],
-.rowState[data-state='issue'] {
-  color: #8a6d00;
-  font-weight: 700;
-}
-
-.issue {
-  font-size: var(--type-caption);
-  color: #6b5400;
-}
-
-/* ── 아바타 판 */
-.stage {
-  position: relative;
-  align-self: center;
-  background: var(--color-card);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  flex: none;
-}
-
-.bustImg {
-  position: absolute;
-  top: 0;
-}
-
-.fadeIn {
-  animation: rise 0.4s ease-out both;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fadeIn,
-  .scanFigure svg {
-    animation: none;
-  }
-}
-
-.stageTag {
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  font-size: 10.5px;
-  font-weight: 700;
-  border-radius: var(--radius-pill);
-  padding: var(--space-1) var(--space-2);
-  background: rgba(255, 253, 250, 0.9);
-  color: var(--color-ink-muted);
-}
-
-.stageTagBottom {
-  top: auto;
-  bottom: 6px;
-}
-
-.fullFigure {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.mark {
-  position: absolute;
-  border: 2px solid #d6261c;
-  border-radius: var(--radius-control);
-  background: rgba(214, 38, 28, 0.08);
-  pointer-events: none;
-}
-
-/* 1-4 얼굴 확인: 판 + 안경 토글 */
-.faceRow {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-}
-
-.toggle {
-  flex: none;
-  width: 44px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  font: inherit;
-  font-size: var(--type-caption);
-  color: var(--color-ink-muted);
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-
-.toggle b {
-  color: var(--color-ink);
-}
-
-.toggleTrack {
-  width: 40px;
-  height: 24px;
-  border-radius: var(--radius-pill);
-  background: var(--color-line);
-  position: relative;
-  transition: background 0.15s;
-}
-
-.toggleTrack::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #fff;
-  transition: left 0.15s;
-}
-
-.toggle[aria-checked='true'] .toggleTrack {
-  background: var(--color-olive);
-}
-
-.toggle[aria-checked='true'] .toggleTrack::after {
-  left: 19px;
-}
-
-/* ── 편집기 */
-.editorTop {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--color-page);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-bottom: 8px;
-}
-
-.editorBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.backLink {
-  background: none;
-  border: none;
-  color: var(--color-ink-muted);
-  font-size: var(--type-meta);
-  cursor: pointer;
-  padding: var(--space-1) 0;
-}
-
-/* 1-5 오른쪽 위 [나중에 하기](PRD v5 7-0). TopBar의 같은 버튼과 모양을 맞춘다 */
-.laterLink {
-  min-height: 40px;
-  padding: 0 var(--space-1);
-  border: none;
-  background: transparent;
-  font-size: var(--type-body);
-  font-weight: 600;
-  color: var(--color-muted);
-  cursor: pointer;
-}
-
-.tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border-bottom: 1px solid var(--color-line);
-}
-
-.tab {
-  background: none;
-  border: none;
-  border-bottom: 2.5px solid transparent;
-  padding: var(--space-2) 0;
-  font-size: var(--type-body);
-  color: var(--color-ink-muted);
-  cursor: pointer;
-  min-height: var(--control-min);
-}
-
-.tab[aria-selected='true'] {
-  color: var(--color-olive);
-  border-bottom-color: var(--color-olive);
-  font-weight: 700;
-}
-
-.toast {
-  font-size: var(--type-caption);
-  color: #8a6d00;
-}
-
-/* ── 몸 */
-.bodyRow {
-  display: flex;
-  gap: var(--space-3);
-  justify-content: center;
-}
-
-.ruler {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.rulerTick {
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  border-top: 1px solid rgba(41, 40, 34, 0.1);
-  font-size: 9px;
-  color: var(--color-ink-disabled);
-}
-
-.rulerTick span {
-  position: absolute;
-  left: 0;
-  top: -11px;
-}
-
-.rulerLine {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-top: 1.5px dashed var(--color-olive);
-}
-
-.rulerLine span {
-  position: absolute;
-  left: 30px;
-  top: 3px;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: var(--color-olive);
-}
-
-.origin {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  align-items: center;
-  font-size: 10.5px;
-  color: var(--color-ink-muted);
-}
-
-.origin img {
-  width: 48px;
-  height: 72px;
-  object-fit: cover;
-  border-radius: var(--radius-control);
-}
-
 .heightRow {
   display: flex;
   align-items: center;
@@ -849,88 +489,6 @@
   color: var(--color-error-text);
 }
 
-.readOnly {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--type-meta);
-}
-
-/* ── 부위 */
-.summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  min-height: 28px;
-  align-items: center;
-  font-size: var(--type-caption);
-  color: var(--color-ink-muted);
-}
-
-.summaryChip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  background: var(--color-olive-light);
-  color: var(--color-olive);
-  border-radius: var(--radius-pill);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-  font-size: var(--type-caption);
-  font-weight: 700;
-}
-
-.summaryChip button {
-  background: none;
-  border: none;
-  color: inherit;
-  cursor: pointer;
-  font-size: var(--type-caption);
-  padding: 0 var(--space-1);
-}
-
-.partChip {
-  composes: chip;
-  flex-direction: column;
-  gap: 1px;
-  min-height: 48px;
-  padding: var(--space-1);
-  font-size: var(--type-caption);
-  position: relative;
-}
-
-.partChip small {
-  font-size: 10px;
-  opacity: 0.7;
-}
-
-.partChip[data-set='true']::after {
-  content: '';
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #d6261c;
-}
-
-.partChip[aria-pressed='true'] {
-  background: var(--color-olive-light);
-  color: var(--color-olive);
-  border-color: var(--color-olive);
-  font-weight: 700;
-}
-
-.partCard {
-  background: var(--color-card);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-field);
-  padding: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
 /* ── 완성 */
 .summaryCard {
   background: var(--color-card);
@@ -942,23 +500,6 @@
   gap: var(--space-2);
   font-size: var(--type-meta);
   line-height: 1.55;
-}
-
-
-.center {
-  text-align: center;
-}
-
-/* ── 1-1 시작: 예시 아바타 · 제목은 남는 높이의 가운데, 버튼 묶음은 아래 */
-.startBody {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-  text-align: center;
-  min-height: 300px;
 }
 
 .privacyLine {
@@ -989,39 +530,6 @@
   background: var(--color-page);
 }
 
-.stageTagRight {
-  left: auto;
-  right: 8px;
-}
-
-.markBox {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-/* ── 1-5 편집기 하단 [완료]: 앱 폭(최대 480px) 가운데에 고정, 좌우는 본문 여백(gutter)에 맞춘다 */
-.editorFooter {
-  position: fixed;
-  left: 50%;
-  bottom: var(--bottom-reserve, 0px);
-  transform: translateX(-50%);
-  z-index: 15;
-  width: 100%;
-  max-width: var(--app-width);
-  padding: var(--space-3) var(--gutter) calc(var(--space-4) + env(safe-area-inset-bottom));
-  background: var(--color-page);
-}
-
-/* 고정 버튼 높이(위 10 + 버튼 54 + 아래 14 + 안전 영역)만큼 본문 끝을 비운다 */
-.editorFooterSpace {
-  flex: none;
-  height: calc(78px + env(safe-area-inset-bottom));
-}
-
 /* ── 실사 내 모델(PRD v5 5-1). 이 브랜치의 카드(요약 카드)와 같은 모양 */
 .modelCard {
   background: var(--color-card);
@@ -1033,18 +541,6 @@
   gap: var(--space-3);
   font-size: var(--type-meta);
   line-height: 1.55;
-}
-
-.modelHead {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.modelHead b {
-  font-size: var(--type-body);
-  font-weight: 700;
-  color: var(--color-ink);
 }
 
 .modelImage {
@@ -1082,4 +578,116 @@
   flex: none;
   margin-top: 2px;
   accent-color: var(--color-ink);
+}
+
+/* ── 사진 분석 상태(사진을 고른 화면에 그대로 보인다) */
+.scanLine,
+.scanDone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-meta);
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+.scanDone {
+  color: #1f7a3a;
+  font-weight: 700;
+}
+
+.warnBox button {
+  display: flex;
+  margin-top: var(--space-2);
+}
+
+/* 1-4: 칩과 견줘 볼 내 사진 */
+.checkPhoto {
+  align-self: center;
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+}
+
+/* 1-8: 체격 · 체형을 전신 사진으로 채우기 */
+.photoBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line);
+}
+
+.photoBox .sectionTitle small {
+  display: block;
+  margin-left: 0;
+}
+
+/* 1-10 최종 확인 */
+.summaryRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.summaryRows > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.summaryRows dt {
+  color: var(--color-ink-muted);
+}
+
+.summaryRows dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  text-align: right;
+}
+
+.modelConsent img {
+  flex: none;
+  width: 40px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: var(--radius-control);
+}
+
+.modelConsent small {
+  display: block;
+  color: var(--color-ink-muted);
+}
+
+.inlineLink {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--color-ink);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sectionHead > button {
+  flex: none;
+  width: auto;
+}
+
+/* 만들 수 없을 때 보이는 예시 모델과 안내 */
+.sampleFigure {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.sampleFigure figcaption {
+  font-size: var(--type-caption);
+  color: var(--color-ink-muted);
 }

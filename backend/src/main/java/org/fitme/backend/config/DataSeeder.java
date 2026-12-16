@@ -72,12 +72,12 @@ public class DataSeeder implements ApplicationRunner {
 
     private void seedAvatar(UUID id) {
         Map<String, Object> vs = new LinkedHashMap<>();
-        for (String k : List.of("faceShape", "skinTone", "hair", "heightCm", "buildLevel", "boneType")) vs.put(k, "USER");
+        for (String k : List.of("skinTone", "hairLength", "heightCm", "buildLevel", "boneType")) vs.put(k, "USER");
         jdbc.sql("""
-                INSERT INTO avatar (user_id, gender, face_shape, skin_tone, personal_color, eyes, double_eyelid, eyebrows, mouth, glasses,
-                    hair_length, hair_cut, hair_perm, hair_tie, bangs, hair_color, height_cm, build, body_type, body_adjustments, value_sources, asset_version)
-                VALUES (?, 'FEMALE', 'OVAL', 'SHADE_21', 'UNKNOWN', 'DEFAULT', false, 'DEFAULT', 'MEDIUM', 'NONE',
-                    'SHOULDER', 'LAYERED', 'STRAIGHT', 'DOWN', 'NONE', 'BLACK', 161, 'REGULAR', 'UNKNOWN', '{}', CAST(? AS jsonb), 'v5')
+                INSERT INTO avatar (user_id, gender, skin_tone, personal_color, glasses, hair_length, bangs, hair_color,
+                    height_cm, build, body_type, value_sources, asset_version)
+                VALUES (?, 'FEMALE', 'SHADE_21', 'UNKNOWN', 'NONE', 'SHOULDER', 'NONE', 'BLACK', 161, 'REGULAR', 'UNKNOWN',
+                    CAST(? AS jsonb), 'v5')
                 """).params(id, Json.write(vs)).update();
     }
 

@@ -12,4 +12,7 @@ export const queryKeys = {
   poll: (sessionId) => ['sessions', sessionId, 'poll'],
   savedOutfits: ['me', 'saved-outfits'],
   fitting: ['me', 'fitting'],
+  // 코디(옷 ID 조합)를 지금 내 모델에 입힌 결과. fitting 아래라 내 모델이 바뀌면 함께 다시 찾는다
+  outfitTryOn: (ids) => ['me', 'fitting', 'outfit', ids],
+  personJob: (id) => ['me', 'person-job', id ?? null],
 }

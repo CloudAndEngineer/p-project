@@ -64,7 +64,9 @@ export function CompareStep({ look, reco, garment, loading, error, onRetry, deci
   const outfit = fit ? outfitOf(fit.items, BASE_OUTFIT) : outfitOf([garment], BASE_OUTFIT)
   const similar = reco.similar[0]
   // 나란히 보기: 같은 핏에서 후보 자리만 비슷한 내 옷으로 바꾼다
-  const mineOutfit = fit && similar ? outfitOf(fit.items.map((g) => (g.garmentId === garment.garmentId ? similar : g)), BASE_OUTFIT) : null
+  const mineItems = fit && similar ? fit.items.map((g) => (g.garmentId === garment.garmentId ? similar : g)) : null
+  const mineOutfit = mineItems ? outfitOf(mineItems, BASE_OUTFIT) : null
+  const outfitItems = fit ? fit.items : [garment]
   // 맞는 내 옷이 없는 자리는 비워 둔다(기본 제공 의상으로 채우지 않음)
   const missing = (reco.missingSlots ?? []).map(slotLabel).join(' · ')
   const hard = reco.ownedComboCount <= 1
@@ -97,20 +99,20 @@ export function CompareStep({ look, reco, garment, loading, error, onRetry, deci
       {side && mineOutfit ? (
         <div className={styles.stageWrap}>
           <div className={styles.compareCol}>
-            <AvatarStage outfit={outfit} look={look} width="100%" height={240} radius={8} frame controls={false} className={styles.photoTile} alt="구매 후보를 입은 착장">
+            <AvatarStage outfit={outfit} garments={outfitItems} tryOn look={look} width="100%" height={240} radius={8} frame controls={false} className={styles.photoTile} alt="구매 후보를 입은 착장">
               <span className={`${styles.stageTag} ${styles.stageTagStrong}`}>구매 후보</span>
             </AvatarStage>
             <span className={styles.compareLabel}>{garmentName(garment)}</span>
           </div>
           <div className={styles.compareCol}>
-            <AvatarStage outfit={mineOutfit} look={look} width="100%" height={240} radius={8} frame controls={false} className={styles.photoTile} alt="비슷한 내 옷을 입은 착장">
+            <AvatarStage outfit={mineOutfit} garments={mineItems} tryOn look={look} width="100%" height={240} radius={8} frame controls={false} className={styles.photoTile} alt="비슷한 내 옷을 입은 착장">
               <span className={styles.stageTag}>내 옷</span>
             </AvatarStage>
             <span className={styles.compareLabel}>{garmentName(similar)}</span>
           </div>
         </div>
       ) : (
-        <AvatarStage outfit={outfit} look={look} width="100%" height={300} radius={8} frame controls={false} className={styles.photoTile} alt={`핏 ${fitIndex + 1} 착장`}>
+        <AvatarStage outfit={outfit} garments={outfitItems} tryOn look={look} width="100%" height={300} radius={8} frame controls={false} className={styles.photoTile} alt={`핏 ${fitIndex + 1} 착장`}>
           <span className={`${styles.stageTag} ${styles.stageTagStrong}`}>구매 후보를 입었어요</span>
         </AvatarStage>
       )}

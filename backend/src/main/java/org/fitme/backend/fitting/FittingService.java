@@ -2,6 +2,7 @@ package org.fitme.backend.fitting;
 
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import org.fitme.backend.auth.AuthUser;
 import org.fitme.backend.common.ApiException;
 import org.fitme.backend.common.Body;
@@ -22,13 +24,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 /**
  * 가상 피팅(실사 사람 모델 · 입혀 보기). [제안] docs/research/virtual-fitting.md 2장 · 4장.
- * - 작업은 ai_job 표(kind PERSON_MODEL · TRY_ON)에 둔다. 화면이 GET으로 물어볼 때 제공자에게 결과를 확인한다(스케줄러 없음).
+ * - 작업은 ai_job 표(kind PERSON_MODEL · TRY_ON)에 둔다. 화면이 GET으로 물어볼 때, 그리고 화면을 떠나도
+ *   결과가 저장되도록 pollRunning()이 몇 초마다 제공자에게 결과를 확인한다.
  * - 결과 이미지는 끝나자마자 ImageStore로 복사한다(FASHN CDN은 3일 뒤 삭제).
- * - "내 모델"(person_model 표): 만든 사람 모델 또는 내 전신 사진 한 장. 입혀 보기의 기본 사람 이미지다.
+ * - "내 모델"(person_model 표): 만든 사람 모델 한 장. 입혀 보기의 기본 사람 이미지다.
+ *   예전에 전신 사진 원본을 그대로 저장한 행(source PHOTO)은 내 모델로 쓰지 않는다. 새로 만들면 원본 파일까지 지워진다(#53).
  * - 비용: 사용자당 하루 dailyLimit번(한국 시간). 운영자는 제한 없음.
  */
 @Service
@@ -65,11 +70,18 @@ public class FittingService {
         v.put("dailyLimit", me.admin() ? null : props.dailyLimit());
         v.put("usedToday", usedToday(me.userId()));
         v.put("model", model(me.userId()).orElse(null));
+        v.put("personJob", latestPersonJob(me.userId()).orElse(null));
         return v;
     }
 
+    /** 가장 최근의 내 모델 만들기 작업. 화면을 떠났다 돌아와도 만드는 중 · 실패를 이어서 보여 준다. 제공자에게는 묻지 않는다. */
+    private Optional<Map<String, Object>> latestPersonJob(UUID userId) {
+        return jdbc.sql("SELECT job_id FROM ai_job WHERE user_id = ? AND kind = 'PERSON_MODEL' ORDER BY created_at DESC LIMIT 1")
+                .param(userId).query(UUID.class).optional().map(id -> view(row(userId, id)));
+    }
+
     private Optional<Map<String, Object>> model(UUID userId) {
-        return jdbc.sql("SELECT image_key, source FROM person_model WHERE user_id = ?").param(userId)
+        return jdbc.sql("SELECT image_key, source FROM person_model WHERE user_id = ? AND source = 'GENERATED'").param(userId)
                 .query((rs, i) -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("imageUrl", ImageStore.url(rs.getString("image_key")));
@@ -78,36 +90,31 @@ public class FittingService {
                 }).optional();
     }
 
-    /** ② 전신 사진만: 내 사진을 그대로 "내 모델"로 쓴다(AI 호출 없음, 크레딧 0). */
-    public Map<String, Object> setModelPhoto(AuthUser me, Map<String, Object> body) {
-        ImageStore.Decoded photo = input("image", Body.str(body, "image"));
-        String key = images.save(me.userId(), photo);
-        replaceModel(me.userId(), key, "PHOTO");
-        return model(me.userId()).orElseThrow();
-    }
-
     public void deleteModel(AuthUser me) {
         jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ?").param(me.userId()).query(String.class).optional()
                 .ifPresent(images::deleteQuietly);
         jdbc.sql("DELETE FROM person_model WHERE user_id = ?").param(me.userId()).update();
     }
 
-    private void replaceModel(UUID userId, String key, String source) {
+    private void replaceModel(UUID userId, String key) {
         Optional<String> old = jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ?").param(userId).query(String.class).optional();
         jdbc.sql("""
-                INSERT INTO person_model (user_id, image_key, source, updated_at) VALUES (?, ?, ?, now())
+                INSERT INTO person_model (user_id, image_key, source, updated_at) VALUES (?, ?, 'GENERATED', now())
                 ON CONFLICT (user_id) DO UPDATE SET image_key = EXCLUDED.image_key, source = EXCLUDED.source, updated_at = now()
-                """).params(userId, key, source).update();
+                """).params(userId, key).update();
         old.filter(k -> !k.equals(key)).ifPresent(images::deleteQuietly);
     }
 
     // ── 작업 만들기 ──────────────────────────────────────────
 
     /**
-     * ① 값으로 · ③ 얼굴 참고로 사람 모델 만들기(fast 1k). 본문 값이 없으면 저장된 아바타 값을 쓴다.
+     * 확인한 값 설명문 + 동의한 얼굴 · 전신 참조로 사람 모델 만들기(fast 1k). 본문 값이 없으면 저장된 아바타 값을 쓴다.
+     * 만드는 중이면 새로 시작하지 않는다(크레딧이 두 번 나가고, 먼저 시작한 결과가 나중 결과를 덮을 수 있다).
      * 아바타가 없으면 기본값으로 만들지 않는다(크레딧을 쓰고 나와 닮지 않은 사람이 나온다, virtual-fitting.md 4-3).
      */
     public Map<String, Object> createPersonModel(AuthUser me, Map<String, Object> body) {
+        if (latestPersonJob(me.userId()).filter(j -> "RUNNING".equals(j.get("status"))).isPresent())
+            throw ApiException.conflict("MODEL_IN_PROGRESS", "아바타를 이미 만들고 있어요. 끝나면 다시 만들 수 있어요");
         checkDailyLimit(me);
         PersonPrompt.Values values = personValues(me.userId(), body);
         String image = Body.str(body, "imageReference");
@@ -156,22 +163,86 @@ public class FittingService {
      * 코디 한 벌을 내 모델에 한 번에 입힌다(C3 실제처럼 입혀 보기). 옷 사진들을 바닥에 펼친 한 장(OutfitBoard)으로 모아
      * tryon-max 한 번에 보낸다. FASHN 문서가 코디 전체는 "한 장으로 한 번에"를 권하고, 한 벌씩 이어 입히면
      * 얼굴 · 앞서 입힌 옷이 단계마다 조금씩 다시 그려진다. 하루 횟수는 1회, 크레딧은 1(1k) · [더 정확하게]는 2k.
-     * 같은 슬롯은 한 벌만(코디는 슬롯마다 한 벌). 사진 없는 옷은 화면이 빼고 보낸다(GARMENT_PHOTO_REQUIRED).
+     * 같은 슬롯은 한 벌만(코디는 슬롯마다 한 벌).
+     * 사진 없이 빠르게 넣은 옷은 화면이 만든 견본 옷 사진(sampleImages: {"옷 ID": data URI})으로 대신 입힌다(2026-12-16 팀 결정).
+     * 같은 내 모델 · 같은 옷 조합을 이미 입혔거나 입히는 중이면 새로 보내지 않고 그 작업을 돌려준다(크레딧 · 하루 횟수 보호).
+     * [더 정확하게](precise)는 늘 새로 입힌다.
      */
     public Map<String, Object> createOutfitTryOn(AuthUser me, Map<String, Object> body) {
         List<Long> ids = garmentIds(body);
+        Map<?, ?> samples = body.get("sampleImages") instanceof Map<?, ?> m ? m : Map.of();
+        List<OutfitItem> items = outfitItems(me.userId(), ids);
         Map<String, byte[]> bySlot = new LinkedHashMap<>();
-        for (long id : ids) {
-            GarmentBytes g = garmentBytes(me.userId(), id);
-            if (g.slot() == null || !CATEGORIES.contains(g.slot())) throw ApiException.fields(Map.of("garmentIds", "SLOT_UNKNOWN"));
-            if (bySlot.putIfAbsent(g.slot(), g.bytes()) != null) throw ApiException.fields(Map.of("garmentIds", "SAME_SLOT"));
+        for (OutfitItem g : items) {
+            byte[] bytes;
+            if (g.imageKey() != null) {
+                bytes = images.read(g.imageKey());
+                if (bytes == null || imageExt(bytes) == null) throw ApiException.conflict("GARMENT_PHOTO_REQUIRED", "사진을 붙이면 입혀 볼 수 있어요");
+            } else {
+                if (!(samples.get(String.valueOf(g.garmentId())) instanceof String sample))
+                    throw ApiException.conflict("GARMENT_PHOTO_REQUIRED", "사진을 붙이면 입혀 볼 수 있어요");
+                bytes = input("sampleImages", sample).bytes();
+            }
+            bySlot.put(g.slot(), bytes);
         }
-        String personImage = modelDataUri(me.userId());
+        String modelKey = modelKey(me.userId());
+        String outfitKey = outfitKey(items);
         boolean precise = Boolean.TRUE.equals(body.get("precise"));
+        if (!precise) {
+            Optional<UUID> reused = reusableOutfitJob(me.userId(), outfitKey, modelKey);
+            if (reused.isPresent()) return get(me.userId(), reused.get());
+        }
+        String personImage = storedDataUri(modelKey, () -> ApiException.conflict("MODEL_REQUIRED", "먼저 내 모델을 만들어 주세요"));
         var spec = new FittingProvider.TryOnSpec("MAX", personImage, OutfitBoard.compose(bySlot), "OUTFIT",
                 precise ? "QUALITY" : "BALANCED", outfitPrompt(bySlot.keySet()));
         checkDailyLimit(me);
-        return start(me.userId(), "TRY_ON", null, () -> provider.submitTryOn(spec));
+        return start(me.userId(), "TRY_ON", null, outfitKey, modelKey, () -> provider.submitTryOn(spec));
+    }
+
+    /**
+     * 이 코디를 지금 내 모델에 입힌 결과(또는 입히는 중인 작업). 없으면 job은 null. 크레딧을 쓰지 않는다.
+     * 화면(코디 결과 · 투표 결과 · 옷장 · 구매 고민)이 같은 코디를 다시 입히지 않고 이 사진을 보인다.
+     * 내 모델이 없으면 job은 null(화면은 예시 모델을 보인다).
+     */
+    public Map<String, Object> findOutfitTryOn(AuthUser me, List<Long> garmentIds) {
+        List<Long> ids = garmentIds(Map.of("garmentIds", garmentIds));
+        List<OutfitItem> items = outfitItems(me.userId(), ids);
+        Optional<String> modelKey = jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ? AND source = 'GENERATED'")
+                .param(me.userId()).query(String.class).optional();
+        Map<String, Object> v = new LinkedHashMap<>();
+        v.put("job", modelKey.flatMap(k -> reusableOutfitJob(me.userId(), outfitKey(items), k)).map(id -> get(me.userId(), id)).orElse(null));
+        return v;
+    }
+
+    record OutfitItem(long garmentId, String imageKey, String slot) {}
+
+    /** 내 옷인지, 슬롯을 아는지, 슬롯마다 한 벌인지 본다 */
+    private List<OutfitItem> outfitItems(UUID userId, List<Long> ids) {
+        List<OutfitItem> items = new ArrayList<>();
+        for (long id : ids) {
+            OutfitItem g = jdbc.sql("SELECT garment_id, image_key, slot FROM garment WHERE garment_id = ? AND owner_user_id = ?")
+                    .params(id, userId).query((rs, i) -> new OutfitItem(rs.getLong("garment_id"), rs.getString("image_key"), rs.getString("slot")))
+                    .optional().orElseThrow(() -> ApiException.notFound("옷을 찾을 수 없어요"));
+            if (g.slot() == null || !CATEGORIES.contains(g.slot())) throw ApiException.fields(Map.of("garmentIds", "SLOT_UNKNOWN"));
+            if (items.stream().anyMatch(x -> x.slot().equals(g.slot()))) throw ApiException.fields(Map.of("garmentIds", "SAME_SLOT"));
+            items.add(g);
+        }
+        return items;
+    }
+
+    /** 옷 ID 오름차순 + 사진 출처(p 내 사진 · s 견본 옷 사진). 옷에 사진을 붙이면 다른 조합이 된다 */
+    static String outfitKey(List<OutfitItem> items) {
+        return items.stream().sorted(Comparator.comparingLong(OutfitItem::garmentId))
+                .map(g -> g.garmentId() + (g.imageKey() != null ? "p" : "s")).collect(Collectors.joining("-"));
+    }
+
+    /** 같은 조합 · 같은 내 모델로 끝났거나(SUCCEEDED) 입히는 중인(RUNNING) 가장 최근 작업 */
+    private Optional<UUID> reusableOutfitJob(UUID userId, String outfitKey, String modelKey) {
+        return jdbc.sql("""
+                SELECT job_id FROM ai_job
+                WHERE user_id = ? AND kind = 'TRY_ON' AND outfit_key = ? AND model_key = ? AND status IN ('RUNNING', 'SUCCEEDED')
+                ORDER BY created_at DESC LIMIT 1
+                """).params(userId, outfitKey, modelKey).query(UUID.class).optional();
     }
 
     /**
@@ -208,6 +279,10 @@ public class FittingService {
     }
 
     private Map<String, Object> start(UUID userId, String kind, Long garmentId, Supplier<String> submit) {
+        return start(userId, kind, garmentId, null, null, submit);
+    }
+
+    private Map<String, Object> start(UUID userId, String kind, Long garmentId, String outfitKey, String modelKey, Supplier<String> submit) {
         String providerJobId;
         try {
             providerJobId = submit.get();
@@ -220,9 +295,9 @@ public class FittingService {
         }
         UUID id = UUID.randomUUID();
         jdbc.sql("""
-                INSERT INTO ai_job (job_id, user_id, garment_id, kind, status, provider, provider_job_id)
-                VALUES (?, ?, ?, ?, 'RUNNING', ?, ?)
-                """).params(id, userId, garmentId, kind, provider.name(), providerJobId).update();
+                INSERT INTO ai_job (job_id, user_id, garment_id, kind, status, provider, provider_job_id, outfit_key, model_key)
+                VALUES (?, ?, ?, ?, 'RUNNING', ?, ?, ?, ?)
+                """).params(id, userId, garmentId, kind, provider.name(), providerJobId, outfitKey, modelKey).update();
         log.info("가상 피팅 시작 job={} kind={} provider={}", id, kind, provider.name());
         return get(userId, id);
     }
@@ -250,6 +325,27 @@ public class FittingService {
             row = row(userId, jobId);
         }
         return view(row);
+    }
+
+    private record Running(UUID userId, UUID jobId) {}
+
+    /**
+     * 끝나지 않은 작업의 결과를 서버가 스스로 확인한다. 사용자가 화면을 떠나도 크레딧을 쓴 결과가 저장된다.
+     * 화면 조회와 겹쳐도 claimPoll로 한 곳만 제공자에게 묻는다. 한 작업의 오류가 다른 작업을 막지 않는다.
+     */
+    @Scheduled(fixedDelayString = "${fitme.fitting.background-poll-ms:5000}")
+    void pollRunning() {
+        List<Running> jobs = jdbc.sql("""
+                SELECT user_id, job_id FROM ai_job
+                WHERE status = 'RUNNING' AND kind IN ('PERSON_MODEL', 'TRY_ON') ORDER BY created_at LIMIT 50
+                """).query(Running.class).list();
+        for (Running j : jobs) {
+            try {
+                get(j.userId(), j.jobId());
+            } catch (RuntimeException e) {
+                log.warn("가상 피팅 결과 확인 실패 job={} ({})", j.jobId(), e.toString());
+            }
+        }
     }
 
     private Row row(UUID userId, UUID jobId) {
@@ -292,16 +388,21 @@ public class FittingService {
                     return;
                 }
                 String key = images.save(userId, new ImageStore.Decoded(ext, bytes));
-                finish(row, "SUCCEEDED", key, null);
-                if ("PERSON_MODEL".equals(row.kind())) replaceModel(userId, key, "GENERATED");
+                if (!finish(row, "SUCCEEDED", key, null)) {
+                    images.deleteQuietly(key); // 다른 조회가 먼저 끝냈다. 그 결과를 그대로 쓴다
+                    return;
+                }
+                if ("PERSON_MODEL".equals(row.kind())) replaceModel(userId, key);
             }
         }
     }
 
-    private void finish(Row row, String status, String resultKey, String errorCode) {
-        jdbc.sql("UPDATE ai_job SET status = ?, result_key = ?, error_code = ?, updated_at = now() WHERE job_id = ? AND status = 'RUNNING'")
-                .params(status, resultKey, errorCode, row.jobId()).update();
-        log.info("가상 피팅 끝 job={} kind={} status={} error={}", row.jobId(), row.kind(), status, errorCode);
+    /** 이 호출이 작업을 끝냈으면 true. 이미 끝난 작업이면 false */
+    private boolean finish(Row row, String status, String resultKey, String errorCode) {
+        boolean first = jdbc.sql("UPDATE ai_job SET status = ?, result_key = ?, error_code = ?, updated_at = now() WHERE job_id = ? AND status = 'RUNNING'")
+                .params(status, resultKey, errorCode, row.jobId()).update() == 1;
+        if (first) log.info("가상 피팅 끝 job={} kind={} status={} error={}", row.jobId(), row.kind(), status, errorCode);
+        return first;
     }
 
     private static Map<String, Object> view(Row r) {
@@ -312,16 +413,16 @@ public class FittingService {
         v.put("provider", r.provider());
         v.put("imageUrl", ImageStore.url(r.resultKey()));
         v.put("elapsedMs", r.elapsedMs());
-        v.put("error", "FAILED".equals(r.status()) ? Map.of("code", r.errorCode(), "message", userMessage(r.errorCode())) : null);
+        v.put("error", "FAILED".equals(r.status()) ? Map.of("code", r.errorCode(), "message", userMessage(r.kind(), r.errorCode())) : null);
         return v;
     }
 
-    private static String userMessage(String code) {
+    private static String userMessage(String kind, String code) {
         return switch (code == null ? "" : code) {
             case "IMAGE_UNREADABLE" -> "사진에서 사람이나 옷을 찾지 못했어요. 다른 사진으로 해 볼까요?";
             case "AI_REJECTED" -> "이 사진은 처리할 수 없어요";
             case "AI_TIMEOUT" -> "시간이 너무 오래 걸려요. 다시 시도해 주세요";
-            default -> "입혀 보기에 실패했어요. 다시 시도해 주세요";
+            default -> "PERSON_MODEL".equals(kind) ? "아바타를 만들지 못했어요. 다시 시도해 주세요" : "입혀 보기에 실패했어요. 다시 시도해 주세요";
         };
     }
 
@@ -410,26 +511,16 @@ public class FittingService {
         return d;
     }
 
-    private String modelDataUri(UUID userId) {
-        String key = jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ?").param(userId).query(String.class).optional()
+    private String modelKey(UUID userId) {
+        return jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ? AND source = 'GENERATED'").param(userId).query(String.class).optional()
                 .orElseThrow(() -> ApiException.conflict("MODEL_REQUIRED", "먼저 내 모델을 만들어 주세요"));
-        return storedDataUri(key, () -> ApiException.conflict("MODEL_REQUIRED", "먼저 내 모델을 만들어 주세요"));
+    }
+
+    private String modelDataUri(UUID userId) {
+        return storedDataUri(modelKey(userId), () -> ApiException.conflict("MODEL_REQUIRED", "먼저 내 모델을 만들어 주세요"));
     }
 
     private record Garment(String dataUri, String slot) {}
-
-    private record GarmentBytes(byte[] bytes, String slot) {}
-
-    private GarmentBytes garmentBytes(UUID userId, long garmentId) {
-        record Stored(String imageKey, String slot) {}
-        Stored s = jdbc.sql("SELECT image_key, slot FROM garment WHERE garment_id = ? AND owner_user_id = ?")
-                .params(garmentId, userId).query((rs, i) -> new Stored(rs.getString("image_key"), rs.getString("slot"))).optional()
-                .orElseThrow(() -> ApiException.notFound("옷을 찾을 수 없어요"));
-        byte[] bytes = s.imageKey() == null ? null : images.read(s.imageKey());
-        if (bytes == null || imageExt(bytes) == null) throw ApiException.conflict("GARMENT_PHOTO_REQUIRED", "사진을 붙이면 입혀 볼 수 있어요");
-        return new GarmentBytes(bytes, s.slot());
-    }
-
 
     private Garment garment(UUID userId, long garmentId) {
         record Stored(String imageKey, String slot) {}

@@ -99,7 +99,7 @@ export default function LandingPage() {
       </ol>
 
       <div className={styles.actions}>
-        <p className={styles.privacy}>사진 원본은 서버로 보내지 않아요</p>
+        <p className={styles.privacy}>사진은 이 기기에서 분석해요. 아바타를 만들 때 동의한 사진만 보내요</p>
         <Button onClick={start}>시작하기</Button>
       </div>
     </Screen>
