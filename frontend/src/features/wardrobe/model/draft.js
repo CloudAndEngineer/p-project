@@ -117,12 +117,6 @@ export const ASK_REASON = {
   rise: '키 · 다리 길어 보이게 코디에 써요',
 }
 
-// 종류 고르기 묶음(상의 · 하의 · 아우터 · 원피스 · 신발). first 묶음을 맨 앞에
-export function typeGroups(first) {
-  const order = [...SLOTS].sort((a, b) => (b.code === first) - (a.code === first))
-  return order.map((s) => ({ slot: s.code, label: s.label, options: typesOfSlot(s.code).map((t) => [t.code, t.label]) }))
-}
-
 // 확인 필요 질문(옷마다 최대 2개, 확신이 낮은 순, 종류 질문이 먼저). 처음 정한 목록을 askKeys로 고정한다(R4).
 function initialAsks(item) {
   const asks = []
@@ -150,10 +144,9 @@ export function questionsOf(item) {
       const pool = item.slot ? typesOfSlot(item.slot) : GARMENT_TYPES
       const guess = item.aiType
       const required = !guess || (item.typeConf ?? 0) < UNSURE
+      const slotName = SLOTS.find((s) => s.code === item.slot)?.label
       if (required) {
-        // 사진으로는 종류를 짐작하지 않으니 모든 종류를 묶음별로 보여 준다. 찾은 몸 구간(상의 등)이 있으면 그 묶음을 먼저
-        const groups = typeGroups(item.slot)
-        return { key, required, answered: answeredOf(item, key), text: '어떤 옷인가요?', groups, options: groups.flatMap((g) => g.options) }
+        return { key, required, answered: answeredOf(item, key), text: slotName ? `어떤 ${slotName}인가요?` : '어떤 옷인가요?', options: pool.map((t) => [t.code, t.label]) }
       }
       const alts = pool.filter((t) => t.code !== guess).slice(0, 2)
       return { key, required, answered: answeredOf(item, key), text: `${typeLabel(guess)} 맞나요?`, options: [[guess, typeLabel(guess)], ...alts.map((t) => [t.code, t.label]), ['UNKNOWN', '잘 모르겠어요']] }

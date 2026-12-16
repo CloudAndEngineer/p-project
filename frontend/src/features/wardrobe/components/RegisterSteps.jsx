@@ -6,7 +6,7 @@ import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Sheet } from '../../../shared/ui/Sheet.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
-import { ASK_REASON, FORMALITY, SEASONS, answer, typeGroups, canStep, colorFromCell, editValues, pendingOf, questionsOf, setFormality, setSeason, stepColor, summaryAttrs, unknownOf } from '../model/draft.js'
+import { ASK_REASON, FORMALITY, SEASONS, answer, canStep, colorFromCell, editValues, pendingOf, questionsOf, setFormality, setSeason, stepColor, summaryAttrs, unknownOf } from '../model/draft.js'
 import { TabIcon } from '../../../shared/ui/TabBar.jsx'
 import { GarmentIcon } from './GarmentIcon.jsx'
 import styles from './wardrobe.module.css'
@@ -385,28 +385,11 @@ function Thumb({ src, type, slot, color }) {
 }
 
 // 종류 · 속성 칩(R4 [수정] · 옷장 [수정]에서 같이 쓴다). values: { key: 값 }, onPick(key, value), exclude: 보이지 않을 key(답을 기다리는 속성)
-export function AttrRows({ slot, type, values, onPick, exclude = [], allSlots = false }) {
+export function AttrRows({ slot, type, values, onPick, exclude = [] }) {
   const types = slot ? typesOfSlot(slot) : []
   return (
     <>
-      {!exclude.includes('type') && allSlots && (
-        <div className={styles.attrRow}>
-          <span className={styles.attrLabel}>종류</span>
-          {typeGroups(slot).map((g) => (
-            <div key={g.slot} className={styles.typeGroup}>
-              <span className={styles.typeGroupLabel}>{g.label}</span>
-              <div className={styles.chips}>
-                {g.options.map(([code, label]) => (
-                  <button key={code} type="button" className={cx(styles.chip, styles.chipSmall, code === type && styles.chipOn)} onClick={() => onPick('type', code)} aria-pressed={code === type}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      {!exclude.includes('type') && !allSlots && (
+      {!exclude.includes('type') && (
         <div className={styles.attrRow}>
           <span className={styles.attrLabel}>종류</span>
           <div className={styles.chips}>
@@ -508,28 +491,13 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
             {q.text}
           </span>
           {ASK_REASON[q.key] && <span className={styles.reason}>{ASK_REASON[q.key]}</span>}
-          {q.groups ? (
-            q.groups.map((g) => (
-              <div key={g.slot} className={styles.typeGroup}>
-                <span className={styles.typeGroupLabel}>{g.label}</span>
-                <div className={styles.chips}>
-                  {g.options.map(([code, label]) => (
-                    <button key={code} type="button" className={cx(styles.chip, styles.chipSmall)} onClick={() => reply(q.key, code, q)}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className={styles.chips}>
-              {q.options.map(([code, label]) => (
-                <button key={code} type="button" className={cx(styles.chip, styles.chipSmall)} onClick={() => reply(q.key, code, q)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className={styles.chips}>
+            {q.options.map(([code, label]) => (
+              <button key={code} type="button" className={cx(styles.chip, styles.chipSmall)} onClick={() => reply(q.key, code, q)}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       ))}
       {unknown.length > 0 && !open && !saved && (
@@ -541,7 +509,6 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
       {open && !saved && (
         <>
           <AttrRows
-            allSlots
             slot={item.slot}
             type={item.type}
             values={editValues(item)}

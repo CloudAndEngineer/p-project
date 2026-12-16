@@ -1934,18 +1934,6 @@
   background: var(--color-line-soft);
 }
 
-/* 종류 고르기: 상의 · 하의 · 아우터 · 원피스 · 신발 묶음 */
-.typeGroup {
-  display: grid;
-  gap: 4px;
-  margin-top: var(--space-2);
-}
-.typeGroupLabel {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-ink-muted);
-}
-
 /* 옷 상세: 지우기(되돌릴 수 없는 동작이라 눈에 덜 띄게 맨 아래 글자 버튼) */
 .deleteGarment {
   align-self: center;
