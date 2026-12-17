@@ -117,7 +117,7 @@ PRD 8-1을 따르고, 구현에서 정해진 버전을 적었다.
 
 #### 2.1-2. 외부 이미지 AI: FASHN (PRD 5-1)
 
-확인된 아바타 값으로 `PersonPrompt`를 만들고, 사진별 외부 전송 동의가 있는 얼굴·전신 참조만 `model-create` 요청에 넣는다. 얼굴·전신 모두 동의하면 두 참조를 함께 전달한다. FASHN 문서는 두 입력의 조합 품질·추가 요금을 설명하지 않으므로 별도 호출 검증이 필요하다.
+확인된 아바타 값으로 `PersonPrompt`를 만들고, 사진 동의(분석 · 해외 전송 둘 다 필수)가 있을 때만 얼굴·전신 참조를 `model-create` 요청에 넣는다. 동의하지 않으면 참조를 보내지 않는다. FASHN 문서는 두 입력의 조합 품질·추가 요금을 설명하지 않으므로 별도 호출 검증이 필요하다.
 
 | 생성 상황 | FASHN 입력 |
 |---|---|
@@ -477,7 +477,7 @@ sequenceDiagram
 
 #### 2.4-5. 실사 내 모델 만들기 (PRD 5-1, F-18)
 
-브라우저는 아바타 생성 시 확인한 설명문 값과 사진별 외부 전송 동의 상태를 바탕으로 요청을 만든다. 전신 사진도 완성된 사람 이미지 대신 `image_reference`로 전달해 모델을 생성한다. 얼굴 참조는 `face_reference`로 전달한다. 서버는 동의 확인을 받지 않은 이미지 참조가 요청 본문에 들어오지 않았는지 경계 검증을 추가할 필요가 있다.
+브라우저는 아바타 생성 시 확인한 설명문 값과 사진 동의 상태를 바탕으로 요청을 만든다. 전신 사진도 완성된 사람 이미지 대신 `image_reference`로 전달해 모델을 생성한다. 얼굴 참조는 `face_reference`로 전달한다. 서버는 동의 확인을 받지 않은 이미지 참조가 요청 본문에 들어오지 않았는지 경계 검증을 추가할 필요가 있다.
 
 ```mermaid
 sequenceDiagram
@@ -488,7 +488,7 @@ sequenceDiagram
     participant FA as FASHN
 
     FE->>FE: 확인한 칩 값으로 설명문 입력 구성
-    FE->>FE: 사진별 전송 동의 확인, 동의한 참조만 변환
+    FE->>FE: 사진 동의 확인, 동의했을 때만 참조 변환
     FE->>API: POST /api/fitting/person-models {values, imageReference?, faceReference?}
     API->>DB: 아바타 확인 · 요청값 검증 · ai_job 생성
     API->>API: 확인값 → 설명문
@@ -993,7 +993,7 @@ v3 → v4 차이표는 이전 판(`git show e96d4b4:docs/02-design/features/fit-
 | POST | `/api/sessions/{id}/polls` | 투표 열기(세션당 한 번), 공유 토큰 발급. (2026-12-17: 공개 체크 없음. 입혀 본 코디는 투표가 열려 있는 동안 방문자에게 사진으로 보인다) | 구현 | F-10 |
 | PATCH | `/api/sessions/{id}/polls/{pollId}` | 지금 마감 `{status: CLOSED}` | 구현 | F-10 |
 | GET | `/api/fitting/status` | 제공자(`fake` · `fashn`) · 입혀 보기 하루 한도 · 오늘 쓴 횟수(`dailyLimit` · `usedToday`) · 아바타 만들기 하루 한도 · 오늘 쓴 횟수(`modelDailyLimit` · `modelUsedToday`) · 내 모델 · 가장 최근 내 모델 작업(`personJob`, 없으면 null) | 구현(제안 기능) | F-18, F-19 |
-| POST | `/api/fitting/person-models` | 확인값 설명문 + 사진별 동의 참조로 내 모델 생성 (202 + 작업). 사진을 보내면 `photoConsent {version, photos: ["FACE", "BODY"]}` 필수, 없으면 400 `CONSENT_REQUIRED` | 구현 | F-18, F-20 |
+| POST | `/api/fitting/person-models` | 확인값 설명문 + 동의한 사진 참조로 내 모델 생성 (202 + 작업). 사진을 보내면 `photoConsent {version, photos: ["FACE", "BODY"]}` 필수, 없으면 400 `CONSENT_REQUIRED` | 구현 | F-18, F-20 |
 | DELETE | `/api/fitting/model` | 내 모델 지우기 | 구현 | F-18, PRD 5-1 |
 | POST | `/api/fitting/try-ons` | 입혀 보기(202 + 작업) | 구현(제안 기능) | F-19 |
 | GET | `/api/fitting/jobs/{id}` | 내 모델 · 입혀 보기 작업 상태(물을 때 제공자 확인) | 구현 | F-18, F-19 |
@@ -1187,7 +1187,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 | H1 | 홈 | `/home` | `GET /api/me`, `GET /api/sessions`, `GET /api/me/saved-outfits`, `GET /api/me/garments` | 7-0 |
 | H2 | 내 아바타(동의 철회 · 로그아웃 · 계정 삭제 · 내 모델) | `/avatar` | `GET /api/me/avatar`, `PUT /api/me/photo-consent`, `DELETE /api/me`, `/api/fitting/*`(제안) | F-12, F-18 |
 | 1-1 · 1-4 · 1-8 · 1-10 | 아바타 만들기(얼굴 사진 · 얼굴 값 확인 · 몸 정보 · 최종 확인) | `/start`, `/avatar/new`, `/avatar/edit`(1-4부터) | `PUT /api/me/photo-consent`, `PUT /api/me/avatar`. 분석은 브라우저 | F-02, F-03, F-16 |
-| 1-10 · H2 내 모델 | 사진별 전송 동의 · [아바타 만들기] · 만드는 중(나가도 계속) · 완성 · 실패. 앱 전체에 완성 알림 하나 | 1-10 · H2 안. 예전 `/avatar/model`은 `/avatar/edit`로 보냄 | `POST /api/fitting/person-models`, `GET /api/fitting/status`, `GET /api/fitting/jobs/{id}` | F-18 |
+| 1-10 · H2 내 모델 | 동의한 사진 보내기 안내 · [아바타 만들기] · 만드는 중(나가도 계속) · 완성 · 실패. 앱 전체에 완성 알림 하나 | 1-10 · H2 안. 예전 `/avatar/model`은 `/avatar/edit`로 보냄 | `POST /api/fitting/person-models`, `GET /api/fitting/status`, `GET /api/fitting/jobs/{id}` | F-18 |
 | R0 · Q1 · Q2 | 넣는 방법 · 빠르게 넣기(목록 체크 · 한 벌씩) | `/closet/new` | `POST /api/me/garments`(REGISTER, QUICK) | F-04 |
 | R1 ~ R5 | 사진으로 넣기(등록 방법 · 옷 찾기 · 색 확인 · 요약 · 겹치는 옷) | `/closet/new` | `POST /api/me/garments`(REGISTER, PHOTO / CANDIDATE), `GET /api/jobs/{id}` | F-04, F-05, F-17 |
 | R6 | 옷장(내 옷 · 갖고 싶은 옷 · 저장한 코디) | `/closet` | `GET /api/me/garments`, `PATCH /api/me/garments/{id}`(옷 수정), `DELETE /api/me/garments/{id}`(옷 빼기), `GET /api/me/saved-outfits`, `PATCH …/purchase`, 저장 해제 | F-05, F-15 |

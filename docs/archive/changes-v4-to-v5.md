@@ -1,7 +1,7 @@
 # PRD v4 → v5 변경 사항
 
 - **작성일:** 2026-12-12
-- **기준 v4:** `docs/PRD_v4.html` (main 커밋 `3210cf4`). v4는 계획 · 설계 문서(`docs/01-plan`, `docs/02-design`)가 v5로 바뀌면 지운다([PRD_history.md](../PRD_history.md))
+- **기준 v4:** `docs/archive/PRD_v4.html` (main 커밋 `3210cf4`). v4는 계획 · 설계 문서(`docs/01-plan`, `docs/02-design`)가 v5로 바뀌면 지운다([PRD_history.md](../PRD_history.md))
 - **v5:** `docs/PRD_v5.html`
 - **적는 범위:** 요구사항 번호가 어디로 갔는지와 범위가 바뀐 것만. 결정 이유는 주제 문서(이 폴더)에 있다. 문구만 다듬은 것은 적지 않는다.
 

@@ -18,7 +18,7 @@ PRD(`docs/PRD_v5.html`, 판 기록은 [PRD_history.md](../PRD_history.md))는 **
 | [architecture.md](architecture.md) | 반응형 웹(React 19 + Vite) 등 기술 스택·DB·데이터 모델·이벤트 로그와 관리자 화면·외부 이미지 AI(`fitting` 모듈)를 그렇게 정한 이유. 구조 자체는 설계 문서 |
 | [asset-spec.md](asset-spec.md) | 빠르게 넣기 견본 옷 사진 규격(0장, 2026-12-16 확정). 얼굴 부품·기준 몸·의상 템플릿(약 65개, 평면 + 입은 모습 한 쌍)·메시 정의 제작 규격, 렌더러(2D 판) |
 | [references.md](references.md) | 외부 API와 기준 규칙의 출처 |
-| [changes-v4-to-v5.md](changes-v4-to-v5.md) | PRD v4 → v5: FR · NFR 번호가 F · N 어디로 갔는지, 뺀 것 · 새로 생긴 것, v5 목록에 없던 4개를 정한 결과 |
+| [changes-v4-to-v5.md](../archive/changes-v4-to-v5.md) | PRD v4 → v5: FR · NFR 번호가 F · N 어디로 갔는지, 뺀 것 · 새로 생긴 것, v5 목록에 없던 4개를 정한 결과 |
 | [../glossary.md](../glossary.md) | 용어집 |
 
 ## 주제별 문서의 형식

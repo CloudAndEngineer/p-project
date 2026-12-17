@@ -4,7 +4,7 @@
 - **기준:** [PRD v5](../PRD_v5.html)(2026-12-15)를 단일 기준으로 따른다. 이 문서가 PRD와 다르면 PRD가 맞고 이 문서를 고친다. 구조는 [fit-me-mvp.design.md](../02-design/features/fit-me-mvp.design.md)(아직 PRD v4 기준, ERD 브랜치에서 v5로 다시 씀)를 따른다
 - **따른 설계 문서(아티팩트):** "코디 추천 규칙"(C3, 2026-12-12), "상황 · 날씨 코디 규칙"(2026-12-11), "코디 보완 규칙"(②, 2026-12-12). 세 문서에 없는 값은 `내부 결정`이다
 - **관련 요구사항 (PRD v4 번호):** FR-06, FR-11~FR-17, FR-20, FR-28, FR-31, FR-41~FR-43, FR-46, FR-50, D-01, D-03, D-12, D-16, D-17, D-25, D-26, Q-11, Q-12, Q-05, Q-08
-- **관련 요구사항 (PRD v5 번호):** F-05~F-09, F-11, F-15, N-02, N-09, N-10. v4 번호와의 대응은 [changes-v4-to-v5.md](changes-v4-to-v5.md)
+- **관련 요구사항 (PRD v5 번호):** F-05~F-09, F-11, F-15, N-02, N-09, N-10. v4 번호와의 대응은 [changes-v4-to-v5.md](../archive/changes-v4-to-v5.md)
 - **합친 이전 기록:** ADR-006, ADR-007(체형 근거), ADR-011, ADR-017, ADR-018 (원문은 커밋 `8d23c59`의 `docs/design/decisions/`)
 - **입력 정의:** [avatar.md](avatar.md) · **옷 종류·색·속성:** [wardrobe.md](wardrobe.md) · **날씨 데이터:** [weather.md](weather.md) · **화면 표시:** [result-sharing.md](result-sharing.md)
 - **추천 엔진의 위치:** 설계 문서 2.3-2 규칙 4. 백엔드 안의 순수 계산 모듈(`recommendation`)이다. DB·HTTP를 모르고, `session` 모듈이 모아 준 입력 객체만 받는다. 지금 `frontend/src/shared/api/mock/mockGarments.js`의 `recommendForSession`은 투표 흐름 시험용 가짜 엔진이라 이 문서 규칙을 따르지 않는다
