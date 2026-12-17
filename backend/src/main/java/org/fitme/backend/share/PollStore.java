@@ -53,7 +53,7 @@ public class PollStore {
 
     /** 후보 코디를 주인 모델에 입힌 사진의 키(없으면 empty). 공유 화면은 이 사진이 있는 후보만 입은 아바타로 보인다(2026-12-17). */
     public Optional<String> tryOnKey(Poll p, String letter) {
-        if (!p.showTryOn()) return Optional.empty();
+        if (!p.showTryOn() || !"OPEN".equals(p.status())) return Optional.empty(); // 마감되면 사진 주소를 막는다(2026-12-17)
         return candidates(p.pollId()).stream().filter(c -> c.letter().equals(letter)).findFirst()
                 .flatMap(c -> fitting.outfitTryOnKey(p.owner(), garmentIdsOf(p.owner(), c.outfitId())));
     }
@@ -168,7 +168,7 @@ public class PollStore {
                 v.put("garments", items);
             }
             v.put("outfit", Catalog.outfitOf(items));
-            boolean dressed = !owner && p.showTryOn() && fitting.outfitTryOnKey(p.owner(), garmentIdsOf(p.owner(), c.outfitId())).isPresent();
+            boolean dressed = !owner && p.showTryOn() && "OPEN".equals(p.status()) && fitting.outfitTryOnKey(p.owner(), garmentIdsOf(p.owner(), c.outfitId())).isPresent();
             v.put("tryOnImageUrl", dressed ? "/api/share/" + p.shareToken() + "/polls/" + p.pollId() + "/candidates/" + c.letter() + "/image" : null);
             list.add(v);
         }

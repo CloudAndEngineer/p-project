@@ -221,7 +221,10 @@ export default function PollSetupPage() {
 
       <label className={styles.check}>
         <input type="checkbox" checked={showTryOn} onChange={(e) => setShowTryOn(e.target.checked)} />
-        <span>입혀 본 사진을 친구에게 보여 줄까요? (켜면 입혀 본 코디는 옷을 입은 아바타 사진으로 보이고, 안 켜면 옷과 아바타를 따로 보여요)</span>
+        <span>
+          <b>공개 설정: 입혀 본 사진을 친구에게 보여 줘요</b>
+          <small>켜면 입혀 본 코디는 옷을 입은 아바타 사진으로 보여요. 링크를 받은 사람은 사진을 다시 보낼 수 있어요. 투표가 마감되면 사진은 보이지 않아요.</small>
+        </span>
       </label>
 
       <div className={styles.field}>
