@@ -29,7 +29,7 @@ class MailTemplatesTest {
         MailTemplates.Mail m = MailTemplates.verify(link);
 
         assertThat(m.subject()).isEqualTo("[FitMe] 이메일 인증");
-        assertThat(m.html()).contains("이메일 인증하기", "href=\"" + link + "\"", "직접 가입하지 않았다면", "발신 전용");
+        assertThat(m.html()).contains("이메일 인증하기", "href=\"" + link + "\"", "직접 가입하지 않았다면").doesNotContain("발신 전용", "로그인할 수 없어요");
         assertThat(m.text()).contains(link, "24시간", "직접 가입하지 않았다면").doesNotContain("<");
     }
 
