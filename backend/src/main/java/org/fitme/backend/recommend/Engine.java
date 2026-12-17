@@ -67,6 +67,14 @@ public final class Engine {
         return SITUATION_SKIP.getOrDefault(situation, Set.of()).contains(s(g, "type"));
     }
 
+    /** P2 상황 점수(만점 25): 격식 차 −5/단계, 추천 옷 +2(최대 +4), 피할 옷 −5 */
+    static double situationScore(String situation, Situation sit, List<Map<String, Object>> items) {
+        double formal = items.stream().mapToInt(Engine::formality).sum() / (double) items.size();
+        long picks = items.stream().filter(g -> picksSituation(situation, g)).count();
+        long skips = items.stream().filter(g -> skipsSituation(situation, g)).count();
+        return Math.max(0, Math.min(25, 25 - 5 * Math.abs(formal - sit.formality()) + Math.min(4, 2 * picks) - 5 * skips));
+    }
+
     static final Map<String, String> CHIP_LABEL = Map.ofEntries(
             Map.entry("HEAD:SMALLER", "머리 크기 작아 보이게"), Map.entry("SHOULDER:WIDER", "어깨 넓어 보이게"),
             Map.entry("SHOULDER:NARROWER", "어깨 좁아 보이게"), Map.entry("ARM:SLIMMER", "팔뚝 가늘어 보이게"),
@@ -353,10 +361,7 @@ public final class Engine {
                 p1 = Math.max(0, Math.min(25, p1));
             }
             // P2 상황 25
-            double formal = items.stream().mapToInt(Engine::formality).sum() / (double) items.size();
-            long picks = items.stream().filter(g -> picksSituation(ctx.situation(), g)).count();
-            long skips = items.stream().filter(g -> skipsSituation(ctx.situation(), g)).count();
-            double p2 = Math.max(0, Math.min(25, 25 - 5 * Math.abs(formal - sit.formality()) + Math.min(4, 2 * picks) - 5 * skips));
+            double p2 = situationScore(ctx.situation(), sit, items);
             // P3 색 17
             ColorResult color = colorOf(items);
             // P4 몸 보완 20
