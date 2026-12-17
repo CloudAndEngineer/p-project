@@ -316,7 +316,6 @@ export default function ClosetPage() {
                 : <span className={styles.photoMissing}>등록된 사진 없음</span>}</span>
               <span className={styles.detailText}>
                 <span className={styles.note}>{attrLineOf(open)}</span>
-                {quickNoPhoto(open) && <span className={styles.quickMark}>참고 이미지 · 내 사진으로 바꿀 수 있어요</span>}
               </span>
             </div>
             <div className={styles.detailActions}>
