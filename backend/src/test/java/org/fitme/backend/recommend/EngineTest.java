@@ -35,7 +35,7 @@ class EngineTest {
 
     /** 가짜 API의 예시 옷장 12벌 */
     private static List<Map<String, Object>> wardrobe() {
-        String[][] w = {{"KNIT", "아이보리"}, {"TEE", "흰색"}, {"SHIRT", "하늘색"}, {"KNIT", "남색"}, {"DENIM", "청바지색"}, {"SLACKS", "베이지"},
+        String[][] w = {{"KNIT", "아이보리"}, {"TEE", "흰색"}, {"SHIRT", "하늘색"}, {"KNIT", "남색"}, {"DENIM", "기본 청"}, {"SLACKS", "베이지"},
                 {"DENIM", "검정"}, {"COAT", "남색"}, {"JACKET", "카키"}, {"SNEAKERS", "흰색"}, {"LOAFERS", "갈색"}, {"LOAFERS", "검정"}};
         List<Map<String, Object>> list = new ArrayList<>();
         for (String[] x : w) list.add(garment(x[0], x[1]));

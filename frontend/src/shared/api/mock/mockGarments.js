@@ -33,7 +33,7 @@ function makeGarment(id, owner, source, type, colorName, extra = {}) {
 
 const SEED_WARDROBE = [
   ['KNIT', '아이보리'], ['TEE', '흰색'], ['SHIRT', '하늘색'], ['KNIT', '남색'],
-  ['DENIM', '청바지색'], ['SLACKS', '베이지'], ['DENIM', '검정', { fit: 'SLIM' }],
+  ['DENIM', '기본 청'], ['SLACKS', '베이지'], ['DENIM', '검정', { fit: 'SLIM' }],
   ['COAT', '남색'], ['JACKET', '카키'],
   ['SNEAKERS', '흰색'], ['LOAFERS', '갈색'], ['LOAFERS', '검정'],
 ]
@@ -124,7 +124,7 @@ export async function runMockTagging(g) {
     // 읽지 못하면 회색 · 확인 필요로 둔다
   }
   const named = nearestColor(color.hex)
-  const type = color.ratio < 0.75 ? 'SNEAKERS' : color.ratio > 1.3 ? (named.name === '청바지색' ? 'DENIM' : 'SLACKS') : 'SHIRT'
+  const type = color.ratio < 0.75 ? 'SNEAKERS' : color.ratio > 1.3 ? (named.name === '기본 청' ? 'DENIM' : 'SLACKS') : 'SHIRT'
   const t = TYPES[type]
   Object.assign(g, {
     slot: t.slot, type, colorName: named.name, colorHex: named.hex, seasons: t.seasons, formality: t.formality,
@@ -485,6 +485,12 @@ const diurnalText = (w) => (w.maxC - w.minC >= 10 ? ' · 일교차가 커서 벗
 
 // session: 상황 · 날짜 · 보완 칩. options.weather: GET /weather와 같은 모양(없으면 경우 C). options.excludedIds: 이번엔 뺀 옷(최대 2벌).
 // options.avatar: 체형을 모르면 모자란 정보 문구. 돌려주는 값: { fits, notes, carry, avoid, excluded, dropOk, rainBootsWorn, weather }
+// 체형은 사용자가 고르거나 확인한 값만 쓴다(2026-12-17). 사진 자동 판정(AI · CHECK)은 쓰지 않는다. 백엔드 SessionController.boneType과 같은 기준.
+function confirmedBone(avatar) {
+  if (avatar?.valueSources?.boneType !== 'EDITED') return null
+  return avatar?.body?.boneType ?? avatar?.boneType ?? null
+}
+
 export function recommendForSession(session, owned, { weather = null, excludedIds = [], avatar = null } = {}) {
   const now = Date.now()
   const w = weather
@@ -497,7 +503,7 @@ export function recommendForSession(session, owned, { weather = null, excludedId
   const chips = (session.concernChips ?? []).map((c) => `${c.part}:${c.direction}`).filter((c) => CHIP_LABEL[c])
   const body = avatar?.body ?? {}
   const ctx = { w, case: wcase, band, layers, rainDay: isRainDay(w), heavyRain: isHeavyRain(w), situation, chips, owned, now,
-    heightCm: body.heightCm, buildLevel: body.buildLevel, boneType: body.boneType }
+    heightCm: body.heightCm, buildLevel: body.buildLevel, boneType: confirmedBone(avatar) }
   const { chosen, dropped, noOuter, rainBootsWorn, sit } = runEngine(ctx, excludedIds)
 
   // 근거 칩 3개(날씨 · 상황 · 보완 또는 색)와 [왜 이 코디예요?] 줄(날씨 · 상황 · 보완 · 색 · 옷장 순). 숫자 점수는 넣지 않는다.
@@ -530,7 +536,7 @@ export function recommendForSession(session, owned, { weather = null, excludedId
   // 모자란 정보는 숨기지 않는다(result-sharing.md 2장)
   const notes = []
   if (wcase === 'C') notes.push('지역이 없어 계절 기준으로 골랐어요')
-  const bone = avatar?.body?.boneType ?? avatar?.boneType
+  const bone = confirmedBone(avatar)
   if (chips.length && (!bone || bone === 'UNKNOWN')) notes.push('체형을 몰라 공통 규칙으로 골랐어요')
   if (noOuter) notes.push('옷장에 겉옷이 없어 겉옷 없이 골랐어요')
 

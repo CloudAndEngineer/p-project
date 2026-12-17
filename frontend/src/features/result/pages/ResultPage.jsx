@@ -17,7 +17,7 @@ import { Screen, Spacer } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import { resultApi } from '../api/resultApi.js'
-import { CarryAvoid, PhotoCards, WhyPanel } from '../components/OutfitParts.jsx'
+import { CarryAvoid, PhotoCards, WhyPanel, whyRows } from '../components/OutfitParts.jsx'
 import { FeedbackPanel } from '../components/PollParts.jsx'
 import { ResultHeading } from '../components/ResultHeading.jsx'
 import { useSessionPoll } from '../hooks/useSessionPoll.js'
@@ -332,7 +332,7 @@ export default function ResultPage() {
           <span className={styles.whyIcon} aria-hidden="true">?</span>
           <span className={styles.whyTexts}>
             <b>왜 이 코디예요?</b>
-            {!whyOpen && <span>{fit.reasons.slice(0, 3).join(' · ')}</span>}
+            {!whyOpen && <span>{whyRows(fit.why ?? [], fit, r.weather, (s.concernChips ?? []).length > 0).map((x) => x.short).join(' · ')}</span>}
           </span>
           <span className={styles.whyState}>{whyOpen ? '접기 ▴' : '펼치기 ▾'}</span>
         </button>

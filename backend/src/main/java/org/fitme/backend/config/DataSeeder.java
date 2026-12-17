@@ -32,7 +32,7 @@ public class DataSeeder implements ApplicationRunner {
     /** 가짜 API의 SEED_WARDROBE를 60칸 색 이름으로 옮긴 것 */
     private static final String[][] WARDROBE = {
             {"KNIT", "아이보리"}, {"TEE", "흰색"}, {"SHIRT", "하늘색"}, {"KNIT", "남색"},
-            {"DENIM", "청바지색"}, {"SLACKS", "베이지"}, {"DENIM", "검정", "SLIM"},
+            {"DENIM", "기본 청"}, {"SLACKS", "베이지"}, {"DENIM", "검정", "SLIM"},
             {"COAT", "남색"}, {"JACKET", "카키"},
             {"SNEAKERS", "흰색"}, {"LOAFERS", "갈색"}, {"LOAFERS", "검정"},
     };

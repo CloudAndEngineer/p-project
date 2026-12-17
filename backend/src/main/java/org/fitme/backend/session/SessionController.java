@@ -167,8 +167,10 @@ public class SessionController {
         return w != null ? w : WeatherService.season(Kst.today().getMonthValue());
     }
 
+    /** 체형은 사용자가 고르거나 "맞아요"로 확인한 값만 쓴다(2026-12-17). 사진 자동 판정(CHECK·AI)은 추천에 넣지 않는다. */
     private String boneType(UUID me) {
-        return jdbc.sql("SELECT body_type FROM avatar WHERE user_id = ?").param(me).query(String.class).optional().orElse(null);
+        return jdbc.sql("SELECT body_type FROM avatar WHERE user_id = ? AND value_sources->>'boneType' = 'EDITED'")
+                .param(me).query(String.class).optional().orElse(null);
     }
 
     private Integer heightCm(UUID me) {
