@@ -524,7 +524,7 @@ FASHN(해외)에서 만들어요
                 <tr><td>사진 분석</td><td>MediaPipe <code>@mediapipe/tasks-vision</code> (브라우저)</td><td>분석하는 동안 사진이 기기를 떠나지 않는다. 모델 파일만 처음 한 번 받는다</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>아바타 · 입히기</td><td>외부 AI FASHN(5-1)이 만든 사람 이미지를 그대로 보여 준다. 브라우저 SVG 부품 조립 · 메시 렌더러는 MVP에서 쓰지 않고 코드도 지웠다(2026-12-16). 내 모델이 없으면 예시 모델 사진, 코디는 옆에 견본 옷 사진(색 바꾸기만 브라우저 Canvas)</td><td>교수님 피드백 "사람 같은 모습에 실제 옷"을 한 가지 아바타로 답한다</td><td><span class="tag ok">확정 2026-12-16</span>. 이전: SVG 렌더러 확정</td></tr>
                 <tr><td>Backend</td><td>Spring Boot 모듈형 모놀리스</td><td>실행할 서버는 API와 DB 두 개. 학생 팀이 운영할 수 있다</td><td><span class="tag prop">채택(설계)</span></td></tr>
-                <tr><td>DB · 저장소</td><td>PostgreSQL(배포: AWS RDS, SSL 접속) · S3 호환 비공개 버킷 + 만료 주소. 지금 배포는 이미지를 EC2 로컬 디스크(<code>FITME_STORAGE_DIR</code>)에 두고 권한 확인 뒤 내려 준다</td><td>저장하는 이미지는 잘라 낸 옷 PNG, 빠르게 넣은 옷의 견본 옷 사진, 내 모델 1장, 입혀 본 사진(5-1)</td><td>DB <span class="tag ok">확정</span> (RDS 배포 2026-12-17) · 저장소 <span class="tag prop">제안</span></td></tr>
+                <tr><td>DB · 저장소</td><td>PostgreSQL(배포: AWS RDS, SSL 접속) · 이미지는 EC2 로컬 디스크(<code>FITME_STORAGE_DIR</code>, 루트 볼륨 EBS)에 비공개로 두고 권한 확인 뒤 내려 준다. S3 호환 버킷은 쓰지 않는다(2026-12-18 팀 결정: EC2 루트 볼륨(EBS) 용량으로 충분하고, S3 권한 관리 부담을 덜기 위해)</td><td>저장하는 이미지는 잘라 낸 옷 PNG, 빠르게 넣은 옷의 견본 옷 사진, 내 모델 1장, 입혀 본 사진(5-1)</td><td><span class="tag ok">확정</span> (RDS 배포 2026-12-17 · 저장소 2026-12-18). 이전 제안: S3 호환 비공개 버킷 + 만료 주소</td></tr>
                 <tr><td>날씨</td><td>Open-Meteo 예보(D+0~14, 강수 확률 · 강수량 · 적설) + 평년값(D+15~1년): Open-Meteo 과거 자료(Historical Weather API) 직전 10년 일 최고 · 최저 기온의 같은 날짜 평균. 지역 대표 좌표로 처음 쓸 때 한 번 계산해 저장한다</td><td>예보 · 평년 경계를 하나로(ADR-001). 날씨 출처가 Open-Meteo 하나라 출처 표기도 하나. 기상청 평년값(1991~2020)은 지점 파일을 받아 지역에 맞추는 일이 늘어 쓰지 않는다(2026-12-15). 무료는 비상업 조건</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>인증</td><td>세션 쿠키(HttpOnly) + CSRF 토큰</td><td>SPA와 API를 같은 도메인으로</td><td><span class="tag prop">제안</span></td></tr>
                 <tr><td>메일 발송</td><td>Gmail SMTP(<code>smtp.gmail.com:587</code>, STARTTLS). 발송 전용 Gmail 계정 + 앱 비밀번호, 보내는 주소는 그 계정 주소(N-15)</td><td>가입 인증 · 비밀번호 재설정 메일(F-21)만 보내는 소규모 서비스라 무료 발송 한도(하루 약 500명)로 충분하고 설정이 가장 쉽다. 도메인이 생기거나 한도를 넘으면 AWS SES 등으로 바꾼다</td><td><span class="tag prop">제안</span> (2026-12-17)</td></tr>
@@ -543,7 +543,7 @@ flowchart LR
     VC -->|/api · HTTP, HTTPS는 후속| N[AWS EC2 · Nginx]
     N --> S[Spring Boot jar · systemd<br/>auth · avatar · wardrobe · session · recommendation · share · analytics · fitting]
     S --> D[(AWS RDS PostgreSQL<br/>업무 데이터 · event_log)]
-    S --> O[(이미지: EC2 로컬 디스크<br/>잘라 낸 옷 PNG · 내 모델 · 입혀 본 사진<br/>S3 호환 저장소는 제안)]
+    S --> O[(이미지: EC2 로컬 디스크<br/>잘라 낸 옷 PNG · 내 모델 · 입혀 본 사진)]
     S --> W[Open-Meteo 예보 · 10년 평년값]
     S --> F[FASHN API<br/>내 모델 · 입혀 보기]
     S --> M[Gmail SMTP<br/>가입 인증 · 비밀번호 재설정]

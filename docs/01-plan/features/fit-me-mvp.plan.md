@@ -266,7 +266,7 @@ PRD v5에서 **제안** 또는 **확인 필요**로 남은 것만 적는다. v4�
 | 구매 고민 MVP 포함(설문 PR #35 · 파일럿 완료율로 검증) | 7-6 | MVP 조건부 제안 |
 | F2 친구 꾸미기 저장 · 게시 · 권한 | 7-5 | 미정 |
 | 처음 한 바퀴 카드, 코디 탭 동작, 데스크톱 위쪽 메뉴, 첫 화면 사진 문구 | 7-0 | 제안 |
-| 인증(세션 쿠키 + CSRF), 배포(서버 1대 + Docker Compose → 2026-12-17 Vercel + EC2 + RDS로 구현), 저장소(S3 호환) | 8-1 | 제안 · 배포 구현 |
+| 인증(세션 쿠키 + CSRF), 배포(서버 1대 + Docker Compose → 2026-12-17 Vercel + EC2 + RDS로 구현), 저장소(S3 호환 → 2026-12-18 EC2 로컬 디스크로 확정, S3 안 씀) | 8-1 | 제안 · 배포 구현 · 저장소 확정 |
 | 코디 기록 · 투표 데이터(ERD 갱신 예정) | 9장 | 제안 |
 | KPI 목표값 · 관리자 화면 범위 | 11-4, 11-5 | 제안 |
 | 단계별 날짜(주차) | 10-2 | 확인 필요 |
@@ -370,7 +370,7 @@ PRD 8-1이 기준이다. 비교와 이유는 Design 2장 · `docs/design/archite
 | 사진 분석 | 브라우저 MediaPipe(`@mediapipe/tasks-vision`), 분석용 사진 서버 미전송 | 확정 |
 | 렌더러 | SVG 부품 조립(`buildAvatarSvg.js`, 2026-12-16에 삭제). 메시 변형 · 명암은 Canvas 2D / WebGL(PixiJS v8 후보) | SVG 확정 · 메시 검증 후 확정. 확정 (2026-12-16): MVP에서 쓰지 않음 |
 | Backend | Spring Boot 모듈형 모놀리스(이 브랜치: Spring Boot 4 · JdbcClient · Flyway) | 채택(설계) |
-| Database · 저장소 | PostgreSQL · S3 호환 비공개 버킷 + 만료 주소 | DB 확정 · 저장소 제안 |
+| Database · 저장소 | PostgreSQL(AWS RDS) · 이미지는 EC2 로컬 디스크(S3 안 씀, 2026-12-18) | 확정 |
 | Recommendation | 규칙 기반 순수 계산, LLM 없음 | 확정 (MVP) |
 | Weather | Open-Meteo 예보(D+0~14) + 평년값(D+15~1년, Open-Meteo 과거 자료 직전 10년 일평균) | 확정 (2026-12-15) |
 | 외부 이미지 AI | FASHN(`model-create` · `tryon-v1.6` · `tryon-max`), fitting 모듈 포트 뒤. 키가 없으면 가짜 제공자 | 쓰는 곳 확정 · 엔진 제안 |
@@ -439,7 +439,7 @@ Backend (Spring Boot, org.fitme.backend)
 - DB 연결(Spring datasource)
 - 메일(`SPRING_MAIL_*`, `FITME_MAIL_FROM`) — 이메일 로그인
 - 프론트 주소(`FITME_FRONTEND_URL`)
-- 이미지 저장(`FITME_STORAGE_DIR`, 지금은 로컬 폴더. S3 호환은 제안)
+- 이미지 저장(`FITME_STORAGE_DIR`, 로컬 폴더. 배포도 EC2 로컬 디스크, S3는 쓰지 않음)
 - 운영자 계정(`FITME_ADMIN_EMAIL`, `FITME_ADMIN_PASSWORD`), 데모 시드(`FITME_SEED_DEMO`)
 - 입혀 보기(`FITTING_PROVIDER`, `FASHN_API_KEY`, `FITTING_DAILY_LIMIT`) — 키는 용도 · 사람마다 나눔(N-13)
 - 프론트 가짜 API(`VITE_API_MOCK`)
