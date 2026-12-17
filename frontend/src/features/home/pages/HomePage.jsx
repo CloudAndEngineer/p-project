@@ -20,14 +20,10 @@ import { TabIcon } from '../../../shared/ui/TabBar.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import { useNow } from '../../../shared/ui/useNow.js'
 import { homeApi } from '../api/homeApi.js'
+import { closedPollsOf, dayText } from '../model/closedPolls.js'
 import styles from './HomePage.module.css'
 
 const SAVED_MAX = 2
-const CLOSED_POLL_DAYS = 7 // 마감 뒤 이 기간만 홈에 결과 카드를 둔다
-const dayText = (iso) => {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일`
-}
 
 // 큰 버튼 하나(PRD v5 7-0 H1, 채택 UI 08). 이어 하기 값이 있으면 이어 하기가 먼저(아바타 → 옷),
 // 다음은 옷장 최소 조건 미달이면 [옷 넣기], 채웠으면 [코디 추천 받기].
@@ -98,12 +94,9 @@ export default function HomePage() {
     else startCoordi.mutate()
   }
 
-  // 마감된 투표 중 가장 최근 것(최근 CLOSED_POLL_DAYS일)
-  const closedPoll = (sessions.data?.items ?? [])
-    .filter((s) => s.poll?.status === 'CLOSED')
-    .map((s) => ({ ...s, closedAt: s.poll.closedAt ?? s.poll.closesAt }))
-    .filter((s) => now - Date.parse(s.closedAt) <= CLOSED_POLL_DAYS * 86400000)
-    .sort((a, b) => Date.parse(b.closedAt) - Date.parse(a.closedAt))[0]
+  // 마감된 투표(최근 7일, 최근 것부터). 카드는 가장 최근 것 하나, 나머지는 목록 화면에서 본다
+  const closedPolls = closedPollsOf(sessions.data?.items, now)
+  const closedPoll = closedPolls[0]
 
   const savedItems = (saved.data?.items ?? []).slice(0, SAVED_MAX)
   let savedList
@@ -151,6 +144,11 @@ export default function HomePage() {
             </span>
           </span>
           <span className={styles.chev} aria-hidden="true">결과 보기 ›</span>
+        </button>
+      )}
+      {closedPolls.length > 1 && (
+        <button type="button" className={styles.morePolls} onClick={() => navigate('/polls', { state: { from: '/home' } })}>
+          투표 결과 {closedPolls.length - 1}개 더 보기 ›
         </button>
       )}
 
