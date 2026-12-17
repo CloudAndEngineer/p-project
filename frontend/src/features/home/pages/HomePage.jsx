@@ -30,14 +30,14 @@ const dayText = (iso) => {
 }
 
 // 큰 버튼 하나(PRD v5 7-0 H1, 채택 UI 08). 이어 하기 값이 있으면 이어 하기가 먼저(아바타 → 옷),
-// 다음은 옷장 최소 조건 미달이면 [옷 넣기], 채웠으면 [오늘 코디 추천 받기].
+// 다음은 옷장 최소 조건 미달이면 [옷 넣기], 채웠으면 [코디 추천 받기].
 function bigAction({ drafts, closet }) {
   if (drafts.avatar) return { key: 'avatar', title: '아바타 이어 만들기', desc: '만들던 아바타를 멈춘 곳부터 이어서 만들어요', to: '/avatar/new?resume=1' }
   if (drafts.garment) return { key: 'garment', title: '넣던 옷 이어서 넣기', desc: '넣던 옷을 멈춘 곳부터 이어서 넣어요', to: '/closet/new?resume=1' }
   if (!closet.ready) {
     return { key: 'closet', title: '옷 넣기', desc: `코디 추천에 필요한 옷: 상의 · 하의(또는 원피스) · 신발${closet.missing.length ? ` · 남은 것 ${closet.missing.join(' · ')}` : ''}`, to: '/closet/new' }
   }
-  return { key: 'coordi', title: '오늘 코디 추천 받기', desc: null }
+  return { key: 'coordi', title: '코디 추천 받기', desc: null }
 }
 
 // 저장한 코디 한 줄: 작은 아바타 + 상황 · 날짜(PRD v5 F-15). 누르면 옷장 › 저장한 코디 탭
