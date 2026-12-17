@@ -14,7 +14,8 @@ import { useOutfitTryOn } from './useOutfitTryOn.js'
 //   버튼을 누를 때만 크레딧을 쓴다. 판 전체가 버튼인 작은 칸(홈 · 옷장 목록 · 투표 후보 고르기)은 tryOn을 주지 않는다.
 // - 예시 모델에는 입히지 않는다. 남의 몸에 입힌 사진으로 코디를 판단하지 않게, 견본 옷 사진만 옆에 둔다.
 // - look이 없으면(친구 투표 방문자) 사람 없이 옷만 보인다. 방문자에게는 실사 이미지를 보이지 않는다(result-sharing.md).
-//   예외(2026-12-17): 투표가 열려 있는 동안 입혀 본 코디는 tryOnImageUrl 사진(옷을 입은 아바타)으로 보인다(VotePage). 나머지는 옷만 보인다.
+//   예외(2026-12-17, 사전 동의 없음): 투표가 열려 있는 동안 입혀 본 코디는 tryOnImageUrl 사진(옷을 입은 아바타)으로 보인다.
+//   입혀 보지 않은 코디는 personUrl(주인의 내 모델 사진)과 옷 사진을 따로 보인다(VotePage).
 const SLOT_ORDER = ['outer', 'top', 'bottom', 'shoes']
 const SLOT_OF = { outer: 'OUTER', top: 'TOP', bottom: 'BOTTOM', shoes: 'SHOES' }
 // 렌더러 조각 kind → 견본 옷 종류. 셔츠는 긴팔 칸을 쓰고, 스커트 · 원피스는 같은 칸이라 대표 종류로 둔다.
@@ -58,7 +59,7 @@ function Pieces({ pieces, alone }) {
   )
 }
 
-export function FitAvatar({ outfit, garments, look, width = 120, alt = '아바타 착장', frame = false, controls = true, tryOn = false }) {
+export function FitAvatar({ outfit, garments, look, personUrl = null, width = 120, alt = '아바타 착장', frame = false, controls = true, tryOn = false }) {
   const showPerson = look != null
   const [broken, setBroken] = useState(() => new Set())
   const [attempt, setAttempt] = useState(0)
@@ -74,7 +75,16 @@ export function FitAvatar({ outfit, garments, look, width = 120, alt = '아바�
   }
   const pieces = dressed || isBase(outfit) ? [] : outfitPieces(outfit)
 
-  // 방문자: 사람 없이 견본 옷 사진만
+  // 방문자: 주인의 내 모델 사진(personUrl)이 있으면 그 사진 옆에 옷 사진을 따로 보인다(2026-12-17). 없으면 옷 사진만
+  if (!showPerson && personUrl) {
+    return (
+      <div className={frame ? styles.photoFrame : undefined} role="img" aria-label={alt} style={frame ? undefined : { width }}>
+        <img className={frame ? styles.studioPhoto : undefined} src={personUrl} alt={alt} draggable="false"
+          style={frame ? undefined : { display: 'block', width, height: 'auto', maxWidth: 'none', userSelect: 'none' }} />
+        <Pieces pieces={outfitPieces(outfit)} />
+      </div>
+    )
+  }
   if (!showPerson) {
     return (
       <div className={frame ? styles.photoFrame : undefined} role="img" aria-label={alt} style={frame ? undefined : { width }}>

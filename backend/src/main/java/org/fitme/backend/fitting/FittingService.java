@@ -255,6 +255,11 @@ public class FittingService {
                         """).params(userId, key, model).query(String.class).optional());
     }
 
+    /** 공유 투표용(2026-12-17): 주인의 생성된 내 모델 사진 키. 없으면 empty. */
+    public Optional<String> personModelKey(UUID userId) {
+        return jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ? AND source = 'GENERATED'").param(userId).query(String.class).optional();
+    }
+
     public byte[] readImage(String key) {
         return images.read(key);
     }

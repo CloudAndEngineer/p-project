@@ -58,6 +58,12 @@ public class PollStore {
                 .flatMap(c -> fitting.outfitTryOnKey(p.owner(), garmentIdsOf(p.owner(), c.outfitId())));
     }
 
+    /** 투표가 열려 있을 때 주인의 내 모델 사진 키. 입혀 보지 않은 코디는 이 사진과 옷 사진을 따로 보인다(2026-12-17). */
+    public Optional<String> personKey(Poll p) {
+        if (!"OPEN".equals(p.status())) return Optional.empty();
+        return fitting.personModelKey(p.owner());
+    }
+
     public byte[] readImage(String key) {
         return fitting.readImage(key);
     }
@@ -170,6 +176,8 @@ public class PollStore {
             v.put("outfit", Catalog.outfitOf(items));
             boolean dressed = !owner && "OPEN".equals(p.status()) && fitting.outfitTryOnKey(p.owner(), garmentIdsOf(p.owner(), c.outfitId())).isPresent();
             v.put("tryOnImageUrl", dressed ? "/api/share/" + p.shareToken() + "/polls/" + p.pollId() + "/candidates/" + c.letter() + "/image" : null);
+            boolean person = !owner && !dressed && personKey(p).isPresent();
+            v.put("personImageUrl", person ? "/api/share/" + p.shareToken() + "/polls/" + p.pollId() + "/model-image" : null);
             list.add(v);
         }
         return list;

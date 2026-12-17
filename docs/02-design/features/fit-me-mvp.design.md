@@ -1001,7 +1001,8 @@ v3 → v4 차이표는 이전 판(`git show e96d4b4:docs/02-design/features/fit-
 
 | Method | Path | Description | 상태 | 관련 |
 |---|---|---|---|---|
-| GET | `/api/share/{shareToken}` | 투표 화면 데이터. 득표는 자기 투표 뒤 · 마감 뒤에만. 후보마다 `tryOnImageUrl`(입혀 본 사진이 있고 투표가 열려 있을 때만) | 구현 | F-10, N-03 |
+| GET | `/api/share/{shareToken}` | 투표 화면 데이터. 득표는 자기 투표 뒤 · 마감 뒤에만. 후보마다 `tryOnImageUrl`(입혀 본 사진이 있고 투표가 열려 있을 때만), `personImageUrl`(입혀 보지 않은 후보, 내 모델이 있고 열려 있을 때) | 구현 | F-10, N-03 |
+| GET | `/api/share/{shareToken}/polls/{pollId}/model-image` | 주인의 내 모델 사진(투표가 열려 있을 때만, 아니면 404). 후보 `personImageUrl`이 가리킨다 | 구현(2026-12-17) | F-10 |
 | GET | `/api/share/{shareToken}/polls/{pollId}/candidates/{letter}/image` | 후보 코디를 입힌 사진(방문자용. 투표가 열려 있을 때만, 아니면 404) | 구현(2026-12-17) | F-10 |
 | PUT | `/api/share/{shareToken}/polls/{pollId}/vote` | 투표 · 선택 바꾸기(`X-Voter-Token`) | 구현 | F-10 |
 | POST | `/api/share/{shareToken}/polls/{pollId}/notes` | 한마디(80자, 투표 뒤, 3번까지) | 구현 | F-10 |
