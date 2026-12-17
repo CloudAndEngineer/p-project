@@ -2474,3 +2474,12 @@ ul.fbList .fbItem + .fbItem {
   margin-top: 4px;
   flex: none;
 }
+.check span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.check small {
+  color: #6b6b6b;
+  font-size: 12px;
+}
