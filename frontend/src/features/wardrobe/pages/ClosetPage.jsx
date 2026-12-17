@@ -352,9 +352,12 @@ export default function ClosetPage() {
                 내 옷으로 옮기기
               </Button>
             )}
-            <Button size="medium" variant="outline" className={styles.deleteGarment} onClick={() => setAsking(true)}>
-              이 옷 빼기
-            </Button>
+            {/* 수정 중에는 속성 버튼 사이에서 잘못 누르지 않게 숨긴다 */}
+            {!editing && (
+              <Button size="medium" variant="outline" className={styles.deleteGarment} onClick={() => setAsking(true)}>
+                이 옷 빼기
+              </Button>
+            )}
           </div>
         </Sheet>
       )}
