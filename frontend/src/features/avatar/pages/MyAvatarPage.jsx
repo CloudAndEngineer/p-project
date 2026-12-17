@@ -114,10 +114,10 @@ export default function MyAvatarPage() {
   } else if (!avatar.data) {
     body = (
       <div className={styles.preview}>
-        <AvatarStage outfit={BASE_OUTFIT} look={lookFromAvatar(null)} avatarWidth={90} width="100%" height={320} dim={0.35} alt="아직 만들지 않은 아바타" />
+        {/* 아바타를 안 만들었을 때는 예시 모델 사진을 저장된 아바타와 같은 크기로 원본 그대로 보인다. 안내 줄의 [여성 · 남성]으로 바꾼다 */}
+        <AvatarStage outfit={BASE_OUTFIT} look={lookFromAvatar(null)} width="100%" radius={0} frame className={styles.stage} alt="아직 만들지 않은 아바타" />
         <div className={styles.empty}>
           <b>아직 내 아바타가 없어요</b>
-          <span className={styles.sub}>머리 · 피부톤 · 체형을 골라 나를 닮은 아바타를 만들어요</span>
         </div>
         <Button onClick={() => navigate('/avatar/new')}>아바타 만들기</Button>
       </div>

@@ -7,7 +7,7 @@ import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Sheet } from '../../../shared/ui/Sheet.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
-import { ASK_REASON, FORMALITY, SEASONS, answer, canStep, colorFromCell, editValues, groupChoicesOf, pendingOf, questionsOf, setFormality, setSeason, stepColor, summaryAttrs, unknownOf } from '../model/draft.js'
+import { ASK_REASON, FORMALITY, SEASONS, answer, canStep, colorFromCell, editValues, pendingOf, questionsOf, setFormality, setSeason, stepColor, summaryAttrs, unknownOf } from '../model/draft.js'
 import { TabIcon } from '../../../shared/ui/TabBar.jsx'
 import { GarmentPhotoSample } from '../../../shared/ui/GarmentPhotoSample.jsx'
 import { GarmentIcon } from './GarmentIcon.jsx'
@@ -379,6 +379,31 @@ function Thumb({ src, type, slot, color }) {
   return <span className={styles.thumb}>{src ? <img src={src} alt="" /> : <GarmentIcon type={type} slot={slot} color={color} size={36} />}</span>
 }
 
+// 큰 종류 8개를 상의 · 하의 · 원피스 · 아우터 · 신발 줄로 보여 준다. 칩은 같고, 줄 이름표만 붙인다(2026-12-18 결정)
+const LINE_ORDER = ['TOP', 'BOTTOM', 'ONEPIECE', 'OUTER', 'SHOES']
+export function GroupLines({ groups = GROUP_CHOICES, selected = null, onSelect }) {
+  return (
+    <div className={styles.groupLines}>
+      {LINE_ORDER.map((slot) => {
+        const list = groups.filter((g) => g.slot === slot)
+        if (list.length === 0) return null
+        return (
+          <div key={slot} className={styles.groupLine}>
+            <span className={styles.groupLineLabel}>{slotLabel(slot)}</span>
+            <div className={styles.chips}>
+              {list.map((g) => (
+                <button key={g.code} type="button" className={cx(styles.chip, styles.chipSmall, g.code === selected && styles.chipOn)} onClick={() => onSelect(g.code)} aria-pressed={g.code === selected}>
+                  {g.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 // 종류 · 속성 칩(R4 [수정] · 옷장 [수정]에서 같이 쓴다). values: { key: 값 }, onPick(key, value), exclude: 보이지 않을 key(답을 기다리는 속성)
 // 종류는 2단계: 큰 종류를 누르면 세부 종류가 보이고, 세부 종류는 골라야 정해진다(미리 고르지 않는다).
 // 이 달 추천 세부 종류에는 "이번 달 추천" 표시만 붙인다. group: 부모가 가진 묶음(등록 초안), 없으면 이 줄이 고른 묶음을 쓴다.
@@ -392,12 +417,8 @@ export function AttrRows({ type, group: groupProp, values, onPick, exclude = [],
         <>
           <div className={styles.attrRow}>
             <span className={styles.attrLabel}>종류</span>
-            <div className={styles.chips}>
-              {groups.map((g) => (
-                <button key={g.code} type="button" className={cx(styles.chip, styles.chipSmall, g.code === group && styles.chipOn)} onClick={() => { setPickedGroup(g.code); if (g.code !== group) onPick('group', g.code) }} aria-pressed={g.code === group}>
-                  {g.label}
-                </button>
-              ))}
+            <div className={styles.attrBody}>
+              <GroupLines groups={groups} selected={group} onSelect={(code) => { setPickedGroup(code); if (code !== group) onPick('group', code) }} />
             </div>
           </div>
           {choice && (
@@ -507,13 +528,17 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
             {q.text}
           </span>
           {ASK_REASON[q.key] && <span className={styles.reason}>{q.step === 'group' ? '큰 종류를 고르면 그 안의 세부 종류를 골라요' : ASK_REASON[q.key]}</span>}
-          <div className={styles.chips}>
-            {q.options.map(([code, label]) => (
-              <button key={code} type="button" className={cx(styles.chip, styles.chipSmall)} onClick={() => reply(q.key, code, q)}>
-                {label}
-              </button>
-            ))}
-          </div>
+          {q.step === 'group' ? (
+            <GroupLines onSelect={(code) => reply(q.key, code, q)} />
+          ) : (
+            <div className={styles.chips}>
+              {q.options.map(([code, label]) => (
+                <button key={code} type="button" className={cx(styles.chip, styles.chipSmall)} onClick={() => reply(q.key, code, q)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           {q.step === 'type' && q.required && (
             <button type="button" className={styles.slotBack} onClick={() => onChange(answer(item, 'group', null))}>
               ← 큰 종류 다시 고르기
@@ -533,7 +558,7 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
             type={item.type}
             group={item.group}
             values={editValues(item)}
-            groups={groupChoicesOf(item)}
+            groups={GROUP_CHOICES}
             exclude={pending.map((q) => q.key)}
             onPick={(key, value) => {
               logEvent('garment_attr_edited', { attr: key })
@@ -572,17 +597,20 @@ export function SeasonFormalityRows({ seasons = [], formality, onSeason, onForma
       </div>
       <div className={styles.attrRow}>
         <span className={styles.attrLabel}>격식</span>
-        <div className={styles.chips}>
-          {[1, 2, 3, 4, 5].map((n) => {
-            const on = formality === n
-            return (
-              <button key={n} type="button" className={cx(styles.chip, styles.chipSmall, on && styles.chipOn)} onClick={() => onFormality(n)} aria-pressed={on}>
-                {FORMALITY[n]}
-              </button>
-            )
-          })}
+        <div className={styles.attrBody}>
+          <div className={styles.chips}>
+            {[1, 2, 3, 4, 5].map((n) => {
+              const on = formality === n
+              return (
+                <button key={n} type="button" className={cx(styles.chip, styles.chipSmall, on && styles.chipOn)} onClick={() => onFormality(n)} aria-pressed={on}>
+                  {FORMALITY[n]}
+                </button>
+              )
+            })}
+          </div>
+          {/* 줄을 항상 두어 칩을 고를 때 화면이 밀리지 않게 한다 */}
+          <span className={styles.note}>{formality ? FORMALITY_PLACE[formality] : '칩을 고르면 어울리는 자리를 보여 드려요'}</span>
         </div>
-        {formality && <span className={styles.note}>{FORMALITY_PLACE[formality]}</span>}
       </div>
     </>
   )

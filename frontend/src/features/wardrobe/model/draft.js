@@ -8,13 +8,6 @@ import { GROUP_CHOICES, groupChoice, groupOf } from './kinds.js'
 export const SURE = 0.6
 export const UNSURE = 0.4
 export const MAX_ASKS = 2
-// 상의 구간에서 찾은 조각이 될 수 있는 분류(상의 위에 걸친 아우터, 상의 구간에서 시작하는 원피스)
-const TOP_LIKE = ['TOP', 'OUTER', 'ONEPIECE']
-// 큰 종류 목록. 사진에서 찾은 분류(slotFound)가 있으면 그 분류의 묶음만 보여 준다. [큰 종류 다시 고르기] 뒤에도 같다.
-export function groupChoicesOf(item) {
-  const found = 'slotFound' in item ? item.slotFound : item.slot
-  return GROUP_CHOICES.filter((g) => !found || (found === 'TOP' ? TOP_LIKE.includes(g.slot) : g.slot === found))
-}
 
 // 계절 · 격식(R4 [수정]). 구매 고민 화면과 같은 이름이지만 기능끼리 import하지 않으려고 따로 둔다.
 export const SEASONS = [
@@ -153,13 +146,11 @@ export function questionsOf(item) {
       const guess = item.aiType
       const required = !guess || (item.typeConf ?? 0) < UNSURE
       if (required) {
-        // 꼭 고르는 종류는 두 단계: ① 큰 종류 8개(티 · 셔츠 · 니트·후드 · 바지 · 스커트 · 원피스 · 겉옷 · 신발) → ② 그 안의 세부 종류.
-        // 사진에서 상의 구간을 찾았으면 ①은 상의 · 아우터 · 원피스 묶음만 보여 준다(겉옷을 걸친 사진은 안의 옷과 한 조각으로 잘린다).
-        // [큰 종류 다시 고르기]로 ①로 돌아갈 수 있다. 묶음이 이미 정해졌으면 ②부터 보여 준다.
+        // 꼭 고르는 종류는 두 단계: ① 큰 종류 8개(GROUP_CHOICES) → ② 그 안의 세부 종류.
+        // 사진에서 찾은 분류로 ①을 좁히지 않는다(2026-12-18, 안 C). [큰 종류 다시 고르기]로 ①로 돌아갈 수 있다. 묶음이 이미 정해졌으면 ②부터 보여 준다.
         const group = item.group ?? groupOf(item.type)
         if (!group) {
-          const topFound = ('slotFound' in item ? item.slotFound : item.slot) === 'TOP'
-          return { key, step: 'group', answerKey: 'group', required, answered: answeredOf(item, key), text: topFound ? '상의 · 아우터 · 원피스 중 무엇인가요?' : '어떤 옷인가요?', options: groupChoicesOf(item).map((g) => [g.code, g.label]) }
+          return { key, step: 'group', answerKey: 'group', required, answered: answeredOf(item, key), text: '어떤 옷인가요?', options: GROUP_CHOICES.map((g) => [g.code, g.label]) }
         }
         const choice = groupChoice(group)
         return { key, step: 'type', required, answered: answeredOf(item, key), text: `어떤 ${choice.label}인가요?`, options: choice.variants.map((v) => [v.code, v.label]) }
@@ -219,10 +210,9 @@ export function drawnAttrs(item) {
 
 export function answer(item, key, value) {
   // 종류 고르기 ① 큰 종류(묶음). null이면 묶음을 다시 고른다. 묶음에서 분류(slot)가 정해진다
-  // slotFound: 사진에서 처음 잡힌 분류(다시 골라도 바뀌지 않는다)
   if (key === 'group') {
     const g = groupChoice(value)
-    return { ...item, group: g?.code ?? null, slot: g?.slot ?? null, slotUser: value != null, slotFound: 'slotFound' in item ? item.slotFound : (item.slot ?? null), type: null, typeUser: false }
+    return { ...item, group: g?.code ?? null, slot: g?.slot ?? null, slotUser: value != null, type: null, typeUser: false }
   }
   if (key === 'type') {
     if (value === 'UNKNOWN') return { ...item, typeConf: Math.max(item.typeConf ?? 0, UNSURE), typeUser: true }
