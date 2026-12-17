@@ -338,13 +338,13 @@ export default function ClosetPage() {
               <>
                 <SlotRow slot={open.slot} onPick={(slot) => slot !== open.slot && pickAttr(open, 'type', typesOfSlot(slot)[0].code)} />
                 <AttrRows slot={open.slot} type={open.type} values={open.attrs ?? {}} onPick={(key, value) => pickAttr(open, key, value)} />
-                <ColorRows hex={open.colorHex} onPick={(cell) => cell.hex !== open.colorHex && update.mutate({ id: open.garmentId, body: { color: quickColor(cell, 'pick') } })} />
                 <SeasonFormalityRows
                   seasons={open.seasons}
                   formality={open.formality}
                   onSeason={(code) => pickSeason(open, code)}
                   onFormality={(n) => n !== open.formality && update.mutate({ id: open.garmentId, body: { formality: n } })}
                 />
+                <ColorRows hex={open.colorHex} onPick={(cell) => cell.hex !== open.colorHex && update.mutate({ id: open.garmentId, body: { color: quickColor(cell, 'pick') } })} />
               </>
             )}
             {tab === 'wish' && (
