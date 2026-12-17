@@ -26,12 +26,12 @@ public class MailService {
     }
 
     public void sendVerify(String to, String token) {
-        String link = props.frontendUrl() + "/verify?token=" + token;
+        String link = MailTemplates.link(props.frontendUrl(), "/verify", token);
         send(to, "[FitMe] 이메일 인증", "아래 링크를 눌러 가입을 마쳐 주세요. 링크는 24시간 동안 쓸 수 있어요.\n\n" + link);
     }
 
     public void sendReset(String to, String token) {
-        String link = props.frontendUrl() + "/password/reset?token=" + token;
+        String link = MailTemplates.link(props.frontendUrl(), "/password/reset", token);
         send(to, "[FitMe] 비밀번호 재설정", "아래 링크에서 새 비밀번호를 정해 주세요. 링크는 30분 동안 한 번만 쓸 수 있어요.\n\n" + link);
     }
 
