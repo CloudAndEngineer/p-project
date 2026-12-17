@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { CLOSET_NEED_TEXT } from '../../../shared/model/closet.js'
-import { attrsOfType, typeOf } from '../../../shared/model/garments.js'
+import { GROUPS, attrsOfType, typeOf } from '../../../shared/model/garments.js'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Sheet } from '../../../shared/ui/Sheet.jsx'
 import { BASE_COLORS, QUICK_GROUPS, QUICK_PALETTE, brightnessOf } from '../model/quick.js'
-import { GROUP_CHOICES, defaultVariant, groupChoice } from '../model/kinds.js'
+import { slotVariants } from '../model/kinds.js'
 import { GarmentIcon } from './GarmentIcon.jsx'
 import { Heading, SourceCard } from './RegisterSteps.jsx'
 import styles from './wardrobe.module.css'
@@ -36,7 +36,6 @@ export function MethodStep({ needs, onQuick, onPhoto }) {
         <SourceCard icon="bolt" title="빠르게 넣기" desc="목록에서 체크하고 색만 골라요. 여러 벌을 한 번에 넣어요." onClick={onQuick} />
         <SourceCard icon="camera" title="사진으로 넣기" desc="사진 속 옷을 찾아 잘라 넣어요." onClick={onPhoto} />
       </div>
-      <span className={styles.note}>상의 · 하의 · 아우터 · 원피스 · 신발을 넣을 수 있어요.</span>
     </>
   )
 }
@@ -62,7 +61,7 @@ export function DraftSheet({ draft, onResume, onDiscard, onClose }) {
           <span key={it.id} className={styles.thumb}>{it.crop ? <img src={it.crop} alt="" /> : <GarmentIcon type={it.type} slot={it.slot} color={it.color?.hex} size={36} />}</span>
         ))}
       </div>
-      <span className={styles.note}>잘라 둔 옷과 고른 색만 이 기기에 남아 있어요. 원본 사진은 남기지 않아요</span>
+      <span className={styles.note}>잘라 둔 옷만 이 기기에 남겨요. 원본은 저장하지 않아요</span>
     </Sheet>
   )
 }
@@ -89,35 +88,82 @@ function QuickPalette({ label, item, onColor }) {
 const colorLine = (item) => `${item.color.source === 'default' ? '기본색' : '선택한 색'} · ${item.color.name}`
 
 // items: Q1에서 고른 옷 초안(id = quick-{품목 id}). needs: 옷장 + 고른 옷 기준의 최소 조건
+// 2026-12-17: 큰 분류(상의 · 하의 · 아우터 · 원피스 · 신발)를 칩으로 고르고, 그 분류의 옷만 보여 준다.
+// 고른 옷은 분류를 바꿔도 그대로 남는다(칩 숫자로 확인).
+// 목록 안에서 펼치는 묶음: 티셔츠 · 셔츠만. 나머지 종류는 바로 체크 목록에 보인다
+const EXPANDABLE = ['TEE', 'SHIRT']
+
 export function QuickStep({ items, needs, onToggle, onColor, onMore, onSave, saving, error }) {
+  const [slot, setSlot] = useState(QUICK_GROUPS[0].code)
+  const [open, setOpen] = useState({}) // 펼친 묶음 { TEE: true }
   const byId = new Map(items.map((i) => [i.id, i]))
   const left = items.filter((i) => !i.savedId)
+  const countOf = (group) => group.items.filter((q) => byId.has(`quick-${q.id}`)).length
+  const active = QUICK_GROUPS.find((g) => g.code === slot) ?? QUICK_GROUPS[0]
+  const countIn = (code) => active.items.filter((q) => typeOf(q.type)?.group === code && byId.has(`quick-${q.id}`)).length
+  // 목록 줄: 펼치는 묶음은 한 줄(묶음 이름)로, 나머지는 종류마다 한 줄씩
+  const rows = []
+  for (const q of active.items) {
+    const g = typeOf(q.type)?.group
+    if (!EXPANDABLE.includes(g)) rows.push({ kind: 'item', q })
+    else if (!rows.some((r) => r.kind === 'group' && r.code === g)) rows.push({ kind: 'group', code: g, label: GROUPS[g], items: active.items.filter((x) => typeOf(x.type)?.group === g) })
+  }
+  const pickSlot = (code) => {
+    setSlot(code)
+  }
+  const toggleGroup = (code) => setOpen({ ...open, [code]: !open[code] })
+  // inGroup: 펼친 묶음 안의 줄. 묶음 상자 하나를 같이 쓰므로 줄 테두리 대신 윗선으로 나눈다
+  const renderRow = (q, inGroup = false) => {
+    const item = byId.get(`quick-${q.id}`)
+    const on = Boolean(item)
+    const saved = Boolean(item?.savedId)
+    return (
+      <div key={q.id} className={cx(styles.quickRow, inGroup && styles.quickRowIn, on && styles.quickRowOn)}>
+        <button type="button" role="checkbox" aria-checked={on} disabled={saved} className={styles.quickHead} onClick={() => onToggle(q)}>
+          <span className={cx(styles.quickCheck, on && styles.quickCheckOn)} aria-hidden="true">{on ? '✓' : ''}</span>
+          <span className={styles.quickLabel}>
+            <b>{q.label}</b>
+            {saved ? <span>✓ 넣었어요</span> : on && <span>{colorLine(item)}</span>}
+          </span>
+        </button>
+        {on && !saved && <QuickPalette label={q.label} item={item} onColor={onColor} />}
+      </div>
+    )
+  }
   return (
     <>
       <Heading title="가지고 있는 옷을 체크해 주세요" sub="체크하면 흔한 색이 먼저 골라져요. 다르면 색만 바꿔 주세요" />
       <NeedBar needs={needs} />
-      {QUICK_GROUPS.map((group) => (
-        <section key={group.code} className={styles.quickGroup} aria-labelledby={`quick-${group.code}`}>
-          <h3 id={`quick-${group.code}`} className={styles.quickGroupTitle}>{group.label}</h3>
-          {group.items.map((q) => {
-            const item = byId.get(`quick-${q.id}`)
-            const on = Boolean(item)
-            const saved = Boolean(item?.savedId)
-            return (
-              <div key={q.id} className={cx(styles.quickRow, on && styles.quickRowOn)}>
-                <button type="button" role="checkbox" aria-checked={on} disabled={saved} className={styles.quickHead} onClick={() => onToggle(q)}>
-                  <span className={cx(styles.quickCheck, on && styles.quickCheckOn)} aria-hidden="true">{on ? '✓' : ''}</span>
-                  <span className={styles.quickLabel}>
-                    <b>{q.label}</b>
-                    {saved ? <span>✓ 넣었어요</span> : on && <span>{colorLine(item)}</span>}
-                  </span>
-                </button>
-                {on && !saved && <QuickPalette label={q.label} item={item} onColor={onColor} />}
-              </div>
-            )
-          })}
-        </section>
-      ))}
+      <div className={styles.chips} role="group" aria-label="옷 큰 분류">
+        {QUICK_GROUPS.map((group) => {
+          const n = countOf(group)
+          return (
+            <button key={group.code} type="button" className={cx(styles.chip, group.code === active.code && styles.chipOn)} onClick={() => pickSlot(group.code)} aria-pressed={group.code === active.code}>
+              {group.label}
+              {n > 0 && <span className={styles.countBadge}>{n}</span>}
+            </button>
+          )
+        })}
+      </div>
+      <section className={styles.quickGroup} aria-label={`${active.label} 목록`}>
+        {rows.map((r) => {
+          if (r.kind === 'item') return renderRow(r.q)
+          const isOpen = Boolean(open[r.code])
+          const n = countIn(r.code)
+          return (
+            <div key={r.code} className={cx(styles.quickBox, isOpen && styles.quickBoxOpen)}>
+              <button type="button" aria-expanded={isOpen} className={styles.quickHead} onClick={() => toggleGroup(r.code)}>
+                <span className={styles.quickLabel}>
+                  <b>{r.label}</b>
+                  <span>{n > 0 ? `${n}벌 넣기로 골랐어요` : `${r.items.length}가지 종류`}</span>
+                </span>
+                <span className={styles.quickMark} aria-hidden="true">{isOpen ? '접기 ▴' : '펼치기 ▾'}</span>
+              </button>
+              {isOpen && r.items.map((q) => renderRow(q, true))}
+            </div>
+          )
+        })}
+      </section>
 
       <button type="button" className={styles.moreButton} onClick={onMore}>
         + 목록에 없는 옷 · 같은 종류 한 벌 더
@@ -136,17 +182,16 @@ export function QuickStep({ items, needs, onToggle, onColor, onMore, onSave, sav
 // onSave({ type, cell, picked }) — 부모가 quickDraft로 만들어 겹침 확인 뒤 저장한다
 const OPTIONAL_KEYS = ['length', 'fit']
 export function MakeStep({ onSave, saving, error }) {
-  const [group, setGroup] = useState(null)
+  const [slot, setSlot] = useState(null)
   const [type, setType] = useState(null)
   const [base, setBase] = useState(null)
   const [cell, setCell] = useState(null)
   const [picked, setPicked] = useState({})
-  const slot = groupChoice(group)?.slot ?? null
   const optional = type ? attrsOfType(type).filter((s) => OPTIONAL_KEYS.includes(s.key)) : []
-  // 큰 종류를 고르면 이 계절의 기본 세부 종류를 미리 고른다
-  const pickGroup = (code) => {
-    setGroup(code)
-    setType(defaultVariant(code))
+  // 큰 분류를 고르면 세부 종류는 고르지 않은 채로 둔다
+  const pickSlot = (code) => {
+    setSlot(code)
+    setType(null)
     setPicked({})
   }
   const pickType = (code) => {
@@ -163,19 +208,19 @@ export function MakeStep({ onSave, saving, error }) {
       <Heading title="한 벌씩 만들기" sub="목록에 없는 옷이나 같은 종류 두 번째 벌을 넣어요" />
 
       <div className={styles.makeStep}>
-        <span className={styles.sectionTitle}>1. 종류</span>
+        <span className={styles.sectionTitle}>1. 큰 분류</span>
         <div className={styles.chips}>
-          {GROUP_CHOICES.map((g) => (
-            <button key={g.code} type="button" className={cx(styles.chip, group === g.code && styles.chipOn)} onClick={() => pickGroup(g.code)} aria-pressed={group === g.code}>{g.label}</button>
+          {QUICK_GROUPS.map((g) => (
+            <button key={g.code} type="button" className={cx(styles.chip, slot === g.code && styles.chipOn)} onClick={() => pickSlot(g.code)} aria-pressed={slot === g.code}>{g.label}</button>
           ))}
         </div>
       </div>
 
-      {group && (
+      {slot && (
         <div className={styles.makeStep}>
           <span className={styles.sectionTitle}>2. 세부 종류</span>
           <div className={styles.chips}>
-            {groupChoice(group).variants.map((v) => (
+            {slotVariants(slot).map((v) => (
               <button key={v.code} type="button" className={cx(styles.chip, type === v.code && styles.chipOn)} onClick={() => pickType(v.code)} aria-pressed={type === v.code}>{v.label}</button>
             ))}
           </div>

@@ -10,6 +10,11 @@ export const UNSURE = 0.4
 export const MAX_ASKS = 2
 // 상의 구간에서 찾은 조각이 될 수 있는 분류(상의 위에 걸친 아우터, 상의 구간에서 시작하는 원피스)
 const TOP_LIKE = ['TOP', 'OUTER', 'ONEPIECE']
+// 큰 종류 목록. 사진에서 찾은 분류(slotFound)가 있으면 그 분류의 묶음만 보여 준다. [큰 종류 다시 고르기] 뒤에도 같다.
+export function groupChoicesOf(item) {
+  const found = 'slotFound' in item ? item.slotFound : item.slot
+  return GROUP_CHOICES.filter((g) => !found || (found === 'TOP' ? TOP_LIKE.includes(g.slot) : g.slot === found))
+}
 
 // 계절 · 격식(R4 [수정]). 구매 고민 화면과 같은 이름이지만 기능끼리 import하지 않으려고 따로 둔다.
 export const SEASONS = [
@@ -153,9 +158,8 @@ export function questionsOf(item) {
         // [큰 종류 다시 고르기]로 ①로 돌아갈 수 있다. 묶음이 이미 정해졌으면 ②부터 보여 준다.
         const group = item.group ?? groupOf(item.type)
         if (!group) {
-          const topFound = ('slotFound' in item ? item.slotFound : item.slot) === 'TOP' && !item.slotUser
-          const choices = GROUP_CHOICES.filter((g) => (topFound ? TOP_LIKE.includes(g.slot) : !item.slot || g.slot === item.slot))
-          return { key, step: 'group', answerKey: 'group', required, answered: answeredOf(item, key), text: topFound ? '상의 · 아우터 · 원피스 중 무엇인가요?' : '어떤 옷인가요?', options: choices.map((g) => [g.code, g.label]) }
+          const topFound = ('slotFound' in item ? item.slotFound : item.slot) === 'TOP'
+          return { key, step: 'group', answerKey: 'group', required, answered: answeredOf(item, key), text: topFound ? '상의 · 아우터 · 원피스 중 무엇인가요?' : '어떤 옷인가요?', options: groupChoicesOf(item).map((g) => [g.code, g.label]) }
         }
         const choice = groupChoice(group)
         return { key, step: 'type', required, answered: answeredOf(item, key), text: `어떤 ${choice.label}인가요?`, options: choice.variants.map((v) => [v.code, v.label]) }

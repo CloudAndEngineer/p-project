@@ -48,7 +48,7 @@ export const EXAMPLE_FITS = [
       outer: { kind: 'jacket', color: '#1F1F21' },
     },
     items: [
-      { garmentId: 'ex-5', name: '흰 반팔 티', type: 'TEE', slot: 'TOP', colorHex: '#F5F5F3', entry: 'QUICK' },
+      { garmentId: 'ex-5', name: '흰 반팔 티셔츠', type: 'TEE', slot: 'TOP', colorHex: '#F5F5F3', entry: 'QUICK' },
       { garmentId: 'ex-6', name: '데님 팬츠', type: 'DENIM', slot: 'BOTTOM', colorHex: '#4E6C93', entry: 'QUICK' },
       { garmentId: 'ex-7', name: '검정 블루종', type: 'JACKET', slot: 'OUTER', colorHex: '#1F1F21', entry: 'QUICK' },
       { garmentId: 'ex-8', name: '흰 스니커즈', type: 'SNEAKERS', slot: 'SHOES', colorHex: '#F1EFEA', entry: 'QUICK' },

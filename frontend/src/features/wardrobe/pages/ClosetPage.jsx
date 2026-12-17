@@ -168,6 +168,8 @@ export default function ClosetPage() {
 
   const pickAttr = (stale, key, value) => {
     const g = latest(stale)
+    // 큰 종류만 누른 것은 저장하지 않는다(세부 종류를 골라야 정해진다)
+    if (key === 'group') return
     // 종류를 바꾸면 예전 종류의 모양 값(여밈 · 핏 등)은 비운다
     if (key === 'type') {
       if (value === g.type) return
@@ -314,13 +316,13 @@ export default function ClosetPage() {
                 : <span className={styles.photoMissing}>등록된 사진 없음</span>}</span>
               <span className={styles.detailText}>
                 <span className={styles.note}>{attrLineOf(open)}</span>
-                {quickNoPhoto(open) && <span className={styles.quickMark}>참고 이미지 · 실제 사진 추가 가능</span>}
+                {quickNoPhoto(open) && <span className={styles.quickMark}>참고 이미지 · 내 사진으로 바꿀 수 있어요</span>}
               </span>
             </div>
             <div className={styles.detailActions}>
-              {!open.imageUrl && open.source === 'OWNED' && (
+              {quickNoPhoto(open) && open.source === 'OWNED' && (
                 <Button size="medium" variant="outline" onClick={() => navigate('/closet/new', { state: { from: '/closet', photoFor: { garmentId: open.garmentId, title: garmentTitle(open), type: open.type, slot: open.slot } } })}>
-                  사진 추가
+                  내 사진으로 바꾸기
                 </Button>
               )}
               <Button size="medium" variant="outline" onClick={() => setEditing(!editing)} aria-expanded={editing}>
@@ -336,7 +338,7 @@ export default function ClosetPage() {
             )}
             {editing && (
               <>
-                <AttrRows type={open.type} values={open.attrs ?? {}} onPick={(key, value) => pickAttr(open, key, value)} />
+                <AttrRows key={open.garmentId} type={open.type} values={open.attrs ?? {}} onPick={(key, value) => pickAttr(open, key, value)} />
                 <SeasonFormalityRows
                   seasons={open.seasons}
                   formality={open.formality}

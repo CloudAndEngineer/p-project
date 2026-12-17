@@ -49,8 +49,8 @@ public final class Catalog {
     static {
         for (Type x : List.of(
                 // TOP
-                t("TEE", "TOP", "TEE", "반팔 티", "tee", 2, 0, 0.22, "SPRING", "SUMMER", "FALL"),
-                t("LONGTEE", "TOP", "TEE", "긴팔 티·맨투맨", "longtee", 2, 1, 0.22, "SPRING", "FALL", "WINTER"),
+                t("TEE", "TOP", "TEE", "반팔 티셔츠", "tee", 2, 0, 0.22, "SPRING", "SUMMER", "FALL"),
+                t("LONGTEE", "TOP", "TEE", "긴팔 티셔츠·맨투맨", "longtee", 2, 1, 0.22, "SPRING", "FALL", "WINTER"),
                 t("SHORT_SHIRT", "TOP", "SHIRT", "반팔 셔츠", "shirt", 3, 0, 0.21, "SPRING", "SUMMER", "FALL"), // 격식 3은 임시값
                 t("SHIRT", "TOP", "SHIRT", "긴팔 셔츠", "shirt", 4, 1, 0.21, "SPRING", "SUMMER", "FALL"),
                 t("KNIT", "TOP", "KNIT_HOODIE", "니트", "knit", 3, 2, 0.22, "FALL", "WINTER"), // clo 0.22는 추정

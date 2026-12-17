@@ -2,12 +2,12 @@ import { useRef, useState } from 'react'
 import { PICK_GROUPS, attrsOfType, slotLabel, typeLabel } from '../../../shared/model/garments.js'
 import { logEvent } from '../../../shared/api/eventLog.js'
 import { DEFAULT_TYPE, previewOutfit } from '../model/preview.js'
-import { GROUP_CHOICES, defaultVariant, groupChoice, groupOf } from '../model/kinds.js'
+import { GROUP_CHOICES, groupChoice, groupOf } from '../model/kinds.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Sheet } from '../../../shared/ui/Sheet.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
-import { ASK_REASON, FORMALITY, SEASONS, answer, canStep, colorFromCell, editValues, pendingOf, questionsOf, setFormality, setSeason, stepColor, summaryAttrs, unknownOf } from '../model/draft.js'
+import { ASK_REASON, FORMALITY, SEASONS, answer, canStep, colorFromCell, editValues, groupChoicesOf, pendingOf, questionsOf, setFormality, setSeason, stepColor, summaryAttrs, unknownOf } from '../model/draft.js'
 import { TabIcon } from '../../../shared/ui/TabBar.jsx'
 import { GarmentPhotoSample } from '../../../shared/ui/GarmentPhotoSample.jsx'
 import { GarmentIcon } from './GarmentIcon.jsx'
@@ -70,9 +70,9 @@ export function PickStep({ onCamera, onAlbum, error, maxPhotos = 10, photoFor })
       </div>
 
       <div className={styles.footNotes}>
-        <span className={styles.note}>상의 · 하의 · 아우터 · 원피스 · 신발을 넣을 수 있어요. 가방 · 모자 · 액세서리는 옷장에 넣지 않아요</span>
-        <span className={styles.note}>겉옷을 걸친 사진은 안의 옷과 함께 잘려요. 아우터는 벗어서 따로 찍어 주세요</span>
-        <span className={styles.note}>사진은 이 기기 안에서만 분석해요. 옷 부분만 잘라 저장하고 원본은 바로 지워요</span>
+        <span className={styles.note}>가방 · 모자 · 액세서리는 넣을 수 없어요</span>
+        <span className={styles.note}>겉옷은 벗고 따로 찍으면 더 정확해요</span>
+        <span className={styles.note}>사진은 이 기기에서만 분석해요. 원본은 저장하지 않아요</span>
       </div>
     </>
   )
@@ -210,7 +210,7 @@ export function FindStep({ photo, index, total, items, strip, onToggle, onTap, o
           </div>
           {toolError && <span className={styles.error} role="alert">{toolError}</span>}
           {r.excluded > 0 && <span className={styles.note}>👜 가방 · 모자 · 액세서리는 옷장에 넣지 않아요</span>}
-          {items.some((i) => i.slot === 'TOP') && <span className={styles.note}>겉옷을 걸친 사진은 안의 옷과 함께 잘려요. 아우터는 벗어서 따로 찍어 주세요</span>}
+          {items.some((i) => i.slot === 'TOP') && <span className={styles.note}>겉옷은 벗고 따로 찍으면 더 정확해요</span>}
           {items.some((i) => i.tooSmall) && <span className={styles.note}>너무 작게 나온 옷은 넣을 수 없어요. 그 옷만 가까이 찍어 주세요</span>}
         </div>
       )}
@@ -380,9 +380,11 @@ function Thumb({ src, type, slot, color }) {
 }
 
 // 종류 · 속성 칩(R4 [수정] · 옷장 [수정]에서 같이 쓴다). values: { key: 값 }, onPick(key, value), exclude: 보이지 않을 key(답을 기다리는 속성)
-// 종류는 2단계: 큰 종류 8개를 고르면 그 묶음의 기본 세부 종류(계절)가 정해지고, 세부 종류 줄에서 바꾼다.
-export function AttrRows({ type, values, onPick, exclude = [] }) {
-  const group = groupOf(type)
+// 종류는 2단계: 큰 종류를 누르면 세부 종류가 보이고, 세부 종류는 골라야 정해진다(미리 고르지 않는다).
+// 이 달 추천 세부 종류에는 "이번 달 추천" 표시만 붙인다. group: 부모가 가진 묶음(등록 초안), 없으면 이 줄이 고른 묶음을 쓴다.
+export function AttrRows({ type, group: groupProp, values, onPick, exclude = [], groups = GROUP_CHOICES }) {
+  const [pickedGroup, setPickedGroup] = useState(null)
+  const group = pickedGroup ?? groupProp ?? groupOf(type)
   const choice = groupChoice(group)
   return (
     <>
@@ -391,8 +393,8 @@ export function AttrRows({ type, values, onPick, exclude = [] }) {
           <div className={styles.attrRow}>
             <span className={styles.attrLabel}>종류</span>
             <div className={styles.chips}>
-              {GROUP_CHOICES.map((g) => (
-                <button key={g.code} type="button" className={cx(styles.chip, styles.chipSmall, g.code === group && styles.chipOn)} onClick={() => { if (g.code !== group) onPick('type', defaultVariant(g.code)) }} aria-pressed={g.code === group}>
+              {groups.map((g) => (
+                <button key={g.code} type="button" className={cx(styles.chip, styles.chipSmall, g.code === group && styles.chipOn)} onClick={() => { setPickedGroup(g.code); if (g.code !== group) onPick('group', g.code) }} aria-pressed={g.code === group}>
                   {g.label}
                 </button>
               ))}
@@ -529,7 +531,9 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
         <>
           <AttrRows
             type={item.type}
+            group={item.group}
             values={editValues(item)}
+            groups={groupChoicesOf(item)}
             exclude={pending.map((q) => q.key)}
             onPick={(key, value) => {
               logEvent('garment_attr_edited', { attr: key })
@@ -578,9 +582,19 @@ export function SeasonFormalityRows({ seasons = [], formality, onSeason, onForma
             )
           })}
         </div>
+        {formality && <span className={styles.note}>{FORMALITY_PLACE[formality]}</span>}
       </div>
     </>
   )
+}
+
+// 격식 칩 아래에 보여 주는 어울리는 자리(화면 설명만, 규칙은 격식 숫자 그대로)
+const FORMALITY_PLACE = {
+  1: '운동 · 집 · 여행에 어울려요',
+  2: '동네 외출 · 수업에 어울려요',
+  3: '데이트 · 가벼운 모임에 어울려요',
+  4: '발표 · 면접 · 하객 자리에 어울려요',
+  5: '정장이 필요한 자리에 어울려요',
 }
 
 // R4(wardrobe.md 1-1 R4). result: { saved, failed } — 일부만 저장됐을 때. saveLabel: 부모가 정한 저장 버튼 이름
@@ -613,7 +627,7 @@ export function ReviewStep({ items, look, onChange, onColorJump, onSave, saveLab
           {list(wish)}
         </div>
       )}
-      <span className={styles.note}>저장하면 원본 사진은 지우고 옷 부분만 남겨요</span>
+      <span className={styles.note}>저장하면 원본 사진은 지워요</span>
       <div className={styles.actions}>
         {partial && (
           <span className={styles.error} role="alert">
