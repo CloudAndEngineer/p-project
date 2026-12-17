@@ -303,67 +303,61 @@
   transform: translateX(3px);
 }
 
-/* ── 3단계 ── */
-.how {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.howTitle {
-  margin: 0;
-  font-size: var(--type-section);
-  font-weight: 800;
-  letter-spacing: var(--tracking-control);
-}
-
-.steps {
+/* ── 첫 화면 3단계 흐름(아래로 쌓기, 화살표 없음, 2026-12-18) ── */
+.flow {
   display: grid;
   gap: var(--space-2);
+  justify-items: center;
+}
+
+.flowList {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.step {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-  padding: 14px;
+/* 단계마다 알약 모양 카드. 처음 나타날 때 한 칸씩 올라온다(.rise의 지연) */
+.flowItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 7px;
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
+  border-radius: 999px;
   background: var(--color-card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 16px -10px rgb(60 70 40 / 0.35);
+  font-size: var(--type-control);
 }
 
-.number {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
+.flowItem b {
+  font-weight: 700;
+}
+
+.flowNum {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--color-olive);
-  color: #fff;
+  color: var(--color-card);
   font-size: var(--type-meta);
   font-weight: 800;
 }
 
-.stepText {
-  display: grid;
-  gap: 3px;
-}
-
-.stepTitle {
-  font-size: 15px;
-  line-height: 1.4;
-}
-
-.stepDesc {
-  font-size: var(--type-body);
-  line-height: 1.55;
+.flowNote {
+  margin: 0;
+  font-size: var(--type-meta);
   color: var(--color-ink-muted);
-  word-break: keep-all;
 }
+
+
+
+
 
 /* ── 아래 고정 [시작하기] ── */
 .actions {

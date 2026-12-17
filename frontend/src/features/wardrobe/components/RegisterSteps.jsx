@@ -70,9 +70,11 @@ export function PickStep({ onCamera, onAlbum, error, maxPhotos = 10, photoFor })
       </div>
 
       <div className={styles.footNotes}>
-        <span className={styles.note}>가방 · 모자 · 액세서리는 넣을 수 없어요</span>
-        <span className={styles.note}>겉옷은 벗고 따로 찍으면 더 정확해요</span>
-        <span className={styles.note}>사진은 이 기기에서만 분석해요. 원본은 저장하지 않아요</span>
+        <div className={styles.footCard}>
+          <span className={styles.footNo}><span aria-hidden="true">✕</span> 가방 · 모자 · 액세서리는 넣을 수 없어요</span>
+          <span className={styles.footTip}><span aria-hidden="true">✓</span> 겉옷은 벗고 따로 찍으면 더 정확해요</span>
+          <span className={styles.footLock}><span aria-hidden="true">🔒</span> 사진 분석은 이 기기에서 해요. 잘라 낸 옷 사진만 서버에 저장하고 원본은 지워요</span>
+        </div>
       </div>
     </>
   )

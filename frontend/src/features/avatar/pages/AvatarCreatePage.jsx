@@ -9,6 +9,7 @@ import { useScreenView } from '../../../shared/api/useScreen.js'
 import { avatarDraft } from '../../../shared/storage/drafts.js'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
+import { LeaveSheet } from '../../../shared/ui/LeaveSheet.jsx'
 import { Sheet } from '../../../shared/ui/Sheet.jsx'
 import { TopBar } from '../../../shared/ui/TopBar.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
@@ -23,7 +24,6 @@ import { usePersonModel } from '../model/usePersonModel.js'
 import { usePhotoScan } from '../model/usePhotoScan.js'
 import { canUsePhoto } from '../model/photoScan.js'
 import partStyles from '../components/avatar.module.css'
-import styles from './AvatarCreatePage.module.css'
 
 // 아바타 만들기 4단계(PRD v5 7-1, docs/design/avatar.md 1-3).
 //   facePhoto(1-1, 선택 · 같은 화면에서 분석) → faceCheck(1-4) → body(1-8, 전신 사진은 선택) → confirm(1-10)
@@ -59,12 +59,14 @@ export default function AvatarCreatePage({ initialAvatar }) {
   }, [step])
 
   const [draft, dispatch] = useReducer(draftReducer, null, () => (editing ? draftFromAvatar(initialAvatar) : resumedFromHome ? draftFromSaved(saved) : initialDraft))
+  const [original] = useState(() => draft) // 다듬기: 처음 값과 비교해 바뀐 게 있을 때만 시트를 띄운다
   const { photos, scans, shape, pick, remove, retry, accept } = usePhotoScan(dispatch)
   // 사진 이용 동의는 계정에 저장한다(/me.photoConsent, PUT /me/photo-consent). 저장에 실패해도 이번에는 진행한다.
   const [consentLocal, setConsentLocal] = useState(false)
   const consent = Boolean(me?.photoConsent) || consentLocal
   const giveConsent = () => {
     setConsentLocal(true)
+    toast('내 아바타 탭에서 분석과 외부 전송 동의를 바꿀 수 있어요')
     avatarApi
       .setPhotoConsent(true)
       .then((user) => user && queryClient.setQueryData(queryKeys.me, user))
@@ -124,6 +126,21 @@ export default function AvatarCreatePage({ initialAvatar }) {
       logEvent('avatar_draft_saved', { step: SCREEN_ID[step], by: 'later' })
     }
     navigate('/home')
+  }
+
+  // [그만두기]: 이 기기에 남긴 만들던 값을 지운다. 처음부터 다시는 페이지를 새로 연다(입력 · 사진 모두 비움).
+  const [leaveOpen, setLeaveOpen] = useState(false)
+  const quitHome = () => {
+    logEvent('avatar_draft_discarded', { step: SCREEN_ID[step], by: 'quit' })
+    avatarDraft.clear()
+    navigate('/home')
+  }
+  // 홈 아이콘(2026-12-18): 저장 뒤(결과 화면)는 바로 홈, 그 밖에는 시트로 저장할지 고른다.
+  // 다듬기(editing)는 저장된 아바타를 바꾸는 중이라 저장은 계정에 반영, 저장 없이는 바꾼 내용만 버린다.
+  const leaveHome = () => {
+    if (onResult) navigate('/home')
+    else if (editing && JSON.stringify(draft) === JSON.stringify(original)) navigate('/home')
+    else setLeaveOpen(true)
   }
 
   const next = () => {
@@ -192,6 +209,14 @@ export default function AvatarCreatePage({ initialAvatar }) {
       navigate('/avatar', { replace: true })
     },
   })
+  // 다듬기에서 홈 시트의 [저장하고 나가기](2026-12-18 결정: 홈으로)
+  const saveLeave = useMutation({
+    mutationFn: store,
+    onSuccess: () => {
+      toast('값을 저장했어요')
+      navigate('/home', { replace: true })
+    },
+  })
   const startCoordi = useMutation({
     mutationFn: () => avatarApi.startCoordi(),
     onSuccess: (session) => {
@@ -201,7 +226,7 @@ export default function AvatarCreatePage({ initialAvatar }) {
     onError: () => navigate('/home', { replace: true }),
   })
 
-  const sending = create.isPending || saveOnly.isPending
+  const sending = create.isPending || saveOnly.isPending || saveLeave.isPending
   const onResult = step === 'confirm' && started && !making.failed
   const canGoBack = !sending && !onResult && (editing || step !== 'facePhoto')
   const nextLabel = fixing && step !== 'facePhoto' ? '수정 완료' : '다음'
@@ -212,10 +237,26 @@ export default function AvatarCreatePage({ initialAvatar }) {
       <TopBar
         onBack={canGoBack ? back : undefined}
         backLabel="이전 단계"
-        onLater={!editing && !sending && !onResult ? later : undefined}
-        right={<span className={styles.user}>{me?.nickname || '핏미 회원'}님</span>}
+        onHome={sending ? undefined : leaveHome}
         home
       />
+      {leaveOpen && (
+        <LeaveSheet
+          title="지금까지 고른 값을 어떻게 할까요?"
+          text={
+            editing
+              ? '저장하면 바꾼 내용이 내 아바타에 반영돼요. 저장 없이 나가면 바꾼 내용은 버려져요.'
+              : '저장하면 다음에 이어서 만들 수 있어요. 저장 없이 나가면 이 기기에서 지워져요.'
+          }
+          onSave={() => {
+            setLeaveOpen(false)
+            if (editing) saveLeave.mutate()
+            else later()
+          }}
+          onDiscard={editing ? () => navigate('/home') : quitHome}
+          onClose={() => setLeaveOpen(false)}
+        />
+      )}
       {step === 'facePhoto' && <FacePhotoStep picker={pickerOf('face')} onNext={next} onSkip={skipFace} nextLabel={nextLabel} />}
       {step === 'faceCheck' && (
         <FaceCheckStep
@@ -233,6 +274,7 @@ export default function AvatarCreatePage({ initialAvatar }) {
         <ConfirmStep
           draft={draft}
           photos={usable}
+          consent={consent}
           lostPhotos={resumed && !usable.face && !usable.body && Object.keys(draft.ai).length > 0}
           started={started}
           making={making}

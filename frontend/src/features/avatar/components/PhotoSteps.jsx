@@ -8,7 +8,7 @@ import { Progress, StepHead } from './parts.jsx'
 import styles from './avatar.module.css'
 
 // 사진은 MediaPipe로 이 기기의 브라우저 안에서만 분석한다(analyzePhotos.js). 내려받는 것은 분석 모델 파일뿐이다.
-const PRIVACY = '사진은 이 기기의 브라우저 안에서만 분석하고 저장하지 않아요'
+const PRIVACY = '분석은 이 기기에서만 해요. 만들 때 동의한 사진만 외부 AI에 보내요'
 
 const KIND = {
   face: {
@@ -24,7 +24,7 @@ const KIND = {
     slot: 210,
     tips: ['머리~발끝', '정면 · 팔 살짝 떼기', '몸 선 보이는 옷', '거울 셀카 OK'],
     bad: '두꺼운 외투 · 앉은 자세 · 여러 명',
-    note: '이 사진으로 체격 · 체형을 미리 골라 둬요. 키는 사진으로 알 수 없어요',
+    note: '이 사진으로 체격 · 체형을 미리 골라 둬요',
     sheet: '전신 사진 올리기',
     capture: 'environment',
     declined: '이 화면에서 체격 · 체형을 직접 고르면 돼요.',
@@ -99,6 +99,7 @@ function ScanStatus({ kind, scan, onRetry, onAccept }) {
 export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onRemove, onRetry, onAccept, withoutPhoto }) {
   const k = KIND[kind]
   const [sheet, setSheet] = useState(null) // source · consent · declined · camera
+  const [agree, setAgree] = useState({ analysis: false, send: false }) // 동의 시트: 두 항목 모두 필수
   const cameraRef = useRef(null)
   const albumRef = useRef(null)
 
@@ -146,15 +147,19 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
       <ScanStatus kind={kind} scan={scan} onRetry={onRetry} onAccept={onAccept} />
       {!photo && scan.status !== 'exhausted' && (
         <div className={styles.section}>
-          <div className={styles.tips}>
-            {k.tips.map((t) => (
-              <span key={t} className={styles.tip}>
-                ✓ {t}
-              </span>
-            ))}
+          <div className={styles.checkCard}>
+            <ul className={styles.checkList}>
+              {k.tips.map((t) => (
+                <li key={t} className={styles.checkOk}>
+                  <span aria-hidden="true">✓</span> {t}
+                </li>
+              ))}
+              <li className={styles.checkNo}>
+                <span aria-hidden="true">✕</span> {k.bad}
+              </li>
+            </ul>
+            <p className={styles.checkNote}>{k.note}</p>
           </div>
-          <span className={styles.tipBad}>✕ {k.bad}</span>
-          <p className={styles.noteLeft}>{k.note}</p>
         </div>
       )}
 
@@ -180,7 +185,7 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
       )}
       {sheet === 'consent' && (
         <Sheet
-          title="얼굴 · 전신 사진을 이렇게 써요"
+          title="사진 사용 동의"
           onClose={() => setSheet(null)}
           footer={
             <div className={styles.pairEven}>
@@ -189,7 +194,9 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
               </Button>
               <Button
                 size="medium"
+                inactive={!(agree.analysis && agree.send)}
                 onClick={() => {
+                  if (!(agree.analysis && agree.send)) return
                   onConsent()
                   setSheet('source')
                 }}
@@ -199,25 +206,29 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
             </div>
           }
         >
-          <div className={styles.consentRows}>
-            <div className={styles.consentRow}>
-              <b>쓰는 곳</b>
-              <span>얼굴 · 체형 값을 미리 고르는 데만</span>
-            </div>
-            <div className={styles.consentRow}>
-              <b>보관</b>
-              <span>이 기기의 브라우저 안에서 분석하고, 사진은 저장하지 않아요</span>
-            </div>
-            <div className={styles.consentRow}>
-              <b>안 하면</b>
-              <span>사진 없이 값을 직접 골라 만들어요</span>
-            </div>
+          <div className={styles.consentChecks}>
+            <label className={styles.modelConsent}>
+              <input type="checkbox" checked={agree.analysis} onChange={(e) => setAgree((a) => ({ ...a, analysis: e.target.checked }))} />
+              <span>
+                <b>[필수] 사진 분석</b> 이 기기 안에서만 분석해요. 사진은 저장하지 않아요
+              </span>
+            </label>
+            <label className={styles.modelConsent}>
+              <input type="checkbox" checked={agree.send} onChange={(e) => setAgree((a) => ({ ...a, send: e.target.checked }))} />
+              <span>
+                <b>[필수] 해외 전송</b> 아바타를 만들 때 사진을 해외 서비스(FASHN)로 보내요
+              </span>
+            </label>
+            <ul className={styles.consentDetail}>
+              <li>받는 곳: FASHN LTD (영국 법인, legal@fashn.ai)</li>
+              <li>받는 나라: 미국 · 영국 · 싱가포르 · 말레이시아 · 인도네시아 등 (처리 업체에 따라 다름)</li>
+              <li>보내는 것: 얼굴 · 전신 사진</li>
+              <li>보내는 때: 아바타를 만들 때마다, 암호화된 연결로</li>
+              <li>보관: 아바타를 만든 뒤 FASHN에 삭제를 요청하고, 늦어도 동의를 철회하거나 탈퇴할 때 삭제를 요청해요</li>
+              <li>거부하면: 사진 없이 값을 직접 골라 만들어요</li>
+            </ul>
           </div>
-          <details className={styles.noteLeft}>
-            <summary>자세히 보기</summary>
-            사진은 이 기기의 브라우저 안에서만 분석해요. 서버로 보내지 않고, 분석이 끝나면 지워요. 처음 한 번은 분석 도구(모델 파일)를 내려받아요.
-            아바타를 만들 때 참고용으로 사진을 밖으로 보낼지는 마지막 화면에서 사진마다 따로 물어봐요.
-          </details>
+          <p className={styles.consentLead}>두 항목에 모두 동의해야 사진을 쓸 수 있어요. 동의하지 않으면 사진 없이 값을 직접 골라 만들어요. 바꾸기는 내 아바타 탭에서 해요.</p>
         </Sheet>
       )}
       {sheet === 'declined' && (
@@ -271,7 +282,7 @@ export function FacePhotoStep({ picker, onNext, onSkip, nextLabel }) {
       <StepHead title="얼굴 사진으로 시작할까요?" sub="선택이에요. 사진 없이 값을 직접 골라도 만들 수 있어요" />
       <PhotoPicker kind="face" {...picker} withoutPhoto={onSkip} />
       <p className={styles.privacyLine}>
-        <span aria-hidden="true" className={styles.lockIcon} />
+        <svg aria-hidden="true" className={styles.lockIcon} viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5" /><rect x="2" y="5.5" width="8" height="5.5" rx="1.2" /></svg>
         {PRIVACY}
       </p>
       <Spacer />

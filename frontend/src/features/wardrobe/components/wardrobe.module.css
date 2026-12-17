@@ -1170,6 +1170,38 @@
   color: var(--color-ink);
 }
 
+.footCard {
+  display: grid;
+  gap: 8px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: #fff;
+  font-size: var(--type-caption);
+  line-height: 1.5;
+}
+
+.footNo,
+.footTip,
+.footLock {
+  display: flex;
+  gap: 6px;
+}
+
+.footNo {
+  color: var(--color-ink-muted);
+}
+
+.footTip {
+  color: #1f7a3a;
+}
+
+.footLock {
+  padding-top: 8px;
+  border-top: 1px dashed var(--color-line);
+  color: var(--color-ink-muted);
+}
+
 .footNotes {
   display: flex;
   flex-direction: column;

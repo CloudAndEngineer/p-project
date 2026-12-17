@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Spacer } from '../../../shared/ui/Screen.jsx'
 import { sourceOf } from '../model/draft.js'
-import { BANGS, GLASSES, HAIR_COLORS, HAIR_LENGTHS, MORE_HAIR_COLORS, PERSONAL_COLORS, SKIN_TONES } from '../model/options.js'
+import { BANGS, GLASSES, HAIR_COLORS, HAIR_LENGTHS, MORE_HAIR_COLORS, SKIN_TONES } from '../model/options.js'
 import { Chips, Progress, Section, StepHead, Swatches, ValueBadge } from './parts.jsx'
 import styles from './avatar.module.css'
 
-// "확인 필요"를 위에서 한 번에 알릴 항목. 퍼스널컬러는 사진 분석이면 늘 확인 필요라 뺀다(avatar.md 1-6).
+// "확인 필요"를 위에서 한 번에 알릴 항목.
 const CHECK_ITEMS = [
   ['skinTone', '피부톤'],
   ['hairLength', '머리 길이'],
@@ -14,7 +14,6 @@ const CHECK_ITEMS = [
   ['glasses', '안경'],
 ]
 
-const PC_OPTIONS = PERSONAL_COLORS.map((p) => ({ ...p, dots: [p.blush, p.lip] }))
 
 // 1-4 얼굴 값 확인: 사진에서 고른 값을 칩으로 바로 보여 주고 고치게 한다. 내 모델 설명문 · 추천에 쓰는 값만 둔다.
 export function FaceCheckStep({ draft, dispatch, photo, fromPhoto, onNext, nextLabel, onPhoto }) {
@@ -51,9 +50,6 @@ export function FaceCheckStep({ draft, dispatch, photo, fromPhoto, onNext, nextL
       </Section>
       <Section title="안경" badge={badge('glasses')}>
         <Chips label="안경" options={GLASSES} value={v.glasses} onChange={(c) => set({ glasses: c })} />
-      </Section>
-      <Section title="퍼스널 컬러" sub="코디 추천 참고용" badge={badge('personalColor')}>
-        <Chips label="퍼스널 컬러" options={PC_OPTIONS} value={v.personalColor} onChange={(c) => set({ personalColor: c })} />
       </Section>
       <Spacer />
       <div className={`${styles.footer} ${styles.buttons}`}>

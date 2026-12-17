@@ -66,3 +66,9 @@
     background: var(--color-line-soft);
   }
 }
+
+.sidePair {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

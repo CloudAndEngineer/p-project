@@ -16,7 +16,7 @@ import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import { draftFromAvatar, heightText } from '../model/draft.js'
-import { BONE_TYPES, BUILD_LEVELS, GLASSES, HAIR_COLORS, HAIR_LENGTHS, labelOf, MORE_HAIR_COLORS, PERSONAL_COLORS, SKIN_TONES } from '../model/options.js'
+import { BONE_TYPES, BUILD_LEVELS, GLASSES, HAIR_COLORS, HAIR_LENGTHS, labelOf, MORE_HAIR_COLORS, SKIN_TONES } from '../model/options.js'
 import { usePersonModel } from '../model/usePersonModel.js'
 import styles from './MyAvatarPage.module.css'
 
@@ -31,7 +31,6 @@ const SOURCE_TEXT = { AI: '사진', CHECK: '사진', EDITED: '직접', USER: '�
 // H2에 보여 줄 값(1-4 · 1-8에서 고른 것)
 const ROWS = [
   { key: 'skinTone', label: '피부톤', text: (v) => labelOf(SKIN_TONES, v.skinTone) },
-  { key: 'personalColor', label: '퍼스널컬러', text: (v) => labelOf(PERSONAL_COLORS, v.personalColor) },
   { key: 'hairLength', label: '머리 길이', text: (v) => labelOf(HAIR_LENGTHS, v.hairLength) || '기본 길이' },
   { key: 'hairColor', label: '머리색', text: (v) => labelOf([...HAIR_COLORS, ...MORE_HAIR_COLORS], v.hairColor) },
   { key: 'glasses', label: '안경', text: (v) => labelOf(GLASSES, v.glasses) },
@@ -62,7 +61,7 @@ function ValueList({ avatar }) {
 }
 
 // 내 아바타(H2, PRD v5 7-0 · 채택 UI 08): 저장한 아바타와 값마다 출처 · [아바타 다시 만들기](→ 1-4, 저장된 값에서 시작 · 사진도 다시 넣을 수 있음).
-// 아래에 사진 분석 동의(철회, N-01. 사진 보내기 동의는 만들 때마다 1-10에서 받고 서버에만 기록) · 로그아웃 · 계정 삭제(F-12). 설정 화면은 따로 두지 않는다(MVP).
+// 아래에 분석 · 밖으로 보내기 동의(철회 · 다시 동의, N-01. 한 번에 묶어 첫 사진을 올릴 때 받고 서버에 기록, 2026-12-18) · 로그아웃 · 계정 삭제(F-12). 설정 화면은 따로 두지 않는다(MVP).
 export default function MyAvatarPage() {
   const navigate = useNavigate()
   const toast = useToast()
@@ -159,8 +158,8 @@ export default function MyAvatarPage() {
       <section className={styles.account} aria-label="계정">
         <div className={styles.accountRow}>
           <span className={styles.accountText}>
-            <b>사진 분석 동의</b>
-            <span className={styles.subLeft}>이 기기에서만 분석해요</span>
+            <b>사진 동의</b>
+            <span className={styles.subLeft}>사진 분석 · 해외 전송 (둘 다 필수)</span>
           </span>
           <span className={styles.rowEnd}>
             <span className={`${styles.state} ${agreed ? styles.stateOn : ''}`}>{agreed ? '✓ 동의함' : '동의 안 함'}</span>
@@ -173,7 +172,7 @@ export default function MyAvatarPage() {
                 type="button"
                 className={`${styles.state} ${styles.stateButton}`}
                 disabled={consent.isPending}
-                onClick={() => consent.mutate(true, { onSuccess: () => toast('사진 분석에 동의했어요'), onError: () => toast('동의하지 못했어요. 다시 시도해 주세요') })}
+                onClick={() => consent.mutate(true, { onSuccess: () => toast('분석과 밖으로 보내기에 동의했어요'), onError: () => toast('동의하지 못했어요. 다시 시도해 주세요') })}
               >
                 동의하기
               </button>
@@ -190,8 +189,8 @@ export default function MyAvatarPage() {
 
       {ask === 'consent' && (
         <ConfirmDialog
-          title="사진 분석 동의를 철회할까요?"
-          body="사진으로 아바타를 만들 때 다시 물어봐요. 지금 아바타는 그대로 남아요."
+          title="분석 · 밖으로 보내기 동의를 철회할까요?"
+          body="분석과 밖으로 보내기 동의를 함께 철회해요. 다음에 사진을 올릴 때 다시 물어봐요. 지금 아바타는 그대로 남아요."
           confirmLabel="철회하기"
           loading={consent.isPending}
           onCancel={() => setAsk(null)}
@@ -199,7 +198,7 @@ export default function MyAvatarPage() {
             consent.mutate(false, {
               onSuccess: () => {
                 setAsk(null)
-                toast('사진 분석 동의를 철회했어요')
+                toast('분석과 밖으로 보내기 동의를 철회했어요')
               },
               onError: () => toast('철회하지 못했어요. 다시 시도해 주세요'),
             })

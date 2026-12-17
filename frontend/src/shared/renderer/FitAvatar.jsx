@@ -63,6 +63,8 @@ export function FitAvatar({ outfit, garments, look, personUrl = null, width = 12
   const showPerson = look != null
   const [broken, setBroken] = useState(() => new Set())
   const [attempt, setAttempt] = useState(0)
+  const [sampleTries, setSampleTries] = useState(0) // 예시 모델 사진 자동 재시도 횟수(2026-12-18)
+  const [sampleDown, setSampleDown] = useState(false)
   const person = usePersonImage({ enabled: showPerson, broken })
   const own = showPerson && !person.loading && !person.sample
   const dress = useOutfitTryOn(isBase(outfit) ? [] : garments, { enabled: own })
@@ -70,6 +72,8 @@ export function FitAvatar({ outfit, garments, look, personUrl = null, width = 12
   const markBroken = (url) => setBroken((prev) => new Set(prev).add(url))
   const reload = () => {
     setBroken(new Set())
+    setSampleTries(0)
+    setSampleDown(false)
     setAttempt((n) => n + 1)
     person.refetch()
   }
@@ -95,13 +99,28 @@ export function FitAvatar({ outfit, garments, look, personUrl = null, width = 12
 
   const image = person.loading || dress.checking ? (
     <div className={styles.studioPlaceholder} aria-hidden="true" style={frame ? undefined : { width, height: Math.round(width * 1.5) }} />
+  ) : sampleDown ? (
+    // 예시 모델 사진이 두 번 다시 받아도 안 되면 깨진 그림 대신 이 자리에서 다시 받는다
+    <div role="img" aria-label="예시 모델 사진을 불러오지 못했어요" className={`${styles.studioPlaceholder} ${styles.retryBox}`} style={frame ? undefined : { width, height: Math.round(width * 1.5) }}>
+      {/* 자리가 좁으면(컨테이너 120px 이하) 글자 없이 ↻만 보인다 */}
+      <button type="button" className={styles.guideButton} onClick={reload} aria-label="다시 불러오기" style={{ whiteSpace: 'nowrap' }}>
+        <span aria-hidden="true" className={styles.retryIcon}>↻</span>
+        <span className={styles.retryLabel}>다시 불러오기</span>
+      </button>
+    </div>
   ) : (
     <img
       key={attempt}
       className={frame ? styles.studioPhoto : undefined}
-      src={dressed ?? person.src}
+      src={dressed ?? (sampleTries ? `${person.src}?retry=${sampleTries}` : person.src)}
       onError={() => {
-        if (dressed || !person.sample) markBroken(dressed ?? person.src)
+        if (dressed || !person.sample) {
+          markBroken(dressed ?? person.src)
+          return
+        }
+        if (sampleTries < 2) setSampleTries((n) => n + 1)
+        else setSampleDown(true)
+        setAttempt((n) => n + 1)
       }}
       alt={person.sample ? `${alt} · 예시 모델` : dressed ? alt : pieces.length ? `${alt} · 옷은 아직 입히지 않은 내 모델` : alt}
       draggable="false"

@@ -194,3 +194,27 @@
   list-style: none;
   box-sizing: border-box;
 }
+
+/* 예시 모델 사진 다시 불러오기(2026-12-18): 가운데 정렬, 좁은 자리에서는 ↻만 */
+.retryBox {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.retryIcon {
+  display: none;
+  font-size: 20px;
+  line-height: 1;
+}
+
+@container (max-width: 120px) {
+  .retryLabel {
+    display: none;
+  }
+
+  .retryIcon {
+    display: inline;
+  }
+}

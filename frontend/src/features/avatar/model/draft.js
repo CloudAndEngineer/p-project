@@ -13,7 +13,7 @@ export const DEFAULT_VALUES = {
   bangs: 'NONE',
   hairColor: 'BLACK',
   glasses: 'NONE',
-  gender: null, // 여성 · 남성 중 꼭 고른다(1-8). null = 아직 안 고름
+  gender: 'MALE', // 기본은 남성(2026-12-18). 여성 · 남성 중 바꿔 고를 수 있다(1-8)
   heightCm: null, // null = 성별 평균 키
   buildLevel: 'REGULAR',
   boneType: 'UNKNOWN',
@@ -50,7 +50,7 @@ export function draftFromAvatar(avatar) {
 
 // 사진 종류마다 분석이 채우는 값(avatar.md 1-2-2). 성별 · 키는 사진으로 추정하지 않는다.
 export const PHOTO_KEYS = {
-  face: ['skinTone', 'personalColor', 'hairLength', 'hairColor', 'bangs', 'glasses'],
+  face: ['skinTone', 'hairLength', 'hairColor', 'bangs', 'glasses'],
   body: ['buildLevel', 'boneType'],
 }
 
@@ -91,7 +91,7 @@ export function draftReducer(draft, action) {
 }
 
 // 사진으로 정하기 어려워 분석이 잘 끝나도 늘 "확인 필요"로 두는 값. 체격 · 체형은 판정 기준이 아직 검증되지 않았다(avatar.md 1-2-1 마).
-const ALWAYS_CHECK = ['personalColor', 'buildLevel', 'boneType']
+const ALWAYS_CHECK = ['buildLevel', 'boneType']
 
 // AI: 사진 분석 그대로 · EDITED: 사용자가 고르거나 확인함 · CHECK: 확인 필요 · DEFAULT: 기본값
 export function sourceOf(draft, key) {
