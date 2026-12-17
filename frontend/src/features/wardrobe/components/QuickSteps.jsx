@@ -61,7 +61,7 @@ export function DraftSheet({ draft, onResume, onDiscard, onClose }) {
           <span key={it.id} className={styles.thumb}>{it.crop ? <img src={it.crop} alt="" /> : <GarmentIcon type={it.type} slot={it.slot} color={it.color?.hex} size={36} />}</span>
         ))}
       </div>
-      <span className={styles.note}>잘라 둔 옷만 이 기기에 남겨요. 원본은 저장하지 않아요</span>
+      <span className={styles.note}>잘라 낸 옷 사진만 저장하고 원본은 남기지 않아요</span>
     </Sheet>
   )
 }

@@ -40,7 +40,8 @@ export function useLogout({ onSuccess } = {}) {
       queryClient.removeQueries({ queryKey: queryKeys.myAvatar })
       // 이 기기에 둔 값(최근 지역 · ② 보완 칩 · 아바타 · 넣던 옷 이어 하기)은 로그아웃하면 지운다(F-16 · F-17)
       clearDeviceDrafts()
-      queryClient.removeQueries({ queryKey: ['me'], predicate: (q) => q.queryKey.length > 1 })
+      // 로그인한 사용자의 캐시(세션 · 추천 · 투표 · 작업 · 공유 링크 등)를 모두 지운다. me 값은 위에서 null로 이미 바꿨다
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
     },
   })
 }

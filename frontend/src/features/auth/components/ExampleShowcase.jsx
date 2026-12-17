@@ -30,7 +30,7 @@ export function ExampleShowcase({ rotateMs, onOpen }) {
       onBlur={() => setHold(false)}
     >
       <div className={styles.exampleHead}>
-        <span className={styles.exampleKicker}>예시 옷장으로 받은 오늘의 코디</span>
+        <span className={styles.exampleKicker}>예시 옷장으로 받은 코디</span>
         <span className={styles.exampleMeta}>{EXAMPLE_CHIPS.map((c) => c.text).join(' · ')}</span>
       </div>
 

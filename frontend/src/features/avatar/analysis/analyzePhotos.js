@@ -108,9 +108,8 @@ export async function analyzeFace(file, { onRetry } = {}) {
 
   const rad = cheekW * 0.045
   const skinRGB = sample(ctx, [P(50), P(280), P(118), P(347)], rad, (r, g, b) => r > g && r - b > 8 && r + g + b > 120 && r + g + b < 730)
-  const [Ls, as, bs] = toLab(skinRGB)
+  const [Ls, , bs] = toLab(skinRGB)
   const ita = (Math.atan2(Ls - 50, bs) * 180) / Math.PI
-  const hue = (Math.atan2(bs, as) * 180) / Math.PI
   if (Ls < 35) issues.push('DARK')
   let glasses = false
   try {
@@ -119,8 +118,8 @@ export async function analyzeFace(file, { onRetry } = {}) {
     glasses = false
   }
 
-  // 머리카락(분할 1번)으로 퍼스널컬러 대비·머리색·길이·앞머리를 어림한다. 못 찾으면 머리는 "확인 필요"로 둔다.
-  let hairL = null, hairColor = null, hairLength = null, bangs = null, hairLow = true
+  // 머리카락(분할 1번)으로 머리색·길이·앞머리를 어림한다. 못 찾으면 머리는 "확인 필요"로 둔다.
+  let hairColor = null, hairLength = null, bangs = null, hairLow = true
   try {
     const seg = await runTask(segmenter, onRetry, (t) => t.segment(c))
     const mask = seg.categoryMask.getAsUint8Array(), mw = seg.categoryMask.width, mh = seg.categoryMask.height
@@ -139,7 +138,6 @@ export async function analyzeFace(file, { onRetry } = {}) {
     const onHair = ([px, py]) => mask[Math.floor((py / H) * mh) * mw + Math.floor((px / W) * mw)] === 1
     seg.categoryMask.close?.()
     if (ls.length > 30) {
-      hairL = median(ls)
       hairColor = nearestHair([median(rs), median(gs), median(bsx)])
       const rel = (bottom - P(152)[1]) / faceH
       hairLength = rel < -0.3 ? 'ABOVE_EAR' : rel < 0.05 ? 'BELOW_EAR' : rel < 0.4 ? 'CHIN' : rel < 1 ? 'SHOULDER' : 'CHEST'
@@ -149,13 +147,6 @@ export async function analyzeFace(file, { onRetry } = {}) {
     }
   } catch (e) {
     if (e.message === 'MODEL_DOWNLOAD') throw e
-    hairL = null
-  }
-  const warm = hue >= 58
-  let personalColor = 'UNKNOWN'
-  if (hairL != null) {
-    const contrast = Ls - hairL
-    personalColor = warm ? (Ls > 66 && contrast < 45 ? 'SPRING_WARM' : 'AUTUMN_WARM') : contrast > 48 ? 'WINTER_COOL' : 'SUMMER_COOL'
   }
 
   const contour = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
@@ -171,7 +162,6 @@ export async function analyzeFace(file, { onRetry } = {}) {
     metrics: { ratio, ita, yaw, skinHex: hex(skinRGB) },
     values: {
       skinTone: shadeFromIta(ita),
-      personalColor,
       ...(hairColor && { hairColor }),
       ...(hairLength && { hairLength }),
       ...(bangs && { bangs }),

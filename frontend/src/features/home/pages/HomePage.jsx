@@ -164,6 +164,17 @@ export default function HomePage() {
         {action?.desc && <p className={styles.actionHint}>{action.desc}</p>}
       </div>
 
+      {avatar.data && (
+        <button type="button" className={styles.row} onClick={() => navigate('/avatar')} aria-label="내 아바타 보기">
+          <AvatarStage outfit={BASE_OUTFIT} look={look} width={60} height={80} radius={8} frame controls={false} className={styles.photoTile} alt="" />
+          <span className={styles.rowText}>
+            <b className={styles.rowTitle}>내 아바타</b>
+            <span className={styles.rowMeta}>이 모습으로 코디를 입혀 봐요</span>
+          </span>
+          <span className={styles.chev} aria-hidden="true">›</span>
+        </button>
+      )}
+
       {savedList !== null && (
       <section className={styles.section} aria-labelledby="home-saved">
         <h2 id="home-saved" className={styles.sectionH}>저장한 코디</h2>
@@ -180,11 +191,11 @@ export default function HomePage() {
       <div className={styles.entries}>
         <button type="button" className={styles.entry} onClick={() => navigate('/closet')}>
           <span className={styles.entryIcon} aria-hidden="true"><TabIcon name="closet" size={22} /></span>
-          <b className={styles.entryLabel}>옷장</b>
+          <span className={styles.entryText}><b className={styles.entryLabel}>옷장</b><span className={styles.entryDesc}>가진 옷 보기 · 넣기</span></span>
         </button>
         <button type="button" className={styles.entry} onClick={() => startPurchase.mutate()} disabled={startPurchase.isPending} aria-busy={startPurchase.isPending}>
           <span className={styles.entryIcon} aria-hidden="true"><TabIcon name="coordi" size={22} /></span>
-          <b className={styles.entryLabel}>구매 고민</b>
+          <span className={styles.entryText}><b className={styles.entryLabel}>구매 고민</b><span className={styles.entryDesc}>살지 고민되는 옷 봐 주기</span></span>
         </button>
       </div>
     </Screen>

@@ -103,7 +103,11 @@ function HeightPicker({ value, onChange }) {
 // 1-8 몸 정보: 성별 · 키는 직접 입력하고, 체격 · 체형은 직접 고르거나 전신 사진으로 채운다(선택). 사진으로 채운 값도 칩으로 고친다.
 export function BodyStep({ draft, dispatch, picker, shapeText, onNext, nextLabel }) {
   const v = draft.values
-  const [open, setOpen] = useState(() => Boolean(picker.photo))
+  // 체격 · 체형은 기본으로 접어 둔다. [사진으로 채우기]가 주 버튼, [직접 고르기]를 누르면 칩이 펼쳐진다(2026-12-18 결정).
+  // 사진으로 값이 채워졌으면 칩을 펼쳐 고칠 수 있게 한다.
+  const [mode, setMode] = useState(() => (picker.photo ? 'photo' : null))
+  const photoOpen = mode === 'photo'
+  const chipsOpen = mode === 'manual' || canUsePhoto(picker.scan)
   const set = (values) => dispatch({ type: 'set', values })
   const h = effectiveHeight(v)
   const guessed = ['buildLevel', 'boneType'].some((k) => sourceOf(draft, k) === 'CHECK')
@@ -113,9 +117,8 @@ export function BodyStep({ draft, dispatch, picker, shapeText, onNext, nextLabel
       <StepHead title="몸 정보를 알려 주세요" sub="여기서 정한 값으로 아바타를 만들어요" />
 
       {/* 키를 직접 고치지 않았으면 성별을 바꿀 때 평균 키(여성 161 · 남성 175)도 바뀐다. 성별을 고르기 전에는 키 칸을 열지 않는다. */}
-      <Section title="성별" sub="꼭 골라요">
+      <Section title="성별" sub="기본 남성 · 바꿀 수 있어요">
         <Chips label="성별" options={GENDERS} value={v.gender} layout="even" onChange={(c) => set({ gender: c })} />
-        <p className={styles.noteLeft}>아바타 모습과 평균 키를 정하는 데만 써요</p>
       </Section>
 
       <Section title="키" sub="직접 입력" badge={<ValueBadge draft={draft} k="heightCm" defaultText="기본값 · 20대 초반 평균" />}>
@@ -124,7 +127,6 @@ export function BodyStep({ draft, dispatch, picker, shapeText, onNext, nextLabel
         ) : (
           <p className={styles.noteLeft}>성별을 고르면 키를 정할 수 있어요</p>
         )}
-        <p className={styles.noteLeft}>사진으로는 키를 알 수 없어요. 옷 기장 추천에 써요</p>
       </Section>
 
       <div className={styles.photoBox}>
@@ -133,14 +135,26 @@ export function BodyStep({ draft, dispatch, picker, shapeText, onNext, nextLabel
             체격 · 체형
             <small>직접 고르거나 전신 사진으로 채워요</small>
           </b>
-          {!open && (
-            <Button variant="outline" size="small" onClick={() => setOpen(true)}>
-              사진으로 채우기
-            </Button>
+          {mode !== null && (
+            <button type="button" className={styles.reselect} onClick={() => setMode(null)}>
+              방법 다시 고르기
+            </button>
           )}
         </div>
-        {open && <PhotoPicker kind="body" {...picker} withoutPhoto={() => setOpen(false)} />}
-        {open && canUsePhoto(picker.scan) && shapeText && <p className={styles.noteLeft}>{shapeText}</p>}
+        {mode === null && (
+          <div className={styles.choiceRow}>
+            <button type="button" className={styles.choiceCard} onClick={() => setMode('photo')}>
+              <b>사진으로 채우기</b>
+              <span>전신 사진 한 장으로 골라요</span>
+            </button>
+            <button type="button" className={styles.choiceCard} onClick={() => setMode('manual')}>
+              <b>직접 고르기</b>
+              <span>체격 · 체형을 칩으로 골라요</span>
+            </button>
+          </div>
+        )}
+        {photoOpen && <PhotoPicker kind="body" {...picker} withoutPhoto={() => setMode('manual')} />}
+        {photoOpen && canUsePhoto(picker.scan) && shapeText && <p className={styles.noteLeft}>{shapeText}</p>}
       </div>
 
       {guessed && (
@@ -148,20 +162,24 @@ export function BodyStep({ draft, dispatch, picker, shapeText, onNext, nextLabel
           사진으로 어림한 값이라 실제와 다를 수 있어요. 체격 · 체형이 맞는지 확인해 주세요
         </p>
       )}
-      <Section title="체격" badge={<ValueBadge draft={draft} k="buildLevel" defaultText="기본값 · 중간형" />}>
-        <Chips label="체격" options={BUILD_LEVELS} value={v.buildLevel} onChange={(c) => set({ buildLevel: c })} layout="grid2" />
-      </Section>
+      {chipsOpen && (
+        <>
+          <Section title="체격" badge={<ValueBadge draft={draft} k="buildLevel" defaultText="기본값 · 중간형" />}>
+            <Chips label="체격" options={BUILD_LEVELS} value={v.buildLevel} onChange={(c) => set({ buildLevel: c })} layout="grid2" />
+          </Section>
 
-      <Section title="체형" sub="골격" badge={<ValueBadge draft={draft} k="boneType" />}>
-        <div role="radiogroup" aria-label="체형" className={styles.buttons}>
-          {BONE_TYPES.map((o) => (
-            <button key={o.code} type="button" role="radio" aria-checked={v.boneType === o.code} className={styles.rowChip} onClick={() => set({ boneType: o.code })}>
-              <b>{o.label}</b>
-              <span>{o.desc}</span>
-            </button>
-          ))}
-        </div>
-      </Section>
+          <Section title="체형" sub="골격" badge={<ValueBadge draft={draft} k="boneType" />}>
+            <div role="radiogroup" aria-label="체형" className={styles.buttons}>
+              {BONE_TYPES.map((o) => (
+                <button key={o.code} type="button" role="radio" aria-checked={v.boneType === o.code} className={styles.rowChip} onClick={() => set({ boneType: o.code })}>
+                  <b>{o.label}</b>
+                  <span>{o.desc}</span>
+                </button>
+              ))}
+            </div>
+          </Section>
+        </>
+      )}
 
       <Spacer />
       <div className={styles.footer}>

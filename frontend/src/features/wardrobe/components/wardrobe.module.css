@@ -322,6 +322,33 @@
   font-size: var(--type-caption);
 }
 
+/* 큰 종류 줄: 상의 · 하의 · 원피스 · 아우터 · 신발 이름표 + 칩 */
+.groupLines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.groupLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.groupLineLabel {
+  flex: none;
+  width: 40px;
+  padding-top: 7px;
+  font-size: var(--type-meta);
+  color: var(--color-ink-muted);
+}
+
+.groupLine .chips {
+  flex: 1;
+  min-width: 0;
+}
+
 .chipOn {
   border-color: var(--color-olive);
   background: var(--color-olive);
@@ -689,6 +716,15 @@
   width: 58px;
   padding-top: 4px;
   color: var(--color-ink-muted);
+}
+
+/* 칩 줄 + 설명 줄을 세로로 쌓는다(설명이 칩 옆에서 줄바꿈되지 않게) */
+.attrBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
 }
 
 /* R5 */
@@ -1132,6 +1168,38 @@
 .tipLine {
   font-size: var(--type-caption);
   color: var(--color-ink);
+}
+
+.footCard {
+  display: grid;
+  gap: 8px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: #fff;
+  font-size: var(--type-caption);
+  line-height: 1.5;
+}
+
+.footNo,
+.footTip,
+.footLock {
+  display: flex;
+  gap: 6px;
+}
+
+.footNo {
+  color: var(--color-ink-muted);
+}
+
+.footTip {
+  color: #1f7a3a;
+}
+
+.footLock {
+  padding-top: 8px;
+  border-top: 1px dashed var(--color-line);
+  color: var(--color-ink-muted);
 }
 
 .footNotes {

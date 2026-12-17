@@ -373,23 +373,48 @@
   min-height: var(--control-min);
 }
 
-.tips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+.checkCard {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: #fff;
 }
 
-.tip {
-  font-size: var(--type-caption);
-  border-radius: var(--radius-pill);
-  padding: var(--space-1) var(--space-3);
-  background: #e3f3e6;
+.checkList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-meta);
+}
+
+.checkOk {
   color: #1f7a3a;
 }
 
-.tipBad {
+.checkOk span {
+  margin-right: 4px;
+  font-weight: 700;
+}
+
+.checkNo {
+  color: var(--color-ink-muted);
+}
+
+.checkNo span {
+  margin-right: 4px;
+}
+
+.checkNote {
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--color-line);
   font-size: var(--type-caption);
   color: var(--color-ink-muted);
+  line-height: 1.5;
 }
 
 /* ── 시트 안 */
@@ -514,10 +539,7 @@
 
 .lockIcon {
   flex: none;
-  width: 10px;
-  height: 9px;
-  border: 1.5px solid currentColor;
-  border-radius: 2px;
+  /* 자물쇠 그림(2026-12-18): 체크박스처럼 빈 네모로 보이지 않게 SVG로 그린다 */
 }
 
 /* ── 아래 버튼 묶음: 시안의 하단 고정 줄. 내용이 길면 바닥에 붙고(sticky), 끝까지 내리면 제자리로 돌아가 마지막 입력을 덮지 않는다 */
@@ -690,4 +712,71 @@
 .sampleFigure figcaption {
   font-size: var(--type-caption);
   color: var(--color-ink-muted);
+}
+
+/* 체격 · 체형 접힌 상태의 두 버튼(사진으로 채우기 · 직접 고르기) */
+.consentLead {
+  margin: 0 0 var(--space-3);
+  font-size: var(--type-meta);
+  color: var(--color-ink);
+}
+
+.reselect {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--type-caption);
+  color: var(--color-ink-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* 체격 · 체형 입구 두 카드(2026-12-18): 사진 입력 위에 한 화면에 나란히 */
+.choiceRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.choiceCard {
+  display: grid;
+  gap: 4px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.choiceCard b {
+  font-size: var(--type-meta);
+}
+
+.choiceCard span {
+  font-size: var(--type-caption);
+  color: var(--color-ink-muted);
+  line-height: 1.45;
+}
+
+.consentChecks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.consentDetail {
+  margin: 0 0 var(--space-3) calc(var(--space-2) + 16px);
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-caption);
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+.consentDetail li + li {
+  margin-top: 2px;
 }

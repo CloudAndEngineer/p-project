@@ -54,7 +54,7 @@ PRD v5(`docs/PRD_v5.html`)의 MVP 범위를 단계(M0~M5, M4-b) · 요구사항(
 ### 1.2 Background
 
 - **v1 → v4 (2026-12-05 ~ 12-08):** 실사 아바타 · LLM 추천 → 2D · 규칙 기반 추천 → 옷장 · 기본 제공 의상 · 구매 고민 → 대상 사용자를 20대 대학생으로 좁힘. 자세한 기록은 `docs/PRD_history.md`.
-- **v4 → v5 (2026-12-12):** 교수님 12장 형식으로 다시 씀. 바뀐 점(`docs/design/changes-v4-to-v5.md`):
+- **v4 → v5 (2026-12-12):** 교수님 12장 형식으로 다시 씀. 바뀐 점(`docs/archive/changes-v4-to-v5.md`):
   - 반응형 웹 하나(모바일 390px 우선)
   - 사진 분석은 브라우저 MediaPipe, 분석용 사진은 기기 밖으로 안 나감
   - 추천 재료는 **내 옷만**(기본 제공 의상 삭제)
@@ -71,11 +71,11 @@ PRD v5(`docs/PRD_v5.html`)의 MVP 범위를 단계(M0~M5, M4-b) · 요구사항(
 
 ### 1.3 Related Documents
 
-- Requirements: `docs/PRD_v5.html` (단일 기준). 이전 판 `docs/PRD_v4.html`
-- 변경 기록: `docs/design/changes-v4-to-v5.md` (FR → F 대응)
+- Requirements: `docs/PRD_v5.html` (단일 기준). 이전 판 `docs/archive/PRD_v4.html`
+- 변경 기록: `docs/archive/changes-v4-to-v5.md` (FR → F 대응)
 - Design: `docs/02-design/features/fit-me-mvp.design.md` (Architecture · Data Model · API · UI/UX · Error Handling · Security · Test Plan · Implementation Guide). v5로 갱신 중
 - Design rationale: `docs/design/*.md` (avatar, wardrobe, recommendation, weather, result-sharing, llm, architecture, asset-spec)
-- Research: `docs/research/virtual-fitting.md`(5-1 실측) · `competitors.md` · `kpi-benchmark.md` · `feature-vote-survey.md`
+- Research · 설계 기준: `docs/research/virtual-fitting.md`(5-1 실측) · `competitors.md` · `docs/design/kpi-benchmark.md` · `feature-vote-survey.md`
 - ERD: `docs/ERD.drawio`
 - Glossary: `docs/glossary.md`
 - Team conventions: `docs/conventions/team-conventions.md`
@@ -99,7 +99,7 @@ PRD v5(`docs/PRD_v5.html`)의 MVP 범위를 단계(M0~M5, M4-b) · 요구사항(
 
 **M1. 계정 · 아바타 · 이벤트 로그**
 - [ ] 로그인(이메일), 소유자만 아바타 · 옷장 · 세션 만들기 — F-01
-- [ ] 회원가입 동의 항목: 필수(이용약관 · 개인정보 수집 · 이용) + 선택(사진 브라우저 분석, 사진 외부 전송 얼굴 · 전신), 동의 시각 · 문구 판 저장 — F-20, N-01
+- [ ] 회원가입 동의 항목: 필수(이용약관 · 개인정보 수집 · 이용). 사진 동의(분석 · 해외 전송, 각각 필수)는 가입 때 받지 않고 첫 사진을 올릴 때 받는다(2026-12-18). 동의 시각 · 문구 판 저장 — F-20, N-01
 - [ ] 사진(선택) 브라우저 분석, 사진 이용 동의(가입 때 안 했으면 계정당 한 번) — F-02, N-01
 - [ ] 사진 없이 기본값 · 편집기로 1-10까지 — F-03
 - [ ] 아바타 이어 만들기(이 기기 저장) — F-16
@@ -129,7 +129,7 @@ PRD v5(`docs/PRD_v5.html`)의 MVP 범위를 단계(M0~M5, M4-b) · 요구사항(
 
 **M4-b. 실사 내 모델 · 입혀 보기 (PRD 5-1)**
 - [ ] 백엔드 fitting 모듈(PR #42)을 화면에 연결
-- [ ] 사진별 전송 동의에 따라 FASHN에 보내는 것 결정, 내 모델 1장 저장 — F-18
+- [ ] 사진 동의(분석 · 해외 전송 둘 다)에 따라 FASHN에 보내는 것 결정, 내 모델 1장 저장 — F-18
 - [ ] 사진 외부 전송 동의(사진 종류마다, 만들 때 1-10 최종 확인에서) — F-20, N-01
 - [ ] 1-10 · H2 내 모델, C3 입혀 본 사진(제안) — F-19
 - 끝 기준: F-18 · F-19, N-01
@@ -173,7 +173,7 @@ PRD 부록 B와 같다. 본문(1~12장)에는 만들 것만 쓴다.
   - 직접 코디 만들기
   - 관리자 화면 확장(기간 비교 · 그룹별 · 실시간)
   - 수익 모델(게임화 · 광고)
-- **v5에서 없앤 것** (changes-v4-to-v5.md): 기본 제공 의상, 추천 범위(내 옷 우선), 계절 판정 필터, 보유 의류 종류 선택, 드레스 코드, 상황 "기타", 보완 특징 자유 입력 · LLM 해석
+- **v5에서 없앤 것** (archive/changes-v4-to-v5.md): 기본 제공 의상, 추천 범위(내 옷 우선), 계절 판정 필터, 보유 의류 종류 선택, 드레스 코드, 상황 "기타", 보완 특징 자유 입력 · LLM 해석
 - **하지 않는 것:** 크롤링, 몸무게 입력, 키 자동 추정, 가입 건너뛰기 · 샘플 옷장으로 추천
 
 ---
@@ -208,12 +208,12 @@ PRD 부록 B와 같다. 본문(1~12장)에는 만들 것만 쓴다.
 | F-15 | 저장한 코디를 옷장 [저장한 코디] 탭에서 저장 당시 그대로 보고 저장을 해제한다 | High | M3 | MVP. C3 버튼 배치는 제안(2026-12-14) |
 | F-16 | 아바타를 만들다 나가도 이 기기에서 이어서 만든다(사진은 남지 않음) | High | M1 | MVP (UI 채택 2026-12-13) |
 | F-17 | 옷 사진을 넣다 나가도 이 기기에서 이어서 넣는다(원본 사진은 남지 않음, 7일 뒤 지움) | High | M2 | MVP (UI 채택 2026-12-13) |
-| F-18 | 사진별 전송 동의(5-1 표)에 따라 FASHN에 보내는 것을 정하고 실사 내 모델을 만든다. 아바타가 없으면 거절 | High | M4-b | 보내는 것 확정 · 화면 연결 제안 · 백엔드 초안(PR #42) |
+| F-18 | 사진 동의(분석 · 해외 전송, 5-1 표)에 따라 FASHN에 보내는 것을 정하고 실사 내 모델을 만든다. 아바타가 없으면 거절 | High | M4-b | 보내는 것 확정 · 화면 연결 제안 · 백엔드 초안(PR #42) |
 | F-19 | 사진이 있는 옷을 내 모델에 입혀 본다(1분 안 결과 또는 실패 안내, 하루 20회) | Medium | M4-b | 채택 2026-12-16 |
-| F-20 | 회원가입 화면에서 사진 브라우저 분석 · 사진 외부 전송(얼굴 · 전신 따로) 동의를 구분한다. 분석 동의는 사진을 고를 때(H2에서 철회), 외부 전송 동의는 만들 때마다 1-10에서 사진별로 받고 서버가 기록한다 | High | M1 | 확정 (2026-12-15) · 전송 동의 기록은 이슈 #56 A3(2026-12-16) |
+| F-20 | 사진 브라우저 분석 동의와 해외 전송 동의를 각각 체크하는 필수 항목으로 나누고, 첫 사진을 올릴 때 한 번 받는다(2026-12-18, 이전의 가입 화면 · 1-10 사진별 동의를 바꿈). 내 아바타 탭에서 철회한다. 서버가 동의 시각을 기록한다(항목별 기록은 이슈 #56 A3) | High | M1 | 확정 (2026-12-15) · 전송 동의 기록은 이슈 #56 A3(2026-12-16) |
 
 - F2 친구 꾸미기(PRD 7-5)는 저장 · 게시 · 권한이 **미정**이라 요구사항 번호가 없다.
-- v4의 FR-01~FR-53은 이 표에 쓰지 않는다. 대응은 `docs/design/changes-v4-to-v5.md` 2장.
+- v4의 FR-01~FR-53은 이 표에 쓰지 않는다. 대응은 `docs/archive/changes-v4-to-v5.md` 2장.
 
 ### 3.2 Non-Functional Requirements
 

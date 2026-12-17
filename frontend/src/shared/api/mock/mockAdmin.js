@@ -1,7 +1,7 @@
 // 관리자 A-1 집계(PRD v5 7-7 · F-14 · 11-3 퍼널 · 11-4 제품 KPI · 11-5). 가짜 API의 GET /admin/summary가 쓴다.
 // 실제 서버는 event_log를 SQL로 집계한다. 여기서는 가짜 DB의 events(POST /events로 쌓인 것)를 브라우저에서 센다.
 // 사람 단위는 visit_key(브라우저 키, 로그인 전후 같음)로 센다. 방문 = 같은 visit_key에서 30분 넘게 이벤트가 없으면 끝(11-2).
-// 운영자 계정은 숫자에서 뺀다(11-4 · kpi-benchmark 2-1): 운영자 user_id가 찍힌 visit_key의 이벤트(로그인 전 포함) · 운영자의 옷장 · 투표.
+// 운영자 계정은 숫자에서 뺀다(11-4 · docs/design/kpi-benchmark 2-1): 운영자 user_id가 찍힌 visit_key의 이벤트(로그인 전 포함) · 운영자의 옷장 · 투표.
 // KPI는 12개를 모두 세고 stage(mvp 5개 · next 7개)로 나눈다. 화면은 next를 접어 둔다. 백엔드 AdminController와 같은 규칙.
 import { isClosetReady } from '../../model/closet.js'
 
@@ -158,7 +158,7 @@ function productKpis(db, events, visits, start, now) {
     const a = list.filter(testA)
     return a.some((ea) => list.some((eb) => eb !== ea && testB(eb) && timeOf(eb) > timeOf(ea) && timeOf(eb) <= timeOf(ea) + 7 * DAY))
   }
-  // 7일 재사용률: 첫 C3 뒤 24시간 ~ 7일 사이에 다시 C3를 본 사람(kpi-benchmark 3장, 같은 날 다시 보기는 세지 않는다)
+  // 7일 재사용률: 첫 C3 뒤 24시간 ~ 7일 사이에 다시 C3를 본 사람(docs/design/kpi-benchmark 3장, 같은 날 다시 보기는 세지 않는다)
   const reused = (list) => {
     const first = firstTime(list, (e) => e.name === 'recommendation_viewed')
     return first != null && list.some((e) => e.name === 'recommendation_viewed' && timeOf(e) >= first + DAY && timeOf(e) <= first + 7 * DAY)

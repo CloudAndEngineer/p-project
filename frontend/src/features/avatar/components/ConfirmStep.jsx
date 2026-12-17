@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Spacer } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
@@ -22,13 +21,11 @@ const BODY_ROWS = [
   ['buildLevel', '체격', (v) => labelOf(BUILD_LEVELS, v.buildLevel)],
   ['boneType', '체형', (v) => labelOf(BONE_TYPES, v.boneType)],
 ]
-const PHOTO_NAME = { face: '얼굴 사진', body: '전신 사진' }
 // 다시 눌러도 오늘은 만들 수 없는 실패: 하루 횟수를 다 씀 · 서비스를 쓸 수 없음(키 · 크레딧). 이때는 예시 모델로 이어 간다(avatar.md 1-11).
 const BLOCKED = {
   DAILY_LIMIT: '오늘 아바타를 만들 수 있는 횟수를 다 썼어요. 내일 다시 만들 수 있어요.',
   AI_UNAVAILABLE: '지금은 아바타를 만들 수 없어요. 잠시 뒤에 다시 만들어 주세요.',
 }
-const PHOTO_USE = { face: '얼굴 · 머리를 닮게 해요', body: '체형을 닮게 해요' }
 
 function Summary({ title, rows, draft, onEdit }) {
   return (
@@ -57,11 +54,11 @@ function Summary({ title, rows, draft, onEdit }) {
 // 1-10 최종 확인 → 만드는 중 · 완성 · 실패.
 // [아바타 만들기]를 눌러야 처음으로 외부(FASHN)에 보낸다. 사진은 종류마다 동의한 것만 보낸다(PRD v5 5-1 · F-18 · F-20).
 // photos: 분석을 마쳐 참고로 쓸 수 있는 사진 { face, body }. lostPhotos: 이어 하기로 사진이 사라진 경우
-export function ConfirmStep({ draft, photos, lostPhotos, started, making, model, sending, error, errorCode, onEdit, onCreate, onSaveOnly, onRetryEdit, closet }) {
+export function ConfirmStep({ draft, photos, consent, lostPhotos, started, making, model, sending, error, errorCode, onEdit, onCreate, onSaveOnly, onRetryEdit, closet }) {
   const sampleModel = useSampleModel()
-  const [agreed, setAgreed] = useState({ face: false, body: false })
   const kinds = ['face', 'body'].filter((k) => photos[k])
-  const create = () => onCreate({ face: agreed.face, body: agreed.body })
+  // 분석과 밖으로 보내기는 하나로 묶였다(2026-12-18). 동의했을 때만 사진을 보낸다
+  const create = () => onCreate({ face: Boolean(consent && photos.face), body: Boolean(consent && photos.body) })
   const failed = started && !making.running && making.failed
 
   if (started && !failed) {
@@ -127,24 +124,12 @@ export function ConfirmStep({ draft, photos, lostPhotos, started, making, model,
       <Summary title="얼굴" rows={FACE_ROWS} draft={draft} onEdit={() => onEdit('faceCheck')} />
       <Summary title="몸" rows={BODY_ROWS} draft={draft} onEdit={() => onEdit('body')} />
 
-      <section className={styles.modelCard} aria-label="사진 보내기 동의">
-        <b className={styles.sectionTitle}>
-          사진 보내기 <small>선택</small>
-        </b>
-        {kinds.length > 0 ? (
-          <>
-            <p className={styles.noteLeft}>체크한 사진만 해외 서비스(FASHN)로 보내 아바타를 만들어요. 체크하지 않아도 만들 수 있어요.</p>
-            {kinds.map((k) => (
-              <label key={k} className={styles.modelConsent}>
-                <input type="checkbox" checked={agreed[k]} disabled={sending} onChange={(e) => setAgreed((a) => ({ ...a, [k]: e.target.checked }))} />
-                <img src={photos[k].url} alt="" />
-                <span>
-                  <b>{PHOTO_NAME[k]} 보내기</b>
-                  <small>{PHOTO_USE[k]}</small>
-                </span>
-              </label>
-            ))}
-          </>
+      <section className={styles.modelCard} aria-label="사진 보내기">
+        <b className={styles.sectionTitle}>사진 보내기</b>
+        {kinds.length > 0 && consent ? (
+          <p className={styles.noteLeft}>동의한 사진을 해외 서비스(FASHN)로 보내 아바타를 만들어요. 바꾸려면 내 아바타 탭에서 동의를 바꿔요.</p>
+        ) : kinds.length > 0 ? (
+          <p className={styles.noteLeft}>동의하지 않아서 사진은 보내지 않고 위 값으로만 만들어요.</p>
         ) : (
           <p className={styles.noteLeft}>사진은 보내지 않고 위 값으로만 만들어요.</p>
         )}

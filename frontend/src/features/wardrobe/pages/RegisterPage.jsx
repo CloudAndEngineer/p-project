@@ -11,6 +11,8 @@ import { nearestCell, typeLabel } from '../../../shared/model/garments.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { garmentDraft } from '../../../shared/storage/drafts.js'
 import { Button } from '../../../shared/ui/Button.jsx'
+import { LeaveSheet } from '../../../shared/ui/LeaveSheet.jsx'
+import { Sheet } from '../../../shared/ui/Sheet.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { TopBar } from '../../../shared/ui/TopBar.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
@@ -90,6 +92,8 @@ export default function RegisterPage() {
   const [nonce, setNonce] = useState(() => Date.now().toString(36))
   const [dupQueue, setDupQueue] = useState(null) // { queue, dropped, moved, list, meta }
   const [draft, setDraft] = useState(null) // R0 "넣던 옷이 있어요" 시트
+  const [leaveOpen, setLeaveOpen] = useState(false) // 홈을 누르면 뜨는 시트: 저장하고 나가기 · 저장 없이 나가기
+  const [quickLeave, setQuickLeave] = useState(false) // 빠르게 넣기에서 홈을 누르면 체크한 옷이 사라진다고 알린다
   const [saved, setSaved] = useState(null) // 저장 뒤 토스트
   const cameraRef = useRef(null)
   const albumRef = useRef(null)
@@ -172,6 +176,17 @@ export default function RegisterPage() {
     window.addEventListener('pagehide', onHide)
     return () => window.removeEventListener('pagehide', onHide)
   }, [photoFor])
+
+  // [그만두기]: 이 기기에 남긴 넣던 옷을 지운다(저장한 옷은 그대로)
+  const discardAll = () => {
+    logEvent('garment_draft_discarded', { step: SCREEN_OF[step] ?? 'R2', count: countOn(items), by: 'quit' })
+    garmentDraft.clear()
+    setLeaveOpen(false)
+  }
+  const quitHome = () => {
+    discardAll()
+    navigate('/home')
+  }
 
   // [나중에 하기]: 하던 옷을 이 기기에 저장하고 홈으로(PRD v5 7-0)
   const later = async () => {
@@ -677,7 +692,12 @@ export default function RegisterPage() {
   return (
     <Screen gap={14} tone="neutral">
       {step !== 'saved' && (
-        <TopBar onBack={busy ? undefined : back} backLabel={step === 'method' ? '이전 화면으로' : '이전 단계로'} onLater={canLater && !busy ? later : undefined} home={!busy} />
+        <TopBar
+          onBack={busy ? undefined : back}
+          backLabel={step === 'method' ? '이전 화면으로' : '이전 단계로'}
+          onHome={canLater && !busy ? () => setLeaveOpen(true) : step === 'quick' && quickItems.some((x) => !x.savedId) ? () => setQuickLeave(true) : undefined}
+          home={!busy}
+        />
       )}
       {body}
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { onFiles(e.target.files, 'camera'); e.target.value = '' }} />
@@ -690,6 +710,32 @@ export default function RegisterPage() {
           onAdd={() => resolveDup('add')}
           onDrop={() => resolveDup('drop')}
           onMove={() => resolveDup('move')}
+        />
+      )}
+      {quickLeave && (
+        <Sheet
+          title="체크한 옷이 사라져요"
+          onClose={() => setQuickLeave(false)}
+          footer={
+            <div style={{ display: 'grid', gap: 8, width: '100%' }}>
+              <Button onClick={() => setQuickLeave(false)}>계속 고르기</Button>
+              <Button variant="outline" onClick={() => navigate('/home')}>홈으로 나가기</Button>
+            </div>
+          }
+        >
+          <p>저장하지 않은 옷은 홈으로 나가면 지워져요.</p>
+        </Sheet>
+      )}
+      {leaveOpen && (
+        <LeaveSheet
+          title="지금까지 고른 옷을 어떻게 할까요?"
+          text="저장하면 다음에 이어서 넣을 수 있어요. 저장 없이 나가면 이 기기에서 지워져요."
+          onSave={() => {
+            setLeaveOpen(false)
+            later()
+          }}
+          onDiscard={quitHome}
+          onClose={() => setLeaveOpen(false)}
         />
       )}
       {draft && step === 'method' && <DraftSheet draft={draft} onResume={() => restore(draft, 'closet')} onDiscard={discardDraft} onClose={() => setDraft(null)} />}

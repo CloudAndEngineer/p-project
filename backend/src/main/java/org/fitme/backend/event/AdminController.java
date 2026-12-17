@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 관리자 A-1 집계(PRD v5 7-7 · F-14 · 11-3 퍼널 · 11-4 제품 KPI · 11-5). 가짜 API(mockAdmin.js)와 같은 규칙:
  * 사람 = visit_key, 방문 = 같은 visit_key에서 30분 넘게 이벤트가 없으면 끝. ROLE ADMIN만(SecurityConfig).
- * 운영자 계정은 숫자에서 뺀다(PRD 11-4 · kpi-benchmark 2-1): 운영자 user_id가 한 번이라도 찍힌 visit_key의 이벤트(로그인 전 포함),
+ * 운영자 계정은 숫자에서 뺀다(PRD 11-4 · docs/design/kpi-benchmark 2-1): 운영자 user_id가 한 번이라도 찍힌 visit_key의 이벤트(로그인 전 포함),
  * 운영자의 옷장 · 투표. KPI는 12개를 모두 세고 stage(mvp 5개 · next 7개)로 나눈다. 화면은 next를 접어 둔다(PRD 11-4).
  */
 @RestController
@@ -250,7 +250,7 @@ public class AdminController {
         return rows;
     }
 
-    /** 7일 재사용: 첫 C3 뒤 24시간 ~ 7일 사이에 C3를 다시 봄(kpi-benchmark 3장, 같은 날 다시 보기는 재사용으로 세지 않는다) */
+    /** 7일 재사용: 첫 C3 뒤 24시간 ~ 7일 사이에 C3를 다시 봄(docs/design/kpi-benchmark 3장, 같은 날 다시 보기는 재사용으로 세지 않는다) */
     static boolean reusedWithin7Days(List<Ev> list) {
         Long first = firstTime(list, named("recommendation_viewed"));
         if (first == null) return false;

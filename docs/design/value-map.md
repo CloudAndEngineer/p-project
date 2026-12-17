@@ -57,7 +57,7 @@
 | 6 | 체형 기본 규칙 | 체형별 하의 핏 ±2 (보완 칩이 없을 때만) | [recommendation.md](recommendation.md) 5-3 |
 | 7 | 색 조합 | 포인트 색 수(0~3개 이상) | [recommendation.md](recommendation.md) 5-2 · [wardrobe.md](wardrobe.md) 1-9 |
 
-- 점수 배점은 [recommendation.md](recommendation.md) 5-2에 있고, 만점 합계는 87점이다(화면에는 보이지 않는다).
+- 점수 배점은 [recommendation.md](recommendation.md) 5-2에 있고, 만점 합계는 87점이다(화면에는 보이지 않는다). 가중치는 2026-12-18 확정(이슈 66).
 - **추천에 쓰지 않는 값:** 키 점수, 퍼스널컬러 · 피부톤 점수, 새 옷 점수(2026-12-17에 뺌).
 
 ## 5. 찾는 순서

@@ -48,11 +48,11 @@ const SCREEN_NAMES = {
 }
 const screenName = (id) => SCREEN_NAMES[id] ?? (/^1-\d+$/.test(id) ? `아바타 ${id}` : /^R\d$/.test(id) ? `옷 등록 ${id}` : id)
 
-// 분모가 0이거나 값이 없으면 숫자 대신 "–"(kpi-benchmark 2-1)
+// 분모가 0이거나 값이 없으면 숫자 대신 "–"(docs/design/kpi-benchmark 2-1)
 const DASH = '–'
 const pct = (v) => (v == null ? DASH : `${Math.round(v * 100)}%`)
 const kpiValue = (k) => (k.value == null ? DASH : k.unit === 'count' ? `${Math.round(k.value * 10) / 10}벌` : pct(k.value))
-// 7일 창으로 세는 지표: 기간 끝 7일 안에 들어온 사람은 아직 7일이 안 돼 덜 센다(MVP 단순 규칙, kpi-benchmark 2-1)
+// 7일 창으로 세는 지표: 기간 끝 7일 안에 들어온 사람은 아직 7일이 안 돼 덜 센다(MVP 단순 규칙, docs/design/kpi-benchmark 2-1)
 const SEVEN_DAY_KPIS = new Set(['first_week', 'saved_reopened', 'reuse_7d'])
 
 function KpiCard({ k }) {
@@ -93,7 +93,7 @@ export default function AdminPage() {
   const kpis = data?.kpis ?? []
   const mvpKpis = kpis.filter((k) => (k.stage ?? 'mvp') === 'mvp')
   const nextKpis = kpis.filter((k) => k.stage === 'next')
-  // 처음 한 바퀴 완료율: 퍼널 첫 단계 → 마지막 단계(kpi-benchmark 1-1 · 4장). 카드 대신 퍼널 표 맨 아래 줄
+  // 처음 한 바퀴 완료율: 퍼널 첫 단계 → 마지막 단계(docs/design/kpi-benchmark 1-1 · 4장). 카드 대신 퍼널 표 맨 아래 줄
   const funnelRows = data?.funnel ?? []
   const loopFirst = funnelRows[0]?.entered ?? 0
   const loopLast = funnelRows.at(-1)?.entered ?? 0

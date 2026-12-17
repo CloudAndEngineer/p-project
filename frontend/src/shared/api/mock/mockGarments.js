@@ -410,7 +410,7 @@ function chipRules(chip, f, buildLevel, boneType) {
 
 function colorOf(items) {
   const accents = items.filter((g) => !isNeutral(g))
-  const score = [15, 17, 11][accents.length] ?? 5
+  const score = [14, 17, 10][accents.length] ?? 4
   const chip = accents.length === 0 ? '무채색끼리' : accents.length === 1 ? `${accents[0].colorName} 포인트 하나` : '색 조합'
   const line = accents.length === 0 ? '무채색끼리 맞춰 차분하게' : accents.length === 1 ? `${accents[0].colorName} 하나만 포인트로` : `${accents.map((g) => g.colorName).join(' · ')}을 함께`
   return { score, chip, line }
