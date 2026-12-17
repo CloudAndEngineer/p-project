@@ -9,7 +9,7 @@ PRD(`docs/PRD_v5.html`, 판 기록은 [PRD_history.md](../PRD_history.md))는 **
 | 파일 | 내용 |
 |---|---|
 | [weather.md](weather.md) | 날씨 조회 계층(Open-Meteo 예보 D+0~14 → Open-Meteo 10년 일평균 평년값), 날짜 범위(오늘 ~ +1년), 안 골랐을 때 기본값, 지역 단위, 테스트 고정값 |
-| [avatar.md](avatar.md) | 아바타 생성 1-1~1-10, 2D 부품 조립(3D는 구현 검토, 실사 내 모델 · 입혀 보기는 PRD 5-1. 2026-12-16 확정: 아바타 = 실사 내 모델, 칩별 사진 자동 분석 기준 1-2-1), 사진 동의·브라우저 MediaPipe 분석(LLM 없음), 값 출처 표시, 기본값, 헤어·피부톤·퍼스널컬러·체형·성별, ② 보완 칩 입력 |
+| [avatar.md](avatar.md) | 아바타 생성 1-1~1-10, 2D 부품 조립은 2026-12-16에 뺐다(3D는 구현 검토, 실사 내 모델 · 입혀 보기는 PRD 5-1. 2026-12-16 확정: 아바타 = 실사 내 모델, 칩별 사진 자동 분석 기준 1-2-1), 사진 동의·브라우저 MediaPipe 분석(LLM 없음), 값 출처 표시, 기본값, 헤어·피부톤·퍼스널컬러·체형·성별, ② 보완 칩 입력 |
 | [wardrobe.md](wardrobe.md) | 옷장 등록 R0~R6: 빠르게 넣기(사진 없이, 1차 체크리스트 20개와 근거 출처) · 사진으로 넣기, 사진 종류별 처리, 저장 값, 확신 기준, 60칸 색 표, 겹치는 옷, 갖고 싶은 옷(스크린샷), 로그·검증 |
 | [recommendation.md](recommendation.md) | 추천 계산 순서, 날씨·상황(칩 6개)·② 보완 규칙, 거르기·점수표, 체형 규칙, 서로 다른 3개 + BEST, 이번엔 빼기, 내 옷만, 갖고 싶은 옷, 구매 고민, 기준 출처 |
 | [result-sharing.md](result-sharing.md) | 결과 화면 C3(3개 + BEST, 챙기세요·피하는 게 좋아요 카드, 입혀 본 사진은 제안), 추천 이유 표시, 아바타 움직임, 이번엔 빼고 다시 고르기, 투표·공유 권한, 구매 고민 비교 화면. 아바타 움직임은 구현 검토 |
@@ -18,7 +18,6 @@ PRD(`docs/PRD_v5.html`, 판 기록은 [PRD_history.md](../PRD_history.md))는 **
 | [asset-spec.md](asset-spec.md) | 빠르게 넣기 견본 옷 사진 규격(0장, 2026-12-16 확정). 얼굴 부품·기준 몸·의상 템플릿(약 65개, 평면 + 입은 모습 한 쌍)·메시 정의 제작 규격, 렌더러(2D 판) |
 | [references.md](references.md) | 외부 API와 기준 규칙의 출처 |
 | [changes-v4-to-v5.md](changes-v4-to-v5.md) | PRD v4 → v5: FR · NFR 번호가 F · N 어디로 갔는지, 뺀 것 · 새로 생긴 것, v5 목록에 없던 4개를 정한 결과 |
-| [changes-v1-to-v2.md](changes-v1-to-v2.md) | PRD v1 → v2 변경 기록(지난 기록, 더 덧붙이지 않는다) |
 | [../glossary.md](../glossary.md) | 용어집 |
 
 ## 주제별 문서의 형식
@@ -42,7 +41,6 @@ PRD(`docs/PRD_v5.html`, 판 기록은 [PRD_history.md](../PRD_history.md))는 **
 
 ## 이전 ADR 번호 찾기
 
-2026-12-06에 결정 1건당 1파일이던 ADR 21개(`decisions/ADR-001`~`ADR-021`)와 요약 `DECISIONS.md`를 위 주제 파일로 합치고 지웠다. `PRD_v2.html`(지금은 지움)의 ADR 번호는 문서 이름으로 바꿨다. `changes-v1-to-v2.md`의 근거 문서 칸도 주제 문서 링크로 바꿨다. 커밋 메시지 등에 남은 ADR 번호는 아래 표로 찾는다. 원문은 커밋 `8d23c59`에서 볼 수 있다: `git show 8d23c59:docs/design/decisions/ADR-004-avatar-2d-composition.md`
 
 | ADR | 내용 | 지금 문서 |
 |---|---|---|

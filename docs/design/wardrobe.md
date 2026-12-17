@@ -128,19 +128,20 @@ AI는 그림을 새로 그리지 않고 **템플릿을 고르는 값**만 뽑는
 
 ```json
 {
-  "type": "상의", "kind": "니트", "owner": "mine", "source": "photo",
-  "color": { "base": "파랑", "step": -2, "hex": "#1e2b4a", "source": "photo" },
-  "color2": "#d8c39a", "pattern": { "v": "무지", "conf": 0.95 },
-  "print": { "v": "작은 로고", "conf": 0.74 },
-  "sleeve": { "v": "긴팔", "conf": 0.93 }, "neck": { "v": "브이넥", "conf": 0.55, "user": "브이넥" },
-  "fit": { "v": "레귤러", "conf": 0.47, "user": null }, "material": { "v": "니트", "conf": 0.81 },
-  "flags": [], "crop": "item_8f2a.png", "embed": "item_8f2a.vec"
+  "slot": "TOP", "type": "KNIT", "owner": "mine", "source": "photo",
+  "color": { "base": "(60칸 중 하나)", "step": -2, "hex": "#1e2b4a", "source": "AI" },
+  "attrs": { "neck": "V", "length": "REGULAR" },
+  "attrSources": { "neck": "AI", "length": "USER" },
+  "needsCheck": ["neck"],
+  "image": "item_8f2a.png"
 }
 ```
 
+위 예시는 구현 값(`garments.js`의 `GARMENT_TYPES` · `ATTRS`, 백엔드 `GarmentRules`)을 따른다. 소매 · 소재 · 패턴 · 프린트 · 보조색 · 사진 임베딩은 설계 값이고 구현하지 않는다(2026-12-17).
+
 - `owner`: `mine`(내 옷) | `wish`(갖고 싶은 옷). `source`: `photo`(사진으로 넣기) | `quick`(빠르게 넣기). 빠르게 넣은 옷은 `crop: null`, `embed: null`, 형태 속성은 `{ "v": 기본값, "conf": null, "user": null }`(1-16).
 - [사진 추가]로 사진을 붙이면 색 · 모양을 덮어쓰고 `source`를 `photo`로 바꾼다.
-- 구현(PR #23)은 같은 내용을 코드 값으로 보낸다: 종류 `type`(TEE·KNIT 등) · `slot`(TOP·BOTTOM·OUTER·ONEPIECE·SHOES), 색 `{ base, step, hex, name, source }`, 속성은 그릴 값만 `attrs` + `attrSources`(AI·USER), `needsCheck`, `image`(잘라 낸 PNG). 목록은 `frontend/src/shared/model/garments.js`.
+- 구현(PR #23)은 같은 내용을 코드 값으로 보낸다: 종류 `type`(TEE·KNIT 등) · `slot`(TOP·BOTTOM·OUTER·ONEPIECE·SHOES), 색 `{ base, step, hex, name, source }`, 속성 `attrs` + `attrSources`(AI·USER), `needsCheck`, `image`. 목록은 `frontend/src/shared/model/garments.js`.
 
 ### 1-6. 추출 방식
 
