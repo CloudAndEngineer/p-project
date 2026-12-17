@@ -69,6 +69,7 @@ export function PickStep({ onCamera, onAlbum, error, maxPhotos = 10, photoFor })
 
       <div className={styles.footNotes}>
         <span className={styles.note}>상의 · 하의 · 아우터 · 원피스 · 신발을 넣을 수 있어요. 가방 · 모자 · 액세서리는 옷장에 넣지 않아요</span>
+        <span className={styles.note}>겉옷을 걸친 사진은 안의 옷과 함께 잘려요. 아우터는 벗어서 따로 찍어 주세요</span>
         <span className={styles.note}>사진은 이 기기 안에서만 분석해요. 옷 부분만 잘라 저장하고 원본은 바로 지워요</span>
       </div>
     </>
