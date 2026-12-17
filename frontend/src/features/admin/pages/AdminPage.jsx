@@ -78,7 +78,8 @@ function KpiCard({ k }) {
 // KPI는 MVP 5개만 카드로 펼치고, 나머지는 "다음 단계"로 접는다(11-4). 정의는 휴대폰에서도 보이게 글자로 쓴다.
 export default function AdminPage() {
   const { data: me } = useMe()
-  const [period, setPeriod] = useState('today')
+  // 기본 기간은 7일: 파일럿은 사람이 적어 "오늘"은 대부분 비고, 다음 판 우선순위는 주 단위로 본다(이슈 #68 팀 결정)
+  const [period, setPeriod] = useState('7d')
   const isAdmin = me?.role === 'ADMIN'
   const summary = useQuery({
     queryKey: ['admin', 'summary', period],
