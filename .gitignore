@@ -28,3 +28,9 @@ target/
 
 # build result
 out/
+
+# build / package scripts
+build.sh
+package.sh
+build.ps1
+package.ps1
