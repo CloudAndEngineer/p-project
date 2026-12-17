@@ -462,9 +462,9 @@ function runEngine(ctx, excludedIds) {
         if (r.plus.length) chipHits.push({ chip: c, plus: r.plus })
       }
     }
-    // 체형 기본 규칙: 하의 칩(LEGS · BUILD)이 있으면 칩이 이기고 건너뛴다
+    // 체형 기본 규칙: 보완 칩을 하나라도 고르면 칩이 이기고 건너뛴다(2026-12-17)
     let bodyHit = null
-    if (!chips.some((c) => c.startsWith('LEGS:') || c.startsWith('BUILD:'))) {
+    if (!chips.length) {
       const b = bodyDefault(ctx.boneType, f.bottom)
       p4 += b.delta
       bodyHit = b.text

@@ -344,10 +344,9 @@ public final class Engine {
                     if (!r.plus().isEmpty()) chipHits.add(Map.entry(c, r.plus()));
                 }
             }
-            // 체형 기본 규칙(B안, 내부 결정 2026-12-17): 확인된 체형이면 하의 핏에 ±2. 하의 칩(LEGS·BUILD)을 고르면 칩이 이기고 건너뛴다
+            // 체형 기본 규칙(B안, 내부 결정 2026-12-17): 확인된 체형이면 하의 핏에 ±2. 보완 칩을 하나라도 고르면 칩이 이기고 이 규칙은 건너뛴다
             String bodyHit = null;
-            boolean lowerChip = ctx.chips().stream().anyMatch(c -> c.startsWith("LEGS:") || c.startsWith("BUILD:"));
-            if (!lowerChip) {
+            if (ctx.chips().isEmpty()) {
                 int d = bodyDefault(ctx.boneType(), f.bottom);
                 if (d != 0) {
                     p4 += d;
