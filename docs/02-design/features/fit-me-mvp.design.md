@@ -104,8 +104,8 @@ PRD 8-1을 따르고, 구현에서 정해진 버전을 적었다.
 | 백엔드 구성 | Spring Web MVC, Spring Security, Bean Validation, **`JdbcClient`(SQL 직접, JPA 엔티티 없음)**, `RestClient`(Open-Meteo · FASHN), Spring Mail(메일 인증) | 확정 (구현) | 표가 단순하고 집계 SQL이 많아 SQL을 직접 쓴다. `pom.xml`에 data-jpa 스타터가 남아 있지만 엔티티는 없다(`ddl-auto: none`) |
 | DB | **PostgreSQL 17** | 확정 | 관계 · CASCADE 삭제 · CHECK · `jsonb` · `text[]` · UUID. 이벤트 로그도 같은 DB에 둔다 |
 | DB 마이그레이션 | **Flyway** (`V1__init.sql` ~ `V7__fitting_credits_photo_consent.sql`) | 확정 (구현) | 스키마를 SQL 파일로 판 관리 |
-| 개발 DB | `spring-boot-docker-compose` + `backend/compose.yaml`(postgres:17) | 확정 (구현) | `./mvnw spring-boot:run`이면 DB가 같이 뜬다(Docker Desktop 필요) |
-| 이미지 저장 | 지금: 서버 로컬 디스크(`FITME_STORAGE_DIR`), 권한 확인 뒤 `/api/images/{owner}/{file}`로 내려 준다. 배포: **S3 호환 비공개 버킷 + 만료 주소** | DB 확정 · 저장소 제안 | 저장하는 이미지는 잘라 낸 옷 PNG, 상품 사진, 내 모델 1장, 입혀 본 사진(PRD 8-1). 만료 주소가 아닌 것은 구현과 다름(N-04, 이슈로 고침) |
+| 개발 DB | `spring-boot-docker-compose` + `backend/compose.yaml`(postgres:17) | 확정 (구현) | `./mvnw spring-boot:run`이면 DB가 같이 뜬다(Docker Desktop 필요). 이 라이브러리는 배포 jar에 들어가지 않으므로, jar만 실행할 때는 `SPRING_DATASOURCE_*`가 있어야 한다(PR #60) |
+| 이미지 저장 | 지금(배포 포함): 서버 로컬 디스크(`FITME_STORAGE_DIR`, 배포 EC2는 `/opt/fitme/data/images`), 권한 확인 뒤 `/api/images/{owner}/{file}`로 내려 준다. 나중: **S3 호환 비공개 버킷 + 만료 주소** | DB 확정 · 저장소 제안 | 저장하는 이미지는 잘라 낸 옷 PNG, 상품 사진, 내 모델 1장, 입혀 본 사진(PRD 8-1). 만료 주소가 아닌 것은 구현과 다름(N-04, 이슈로 고침) |
 | 비동기 작업 | **DB 작업 표(`ai_job`) + 화면 폴링(1.5초)** | 확정 (구현) | 큐 서버 없이 재시도 · 상태 조회. 가상 피팅은 스케줄러 없이 화면이 물어볼 때 제공자에게 확인한다(2.3-4) |
 | 날씨 | **Open-Meteo** 예보(D+0~14, 강수 확률 · 강수량 · 적설) + 평년값(D+15~1년) | 확정 | ADR-001(예보 · 평년 경계 하나). 평년값은 Open-Meteo 과거 자료 직전 10년 일 최고 · 최저의 같은 날짜 평균(PRD 9장, 2026-12-15). 지역을 처음 쓸 때 한 번 받아 `climate_normal`에 둔다 |
 | 인증 | **이메일 · 비밀번호 + 메일 인증**, 세션 쿠키(HttpOnly · SameSite=Lax, 14일) + CSRF 쿠키 | 확정 (구현) · 방식은 PRD 제안 | SPA와 API를 같은 도메인으로 두면 쿠키 세션이 JWT보다 단순하다. 소셜 로그인은 없다(V2, 카카오 로그인은 PRD 부록 B) |
@@ -113,7 +113,7 @@ PRD 8-1을 따르고, 구현에서 정해진 버전을 적었다.
 | LLM | **없음** | 확정 (MVP) | PRD 5장 원칙. 상황은 칩 6개, 보완은 칩만 |
 | 외부 이미지 AI | **FASHN API**(`model-create` · `tryon-v1.6` · `tryon-max`), 크레딧 선불. `fitting` 모듈의 `FittingProvider` 포트 뒤, 키가 없으면 가짜 제공자 | 쓰는 곳 확정 · 엔진 제안 | 실사 내 모델 · 입혀 보기(PRD 5-1)에만 쓴다 |
 | 테스트 | 백엔드: JUnit 5, Spring Boot Test, **Testcontainers**(PostgreSQL), Spring Modulith 테스트. 프론트: Vitest + React Testing Library(계획). E2E · 성능: **Playwright**(계획) | 제안 | 외부 API 없이 FIXTURE · 가짜 제공자로 전체 흐름을 돌린다 |
-| 배포 | 서버 1대 + Docker Compose(Nginx · 앱 · PostgreSQL), GitHub Actions | 제안 | 같은 도메인이라 CORS · 쿠키 문제가 없다 |
+| 배포 | 프론트 **Vercel**(`frontend/vercel.json`: `/api/*` → EC2, 그 밖은 `index.html`) · 백엔드 **AWS EC2 1대**(Nginx → Spring Boot jar, systemd `fitme`) · DB **AWS RDS PostgreSQL**(`sslmode=require`). 백엔드는 jar를 만들어 `scp`로 올리고 `systemctl restart fitme` | 구현 (2026-12-17, PR #60 · #63). 이전 제안: 서버 1대 + Docker Compose, GitHub Actions | 브라우저는 Vercel 주소 하나만 보므로 CORS 없이 세션 쿠키 · CSRF가 동작한다. 자동 배포(N-12)와 Vercel → EC2 구간 HTTPS는 아직 없다(12.2) |
 
 #### 2.1-2. 외부 이미지 AI: FASHN (PRD 5-1)
 
@@ -256,35 +256,51 @@ flowchart TB
 | `fitting` | 설명문·동의 참조 기반 내 모델 생성 · 지우기, 입혀 보기, 작업 조회, 하루 횟수, `FittingProvider` 포트(가짜 · FASHN) | F-18, F-19, N-13 |
 | `common` · `config` | 오류 응답, KST 시간, 보안 설정, 시드 | 전체 |
 
-#### 2.2-3. 배포 구성도 (제안)
+#### 2.2-3. 배포 구성도 (구현, 2026-12-17 · PR #60 · #63)
 
 ```mermaid
 flowchart LR
-    U[사용자 브라우저] -->|HTTPS| NGINX
+    U[사용자 브라우저] -->|HTTPS| VC
 
-    subgraph VM[서버 1대 · Docker Compose]
-        NGINX[Nginx<br/>React 빌드 정적 파일<br/>/api 역방향 프록시]
-        APP[app 컨테이너<br/>Spring Boot jar]
-        PG[(postgres 17 컨테이너<br/>볼륨 백업)]
+    subgraph Vercel[Vercel]
+        VC[React 빌드 정적 파일<br/>Root Directory: frontend<br/>/api/* → EC2 rewrite<br/>그 밖의 주소 → index.html]
     end
 
-    NGINX -->|/api| APP
-    APP --> PG
-    APP --> S3[(S3 호환 비공개 버킷)]
-    APP --> OM[Open-Meteo]
-    APP --> FASHN[FASHN API]
-
-    subgraph CI[GitHub Actions]
-        B[빌드 · 테스트 · 이미지 푸시]
+    subgraph EC2[AWS EC2 1대 · 탄력적 IP]
+        NGINX[Nginx :80<br/>location /api/ → 127.0.0.1:8080<br/>client_max_body_size 40m]
+        APP[Spring Boot jar<br/>systemd 서비스 fitme<br/>/etc/fitme/fitme.env 또는 실행 폴더 .env]
+        DISK[(이미지 로컬 디스크<br/>/opt/fitme/data/images)]
     end
-    B -.-> VM
+
+    RDS[(AWS RDS PostgreSQL)]
+
+    subgraph EXT[외부 서비스]
+        OM[Open-Meteo]
+        FASHN[FASHN API]
+        MAIL[Gmail SMTP<br/>587 STARTTLS · 대기 5초]
+    end
+
+    VC -->|/api · HTTP, HTTPS는 후속| NGINX
+    NGINX --> APP
+    APP --> DISK
+    APP -->|SSL| RDS
+    APP --> OM
+    APP --> FASHN
+    APP --> MAIL
+
+    DEV[개발 PC<br/>./mvnw package] -.->|scp jar · systemctl restart fitme| APP
 ```
 
-- SPA와 API를 같은 도메인(`/`와 `/api`)으로 내보내 CORS와 쿠키 문제를 없앤다. 앱은 `forward-headers-strategy: framework`로 프록시 뒤의 원래 주소를 쓴다.
+- 브라우저는 Vercel 주소 하나만 본다. `/api`도 Vercel이 EC2로 넘기므로 CORS가 없고, 세션 쿠키(`SameSite=Lax`) · CSRF 쿠키 · `/api/images` 사진이 코드 수정 없이 동작한다. 앱은 `forward-headers-strategy: framework`로 프록시 뒤의 원래 주소를 쓴다.
+- 브라우저가 EC2를 직접 부르는 방식(`VITE_API_BASE_URL`)은 CORS, `SameSite=None; Secure` 쿠키, 백엔드 HTTPS가 모두 필요해서 택하지 않았다(PR #60).
+- `vercel.json`의 rewrite는 `/api/`, `/__fitme/`(개발 서버 전용), `/assets/`를 빼고 모두 `index.html`로 보내 새로고침 · 주소 직접 접속 때 404가 나지 않게 한다. 목적지는 EC2 탄력적 IP다.
+- Nginx 기본 업로드 크기(1MB)로는 사진 업로드가 413으로 막혀 `client_max_body_size 40m`으로 둔다.
+- 배포 jar에는 `spring-boot-docker-compose`가 없으므로 DB 접속은 `SPRING_DATASOURCE_*`로 준다. 앱은 `backend/.env`와 jar를 실행한 폴더(systemd `WorkingDirectory`)의 `.env`를 읽고, OS 환경 변수가 우선한다.
+- 운영 값: `FITME_SEED_DEMO=false`, `FITME_STORAGE_DIR=/opt/fitme/data/images`(절대 경로), `FITME_FRONTEND_URL=https://<Vercel 주소>`(메일 링크).
 - 정적 에셋(예시 모델 사진 · 견본 옷 아틀라스)은 프런트 빌드에 포함한다.
-- 로컬 개발: 백엔드는 `./mvnw spring-boot:run`(PostgreSQL 자동 기동), 프론트는 Vite 개발 서버가 `/api`를 백엔드로 넘긴다. 백엔드 없이 볼 때는 `VITE_API_MOCK`.
-- 비밀 값(DB 비밀번호, `FASHN_API_KEY`, 메일, 운영자 계정)은 서버 환경 변수나 Git에 넣지 않는 `backend/.env`에만 둔다(7장).
-- 목표: main 머지 뒤 10분 안에 자동 배포(N-12, 제안).
+- 로컬 개발은 그대로: 백엔드는 `./mvnw spring-boot:run`(PostgreSQL 자동 기동), 프론트는 Vite 개발 서버가 `/api`를 백엔드로 넘긴다. 백엔드 없이 볼 때는 `VITE_API_MOCK`.
+- 비밀 값(DB 비밀번호, `FASHN_API_KEY`, 메일, 운영자 계정)은 서버 환경 변수나 Git에 넣지 않는 `.env`에만 둔다(7장).
+- 아직 없는 것(12.2): main 머지 뒤 10분 안에 자동 배포(N-12, 제안), 도메인 · HTTPS(certbot)로 Vercel → EC2 구간 암호화, S3 호환 저장소.
 
 ### 2.3 모듈 간 통신 방법
 
@@ -1326,7 +1342,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 - [ ] **비용 막기**: 가상 피팅은 로그인 필수, 입혀 보기 하루 20회(`FITTING_DAILY_LIMIT`) · 아바타 만들기 하루 3회(`FITTING_MODEL_DAILY_LIMIT`), 제공자에게 묻는 간격 1.5초, 작업 시간 제한 180초.
 - [ ] **방문자 입력**: 투표 선택 · 이유 칩을 서버 목록과 대조, 한마디 80자 · 3번(N-07). 요청 수 제한은 계획.
 - [ ] **이벤트 로그**: 이름 · 이메일 · 사진 · 글 내용을 넣지 않는다. 90일 뒤 지운다(N-14).
-- [ ] **HTTPS**: Nginx에서 TLS 종료, HTTP는 HTTPS로 이동.
+- [ ] **HTTPS**: 브라우저 → Vercel은 HTTPS. Vercel → EC2(Nginx)는 아직 HTTP라 암호화되지 않는다. 도메인을 붙이고 Nginx에서 TLS를 종료(certbot)한 뒤 `vercel.json` 목적지를 `https://`로 바꾼다(12.2).
 
 ---
 
@@ -1459,10 +1475,10 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | Variable | Purpose | Scope |
 |---|---|---|
 | `VITE_API_MOCK` | 프론트 가짜 API 켜기 | Client |
-| `SPRING_DATASOURCE_URL` / `USERNAME` / `PASSWORD` | PostgreSQL(개발은 compose가 채움) | Server |
+| `SPRING_DATASOURCE_URL` / `USERNAME` / `PASSWORD` | PostgreSQL(개발은 compose가 채움). jar만 실행하는 배포에서는 필수, RDS는 `jdbc:postgresql://<엔드포인트>:5432/<DB>?sslmode=require` | Server |
 | `FITME_FRONTEND_URL` | 메일 링크가 여는 화면 주소 | Server |
 | `FITME_MAIL_FROM`, `SPRING_MAIL_HOST` / `PORT` / `USERNAME` / `PASSWORD` | 메일. 비우면 링크를 서버 로그에 찍는다(개발용. 운영에서 비우면 인증 메일이 가지 않아 새 사용자가 로그인할 수 없다). Gmail SMTP 값: `smtp.gmail.com` / `587` / 발송 전용 Gmail 주소 / 앱 비밀번호(16자리), `FITME_MAIL_FROM=FitMe <그 Gmail 주소>` | Server |
-| `FITME_STORAGE_DIR` | 이미지 저장 폴더(배포 때 S3 호환 저장소 설정으로 바뀜) | Server |
+| `FITME_STORAGE_DIR` | 이미지 저장 폴더. 배포에서는 반드시 절대 경로(EC2: `/opt/fitme/data/images`). 기본값은 빌드한 PC의 경로다. S3 호환 저장소로 바꾸면 그 설정으로 바뀐다 | Server |
 | `FITME_ADMIN_EMAIL` / `FITME_ADMIN_PASSWORD` | 운영자 계정 | Server |
 | `FITME_SEED_DEMO` | 개발용 예시 계정(운영에서는 `false`) | Server |
 | `FITTING_PROVIDER` | `auto` · `fake` · `fashn` | Server |
@@ -1470,7 +1486,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | `FITTING_DAILY_LIMIT` | 입혀 보기 하루 횟수(기본 20) | Server |
 | `FITTING_MODEL_DAILY_LIMIT` | 아바타 만들기 하루 횟수(기본 3) | Server |
 
-값은 `backend/.env`(Git 제외, 예시는 `.env.example`) 또는 OS 환경 변수로 넣는다. OS 환경 변수가 우선한다.
+값은 `backend/.env`(Git 제외, 예시는 `.env.example`), jar를 실행한 폴더의 `.env`(배포 서버, systemd `WorkingDirectory`) 또는 OS 환경 변수로 넣는다. OS 환경 변수가 우선한다. 프론트(Vercel)에는 비밀 값을 두지 않는다.
 
 ### 10.3 This Feature's Conventions
 
@@ -1561,7 +1577,7 @@ p-project/
 | 입혀 본 사진 보관 | 9장 보관 제안 | 저장소 · `ai_job.result_key` | 계정 · 내 모델을 지울 때 함께 지운다. 기간 보관은 정하지 않음 |
 | 여러 옷 입히기(이어 입히기) | 7-4 제안 | `POST /api/fitting/try-ons` `personImage` | 앞 결과를 다음 사람 이미지로. 내 결과만 받게 좁힌다 |
 | 저장소 | 8-1 제안 | `ImageStore` | S3 호환 비공개 버킷 + 만료 주소 |
-| 인증 · 배포 | 8-1 제안 | 2.2-3 | 세션 쿠키 + CSRF, 서버 1대 + Docker Compose |
+| 인증 · 배포 | 8-1 제안 · 배포 구현 | 2.2-3 | 세션 쿠키 + CSRF. 배포는 Vercel + EC2(Nginx · jar) + RDS(2026-12-17) |
 | 추천 가중치 | 5장 제안 | `recommend` | 날씨 25 · 상황 25 · 색 17 · 몸 보완 20 (87점. 새 옷 점수는 2026-12-17에 뺌) |
 | 옷 속성 분류 모델 | 5장 확인 필요 | 태깅 작업 | 지금은 픽셀 규칙 + "확인 필요" |
 | 구매 고민 | 7-6 MVP 조건부 | `session` PURCHASE | 수요가 낮으면 Post-MVP |
@@ -1582,6 +1598,8 @@ p-project/
 | 10 | ERD 코드 값 `OUTFIT` · `H1 H3 MIDNIGHT CUSTOM` · `NONE` | `RECOMMEND` · `AT MANUAL` · `NEITHER` |
 | 11 | 지역 목록 API(2-1) | 보안 설정에만 `/api/regions`가 열려 있고 컨트롤러가 없다(화면 상수 사용) |
 | 12 | V1의 `[구현 추가]` 컬럼(3.2) | ERD에 없다. ERD에 올릴지, 지울지 정한다 |
+| 13 | main 머지 뒤 10분 안에 자동 배포(N-12) | 백엔드는 손으로 jar를 올리고 서비스를 다시 시작한다. GitHub Actions 작업이 없다 |
+| 14 | 모든 구간 HTTPS(7장) | Vercel → EC2 구간이 HTTP다(도메인 · certbot은 후속, PR #60) |
 
 ---
 
@@ -1601,6 +1619,7 @@ p-project/
 | 0.4.6 | 2026-12-16 | 이슈 #56 결정 반영: 입혀 보기 하루 20회 · 아바타 만들기 하루 3회를 따로 세고 실패는 세지 않음(A5 · C3), `ai_job.credits`(V7) · 이벤트에 쓴 크레딧 예상값(A4), 사진 보내기 동의를 서버가 확인 · 기록(A3, V7), 코디 한 장 Max(C1), 실패 화면(C5), 12.2에서 고친 줄 삭제 |
 | 0.4.5 | 2026-12-16 | 코디 입혀 보기 결과를 다시 씀: `ai_job.outfit_key` · `model_key`(V6), `GET /api/fitting/outfit-try-ons` 추가, `POST`에 `sampleImages`(사진 없는 옷은 견본 옷 사진) · 같은 조합은 새로 보내지 않음, 투표 소유자 후보에 `garments`. 2.4-6을 코디 한 벌 방식으로 다시 씀 |
 | 0.4.4 | 2026-12-16 | 2D 부품 아바타 코드 삭제(아바타 자리는 실사 내 모델 → 예시 모델 사진), 아바타 표에서 얼굴형 · 눈 · 쌍꺼풀 · 눈썹 · 입 · 테 색 · 컷 · 펌 · 묶음 · 부위 보정 칸 삭제(V5), `PUT /api/me/avatar` 예시 갱신, 만들 수 없는 실패(하루 횟수 · 서비스 불가)는 예시 모델로 이어 감 |
+| 0.4.11 | 2026-12-18 | 실제 배포(PR #60 · #63)에 맞춤: 2.1 스택 표 배포 · 이미지 저장 · 개발 DB, 2.2-3 배포 구성도(Vercel · EC2 · RDS · Gmail SMTP), 7장 HTTPS, 10.2 환경 변수, 12.1, 12.2의 13 · 14 | kimonha |
 | 0.4.10 | 2026-12-17 | 비밀번호 재설정 링크: 다시 요청하거나 비밀번호를 바꾸면 이전 링크를 지움(4장 API 표, PRD F-21) | ji-hyeon-im |
 | 0.4.9 | 2026-12-17 | 메일 발송(2.1 스택 표): 지금은 팀원 학교 계정을 임시로 쓰고 출시 전에 발송 전용 계정으로 바꿈, 메일을 HTML(버튼) + 글자 버전으로 보냄, 링크 주소 끝 `/` 잘라 냄 | ji-hyeon-im |
 | 0.4.8 | 2026-12-17 | 메일 발송 방식 [제안]: Gmail SMTP(발송 전용 계정 · 앱 비밀번호 · 587), SMTP 대기 5초 제한(2.1 스택 표), 10.2 메일 환경 변수에 Gmail 값과 운영에서 비울 때의 영향 | CloudAndEngineer |

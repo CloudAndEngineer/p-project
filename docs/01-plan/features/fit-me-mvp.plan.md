@@ -266,7 +266,7 @@ PRD v5에서 **제안** 또는 **확인 필요**로 남은 것만 적는다. v4�
 | 구매 고민 MVP 포함(설문 PR #35 · 파일럿 완료율로 검증) | 7-6 | MVP 조건부 제안 |
 | F2 친구 꾸미기 저장 · 게시 · 권한 | 7-5 | 미정 |
 | 처음 한 바퀴 카드, 코디 탭 동작, 데스크톱 위쪽 메뉴, 첫 화면 사진 문구 | 7-0 | 제안 |
-| 인증(세션 쿠키 + CSRF), 배포(서버 1대 + Docker Compose), 저장소(S3 호환) | 8-1 | 제안 |
+| 인증(세션 쿠키 + CSRF), 배포(서버 1대 + Docker Compose → 2026-12-17 Vercel + EC2 + RDS로 구현), 저장소(S3 호환) | 8-1 | 제안 · 배포 구현 |
 | 코디 기록 · 투표 데이터(ERD 갱신 예정) | 9장 | 제안 |
 | KPI 목표값 · 관리자 화면 범위 | 11-4, 11-5 | 제안 |
 | 단계별 날짜(주차) | 10-2 | 확인 필요 |
@@ -375,7 +375,7 @@ PRD 8-1이 기준이다. 비교와 이유는 Design 2장 · `docs/design/archite
 | Weather | Open-Meteo 예보(D+0~14) + 평년값(D+15~1년, Open-Meteo 과거 자료 직전 10년 일평균) | 확정 (2026-12-15) |
 | 외부 이미지 AI | FASHN(`model-create` · `tryon-v1.6` · `tryon-max`), fitting 모듈 포트 뒤. 키가 없으면 가짜 제공자 | 쓰는 곳 확정 · 엔진 제안 |
 | Auth | 세션 쿠키(HttpOnly) + CSRF, SPA와 API 같은 도메인. 구현은 이메일 로그인 | 제안 |
-| Deployment | 서버 1대 + Docker Compose(Nginx · 앱 · PostgreSQL), GitHub Actions | 제안 |
+| Deployment | 프론트 Vercel · 백엔드 AWS EC2(Nginx → jar, systemd) · DB AWS RDS. 자동 배포는 아직 없음(설계 문서 2.2-3) | 구현 (2026-12-17, PR #60). 이전 제안: 서버 1대 + Docker Compose, GitHub Actions |
 | 이벤트 로그 | 같은 PostgreSQL(`event_log`), 외부 분석 도구로 안 보냄 | 확정 |
 | Testing | JUnit · Testcontainers, Vitest, Playwright, 날씨 · 추천 FIXTURE | 제안 |
 
