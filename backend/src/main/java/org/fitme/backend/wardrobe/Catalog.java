@@ -17,38 +17,68 @@ public final class Catalog {
     public static final List<String> SEASONS = List.of("SPRING", "SUMMER", "FALL", "WINTER");
     public static final List<String> SLOT_ORDER = List.of("OUTER", "TOP", "ONEPIECE", "BOTTOM", "SHOES");
 
-    public record Type(String code, String slot, String label, String kind, boolean denim, boolean longPiece,
-            int formality, List<String> seasons) {}
+    /**
+     * 옷 종류 한 줄. group: 화면 2단계 그룹(8개). formality: 격식 1~5. warmth: 보온 등급 0~5(엔진이 쓴다).
+     * sourceClo: 논문 원본 clo(2018 서울대, 한국의류학회지 42(1), 표 2 평균). 보관용이며 엔진은 쓰지 않는다. 없으면 null.
+     */
+    public record Type(String code, String slot, String group, String label, String kind, boolean denim, boolean longPiece,
+            int formality, int warmth, Double sourceClo, List<String> seasons) {}
 
-    private static Type t(String code, String slot, String label, String kind, int formality, String... seasons) {
-        return new Type(code, slot, label, kind, false, false, formality, List.of(seasons));
+    private static Type t(String code, String slot, String group, String label, String kind, int formality, int warmth,
+            Double sourceClo, String... seasons) {
+        return new Type(code, slot, group, label, kind, false, false, formality, warmth, sourceClo, List.of(seasons));
     }
 
-    private static final List<String> ALL = SEASONS;
     public static final Map<String, Type> TYPES = new LinkedHashMap<>();
 
+    /** 화면 2단계 그룹 8개(코드 → 이름). 순서가 화면 순서다. */
+    public static final Map<String, String> GROUPS = new LinkedHashMap<>();
+
+    static {
+        GROUPS.put("TEE", "티");
+        GROUPS.put("SHIRT", "셔츠");
+        GROUPS.put("KNIT_HOODIE", "니트·후드");
+        GROUPS.put("PANTS", "바지");
+        GROUPS.put("SKIRT", "스커트");
+        GROUPS.put("DRESS", "원피스");
+        GROUPS.put("OUTER", "겉옷");
+        GROUPS.put("SHOES", "신발");
+    }
+
+    // 25종(2026-12-17 결정). 보온 · 격식 · 그림 중 하나라도 다르면 종류를 나눈다.
     static {
         for (Type x : List.of(
-                t("TEE", "TOP", "반팔 티", "tee", 2, "SPRING", "SUMMER", "FALL"),
-                t("LONGTEE", "TOP", "긴팔 티·맨투맨", "longtee", 2, "SPRING", "FALL", "WINTER"),
-                t("SHIRT", "TOP", "셔츠", "shirt", 4, "SPRING", "SUMMER", "FALL"),
-                t("KNIT", "TOP", "니트", "knit", 3, "FALL", "WINTER"),
-                t("HOODIE", "TOP", "후드", "hoodie", 1, "SPRING", "FALL", "WINTER"),
-                new Type("DENIM", "BOTTOM", "데님 팬츠", "straight", true, false, 2, List.of("SPRING", "FALL", "WINTER")),
-                t("SLACKS", "BOTTOM", "슬랙스", "straight", 4, "SPRING", "FALL", "WINTER"),
-                t("SLIM", "BOTTOM", "슬림 팬츠", "slim", 3, "SPRING", "FALL", "WINTER"),
-                t("SHORTS", "BOTTOM", "반바지", "shorts", 1, "SUMMER"),
-                t("SKIRT", "BOTTOM", "스커트", "skirt", 3, "SPRING", "SUMMER", "FALL"),
-                t("JACKET", "OUTER", "자켓·카디건", "jacket", 3, "SPRING", "FALL"),
-                t("COAT", "OUTER", "코트", "coat", 4, "FALL", "WINTER"),
-                t("PADDING", "OUTER", "패딩", "padding", 2, "WINTER"),
-                new Type("LONG_PADDING", "OUTER", "롱패딩", "padding", false, true, 1, List.of("WINTER")),
-                t("DRESS", "ONEPIECE", "원피스", "dress", 3, "SPRING", "SUMMER", "FALL"),
-                new Type("SNEAKERS", "SHOES", "스니커즈", "sneaker", false, false, 2, ALL),
-                new Type("RUNNING", "SHOES", "러닝화", "sneaker", false, false, 1, ALL),
-                t("LOAFERS", "SHOES", "로퍼·구두", "loafer", 4, "SPRING", "FALL", "WINTER"),
-                t("BOOTS", "SHOES", "부츠", "boots", 3, "FALL", "WINTER"),
-                t("RAIN_BOOTS", "SHOES", "레인부츠", "boots", 1, "SPRING", "SUMMER", "FALL"))) {
+                // TOP
+                t("TEE", "TOP", "TEE", "반팔 티", "tee", 2, 0, 0.22, "SPRING", "SUMMER", "FALL"),
+                t("LONGTEE", "TOP", "TEE", "긴팔 티·맨투맨", "longtee", 2, 1, 0.22, "SPRING", "FALL", "WINTER"),
+                t("SHORT_SHIRT", "TOP", "SHIRT", "반팔 셔츠", "shirt", 3, 0, 0.21, "SPRING", "SUMMER", "FALL"), // 격식 3은 임시값
+                t("SHIRT", "TOP", "SHIRT", "긴팔 셔츠", "shirt", 4, 1, 0.21, "SPRING", "SUMMER", "FALL"),
+                t("KNIT", "TOP", "KNIT_HOODIE", "니트", "knit", 3, 2, 0.22, "FALL", "WINTER"), // clo 0.22는 추정
+                t("HOODIE", "TOP", "KNIT_HOODIE", "후드", "hoodie", 1, 2, null, "SPRING", "FALL", "WINTER"),
+                // BOTTOM
+                new Type("DENIM", "BOTTOM", "PANTS", "청바지", "straight", true, false, 2, 2, 0.21,
+                        List.of("SPRING", "FALL", "WINTER")),
+                t("SLACKS", "BOTTOM", "PANTS", "슬랙스", "straight", 4, 2, 0.21, "SPRING", "FALL", "WINTER"),
+                t("COTTON", "BOTTOM", "PANTS", "면바지", "straight", 3, 2, 0.21, "SPRING", "FALL", "WINTER"), // 격식 3은 임시값
+                t("TRAINING", "BOTTOM", "PANTS", "트레이닝 팬츠", "straight", 1, 2, 0.21, "SPRING", "FALL", "WINTER"), // clo는 추정
+                t("SHORTS", "BOTTOM", "PANTS", "반바지", "shorts", 1, 0, null, "SUMMER"),
+                t("LONG_SKIRT", "BOTTOM", "SKIRT", "긴 스커트", "skirt", 3, 2, 0.18, "SPRING", "FALL", "WINTER"),
+                t("SHORT_SKIRT", "BOTTOM", "SKIRT", "짧은 스커트", "skirt", 3, 1, 0.18, "SPRING", "SUMMER", "FALL"),
+                // OUTER
+                t("JACKET", "OUTER", "OUTER", "자켓", "jacket", 3, 2, 0.40, "SPRING", "FALL"),
+                t("CARDIGAN", "OUTER", "OUTER", "카디건", "jacket", 3, 1, 0.23, "SPRING", "FALL"),
+                t("COAT", "OUTER", "OUTER", "코트", "coat", 4, 3, 0.40, "FALL", "WINTER"),
+                t("PADDING", "OUTER", "OUTER", "패딩", "padding", 2, 4, 0.49, "WINTER"),
+                new Type("LONG_PADDING", "OUTER", "OUTER", "롱패딩", "padding", false, true, 1, 5, 0.49, List.of("WINTER")),
+                // ONEPIECE
+                t("SUMMER_DRESS", "ONEPIECE", "DRESS", "여름 원피스", "dress", 3, 0, 0.34, "SUMMER"),
+                t("WINTER_DRESS", "ONEPIECE", "DRESS", "겨울 원피스", "dress", 3, 2, 0.34, "FALL", "WINTER"),
+                // SHOES (보온은 0. 엔진이 신발 보온을 쓰지 않는다)
+                t("SNEAKERS", "SHOES", "SHOES", "스니커즈", "sneaker", 2, 0, null, "SPRING", "SUMMER", "FALL", "WINTER"),
+                t("RUNNING", "SHOES", "SHOES", "러닝화", "sneaker", 1, 0, null, "SPRING", "SUMMER", "FALL", "WINTER"),
+                t("LOAFERS", "SHOES", "SHOES", "로퍼·구두", "loafer", 4, 0, null, "SPRING", "FALL", "WINTER"),
+                t("BOOTS", "SHOES", "SHOES", "부츠", "boots", 3, 0, null, "FALL", "WINTER"),
+                t("RAIN_BOOTS", "SHOES", "SHOES", "레인부츠", "boots", 1, 0, null, "SPRING", "SUMMER", "FALL"))) {
             TYPES.put(x.code(), x);
         }
     }
@@ -67,14 +97,10 @@ public final class Catalog {
         return ((colorName == null ? "" : colorName) + " " + typeLabel(typeCode).split("·")[0]).trim();
     }
 
-    // ── 보온 0~3(recommendation.md 3-1). 옷마다 값이 없으면 종류 기본값 ──
-    private static final Map<String, Integer> WARMTH = Map.ofEntries(Map.entry("TEE", 0), Map.entry("LONGTEE", 1),
-            Map.entry("SHIRT", 1), Map.entry("HOODIE", 1), Map.entry("KNIT", 2), Map.entry("SHORTS", 0), Map.entry("SKIRT", 1),
-            Map.entry("DENIM", 1), Map.entry("SLACKS", 1), Map.entry("SLIM", 1), Map.entry("DRESS", 1), Map.entry("JACKET", 1),
-            Map.entry("COAT", 2), Map.entry("PADDING", 3), Map.entry("LONG_PADDING", 3));
-
+    /** 보온 등급 0~5(엔진이 쓴다). 종류 표에 없는 코드만 1로 본다. 옷마다 따로 저장된 값이 있으면 그 값이 먼저다. */
     public static int defaultWarmth(String type) {
-        return WARMTH.getOrDefault(type, 1);
+        Type x = type(type);
+        return x == null ? 1 : x.warmth();
     }
 
     // ── 색: 기본색 12 × 밝기 5(-2~+2) = 60칸 ──
@@ -192,19 +218,24 @@ public final class Catalog {
 
     private static final Map<String, Map<String, List<String>>> ATTRS_BY_TYPE = new LinkedHashMap<>();
 
+    // 슬림 팬츠는 종류가 아니라 DENIM · SLACKS의 핏 값 SLIM이다(2026-12-17). 스커트 · 원피스 길이는 종류가 정하므로 속성에서 뺐다.
     static {
         var topBase = spec("neck", null, "length", v("REGULAR", "CROP", "LONG"));
         var pants = spec("length", v("ANKLE", "FLOOR"), "fit", v("REGULAR", "SLIM", "WIDE"), "rise", null);
         ATTRS_BY_TYPE.put("TEE", topBase);
         ATTRS_BY_TYPE.put("LONGTEE", topBase);
+        ATTRS_BY_TYPE.put("SHORT_SHIRT", spec("length", v("REGULAR", "CROP", "LONG")));
         ATTRS_BY_TYPE.put("SHIRT", spec("length", v("REGULAR", "CROP", "LONG")));
         ATTRS_BY_TYPE.put("KNIT", spec("neck", null));
         ATTRS_BY_TYPE.put("DENIM", pants);
         ATTRS_BY_TYPE.put("SLACKS", pants);
-        ATTRS_BY_TYPE.put("SLIM", spec("length", v("ANKLE", "FLOOR"), "rise", null));
+        ATTRS_BY_TYPE.put("COTTON", pants);
+        ATTRS_BY_TYPE.put("TRAINING", pants);
         ATTRS_BY_TYPE.put("SHORTS", spec("fit", v("REGULAR", "WIDE"), "rise", null));
-        ATTRS_BY_TYPE.put("SKIRT", spec("length", v("MINI", "KNEE", "MIDI", "LONG"), "rise", null));
-        ATTRS_BY_TYPE.put("DRESS", spec("neck", null, "length", v("KNEE", "MINI", "MIDI", "LONG")));
+        ATTRS_BY_TYPE.put("LONG_SKIRT", spec("rise", null));
+        ATTRS_BY_TYPE.put("SHORT_SKIRT", spec("rise", null));
+        ATTRS_BY_TYPE.put("SUMMER_DRESS", spec("neck", null));
+        ATTRS_BY_TYPE.put("WINTER_DRESS", spec("neck", null));
     }
 
     /** 이 종류의 속성별 고를 수 있는 값(첫 값 = 기본 모양) */
@@ -228,7 +259,9 @@ public final class Catalog {
         return out;
     }
 
-    private static final Map<String, String> SKIRT_LEN = Map.of("MINI", "mini", "KNEE", "knee", "MIDI", "midi", "LONG", "long");
+    /** 치마 · 원피스 길이는 종류가 정한다(짧은 스커트 · 원피스는 무릎, 긴 스커트는 미디) */
+    private static final Map<String, String> TYPE_LENGTH = Map.of("SHORT_SKIRT", "knee", "LONG_SKIRT", "midi",
+            "SUMMER_DRESS", "knee", "WINTER_DRESS", "knee");
 
     /** 템플릿(렌더러 조각): { kind, color, denim?, long?, length? }. color2는 예전 호출과 맞추려고 받기만 한다 */
     public static Map<String, Object> templateOf(String typeCode, String colorHex, Map<String, ?> attrs, String color2) {
@@ -240,10 +273,12 @@ public final class Catalog {
         piece.put("color", colorHex);
         if (x.denim()) piece.put("denim", true);
         if (x.longPiece()) piece.put("long", true);
-        if (x.slot().equals("ONEPIECE")) piece.put("length", SKIRT_LEN.getOrDefault(a.get("length"), "knee"));
+        if (x.slot().equals("ONEPIECE")) piece.put("length", TYPE_LENGTH.getOrDefault(typeCode, "knee"));
         if (x.slot().equals("BOTTOM")) {
-            if (x.kind().equals("skirt")) piece.put("length", SKIRT_LEN.getOrDefault(a.get("length"), "midi"));
+            if (x.kind().equals("skirt")) piece.put("length", TYPE_LENGTH.getOrDefault(typeCode, "midi"));
             if ("WIDE".equals(a.get("fit")) && !x.kind().equals("skirt") && !x.kind().equals("shorts")) piece.put("kind", "wide");
+            // 핏 SLIM인 데님 · 슬랙스는 예전 슬림 팬츠 모양(slim)으로 그린다
+            if ("SLIM".equals(a.get("fit")) && x.kind().equals("straight")) piece.put("kind", "slim");
         }
         return piece;
     }

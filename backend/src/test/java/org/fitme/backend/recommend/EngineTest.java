@@ -36,7 +36,7 @@ class EngineTest {
     /** 가짜 API의 예시 옷장 12벌 */
     private static List<Map<String, Object>> wardrobe() {
         String[][] w = {{"KNIT", "아이보리"}, {"TEE", "흰색"}, {"SHIRT", "하늘색"}, {"KNIT", "남색"}, {"DENIM", "청바지색"}, {"SLACKS", "베이지"},
-                {"SLIM", "검정"}, {"COAT", "남색"}, {"JACKET", "카키"}, {"SNEAKERS", "흰색"}, {"LOAFERS", "갈색"}, {"LOAFERS", "검정"}};
+                {"DENIM", "검정"}, {"COAT", "남색"}, {"JACKET", "카키"}, {"SNEAKERS", "흰색"}, {"LOAFERS", "갈색"}, {"LOAFERS", "검정"}};
         List<Map<String, Object>> list = new ArrayList<>();
         for (String[] x : w) list.add(garment(x[0], x[1]));
         return list;
@@ -115,5 +115,40 @@ class EngineTest {
         assertThat(fits).isNotEmpty().hasSizeLessThanOrEqualTo(3);
         for (Map<String, Object> f : fits) assertThat(items(f)).contains(cand);
         assertThat((List<?>) r.get("similar")).isEmpty();
+    }
+
+    /** 같은 날 · 같은 자리에서 상의만 바꿨을 때 최고 코디 점수 */
+    private static double topScore(String topType, String situation) {
+        List<Map<String, Object>> owned = new ArrayList<>();
+        owned.add(garment(topType, "흰색"));
+        owned.add(garment("SLACKS", "검정"));
+        owned.add(garment("SNEAKERS", "흰색"));
+        owned.add(garment("COAT", "남색"));
+        Map<String, Object> r = Engine.recommend(situation, LocalDate.of(2026, 12, 14), List.of(), owned, forecast(2, 8, 10, 0), List.of(), null);
+        return (Double) fits(r).get(0).get("score");
+    }
+
+    @Test
+    void 추운_날_반팔_셔츠는_긴팔_셔츠보다_점수가_높지_않다() {
+        // 하루 평균 5°(상의 목표 보온 2). 반팔 셔츠(보온 0)가 더 멀다
+        assertThat(topScore("SHORT_SHIRT", "PRESENTATION_INTERVIEW")).isLessThanOrEqualTo(topScore("SHIRT", "PRESENTATION_INTERVIEW"));
+    }
+
+    @Test
+    void 보온_등급_순서는_옷의_두께_순서를_따른다() {
+        assertThat(Catalog.defaultWarmth("LONG_PADDING")).isGreaterThan(Catalog.defaultWarmth("PADDING"));
+        assertThat(Catalog.defaultWarmth("HOODIE")).isGreaterThan(Catalog.defaultWarmth("LONGTEE"));
+        assertThat(Catalog.defaultWarmth("SUMMER_DRESS")).isLessThan(Catalog.defaultWarmth("WINTER_DRESS"));
+        assertThat(Catalog.defaultWarmth("LONG_SKIRT")).isGreaterThan(Catalog.defaultWarmth("SHORT_SKIRT"));
+        assertThat(Catalog.defaultWarmth("CARDIGAN")).isLessThan(Catalog.defaultWarmth("JACKET"));
+    }
+
+    @Test
+    void 종류_표의_보온은_0에서_5_사이이고_신발은_0이다() {
+        for (Catalog.Type t : Catalog.TYPES.values()) {
+            assertThat(t.warmth()).isBetween(0, 5);
+            if (t.slot().equals("SHOES")) assertThat(t.warmth()).isZero();
+        }
+        assertThat(Catalog.TYPES).hasSize(25);
     }
 }

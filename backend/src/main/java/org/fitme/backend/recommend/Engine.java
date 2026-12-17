@@ -33,7 +33,7 @@ public final class Engine {
     static final Map<String, Situation> SITUATION = Map.of(
             "DAILY", new Situation("일상", 2, "편하게", "편하게 입기 좋은 옷으로"),
             "DATE", new Situation("데이트·소개팅", 3, "깔끔하게", "깔끔해 보이는 조합으로"),
-            "PRESENTATION_INTERVIEW", new Situation("발표·면접", 5, "단정하게", "셔츠 · 슬랙스처럼 단정한 옷으로"),
+            "PRESENTATION_INTERVIEW", new Situation("발표·면접", 4, "단정하게", "셔츠 · 슬랙스처럼 단정한 옷으로"),
             "TRAVEL_FESTIVAL", new Situation("여행·축제", 1, "편한 차림", "오래 걸어도 편한 옷으로"),
             "EXERCISE", new Situation("운동", 1, "움직이기 편하게", "움직이기 편한 옷으로"),
             "CEREMONY", new Situation("하객·행사", 4, "단정하게", "단정한 자리에 맞는 옷으로"));
@@ -60,6 +60,9 @@ public final class Engine {
     }
 
     static final Set<String> WHITE_NAMES = Set.of("화이트", "흰색", "아이보리", "크림", "연회색");
+
+    /** 치마 종류(짧은 · 긴). 옛 SKIRT 한 종류는 2026-12-17에 둘로 나뉘었다 */
+    static final Set<String> SKIRTS = Set.of("SHORT_SKIRT", "LONG_SKIRT");
 
     // ── 옷 값 읽기 ──
     static long id(Map<String, Object> g) {
@@ -118,10 +121,10 @@ public final class Engine {
 
     static Band bandOf(double avg) {
         if (avg >= 23) return new Band("반팔 · 얇은 소재, 겉옷 없이", "얇게", 0, null, "none");
-        if (avg >= 17) return new Band("긴팔 한 겹, 얇은 겉옷은 골라서", "긴팔 한 겹", 1, 1, "optional");
-        if (avg >= 10) return new Band("긴팔 + 가벼운 겉옷", "가벼운 겉옷", 1, 1, "required");
-        if (avg >= 4) return new Band("니트 + 코트 · 두꺼운 재킷", "코트 · 니트", 2, 2, "required");
-        return new Band("패딩 · 두꺼운 코트 + 보온 이너", "두꺼운 겉옷", 2, 3, "required");
+        if (avg >= 17) return new Band("긴팔 한 겹, 얇은 겉옷은 골라서", "긴팔 한 겹", 1, 2, "optional");
+        if (avg >= 10) return new Band("긴팔 + 가벼운 겉옷", "가벼운 겉옷", 1, 2, "required");
+        if (avg >= 4) return new Band("니트 + 코트 · 두꺼운 재킷", "코트 · 니트", 2, 3, "required");
+        return new Band("패딩 · 두꺼운 코트 + 보온 이너", "두꺼운 겉옷", 2, 4, "required");
     }
 
     /** 착장 하나: 자리별 옷 */
@@ -175,7 +178,7 @@ public final class Engine {
                 if ("LONG".equals(attr(top, "length")) && "WIDE".equals(attr(f.bottom, "fit"))) minus++;
             }
             case "LOWER:VOLUME" -> {
-                if ("SKIRT".equals(s(f.bottom, "type")) || "WIDE".equals(attr(f.bottom, "fit"))) plus.add("볼륨 있는 하의");
+                if (SKIRTS.contains(s(f.bottom, "type")) || "WIDE".equals(attr(f.bottom, "fit"))) plus.add("볼륨 있는 하의");
                 if ("BOOTS".equals(s(f.shoes, "type"))) plus.add("부츠 레이어드");
             }
             case "CALF:SLIMMER" -> {
@@ -241,7 +244,7 @@ public final class Engine {
             String slot = s(g, "slot"), type = s(g, "type");
             if (ctx.rainDay() && "SHOES".equals(slot) && isWhite(g)) dropped.add(new Dropped(g, "비·눈 날이라 흰 신발은 젖기 쉬워요", 0)); // X1
             else if (cold && "SHORTS".equals(type)) dropped.add(new Dropped(g, "추운 날이라 반바지는 빼요", 0)); // X4
-            else if (ctx.wcase() != 'C' && avg >= 23 && "OUTER".equals(slot) && warmth(g) >= 2)
+            else if (ctx.wcase() != 'C' && avg >= 23 && "OUTER".equals(slot) && warmth(g) >= 3)
                 dropped.add(new Dropped(g, "더운 날이라 두꺼운 겉옷은 빼요", 0)); // X5
             else if ("PRESENTATION_INTERVIEW".equals(ctx.situation()) && interviewBad.contains(type))
                 dropped.add(new Dropped(g, "발표·면접 자리에 맞지 않아요", 1)); // X2
@@ -262,7 +265,7 @@ public final class Engine {
         if (need.equals("none")) outerOptions.add(null);
         else if (need.equals("optional")) {
             outerOptions.add(null);
-            outers.stream().filter(g -> warmth(g) <= 1).forEach(outerOptions::add);
+            outers.stream().filter(g -> warmth(g) <= 2).forEach(outerOptions::add);
         } else outerOptions.addAll(outers);
         boolean noOuter = need.equals("required") && outers.isEmpty();
         if (outerOptions.isEmpty()) outerOptions.add(null);

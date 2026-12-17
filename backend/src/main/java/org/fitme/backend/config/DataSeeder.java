@@ -32,10 +32,11 @@ public class DataSeeder implements ApplicationRunner {
     /** 가짜 API의 SEED_WARDROBE를 60칸 색 이름으로 옮긴 것 */
     private static final String[][] WARDROBE = {
             {"KNIT", "아이보리"}, {"TEE", "흰색"}, {"SHIRT", "하늘색"}, {"KNIT", "남색"},
-            {"DENIM", "청바지색"}, {"SLACKS", "베이지"}, {"SLIM", "검정"},
+            {"DENIM", "청바지색"}, {"SLACKS", "베이지"}, {"DENIM", "검정", "SLIM"},
             {"COAT", "남색"}, {"JACKET", "카키"},
             {"SNEAKERS", "흰색"}, {"LOAFERS", "갈색"}, {"LOAFERS", "검정"},
     };
+    // 세 번째 값(있으면)은 핏. 슬림 팬츠는 2026-12-17에 종류가 아니라 DENIM · SLACKS의 핏 SLIM이 되었다.
 
     private final FitmeProperties props;
     private final UserStore users;
@@ -65,7 +66,7 @@ public class DataSeeder implements ApplicationRunner {
         if (props.seedDemo() && users.byEmail(DEMO_EMAIL).isEmpty()) {
             UUID id = users.create(DEMO_EMAIL, "EMAIL", null, "민지", encoder.encode(DEMO_PASSWORD), true);
             seedAvatar(id);
-            for (String[] g : WARDROBE) seedGarment(id, g[0], g[1]);
+            for (String[] g : WARDROBE) seedGarment(id, g[0], g[1], g.length > 2 ? g[2] : null);
             log.info("데모 계정을 넣었어요: {} (fitme.seed-demo=false로 끌 수 있어요)", DEMO_EMAIL);
         }
     }
@@ -81,7 +82,7 @@ public class DataSeeder implements ApplicationRunner {
                 """).params(id, Json.write(vs)).update();
     }
 
-    private void seedGarment(UUID owner, String type, String colorName) {
+    private void seedGarment(UUID owner, String type, String colorName, String fit) {
         Catalog.Type t = Catalog.type(type);
         Catalog.Cell c = Catalog.cellByName(colorName);
         Map<String, Object> cols = new LinkedHashMap<>();
@@ -95,6 +96,8 @@ public class DataSeeder implements ApplicationRunner {
         cols.put("color_source", "user");
         cols.put("seasons", t.seasons());
         cols.put("formality", t.formality());
+        cols.put("warmth", t.warmth());
+        if (fit != null) cols.put("fit", fit);
         cols.put("value_sources", Map.of("type", "USER", "color", "USER", "seasons", "AI", "formality", "AI"));
         garments.insert(owner, cols);
     }
