@@ -109,7 +109,7 @@ PRD 8-1을 따르고, 구현에서 정해진 버전을 적었다.
 | 비동기 작업 | **DB 작업 표(`ai_job`) + 화면 폴링(1.5초)** | 확정 (구현) | 큐 서버 없이 재시도 · 상태 조회. 가상 피팅은 스케줄러 없이 화면이 물어볼 때 제공자에게 확인한다(2.3-4) |
 | 날씨 | **Open-Meteo** 예보(D+0~14, 강수 확률 · 강수량 · 적설) + 평년값(D+15~1년) | 확정 | ADR-001(예보 · 평년 경계 하나). 평년값은 Open-Meteo 과거 자료 직전 10년 일 최고 · 최저의 같은 날짜 평균(PRD 9장, 2026-12-15). 지역을 처음 쓸 때 한 번 받아 `climate_normal`에 둔다 |
 | 인증 | **이메일 · 비밀번호 + 메일 인증**, 세션 쿠키(HttpOnly · SameSite=Lax, 14일) + CSRF 쿠키 | 확정 (구현) · 방식은 PRD 제안 | SPA와 API를 같은 도메인으로 두면 쿠키 세션이 JWT보다 단순하다. 소셜 로그인은 없다(V2, 카카오 로그인은 PRD 부록 B) |
-| 메일 발송 | **Gmail SMTP**(`smtp.gmail.com:587`, STARTTLS). 발송 전용 Gmail 계정 + 앱 비밀번호, 보내는 주소(`FITME_MAIL_FROM`)는 그 계정 주소. 가입 · 재설정 요청 안에서 바로 보내고, 연결 · 읽기 · 쓰기 대기는 5초로 끊는다. 실패해도 요청은 성공으로 두고 [다시 보내기]로 복구한다 | [제안] 2026-12-17 | 소규모 프로젝트라 무료 Gmail 발송 한도(하루 약 500명)로 충분하고 설정이 가장 쉽다. 팀원 개인 계정은 쓰지 않는다(키 노출 · 인수인계). 도메인을 갖게 되거나 한도를 넘으면 AWS SES 등으로 바꾼다. EC2는 25번 포트를 막으므로 587을 쓴다 |
+| 메일 발송 | **Gmail SMTP**(`smtp.gmail.com:587`, STARTTLS). 발송 전용 Gmail 계정 + 앱 비밀번호, 보내는 주소(`FITME_MAIL_FROM`)는 그 계정 주소. 가입 · 재설정 요청 안에서 바로 보내고, 연결 · 읽기 · 쓰기 대기는 5초로 끊는다. 실패해도 요청은 성공으로 두고 [다시 보내기]로 복구한다 | [제안] 2026-12-17 (PRD F-21 · N-15) | 소규모 프로젝트라 무료 Gmail 발송 한도(하루 약 500명)로 충분하고 설정이 가장 쉽다. 팀원 개인 계정은 쓰지 않는다(키 노출 · 인수인계). 도메인을 갖게 되거나 한도를 넘으면 AWS SES 등으로 바꾼다. EC2는 25번 포트를 막으므로 587을 쓴다 |
 | LLM | **없음** | 확정 (MVP) | PRD 5장 원칙. 상황은 칩 6개, 보완은 칩만 |
 | 외부 이미지 AI | **FASHN API**(`model-create` · `tryon-v1.6` · `tryon-max`), 크레딧 선불. `fitting` 모듈의 `FittingProvider` 포트 뒤, 키가 없으면 가짜 제공자 | 쓰는 곳 확정 · 엔진 제안 | 실사 내 모델 · 입혀 보기(PRD 5-1)에만 쓴다 |
 | 테스트 | 백엔드: JUnit 5, Spring Boot Test, **Testcontainers**(PostgreSQL), Spring Modulith 테스트. 프론트: Vitest + React Testing Library(계획). E2E · 성능: **Playwright**(계획) | 제안 | 외부 API 없이 FIXTURE · 가짜 제공자로 전체 흐름을 돌린다 |
@@ -955,13 +955,13 @@ v3 → v4 차이표는 이전 판(`git show e96d4b4:docs/02-design/features/fit-
 | Method | Path | Description | 상태 | 관련 |
 |---|---|---|---|---|
 | POST | `/api/auth/signup` | 이메일 · 비밀번호 가입, 인증 메일 발송. 동의 항목 `{terms, privacy, photoAnalysis, transferFace, transferBody}`(필수 둘이 false면 400, `transfer*`는 `photoAnalysis`가 true일 때만) | 구현 · 동의 항목은 계획 | F-01, F-20 |
-| POST | `/api/auth/email/verify` | 메일 링크 토큰으로 인증 | 구현 | F-01 |
-| POST | `/api/auth/email/verify/resend` | 인증 메일 다시 보내기 | 구현 | F-01 |
+| POST | `/api/auth/email/verify` | 메일 링크 토큰으로 인증 | 구현 | F-21 |
+| POST | `/api/auth/email/verify/resend` | 인증 메일 다시 보내기 | 구현 | F-21 |
 | POST | `/api/auth/login` | 로그인(세션 쿠키 발급). 시도가 많으면 잠금 | 구현 | F-01 |
 | POST | `/api/auth/logout` | 로그아웃 | 구현 | F-01, F-16 |
-| POST | `/api/auth/password/forgot` | 비밀번호 재설정 메일 | 구현 | — |
-| GET | `/api/auth/password/reset/{token}` | 재설정 링크 확인 | 구현 | — |
-| POST | `/api/auth/password/reset` | 새 비밀번호 저장 | 구현 | — |
+| POST | `/api/auth/password/forgot` | 비밀번호 재설정 메일 | 구현 | F-21 |
+| GET | `/api/auth/password/reset/{token}` | 재설정 링크 확인 | 구현 | F-21 |
+| POST | `/api/auth/password/reset` | 새 비밀번호 저장 | 구현 | F-21 |
 
 #### 소유자 (로그인 필요)
 
@@ -1179,7 +1179,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 | ID | 화면 | 경로 (구현) | 사용 API | 관련 |
 |---|---|---|---|---|
 | entry | 첫 화면 · 코디 결과 예시 | `/`, `/example` | `POST /api/events` | F-13 |
-| — | 가입 · 메일 인증 · 로그인 · 비밀번호 재설정 | `/signup`, `/signup/verify`, `/verify`, `/login`, `/password/*` | `/api/auth/*` | F-01 |
+| — | 가입 · 메일 인증 · 로그인 · 비밀번호 재설정 | `/signup`, `/signup/verify`, `/verify`, `/login`, `/password/*` | `/api/auth/*` | F-01, F-21 |
 | H1 | 홈 | `/home` | `GET /api/me`, `GET /api/sessions`, `GET /api/me/saved-outfits`, `GET /api/me/garments` | 7-0 |
 | H2 | 내 아바타(동의 철회 · 로그아웃 · 계정 삭제 · 내 모델) | `/avatar` | `GET /api/me/avatar`, `PUT /api/me/photo-consent`, `DELETE /api/me`, `/api/fitting/*`(제안) | F-12, F-18 |
 | 1-1 · 1-4 · 1-8 · 1-10 | 아바타 만들기(얼굴 사진 · 얼굴 값 확인 · 몸 정보 · 최종 확인) | `/start`, `/avatar/new`, `/avatar/edit`(1-4부터) | `PUT /api/me/photo-consent`, `PUT /api/me/avatar`. 분석은 브라우저 | F-02, F-03, F-16 |
