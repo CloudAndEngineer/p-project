@@ -43,9 +43,9 @@ public class FittingService {
     private static final Logger log = LoggerFactory.getLogger(FittingService.class);
     /** FASHN base64 입력 한도 10MB */
     static final int MAX_INPUT_BYTES = 10 * 1024 * 1024;
-    private static final Set<String> GENDERS = Set.of("FEMALE", "MALE", "NONE");
+    private static final Set<String> GENDERS = Set.of("FEMALE", "MALE");
     private static final Set<String> BUILDS = Set.of("SLIM", "REGULAR", "VOLUME", "MUSCULAR");
-    private static final Map<String, Integer> AVERAGE_HEIGHT = Map.of("FEMALE", 161, "MALE", 175, "NONE", 168);
+    private static final Map<String, Integer> AVERAGE_HEIGHT = Map.of("FEMALE", 161, "MALE", 175);
     /** 옷 종류(garment.slot과 같은 코드) */
     private static final Set<String> CATEGORIES = Set.of("TOP", "BOTTOM", "ONEPIECE", "OUTER", "SHOES");
     /** v1.6이 입힐 수 있는 종류. 나머지(신발 · 아우터)는 Max */
@@ -541,7 +541,7 @@ public class FittingService {
             return m;
         }).optional().orElseThrow(() -> ApiException.conflict("AVATAR_REQUIRED", "먼저 아바타를 만들어 주세요"));
         String gender = pickStr(body, saved, "gender");
-        if (gender == null || !GENDERS.contains(gender)) gender = "NONE";
+        if (gender == null || !GENDERS.contains(gender)) throw ApiException.fields(Map.of("gender", "REQUIRED"));
         Integer height = Body.integer(body, "heightCm");
         if (height == null && saved.get("heightCm") instanceof Integer h) height = h;
         if (height == null) height = AVERAGE_HEIGHT.get(gender);

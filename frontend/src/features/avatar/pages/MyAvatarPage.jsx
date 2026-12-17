@@ -15,7 +15,7 @@ import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
-import { draftFromAvatar, effectiveHeight } from '../model/draft.js'
+import { draftFromAvatar, heightText } from '../model/draft.js'
 import { BONE_TYPES, BUILD_LEVELS, GLASSES, HAIR_COLORS, HAIR_LENGTHS, labelOf, MORE_HAIR_COLORS, PERSONAL_COLORS, SKIN_TONES } from '../model/options.js'
 import { usePersonModel } from '../model/usePersonModel.js'
 import styles from './MyAvatarPage.module.css'
@@ -35,7 +35,7 @@ const ROWS = [
   { key: 'hairLength', label: '머리 길이', text: (v) => labelOf(HAIR_LENGTHS, v.hairLength) || '기본 길이' },
   { key: 'hairColor', label: '머리색', text: (v) => labelOf([...HAIR_COLORS, ...MORE_HAIR_COLORS], v.hairColor) },
   { key: 'glasses', label: '안경', text: (v) => labelOf(GLASSES, v.glasses) },
-  { key: 'heightCm', label: '키', text: (v) => `${effectiveHeight(v)}cm` },
+  { key: 'heightCm', label: '키', text: heightText },
   { key: 'buildLevel', label: '체격', text: (v) => labelOf(BUILD_LEVELS, v.buildLevel) },
   { key: 'boneType', label: '체형', text: (v) => labelOf(BONE_TYPES, v.boneType) },
 ]

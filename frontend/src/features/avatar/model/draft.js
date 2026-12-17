@@ -108,10 +108,12 @@ export function sourceOf(draft, key) {
 // 분석값을 바꾸지 않고 그대로 다시 고른 경우("맞아요"). 저장 코드는 EDITED로 같고 배지 문구만 다르다.
 export const isConfirmed = (draft, key) => Boolean(draft.touched[key]) && key in draft.ai && draft.values[key] === draft.ai[key]
 
-export const effectiveHeight = (v) => v.heightCm ?? AVERAGE_HEIGHT[v.gender] ?? AVERAGE_HEIGHT.NONE
+// 키: 직접 고친 값, 없으면 성별 평균. 성별도 없으면 null(아직 정할 수 없음)
+export const effectiveHeight = (v) => v.heightCm ?? AVERAGE_HEIGHT[v.gender] ?? null
+export const heightText = (v) => (effectiveHeight(v) ? `${effectiveHeight(v)}cm` : '미입력')
 
 // 예전 버전이 이 기기에 남긴 값 중 지금 쓰지 않는 칸(얼굴형 등)은 버린다
-// 예전 이어 하기 값의 "입력하지 않음"(NONE)은 아직 안 고른 것으로 본다
+// 여성 · 남성이 아닌 성별 값은 아직 안 고른 것으로 본다
 const withGender = (v) => ({ ...v, gender: isGender(v.gender) ? v.gender : null })
 const pickKnown = (v) => Object.fromEntries(Object.keys(DEFAULT_VALUES).map((k) => [k, v[k]]))
 

@@ -4,7 +4,7 @@ import { Spacer } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useSampleModel } from '../../../shared/renderer/usePersonImage.js'
 import { SampleModelPicker } from '../../../shared/ui/SampleModelPicker.jsx'
-import { effectiveHeight } from '../model/draft.js'
+import { heightText } from '../model/draft.js'
 import { BANGS, BONE_TYPES, BUILD_LEVELS, GENDERS, GLASSES, HAIR_COLORS, HAIR_LENGTHS, MORE_HAIR_COLORS, SKIN_TONES, labelOf } from '../model/options.js'
 import { Progress, StepHead, ValueBadge } from './parts.jsx'
 import styles from './avatar.module.css'
@@ -18,7 +18,7 @@ const FACE_ROWS = [
 ]
 const BODY_ROWS = [
   ['gender', '성별', (v) => labelOf(GENDERS, v.gender)],
-  ['heightCm', '키', (v) => `${effectiveHeight(v)}cm`],
+  ['heightCm', '키', heightText],
   ['buildLevel', '체격', (v) => labelOf(BUILD_LEVELS, v.buildLevel)],
   ['boneType', '체형', (v) => labelOf(BONE_TYPES, v.boneType)],
 ]

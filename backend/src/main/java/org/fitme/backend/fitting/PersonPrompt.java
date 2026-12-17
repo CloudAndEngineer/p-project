@@ -17,8 +17,7 @@ final class PersonPrompt {
 
     private static final Map<String, String> GENDER = Map.of(
             "FEMALE", "Korean woman in her twenties",
-            "MALE", "Korean man in his twenties",
-            "NONE", "Korean person in their twenties with an androgynous look");
+            "MALE", "Korean man in his twenties");
     private static final Map<String, String> BUILD = Map.of(
             "SLIM", "slim build", "REGULAR", "average build",
             "VOLUME", "curvy, slightly plus-size build", "MUSCULAR", "athletic, muscular build");
@@ -50,12 +49,8 @@ final class PersonPrompt {
     }
 
     static String build(Values v) {
-        String gender = pick(GENDER, v.gender(), GENDER.get("NONE"));
-        String defaultLength = switch (v.gender() == null ? "NONE" : v.gender()) {
-            case "FEMALE" -> "SHOULDER";
-            case "MALE" -> "ABOVE_EAR";
-            default -> "CHIN";
-        };
+        String gender = GENDER.get(v.gender());
+        String defaultLength = "MALE".equals(v.gender()) ? "ABOVE_EAR" : "SHOULDER";
         String hair = pick(HAIR_COLOR, v.hairColor(), "black") + " " + pick(HAIR_LENGTH, v.hairLength(), HAIR_LENGTH.get(defaultLength))
                 + (v.bangs() != null && BANGS.containsKey(v.bangs()) ? " " + BANGS.get(v.bangs()) : "");
         return Stream.of(

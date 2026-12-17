@@ -504,7 +504,7 @@ sequenceDiagram
     API-->>FE: 200 완료
 ```
 
-설명문은 성별·키·체격·피부톤·머리·골격 등 확인된 값으로 만든다. 미입력 성별은 중립이다. 사용자가 입력한 키는 대략적인 비율 힌트로 쓰이며 결과의 실제 키·체형을 보장하지 않는다. 사진 분석 동의 거부·5회 실패 시 기본값을 편집하고 설명문만 보내 생성한다.
+설명문은 성별·키·체격·피부톤·머리·골격 등 확인된 값으로 만든다. 사용자가 입력한 키는 대략적인 비율 힌트로 쓰이며 결과의 실제 키·체형을 보장하지 않는다. 사진 분석 동의 거부·5회 실패 시 기본값을 편집하고 설명문만 보내 생성한다.
 
 #### 2.4-6. 입혀 보기 (PRD 5-1, F-19)
 
@@ -625,7 +625,7 @@ erDiagram
     }
     AVATAR {
         uuid user_id PK, FK "계정당 1개"
-        text gender "FEMALE MALE NONE"
+        text gender "FEMALE MALE"
         text skin_tone "SHADE_13 ~ SHADE_25, UNKNOWN"
         text personal_color "4계절, UNKNOWN"
         text glasses "NONE 포함"
@@ -1118,7 +1118,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 
 #### `POST /api/fitting/person-models` (F-18)
 
-**Request**: 확인된 값과 선택 동의한 이미지 참조를 전송한다. `{ "gender":"NONE", "heightCm":168, "buildLevel":"REGULAR", "imageReference":"data:image/jpeg;base64,…", "faceReference":"data:image/jpeg;base64,…" }`. 참조는 각각 선택이다.
+**Request**: 확인된 값과 선택 동의한 이미지 참조를 전송한다. `{ "gender":"FEMALE", "heightCm":161, "buildLevel":"REGULAR", "imageReference":"data:image/jpeg;base64,…", "faceReference":"data:image/jpeg;base64,…" }`. 참조는 각각 선택이다.
 
 ```json
 { "jobId": "8f0c…", "kind": "PERSON_MODEL", "status": "RUNNING", "provider": "fashn",
@@ -1379,7 +1379,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | 전신만 외부 전송 동의 | 설명문 + `image_reference`, 얼굴 참조 없음 |
 | 얼굴·전신 모두 동의 | 설명문 + 두 참조 이미지 |
 | 둘 다 사진 있으나 한 장만 동의 | 동의한 한 장만 포함 |
-| 성별 미입력·키 입력 | 성별 중립, 입력 키 설명문·추천에 반영 |
+| 키 입력 | 입력 키를 설명문·추천에 반영 |
 | 미동의 참조 사진 | 네트워크 요청에 미동의 사진이 없어야 함 |
 
 ### 8.4 경계값 · 결정성 (추천 엔진 단위)

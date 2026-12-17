@@ -66,8 +66,8 @@ export const GENDERS = [
   { code: 'FEMALE', label: '여성' },
   { code: 'MALE', label: '남성' },
 ]
-// NONE: 아직 고르지 않았을 때(또는 예전에 "입력하지 않음"으로 저장한 아바타) 키 칸에 보일 평균
-export const AVERAGE_HEIGHT = { FEMALE: 161, MALE: 175, NONE: 168 }
+// 성별을 고르면 그 성별의 평균 키를 기본값으로 쓴다(20대 초반)
+export const AVERAGE_HEIGHT = { FEMALE: 161, MALE: 175 }
 export const isGender = (v) => v === 'FEMALE' || v === 'MALE'
 
 export const BUILD_LEVELS = [
