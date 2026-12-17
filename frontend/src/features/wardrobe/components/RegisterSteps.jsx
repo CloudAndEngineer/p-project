@@ -437,8 +437,11 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
   const seasons = SEASONS.filter((s) => item.seasons.includes(s.code)).map((s) => s.label).join('·')
   const typeAsked = questions.some((q) => q.key === 'type' && q.answered)
   const reply = (key, value, q) => {
-    logEvent('garment_attr_confirmed', { attr: key, ai: q.options[0][0], user: value })
-    onChange(answer(item, key, value))
+    const k = q.answerKey ?? key
+    logEvent('garment_attr_confirmed', { attr: k, ai: q.options[0][0], user: value })
+    onChange(answer(item, k, value))
+    // 꼭 고르는 종류를 고르면 질문 칸을 닫고 바로 전체 속성(수정) 칸을 연다
+    if (k === 'type' && q.required) setOpen(true)
   }
   return (
     <div className={cx(styles.item, needs && styles.itemNeeds, item.saveFailed && styles.itemFailed)}>
@@ -481,7 +484,7 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
             <span className={cx(styles.badge, q.required ? styles.badgeWarn : styles.badgeCheck)}>{q.required ? '꼭 골라 주세요' : '확인 필요'}</span>
             {q.text}
           </span>
-          {ASK_REASON[q.key] && <span className={styles.reason}>{ASK_REASON[q.key]}</span>}
+          {ASK_REASON[q.key] && <span className={styles.reason}>{q.step === 'slot' ? '분류를 고르면 그 안의 종류를 골라요' : ASK_REASON[q.key]}</span>}
           <div className={styles.chips}>
             {q.options.map(([code, label]) => (
               <button key={code} type="button" className={cx(styles.chip, styles.chipSmall)} onClick={() => reply(q.key, code, q)}>
@@ -489,6 +492,11 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
               </button>
             ))}
           </div>
+          {q.step === 'type' && q.required && (
+            <button type="button" className={styles.slotBack} onClick={() => onChange(answer(item, 'slot', null))}>
+              ← 분류 다시 고르기
+            </button>
+          )}
         </div>
       ))}
       {unknown.length > 0 && !open && !saved && (

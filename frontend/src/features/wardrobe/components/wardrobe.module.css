@@ -1941,3 +1941,16 @@
   --button-hover: #fdecea;
   --button-pressed: #f9d6d2;
 }
+
+/* 꼭 고르는 종류 ② 단계: ① 분류로 돌아가기 */
+.slotBack {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink-muted);
+  font-size: var(--type-caption);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

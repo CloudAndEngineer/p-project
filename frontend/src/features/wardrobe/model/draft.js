@@ -146,7 +146,12 @@ export function questionsOf(item) {
       const required = !guess || (item.typeConf ?? 0) < UNSURE
       const slotName = SLOTS.find((s) => s.code === item.slot)?.label
       if (required) {
-        return { key, required, answered: answeredOf(item, key), text: slotName ? `어떤 ${slotName}인가요?` : '어떤 옷인가요?', options: pool.map((t) => [t.code, t.label]) }
+        // 꼭 고르는 종류는 두 단계: ① 분류(상의 · 하의 · 아우터 · 원피스 · 신발) → ② 그 분류의 종류.
+        // 사진에서 몸 구간을 찾았으면 ②부터 보여 주고, [분류 다시 고르기]로 ①로 돌아갈 수 있다.
+        if (!item.slot) {
+          return { key, step: 'slot', answerKey: 'slot', required, answered: answeredOf(item, key), text: '어떤 옷인가요?', options: SLOTS.map((s) => [s.code, s.label]) }
+        }
+        return { key, step: 'type', required, answered: answeredOf(item, key), text: `어떤 ${slotName}인가요?`, options: pool.map((t) => [t.code, t.label]) }
       }
       const alts = pool.filter((t) => t.code !== guess).slice(0, 2)
       return { key, required, answered: answeredOf(item, key), text: `${typeLabel(guess)} 맞나요?`, options: [[guess, typeLabel(guess)], ...alts.map((t) => [t.code, t.label]), ['UNKNOWN', '잘 모르겠어요']] }
@@ -202,6 +207,8 @@ export function drawnAttrs(item) {
 }
 
 export function answer(item, key, value) {
+  // 종류 고르기 ① 분류. null이면 분류를 다시 고른다
+  if (key === 'slot') return { ...item, slot: value, type: null, typeUser: false }
   if (key === 'type') {
     if (value === 'UNKNOWN') return { ...item, typeConf: Math.max(item.typeConf ?? 0, UNSURE), typeUser: true }
     const t = typeOf(value)
