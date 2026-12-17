@@ -208,6 +208,7 @@ export function FindStep({ photo, index, total, items, strip, onToggle, onTap, o
           </div>
           {toolError && <span className={styles.error} role="alert">{toolError}</span>}
           {r.excluded > 0 && <span className={styles.note}>👜 가방 · 모자 · 액세서리는 옷장에 넣지 않아요</span>}
+          {items.some((i) => i.slot === 'TOP') && <span className={styles.note}>겉옷을 걸친 사진은 안의 옷과 함께 잘려요. 아우터는 벗어서 따로 찍어 주세요</span>}
           {items.some((i) => i.tooSmall) && <span className={styles.note}>너무 작게 나온 옷은 넣을 수 없어요. 그 옷만 가까이 찍어 주세요</span>}
         </div>
       )}
