@@ -331,7 +331,12 @@ export function duplicateOf(item, list) {
   return best
 }
 
-export const garmentTitle = (g) => `${g.color?.name ?? g.colorName ?? ''} ${typeLabel(g.type)}`.trim()
+// 청바지의 기본 색(청바지색)은 종류 이름과 겹치므로 "청바지"로만 부른다(2026-12-17). 색 이름 자체는 바꾸지 않는다
+export const garmentTitle = (g) => {
+  const color = g.color?.name ?? g.colorName ?? ''
+  if (g.type === 'DENIM' && color === '청바지색') return typeLabel(g.type)
+  return `${color} ${typeLabel(g.type)}`.trim()
+}
 
 // 옷장 카드 아래 속성 한 줄
 export function attrLineOf(g) {

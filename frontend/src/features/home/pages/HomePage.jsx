@@ -98,11 +98,13 @@ export default function HomePage() {
   const closedPolls = closedPollsOf(sessions.data?.items, now)
   const closedPoll = closedPolls[0]
 
-  const savedItems = (saved.data?.items ?? []).slice(0, SAVED_MAX)
+  // 저장한 코디: 최근 2개 + 전체 보기. 한 개도 없으면 섹션을 두지 않는다(빈 안내 문구 없음)
+  const savedAll = saved.data?.items ?? []
+  const savedItems = savedAll.slice(0, SAVED_MAX)
   let savedList
   if (saved.isPending) savedList = <div className={styles.state} role="status"><Spinner /></div>
   else if (saved.isError) savedList = <p className={styles.state} role="alert">저장한 코디를 불러오지 못했어요.</p>
-  else if (!savedItems.length) savedList = <p className={styles.state}>코디 결과에서 [이 코디 저장]을 누르면 여기에 보여요</p>
+  else if (!savedItems.length) savedList = null
   else {
     savedList = (
       <ul className={styles.list}>
@@ -130,7 +132,7 @@ export default function HomePage() {
       </div>
       <div className={styles.hello}>
         {nickname && <span className={styles.name}>{nickname}님, 안녕하세요</span>}
-        <h1 className={styles.title}>오늘 뭐 입을까?</h1>
+        <h1 className={styles.title}>어떤 코디가 좋을까요?</h1>
       </div>
 
       {closedPoll && (
@@ -162,10 +164,17 @@ export default function HomePage() {
         {action?.desc && <p className={styles.actionHint}>{action.desc}</p>}
       </div>
 
+      {savedList !== null && (
       <section className={styles.section} aria-labelledby="home-saved">
         <h2 id="home-saved" className={styles.sectionH}>저장한 코디</h2>
         {savedList}
+        {savedAll.length > 0 && (
+          <button type="button" className={styles.morePolls} onClick={() => navigate('/closet?tab=saved')}>
+            저장한 코디 {savedAll.length}개 전체 보기 ›
+          </button>
+        )}
       </section>
+      )}
 
       {/* 옷장과 구매 고민 입구 */}
       <div className={styles.entries}>

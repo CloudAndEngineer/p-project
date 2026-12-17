@@ -121,7 +121,7 @@ export function nearestCell(hex) {
 // 소매 · 카라 · 여밈 · 무늬 · 프린트 · 소재는 점수에 쓰지 않아 없앴다. 소매는 종류(반팔 티 · 긴팔 티)로 나뉜다.
 export const ATTRS = {
   neck: { label: '넥라인', options: [['ROUND', '라운드넥'], ['V', '브이넥'], ['TURTLE', '터틀넥'], ['BOAT', '보트넥']] },
-  length: { label: '기장', options: [['REGULAR', '기본'], ['CROP', '크롭'], ['LONG', '롱'], ['MINI', '미니'], ['KNEE', '무릎'], ['MIDI', '미디'], ['ANKLE', '발목'], ['FLOOR', '바닥']] },
+  length: { label: '기장', options: [['REGULAR', '기본'], ['CROP', '크롭'], ['LONG', '롱'], ['MINI', '미니'], ['KNEE', '무릎'], ['MIDI', '미디']] },
   fit: { label: '핏', options: [['REGULAR', '레귤러'], ['SLIM', '슬림'], ['OVER', '오버'], ['WIDE', '와이드']] },
   rise: { label: '허리 높이', options: [['MID', '기본'], ['HIGH', '하이웨이스트'], ['LOW', '로우라이즈']] },
 }
@@ -129,7 +129,7 @@ export const ATTRS = {
 // 종류마다 쓰는 속성과 고를 수 있는 값. 값 목록이 없으면 ATTRS 전체. 여기 없는 종류는 속성이 없다.
 // 슬림 팬츠는 종류가 아니라 DENIM · SLACKS의 핏 SLIM이다. 스커트 · 원피스 길이는 종류가 정하므로 속성에서 뺐다.
 const TOP_BASE = { neck: null, length: ['REGULAR', 'CROP', 'LONG'] }
-const PANTS = { length: ['ANKLE', 'FLOOR'], fit: ['REGULAR', 'SLIM', 'WIDE'], rise: null }
+const PANTS = { length: null, fit: ['REGULAR', 'SLIM', 'WIDE'], rise: null }
 const ATTRS_BY_TYPE = {
   TEE: TOP_BASE,
   LONGTEE: TOP_BASE,

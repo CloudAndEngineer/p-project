@@ -376,7 +376,6 @@ function chipRules(chip, f, buildLevel, boneType) {
     if (['LONG_SKIRT', 'SHORT_SKIRT'].includes(f.bottom?.type) || f.bottom?.attrs?.fit === 'WIDE') plus.push('볼륨 있는 하의')
     if (f.shoes?.type === 'BOOTS') plus.push('부츠 레이어드')
   } else if (chip === 'CALF:SLIMMER') {
-    if (f.bottom?.attrs?.length === 'FLOOR') plus.push('발목 근처까지 오는 기장')
     if (f.shoes?.type === 'BOOTS') plus.push('부츠')
   } else if (chip === 'WAIST:WAISTLINE') {
     if (f.outer?.type === 'COAT') plus.push('코트(허리끈 여부는 확인 전)')
@@ -463,14 +462,10 @@ function runEngine(ctx, excludedIds) {
         if (r.plus.length) chipHits.push({ chip: c, plus: r.plus })
       }
     }
-    const lower = f.bottom ?? f.onepiece
-    if (ctx.heightCm != null && ctx.heightCm < 160 && lower?.attrs?.length === 'FLOOR') p4 -= 1
-    if (ctx.heightCm != null && ctx.heightCm >= 180 && lower?.attrs?.length === 'SHORT') p4 -= 1
     p4 = Math.max(0, Math.min(20, p4))
-    // P5 새 옷 10
+    // 새로 넣은 옷은 점수에 넣지 않는다(2026-12-17, 설명 줄에만 쓴다)
     const fresh = items.find((g) => isNew(g, now))
-    const p5 = fresh ? 10 : 6
-    return { items, score: p1 + p2 + color.score + p4 + p5, p2, p3: color.score, color, chipHits, fresh }
+    return { items, score: p1 + p2 + color.score + p4, p2, p3: color.score, color, chipHits, fresh }
   })
   const idsKey = (s) => SLOT_ORDER.map((slot) => s.items.find((g) => g.slot === slot)?.garmentId ?? 0)
   const cmpIds = (x, y) => x.reduce((r, v, i) => r || v - y[i], 0)

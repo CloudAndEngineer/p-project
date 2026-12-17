@@ -197,7 +197,7 @@ public final class Catalog {
     // 하의: 기장 · 핏 · 허리 높이. 소매 · 카라 · 여밈 · 무늬 · 프린트 · 소재는 없앴다(V4 마이그레이션에서 컬럼 삭제).
     static {
         ATTRS.put("neck", List.of("ROUND", "V", "TURTLE", "BOAT"));
-        ATTRS.put("length", List.of("REGULAR", "CROP", "LONG", "MINI", "KNEE", "MIDI", "ANKLE", "FLOOR"));
+        ATTRS.put("length", List.of("REGULAR", "CROP", "LONG", "MINI", "KNEE", "MIDI"));
         ATTRS.put("fit", List.of("REGULAR", "SLIM", "OVER", "WIDE"));
         ATTRS.put("rise", List.of("MID", "HIGH", "LOW"));
         ATTR_COLUMNS.put("neck", "neckline");
@@ -221,7 +221,7 @@ public final class Catalog {
     // 슬림 팬츠는 종류가 아니라 DENIM · SLACKS의 핏 값 SLIM이다(2026-12-17). 스커트 · 원피스 길이는 종류가 정하므로 속성에서 뺐다.
     static {
         var topBase = spec("neck", null, "length", v("REGULAR", "CROP", "LONG"));
-        var pants = spec("length", v("ANKLE", "FLOOR"), "fit", v("REGULAR", "SLIM", "WIDE"), "rise", null);
+        var pants = spec("length", null, "fit", v("REGULAR", "SLIM", "WIDE"), "rise", null);
         ATTRS_BY_TYPE.put("TEE", topBase);
         ATTRS_BY_TYPE.put("LONGTEE", topBase);
         ATTRS_BY_TYPE.put("SHORT_SHIRT", spec("length", v("REGULAR", "CROP", "LONG")));

@@ -164,9 +164,18 @@ export default function MyAvatarPage() {
           </span>
           <span className={styles.rowEnd}>
             <span className={`${styles.state} ${agreed ? styles.stateOn : ''}`}>{agreed ? '✓ 동의함' : '동의 안 함'}</span>
-            {agreed && (
+            {agreed ? (
               <button type="button" className={`${styles.state} ${styles.stateButton}`} onClick={() => setAsk('consent')}>
                 철회
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={`${styles.state} ${styles.stateButton}`}
+                disabled={consent.isPending}
+                onClick={() => consent.mutate(true, { onSuccess: () => toast('사진 분석에 동의했어요'), onError: () => toast('동의하지 못했어요. 다시 시도해 주세요') })}
+              >
+                동의하기
               </button>
             )}
           </span>

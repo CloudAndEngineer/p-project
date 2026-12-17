@@ -20,7 +20,7 @@ import org.fitme.backend.weather.WeatherService;
 
 /**
  * 코디 추천 규칙 엔진(recommendation.md 2장). 가짜 API(mockGarments.js recommendForSession)와 같은 규칙을 서버로 옮겼다:
- * 경우 A · B · C와 기온 구간표(2-1), 빼기 X1~X5(5-1), 100점 점수 P1~P5 근사(5-2 · 5-3),
+ * 경우 A · B · C와 기온 구간표(2-1), 빼기 X1~X5(5-1), 점수 P1~P4 근사(P5 새 옷 점수는 2026-12-17에 뺌)(5-2 · 5-3),
  * 서로 2자리 이상 다른 최대 3개(5-4), 챙기세요(2-1), 이번엔 빼기(2-2). 후보는 내 옷만(9-1). 점수 값은 예시값이다.
  * 옷은 화면 모양(GarmentStore.view)의 Map으로 받는다.
  */
@@ -182,7 +182,6 @@ public final class Engine {
                 if ("BOOTS".equals(s(f.shoes, "type"))) plus.add("부츠 레이어드");
             }
             case "CALF:SLIMMER" -> {
-                if ("FLOOR".equals(attr(f.bottom, "length"))) plus.add("발목 근처까지 오는 기장");
                 if ("BOOTS".equals(s(f.shoes, "type"))) plus.add("부츠");
             }
             case "WAIST:WAISTLINE" -> {
@@ -326,11 +325,10 @@ public final class Engine {
                     if (!r.plus().isEmpty()) chipHits.add(Map.entry(c, r.plus()));
                 }
             }
-            p4 = Math.max(0, Math.min(20, p4 + heightFitAdjustment(f.bottom, f.onepiece, ctx.heightCm())));
-            // P5 새 옷 10
+            p4 = Math.max(0, Math.min(20, p4));
+            // 새로 넣은 옷은 점수에 넣지 않는다(2026-12-17). 설명 줄("새로 넣은 …")에만 쓴다
             Map<String, Object> fresh = items.stream().filter(g -> isNew(g, ctx.now())).findFirst().orElse(null);
-            double p5 = fresh != null ? 10 : 6;
-            scored.add(new Scored(items, p1 + p2 + color.score() + p4 + p5, p2, color.score(), color, chipHits, fresh));
+            scored.add(new Scored(items, p1 + p2 + color.score() + p4, p2, color.score(), color, chipHits, fresh));
         }
         scored.sort(Comparator.comparingDouble((Scored x) -> -x.score())
                 .thenComparingDouble(x -> -x.p2())
@@ -348,16 +346,6 @@ public final class Engine {
         return new Run(chosen, dropped, noOuter, !rainBoots.isEmpty(), sit);
     }
 
-    // Height is an approximate fit signal only: avoid floor-length hems for shorter users and very short hems for taller users.
-    // Missing garment length metadata is ignored; user-selected leg-length chips remain the stronger signal.
-    private static int heightFitAdjustment(Map<String, Object> bottom, Map<String, Object> onepiece, Integer heightCm) {
-        if (heightCm == null) return 0;
-        Map<String, Object> lower = bottom != null ? bottom : onepiece;
-        String length = attr(lower, "length");
-        if (heightCm < 160 && "FLOOR".equals(length)) return -1;
-        if (heightCm >= 180 && "SHORT".equals(length)) return -1;
-        return 0;
-    }
 
     static long[] idsKey(Scored x) {
         long[] k = new long[Catalog.SLOT_ORDER.size()];
