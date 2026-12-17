@@ -2461,3 +2461,16 @@ ul.fbList .fbItem + .fbItem {
 .excludedChips li {
   border: 1px solid #d9d9d9;
 }
+
+/* 입혀 본 사진 공개 동의(투표 준비, 2026-12-17) */
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.check input {
+  margin-top: 4px;
+  flex: none;
+}

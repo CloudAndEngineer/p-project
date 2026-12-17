@@ -239,6 +239,26 @@ public class FittingService {
         return v;
     }
 
+    /**
+     * 공유 투표용(2026-12-17): 이 코디(옷 ID 목록)를 내 모델에 입힌 완료 사진의 키. 없으면 empty.
+     * 입혀 보기를 하지 않은 코디는 empty이고, 화면은 옷과 아바타를 따로 보인다.
+     */
+    public Optional<String> outfitTryOnKey(UUID userId, List<Long> garmentIds) {
+        if (garmentIds == null || garmentIds.isEmpty()) return Optional.empty();
+        String key = outfitKey(outfitItems(userId, garmentIds));
+        return jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ? AND source = 'GENERATED'")
+                .param(userId).query(String.class).optional()
+                .flatMap(model -> jdbc.sql("""
+                        SELECT result_key FROM ai_job
+                        WHERE user_id = ? AND kind = 'TRY_ON' AND outfit_key = ? AND model_key = ? AND status = 'SUCCEEDED' AND result_key IS NOT NULL
+                        ORDER BY created_at DESC LIMIT 1
+                        """).params(userId, key, model).query(String.class).optional());
+    }
+
+    public byte[] readImage(String key) {
+        return images.read(key);
+    }
+
     record OutfitItem(long garmentId, String imageKey, String slot) {}
 
     /** 내 옷인지, 슬롯을 아는지, 슬롯마다 한 벌인지 본다 */

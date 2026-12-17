@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.fitme.backend.fitting.FittingService;
 import org.fitme.backend.session.SessionStore;
 import org.fitme.backend.wardrobe.Catalog;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -26,7 +27,7 @@ public class PollStore {
     public static final int NOTES_PER_VOTER = 3;
 
     public record Poll(long pollId, UUID sessionId, UUID owner, String ownerNickname, UUID shareToken, String question,
-            String status, OffsetDateTime createdAt, OffsetDateTime closesAt, OffsetDateTime closedAt) {}
+            String status, OffsetDateTime createdAt, OffsetDateTime closesAt, OffsetDateTime closedAt, boolean showTryOn) {}
 
     record Candidate(String letter, long outfitId, int rankOrder) {}
 
@@ -36,16 +37,33 @@ public class PollStore {
 
     private static final String SELECT = """
             SELECT p.poll_id, p.session_id, s.owner_user_id AS owner, u.display_name AS owner_nickname, s.share_token, p.question,
-                   p.status, p.created_at, p.closes_at, p.closed_at
+                   p.status, p.created_at, p.closes_at, p.closed_at, p.show_tryon
             FROM poll p JOIN style_session s ON s.session_id = p.session_id JOIN app_user u ON u.user_id = s.owner_user_id
             """;
 
     private final JdbcClient jdbc;
     private final SessionStore sessions;
+    private final FittingService fitting;
 
-    public PollStore(JdbcClient jdbc, SessionStore sessions) {
+    public PollStore(JdbcClient jdbc, SessionStore sessions, FittingService fitting) {
         this.jdbc = jdbc;
         this.sessions = sessions;
+        this.fitting = fitting;
+    }
+
+    /** 후보 코디를 주인 모델에 입힌 사진의 키(없으면 empty). 공유 화면은 이 사진이 있는 후보만 입은 아바타로 보인다(2026-12-17). */
+    public Optional<String> tryOnKey(Poll p, String letter) {
+        if (!p.showTryOn()) return Optional.empty();
+        return candidates(p.pollId()).stream().filter(c -> c.letter().equals(letter)).findFirst()
+                .flatMap(c -> fitting.outfitTryOnKey(p.owner(), garmentIdsOf(p.owner(), c.outfitId())));
+    }
+
+    public byte[] readImage(String key) {
+        return fitting.readImage(key);
+    }
+
+    private List<Long> garmentIdsOf(UUID owner, long outfitId) {
+        return sessions.outfitItems(owner, outfitId).stream().map(m -> (Long) m.get("garmentId")).toList();
     }
 
     /** 마감 시각이 지난 투표를 닫는다(자동 마감). 읽기 전과 1분마다 */
@@ -81,10 +99,10 @@ public class PollStore {
         }).orElse(null);
     }
 
-    public long create(UUID sessionId, String question, OffsetDateTime closesAt, List<Long> outfitIds) {
+    public long create(UUID sessionId, String question, OffsetDateTime closesAt, List<Long> outfitIds, boolean showTryOn) {
         jdbc.sql("UPDATE style_session SET share_token = coalesce(share_token, ?) WHERE session_id = ?").params(UUID.randomUUID(), sessionId).update();
-        long id = jdbc.sql("INSERT INTO poll (session_id, question, closes_at) VALUES (?, ?, ?) RETURNING poll_id")
-                .params(sessionId, question, closesAt).query(Long.class).single();
+        long id = jdbc.sql("INSERT INTO poll (session_id, question, closes_at, show_tryon) VALUES (?, ?, ?, ?) RETURNING poll_id")
+                .params(sessionId, question, closesAt, showTryOn).query(Long.class).single();
         for (int i = 0; i < outfitIds.size(); i++)
             jdbc.sql("INSERT INTO poll_candidate (poll_id, letter, outfit_id) VALUES (?, ?, ?)").params(id, "ABC".substring(i, i + 1), outfitIds.get(i)).update();
         return id;
@@ -150,6 +168,8 @@ public class PollStore {
                 v.put("garments", items);
             }
             v.put("outfit", Catalog.outfitOf(items));
+            boolean dressed = !owner && p.showTryOn() && fitting.outfitTryOnKey(p.owner(), garmentIdsOf(p.owner(), c.outfitId())).isPresent();
+            v.put("tryOnImageUrl", dressed ? "/api/share/" + p.shareToken() + "/polls/" + p.pollId() + "/candidates/" + c.letter() + "/image" : null);
             list.add(v);
         }
         return list;

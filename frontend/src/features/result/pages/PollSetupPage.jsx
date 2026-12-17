@@ -48,6 +48,7 @@ export default function PollSetupPage() {
   const [notice, setNotice] = useState(null) // 처음 공유 안내를 보여 주는 중이면 열 투표 내용
   const [question, setQuestion] = useState(null) // null이면 상황 기본 질문
   const [deadlineKey, setDeadlineKey] = useState('3h')
+  const [showTryOn, setShowTryOn] = useState(false) // 입혀 본 사진을 친구에게 보일지(기본 아니오, 2026-12-17)
   const [custom, setCustom] = useState(() => ({ date: ymd(Date.now() + DAY), time: '09:00' }))
   const [now, setNow] = useState(() => Date.now())
   const [calendarOpen, setCalendarOpen] = useState(false)
@@ -209,7 +210,7 @@ export default function PollSetupPage() {
     const dl = deadlineOf(deadlineKey, custom, t)
     setNow(t)
     if (open.isPending || !canOpen || dl === null || dl <= t) return
-    requestOpen({ body: { fitIds: picked, question: qTrim, closesAt: new Date(dl).toISOString() }, closeMode: deadlineKey, defaults: qTrim === qDefault && deadlineKey === '3h' })
+    requestOpen({ body: { fitIds: picked, question: qTrim, closesAt: new Date(dl).toISOString(), showTryOn }, closeMode: deadlineKey, defaults: qTrim === qDefault && deadlineKey === '3h' && !showTryOn })
   }
 
   return (
@@ -217,6 +218,11 @@ export default function PollSetupPage() {
       <TitleRow onBack={() => setStep('pick')} backLabel="후보 고르기로">
         투표 준비
       </TitleRow>
+
+      <label className={styles.check}>
+        <input type="checkbox" checked={showTryOn} onChange={(e) => setShowTryOn(e.target.checked)} />
+        <span>입혀 본 사진을 친구에게 보여 줄까요? (켜면 입혀 본 코디는 옷을 입은 아바타 사진으로 보이고, 안 켜면 옷과 아바타를 따로 보여요)</span>
+      </label>
 
       <div className={styles.field}>
         <div className={styles.fieldHead}>
