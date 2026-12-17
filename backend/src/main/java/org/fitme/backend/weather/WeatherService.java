@@ -126,7 +126,8 @@ public class WeatherService {
         try {
             var uri = UriComponentsBuilder.fromUriString(cfg.forecastUrl())
                     .queryParam("latitude", at[0]).queryParam("longitude", at[1])
-                    .queryParam("daily", "temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum")
+                    .queryParam("daily", "temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum")
+                    .queryParam("hourly", "precipitation")
                     .queryParam("timezone", "Asia/Seoul")
                     .queryParam("start_date", date).queryParam("end_date", date)
                     .build().toUri();
@@ -141,10 +142,11 @@ public class WeatherService {
             w.put("minC", round1(min));
             w.put("maxC", round1(max));
             Double prob = first(daily, "precipitation_probability_max");
-            Double mm = first(daily, "precipitation_sum");
+            Double peak = peakHourly(res);
             Double snow = first(daily, "snowfall_sum");
             w.put("precipitationProbability", prob == null ? null : (int) Math.round(prob));
-            w.put("precipitationMm", mm == null ? null : round1(mm));
+            // 하루 중 가장 많이 내린 시간의 강수량(mm/h). 기상청 시간당 구간(약한 비 1mm/h · 강한 비 15mm/h)과 맞춘다
+            w.put("precipitationMm", peak == null ? null : round1(peak));
             w.put("snowfallCm", snow == null ? 0 : round1(snow));
             w.put("attribution", ATTRIBUTION);
             forecastCache.put(key, new CacheEntry(w, System.currentTimeMillis()));
@@ -153,6 +155,17 @@ public class WeatherService {
             log.info("예보를 받지 못했어요: {} {} ({})", region, date, e.getMessage());
             return null;
         }
+    }
+
+    /** hourly.precipitation(시간당 mm) 중 가장 큰 값. 값이 없으면 null */
+    @SuppressWarnings("unchecked")
+    private static Double peakHourly(Map<String, Object> res) {
+        if (res == null || !(res.get("hourly") instanceof Map<?, ?> h) || !(((Map<String, Object>) h).get("precipitation") instanceof List<?> l)) return null;
+        Double peak = null;
+        for (Object o : l) {
+            if (o instanceof Number n && (peak == null || n.doubleValue() > peak)) peak = n.doubleValue();
+        }
+        return peak;
     }
 
     @SuppressWarnings("unchecked")

@@ -1,5 +1,6 @@
 package org.fitme.backend.share;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -14,8 +15,11 @@ import org.fitme.backend.auth.AuthUser;
 import org.fitme.backend.common.ApiException;
 import org.fitme.backend.common.Body;
 import org.fitme.backend.common.Tokens;
+import org.fitme.backend.fitting.FittingService;
 import org.fitme.backend.session.SessionStore;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -123,6 +127,30 @@ public class PollController {
     private PollStore.Poll shared(String token, String pollId) {
         return polls.ofShare(token).filter(p -> pollId == null || String.valueOf(p.pollId()).equals(pollId))
                 .orElseThrow(() -> ApiException.notFound(pollId == null ? "공유가 끝났거나 없는 링크예요" : "투표를 찾을 수 없어요"));
+    }
+
+    /** 후보 코디를 주인 모델에 입힌 사진(있을 때만). 투표 링크를 가진 사람이 본다. */
+    @GetMapping("/api/share/{token}/polls/{pollId}/candidates/{letter}/image")
+    ResponseEntity<byte[]> candidateImage(@PathVariable String token, @PathVariable String pollId, @PathVariable String letter) {
+        PollStore.Poll p = shared(token, pollId);
+        String key = polls.tryOnKey(p, letter).orElseThrow(() -> ApiException.notFound("사진을 찾을 수 없어요"));
+        byte[] bytes = polls.readImage(key);
+        if (bytes == null) throw ApiException.notFound("사진을 찾을 수 없어요");
+        MediaType type = key.endsWith(".png") ? MediaType.IMAGE_PNG
+                : key.endsWith(".webp") ? MediaType.parseMediaType("image/webp") : MediaType.IMAGE_JPEG;
+        return ResponseEntity.ok().contentType(type).cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate()).body(bytes);
+    }
+
+    /** 주인의 내 모델 사진(투표가 열려 있을 때만). 입혀 보지 않은 코디를 옷 사진과 따로 보일 때 쓴다. */
+    @GetMapping("/api/share/{token}/polls/{pollId}/model-image")
+    ResponseEntity<byte[]> modelImage(@PathVariable String token, @PathVariable String pollId) {
+        PollStore.Poll p = shared(token, pollId);
+        String key = polls.personKey(p).orElseThrow(() -> ApiException.notFound("사진을 찾을 수 없어요"));
+        byte[] bytes = polls.readImage(key);
+        if (bytes == null) throw ApiException.notFound("사진을 찾을 수 없어요");
+        MediaType type = key.endsWith(".png") ? MediaType.IMAGE_PNG
+                : key.endsWith(".webp") ? MediaType.parseMediaType("image/webp") : MediaType.IMAGE_JPEG;
+        return ResponseEntity.ok().contentType(type).cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate()).body(bytes);
     }
 
     @GetMapping("/api/share/{token}")

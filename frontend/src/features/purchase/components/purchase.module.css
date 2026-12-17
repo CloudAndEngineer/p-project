@@ -462,6 +462,16 @@
   background: #fff;
 }
 
+/* 사진 없이 빠르게 넣은 옷: 견본 옷 사진 */
+.itemSample {
+  display: block;
+  overflow: hidden;
+}
+
+.itemSample img {
+  padding: 1px;
+}
+
 .itemName {
   flex: 1;
   min-width: 0;

@@ -2,13 +2,19 @@
 // 확신(conf): 0.6 이상 그대로 · 0.4~0.6 확인 필요 질문 · 0.4 미만 모름(기본 모양) — wardrobe.md 1-7
 // 필수 속성 = 종류 · 대표색. 종류를 모르면(0.4 미만) 답해야 저장, 대표색은 R3에서 항상 확인 — 1-4
 // 주인(내 옷 · 갖고 싶은 옷)은 묻지 않고 스크린샷인지로 정한다 — 1-3-1
-import { attrLabel, attrsOfType, cellOf, nearestCell, typeLabel, typeOf, typesOfSlot, GARMENT_TYPES, SLOTS } from '../../../shared/model/garments.js'
+import { attrLabel, attrsOfType, cellOf, nearestCell, typeLabel, typeOf, typesOfSlot, GARMENT_TYPES } from '../../../shared/model/garments.js'
+import { GROUP_CHOICES, groupChoice, groupOf } from './kinds.js'
 
 export const SURE = 0.6
 export const UNSURE = 0.4
 export const MAX_ASKS = 2
 // 상의 구간에서 찾은 조각이 될 수 있는 분류(상의 위에 걸친 아우터, 상의 구간에서 시작하는 원피스)
 const TOP_LIKE = ['TOP', 'OUTER', 'ONEPIECE']
+// 큰 종류 목록. 사진에서 찾은 분류(slotFound)가 있으면 그 분류의 묶음만 보여 준다. [큰 종류 다시 고르기] 뒤에도 같다.
+export function groupChoicesOf(item) {
+  const found = 'slotFound' in item ? item.slotFound : item.slot
+  return GROUP_CHOICES.filter((g) => !found || (found === 'TOP' ? TOP_LIKE.includes(g.slot) : g.slot === found))
+}
 
 // 계절 · 격식(R4 [수정]). 구매 고민 화면과 같은 이름이지만 기능끼리 import하지 않으려고 따로 둔다.
 export const SEASONS = [
@@ -146,19 +152,17 @@ export function questionsOf(item) {
       const pool = item.slot ? typesOfSlot(item.slot) : GARMENT_TYPES
       const guess = item.aiType
       const required = !guess || (item.typeConf ?? 0) < UNSURE
-      const slotName = SLOTS.find((s) => s.code === item.slot)?.label
       if (required) {
-        // 꼭 고르는 종류는 두 단계: ① 분류(상의 · 하의 · 아우터 · 원피스 · 신발) → ② 그 분류의 종류.
-        // 사진에서 몸 구간을 찾았으면 ②부터 보여 주고, [분류 다시 고르기]로 ①로 돌아갈 수 있다.
-        // 상의 구간에서 찾은 조각은 아우터 · 원피스일 수도 있다(겉옷을 걸친 사진은 안의 옷과 한 조각으로 잘린다).
-        // 분류를 고르기 전, 그리고 [분류 다시 고르기]로 돌아왔을 때도 이 셋 중에서만 묻는다.
-        if (('slotFound' in item ? item.slotFound : item.slot) === 'TOP' && !item.slotUser) {
-          return { key, step: 'slot', answerKey: 'slot', required, answered: answeredOf(item, key), text: '상의 · 아우터 · 원피스 중 무엇인가요?', options: SLOTS.filter((s) => TOP_LIKE.includes(s.code)).map((s) => [s.code, s.label]) }
+        // 꼭 고르는 종류는 두 단계: ① 큰 종류 8개(티 · 셔츠 · 니트·후드 · 바지 · 스커트 · 원피스 · 겉옷 · 신발) → ② 그 안의 세부 종류.
+        // 사진에서 상의 구간을 찾았으면 ①은 상의 · 아우터 · 원피스 묶음만 보여 준다(겉옷을 걸친 사진은 안의 옷과 한 조각으로 잘린다).
+        // [큰 종류 다시 고르기]로 ①로 돌아갈 수 있다. 묶음이 이미 정해졌으면 ②부터 보여 준다.
+        const group = item.group ?? groupOf(item.type)
+        if (!group) {
+          const topFound = ('slotFound' in item ? item.slotFound : item.slot) === 'TOP'
+          return { key, step: 'group', answerKey: 'group', required, answered: answeredOf(item, key), text: topFound ? '상의 · 아우터 · 원피스 중 무엇인가요?' : '어떤 옷인가요?', options: groupChoicesOf(item).map((g) => [g.code, g.label]) }
         }
-        if (!item.slot) {
-          return { key, step: 'slot', answerKey: 'slot', required, answered: answeredOf(item, key), text: '어떤 옷인가요?', options: SLOTS.map((s) => [s.code, s.label]) }
-        }
-        return { key, step: 'type', required, answered: answeredOf(item, key), text: `어떤 ${slotName}인가요?`, options: pool.map((t) => [t.code, t.label]) }
+        const choice = groupChoice(group)
+        return { key, step: 'type', required, answered: answeredOf(item, key), text: `어떤 ${choice.label}인가요?`, options: choice.variants.map((v) => [v.code, v.label]) }
       }
       const alts = pool.filter((t) => t.code !== guess).slice(0, 2)
       return { key, required, answered: answeredOf(item, key), text: `${typeLabel(guess)} 맞나요?`, options: [[guess, typeLabel(guess)], ...alts.map((t) => [t.code, t.label]), ['UNKNOWN', '잘 모르겠어요']] }
@@ -214,14 +218,17 @@ export function drawnAttrs(item) {
 }
 
 export function answer(item, key, value) {
-  // 종류 고르기 ① 분류. null이면 분류를 다시 고른다
+  // 종류 고르기 ① 큰 종류(묶음). null이면 묶음을 다시 고른다. 묶음에서 분류(slot)가 정해진다
   // slotFound: 사진에서 처음 잡힌 분류(다시 골라도 바뀌지 않는다)
-  if (key === 'slot') return { ...item, slot: value, slotUser: value != null, slotFound: 'slotFound' in item ? item.slotFound : (item.slot ?? null), type: null, typeUser: false }
+  if (key === 'group') {
+    const g = groupChoice(value)
+    return { ...item, group: g?.code ?? null, slot: g?.slot ?? null, slotUser: value != null, slotFound: 'slotFound' in item ? item.slotFound : (item.slot ?? null), type: null, typeUser: false }
+  }
   if (key === 'type') {
     if (value === 'UNKNOWN') return { ...item, typeConf: Math.max(item.typeConf ?? 0, UNSURE), typeUser: true }
     const t = typeOf(value)
     return {
-      ...item, type: value, slot: t.slot, typeUser: true, attrs: keepAttrs(item.attrs, value),
+      ...item, type: value, group: t.group, slot: t.slot, typeUser: true, attrs: keepAttrs(item.attrs, value),
       // 고치지 않은 계절 · 격식은 새 종류의 기본값을 따른다
       seasons: item.seasonsUser ? item.seasons : t.seasons,
       formality: item.formalityUser ? item.formality : t.formality,
@@ -324,7 +331,12 @@ export function duplicateOf(item, list) {
   return best
 }
 
-export const garmentTitle = (g) => `${g.color?.name ?? g.colorName ?? ''} ${typeLabel(g.type)}`.trim()
+// 청바지의 기본 색(기본 청)은 종류 이름과 겹치므로 "청바지"로만 부른다(2026-12-17). 색 이름 자체는 바꾸지 않는다
+export const garmentTitle = (g) => {
+  const color = g.color?.name ?? g.colorName ?? ''
+  if (g.type === 'DENIM' && color === '기본 청') return typeLabel(g.type)
+  return `${color} ${typeLabel(g.type)}`.trim()
+}
 
 // 옷장 카드 아래 속성 한 줄
 export function attrLineOf(g) {

@@ -112,14 +112,18 @@ export function BodyStep({ draft, dispatch, picker, shapeText, onNext, nextLabel
       <Progress step="body" />
       <StepHead title="몸 정보를 알려 주세요" sub="여기서 정한 값으로 아바타를 만들어요" />
 
-      {/* 키를 직접 고치지 않았으면 성별을 바꿀 때 평균 키(여성 161 · 남성 175 · 입력하지 않음 168)도 바뀐다. */}
-      <Section title="성별" sub="직접 입력">
+      {/* 키를 직접 고치지 않았으면 성별을 바꿀 때 평균 키(여성 161 · 남성 175)도 바뀐다. 성별을 고르기 전에는 키 칸을 열지 않는다. */}
+      <Section title="성별" sub="꼭 골라요">
         <Chips label="성별" options={GENDERS} value={v.gender} layout="even" onChange={(c) => set({ gender: c })} />
         <p className={styles.noteLeft}>아바타 모습과 평균 키를 정하는 데만 써요</p>
       </Section>
 
       <Section title="키" sub="직접 입력" badge={<ValueBadge draft={draft} k="heightCm" defaultText="기본값 · 20대 초반 평균" />}>
-        <HeightPicker value={h} onChange={(n) => set({ heightCm: n })} />
+        {v.gender ? (
+          <HeightPicker value={h} onChange={(n) => set({ heightCm: n })} />
+        ) : (
+          <p className={styles.noteLeft}>성별을 고르면 키를 정할 수 있어요</p>
+        )}
         <p className={styles.noteLeft}>사진으로는 키를 알 수 없어요. 옷 기장 추천에 써요</p>
       </Section>
 
@@ -161,7 +165,8 @@ export function BodyStep({ draft, dispatch, picker, shapeText, onNext, nextLabel
 
       <Spacer />
       <div className={styles.footer}>
-        <Button inactive={isScanning(picker.scan)} onClick={onNext}>
+        {!v.gender && <p className={styles.noteLeft}>성별을 고르면 다음으로 넘어가요</p>}
+        <Button inactive={isScanning(picker.scan) || !v.gender} onClick={onNext}>
           {nextLabel}
         </Button>
       </div>

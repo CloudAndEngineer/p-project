@@ -130,10 +130,20 @@
   color: #fff;
 }
 
-.actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+.makeState {
+  margin: 0;
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-panel);
+  background: var(--color-olive-light);
+  color: var(--color-olive);
+  font-size: var(--type-meta);
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.makeFailed {
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
 }
 
 /* ── 계정: 사진 이용 동의 · 로그아웃 · 계정 삭제 ── */
@@ -191,25 +201,6 @@
 .subLeft {
   font-size: 12px;
   color: var(--color-ink-muted);
-}
-
-/* ── 실사 내 모델 요약(만들기는 1-10 최종 확인에서) ── */
-.model {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-}
-
-
-.modelText {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  font-size: var(--type-body);
 }
 
 /* ── 사진 분석 동의: 이름 · 한 줄 설명(왼쪽)과 상태 · [철회](오른쪽) ── */

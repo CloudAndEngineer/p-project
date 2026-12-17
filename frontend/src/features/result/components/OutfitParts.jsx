@@ -137,10 +137,6 @@ export function CarryAvoid({ carry = [], avoid = [], weather = null }) {
   )
 }
 
-const particle = (word, [withFinal, without]) => {
-  const code = word.charCodeAt(word.length - 1) - 0xac00
-  return code >= 0 && code <= 11171 && code % 28 ? withFinal : without
-}
 const split = (text) => {
   const [cond, ...rest] = String(text ?? '').split(' → ')
   return { cond: cond.trim(), result: rest.join(' → ').trim() }
@@ -156,53 +152,53 @@ function bandOf(avg) {
   return { text: '두꺼운 겉옷이 필요한 날', required: true }
 }
 
-function weatherSentence(w, fit) {
-  const outer = slotItem(fit, ['OUTER'])
-  const name = outer ? garmentText(outer) : ''
-  const pick = (required) => (outer && required ? ` 그래서 겉옷으로 ${name}${particle(name, ['을', '를'])} 골랐어요.` : '')
+// 날씨 한 줄. 펼침과 접힘에 같은 말을 쓴다(2026-12-17 짧게). 비 소식이면 뺀 신발을 덧붙인다.
+function weatherLine(w, fit) {
   if (!w || weatherCase(w) === 'C') {
     const layers = w?.layers
-    if (!layers) return ''
-    return `지역이 없어 ${w.season ? `${w.season} ` : ''}계절 기준으로 ${layers}단 겹쳐 입기를 맞췄어요.${pick(layers >= 2)}`
+    if (!layers) return null
+    const text = `지역 없이 ${w.season ? `${w.season} ` : ''}계절 기준, ${layers}단 겹쳐 입기`
+    return { short: `${w.season ?? '계절'} 기준`, text }
   }
   const avg = dayAverage(w)
-  if (avg == null) return ''
+  if (avg == null) return null
   const band = bandOf(avg)
-  const lines = [`${weatherCase(w) === 'B' ? '평년 ' : ''}하루 평균 ${Math.round(avg)}°라 ${band.text}이에요.${pick(band.required)}`]
-  if (w.maxC - w.minC >= 10 && band.required) lines.push('일교차가 커서 벗기 쉬운 겉옷이 좋아요.')
-  if (isRainDay(w)) lines.push(`${rainText(w)} 소식이 있어 흰 신발 · 스웨이드는 뺐어요.`)
-  return lines.join(' ')
+  const outer = slotItem(fit, ['OUTER'])
+  const outerText = outer && band.required ? ` · 겉옷 ${garmentText(outer)}` : ''
+  const rainNote = isRainDay(w) ? ` · ${rainText(w)} 소식이라 흰 신발·스웨이드 뺌` : ''
+  return { short: band.text, text: `하루 평균 ${Math.round(avg)}°, ${band.text}${outerText}${rainNote}` }
 }
 
-// [왜 이 코디예요?] 펼침: 날씨 / 상황 / 원하는 핏마다 조건과 고른 옷의 관계를 한 문장씩(result-sharing.md 2장).
-// 엔진이 실제로 반영한 것만 쓴다(날씨 구간 · 상황 · 보완 칩 결과). 색 · 옷장 줄은 보여 주지 않는다. 숫자 점수도 보여 주지 않는다.
-export function WhyPanel({ why, fit, weather = null, hasWish = false }) {
+// [왜 이 코디예요?] 줄. 접힌 한 줄(short)과 펼친 줄(text)을 같이 만든다. 날씨 · 상황 · 원하는 핏만 쓴다.
+// 체형 줄은 체형 기본 규칙(B안 내부 결정, recommendation.md 5-3)이 실제로 맞거나 피했을 때만 보인다(백엔드 why kind '체형').
+export function whyRows(why, fit, weather = null, hasWish = false) {
   const byKind = (kind) => why.filter((w) => w.kind === kind)
   const rows = []
-  const weatherText = weatherSentence(weather, fit) || byKind('날씨')[0]?.text
-  if (weatherText) rows.push({ key: 'weather', label: '날씨', text: weatherText })
+  const wl = weatherLine(weather, fit)
+  const weatherText = wl?.text ?? byKind('날씨')[0]?.text
+  if (weatherText) rows.push({ key: 'weather', label: '날씨', text: weatherText, short: wl?.short ?? weatherText })
   const situation = byKind('상황')[0]
   if (situation) {
     const { cond, result } = split(situation.text)
-    const top = slotItem(fit, ['TOP', 'ONEPIECE'])
-    const bottom = slotItem(fit, ['BOTTOM'])
-    const names = [top, bottom].filter(Boolean).map(garmentText)
-    const joined = names.length === 2 ? `${names[0]}${particle(names[0], ['과', '와'])} ${names[1]}` : names[0] ?? ''
-    rows.push({
-      key: 'situation',
-      label: '상황',
-      text: result && names.length ? `${cond} 자리라 ${result.replace(/으로$|로$/, '')} 쪽으로 ${joined}${particle(joined, ['을', '를'])} 골랐어요.` : situation.text,
-    })
+    const names = [slotItem(fit, ['TOP', 'ONEPIECE']), slotItem(fit, ['BOTTOM'])].filter(Boolean).map(garmentText)
+    rows.push({ key: 'situation', label: '상황', text: result && names.length ? `${cond} 자리 · ${names.join(' · ')}` : situation.text, short: `${cond} 자리` })
   }
   const wishes = byKind('보완')
   if (wishes.length) {
     wishes.forEach((w, i) => {
       const { cond, result } = split(w.text)
-      rows.push({ key: `wish-${i}`, label: '원하는 핏', text: result ? `‘${cond}’에 맞춰 ${result}${particle(result, ['이', '가'])} 들어간 조합을 골랐어요.` : w.text })
+      rows.push({ key: `wish-${i}`, label: '원하는 핏', text: result ? `${cond} · ${result}` : w.text, short: cond })
     })
   } else if (hasWish) {
-    rows.push({ key: 'wish', label: '원하는 핏', text: '고른 조건에 맞는 옷 특징이 이 코디에는 없어요. 옷장에 맞는 옷이 없거나 속성이 비어 있을 수 있어요.' })
+    rows.push({ key: 'wish', label: '원하는 핏', text: '고른 핏에 맞는 옷이 이 코디에는 없어요', short: '맞는 옷 없음' })
   }
+  const body = byKind('체형')[0]
+  if (body) rows.push({ key: 'body', label: '체형', text: body.text, short: body.text })
+  return rows
+}
+
+export function WhyPanel({ why, fit, weather = null, hasWish = false }) {
+  const rows = whyRows(why, fit, weather, hasWish)
   return (
     <div className={styles.whyPanel}>
       <ol className={styles.whyList}>

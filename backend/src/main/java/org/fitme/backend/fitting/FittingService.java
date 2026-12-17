@@ -43,9 +43,9 @@ public class FittingService {
     private static final Logger log = LoggerFactory.getLogger(FittingService.class);
     /** FASHN base64 입력 한도 10MB */
     static final int MAX_INPUT_BYTES = 10 * 1024 * 1024;
-    private static final Set<String> GENDERS = Set.of("FEMALE", "MALE", "NONE");
+    private static final Set<String> GENDERS = Set.of("FEMALE", "MALE");
     private static final Set<String> BUILDS = Set.of("SLIM", "REGULAR", "VOLUME", "MUSCULAR");
-    private static final Map<String, Integer> AVERAGE_HEIGHT = Map.of("FEMALE", 161, "MALE", 175, "NONE", 168);
+    private static final Map<String, Integer> AVERAGE_HEIGHT = Map.of("FEMALE", 161, "MALE", 175);
     /** 옷 종류(garment.slot과 같은 코드) */
     private static final Set<String> CATEGORIES = Set.of("TOP", "BOTTOM", "ONEPIECE", "OUTER", "SHOES");
     /** v1.6이 입힐 수 있는 종류. 나머지(신발 · 아우터)는 Max */
@@ -237,6 +237,31 @@ public class FittingService {
         Map<String, Object> v = new LinkedHashMap<>();
         v.put("job", modelKey.flatMap(k -> reusableOutfitJob(me.userId(), outfitKey(items), k)).map(id -> get(me.userId(), id)).orElse(null));
         return v;
+    }
+
+    /**
+     * 공유 투표용(2026-12-17): 이 코디(옷 ID 목록)를 내 모델에 입힌 완료 사진의 키. 없으면 empty.
+     * 입혀 보기를 하지 않은 코디는 empty이고, 화면은 옷과 아바타를 따로 보인다.
+     */
+    public Optional<String> outfitTryOnKey(UUID userId, List<Long> garmentIds) {
+        if (garmentIds == null || garmentIds.isEmpty()) return Optional.empty();
+        String key = outfitKey(outfitItems(userId, garmentIds));
+        return jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ? AND source = 'GENERATED'")
+                .param(userId).query(String.class).optional()
+                .flatMap(model -> jdbc.sql("""
+                        SELECT result_key FROM ai_job
+                        WHERE user_id = ? AND kind = 'TRY_ON' AND outfit_key = ? AND model_key = ? AND status = 'SUCCEEDED' AND result_key IS NOT NULL
+                        ORDER BY created_at DESC LIMIT 1
+                        """).params(userId, key, model).query(String.class).optional());
+    }
+
+    /** 공유 투표용(2026-12-17): 주인의 생성된 내 모델 사진 키. 없으면 empty. */
+    public Optional<String> personModelKey(UUID userId) {
+        return jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ? AND source = 'GENERATED'").param(userId).query(String.class).optional();
+    }
+
+    public byte[] readImage(String key) {
+        return images.read(key);
     }
 
     record OutfitItem(long garmentId, String imageKey, String slot) {}
@@ -516,11 +541,11 @@ public class FittingService {
             return m;
         }).optional().orElseThrow(() -> ApiException.conflict("AVATAR_REQUIRED", "먼저 아바타를 만들어 주세요"));
         String gender = pickStr(body, saved, "gender");
-        if (gender == null || !GENDERS.contains(gender)) gender = "NONE";
+        if (gender == null || !GENDERS.contains(gender)) throw ApiException.fields(Map.of("gender", "REQUIRED"));
         Integer height = Body.integer(body, "heightCm");
         if (height == null && saved.get("heightCm") instanceof Integer h) height = h;
         if (height == null) height = AVERAGE_HEIGHT.get(gender);
-        if (height < 140 || height > 210) throw ApiException.fields(Map.of("heightCm", "OUT_OF_RANGE"));
+        if (height < 140 || height > 200) throw ApiException.fields(Map.of("heightCm", "OUT_OF_RANGE"));
         String build = pickStr(body, saved, "buildLevel");
         if (build != null && !BUILDS.contains(build)) throw ApiException.fields(Map.of("buildLevel", "INVALID"));
         return new PersonPrompt.Values(gender, height, build, pickStr(body, saved, "skinTone"), pickStr(body, saved, "hairLength"),

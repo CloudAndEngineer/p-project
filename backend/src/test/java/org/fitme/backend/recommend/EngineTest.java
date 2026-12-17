@@ -35,8 +35,8 @@ class EngineTest {
 
     /** 가짜 API의 예시 옷장 12벌 */
     private static List<Map<String, Object>> wardrobe() {
-        String[][] w = {{"KNIT", "아이보리"}, {"TEE", "흰색"}, {"SHIRT", "하늘색"}, {"KNIT", "남색"}, {"DENIM", "청바지색"}, {"SLACKS", "베이지"},
-                {"SLIM", "검정"}, {"COAT", "남색"}, {"JACKET", "카키"}, {"SNEAKERS", "흰색"}, {"LOAFERS", "갈색"}, {"LOAFERS", "검정"}};
+        String[][] w = {{"KNIT", "아이보리"}, {"TEE", "흰색"}, {"SHIRT", "하늘색"}, {"KNIT", "남색"}, {"DENIM", "기본 청"}, {"SLACKS", "베이지"},
+                {"DENIM", "검정"}, {"COAT", "남색"}, {"JACKET", "카키"}, {"SNEAKERS", "흰색"}, {"LOAFERS", "갈색"}, {"LOAFERS", "검정"}};
         List<Map<String, Object>> list = new ArrayList<>();
         for (String[] x : w) list.add(garment(x[0], x[1]));
         return list;
@@ -48,7 +48,7 @@ class EngineTest {
         w.put("minC", min);
         w.put("maxC", max);
         w.put("precipitationProbability", prob);
-        w.put("precipitationMm", mm);
+        w.put("precipitationMm", mm); // 하루 중 최대 시간당 강수량(mm/h)
         w.put("snowfallCm", 0);
         return w;
     }
@@ -84,6 +84,12 @@ class EngineTest {
     }
 
     @Test
+    void 시간당_15mm_이상이면_큰비로_레인부츠를_신긴다() {
+        assertThat(WeatherRules.isHeavyRain(forecast(2, 8, 70, 14.9))).isFalse();
+        assertThat(WeatherRules.isHeavyRain(forecast(2, 8, 70, 15))).isTrue();
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void 지역이_없으면_계절_기준이고_챙기세요_카드는_없다() {
         Map<String, Object> season = new LinkedHashMap<>(Map.of("source", "SEASON", "season", "겨울", "layers", 3));
@@ -109,5 +115,99 @@ class EngineTest {
         assertThat(fits).isNotEmpty().hasSizeLessThanOrEqualTo(3);
         for (Map<String, Object> f : fits) assertThat(items(f)).contains(cand);
         assertThat((List<?>) r.get("similar")).isEmpty();
+    }
+
+    /** 같은 날 · 같은 자리에서 상의만 바꿨을 때 최고 코디 점수 */
+    private static double topScore(String topType, String situation) {
+        List<Map<String, Object>> owned = new ArrayList<>();
+        owned.add(garment(topType, "흰색"));
+        owned.add(garment("SLACKS", "검정"));
+        owned.add(garment("SNEAKERS", "흰색"));
+        owned.add(garment("COAT", "남색"));
+        Map<String, Object> r = Engine.recommend(situation, LocalDate.of(2026, 12, 14), List.of(), owned, forecast(2, 8, 10, 0), List.of(), null);
+        return (Double) fits(r).get(0).get("score");
+    }
+
+    @Test
+    void 추운_날_반팔_셔츠는_긴팔_셔츠보다_점수가_높지_않다() {
+        // 하루 평균 5°(상의 목표 보온 2). 반팔 셔츠(보온 0)가 더 멀다
+        assertThat(topScore("SHORT_SHIRT", "PRESENTATION_INTERVIEW")).isLessThanOrEqualTo(topScore("SHIRT", "PRESENTATION_INTERVIEW"));
+    }
+
+    @Test
+    void 보온_등급_순서는_옷의_두께_순서를_따른다() {
+        assertThat(Catalog.defaultWarmth("LONG_PADDING")).isGreaterThan(Catalog.defaultWarmth("PADDING"));
+        assertThat(Catalog.defaultWarmth("HOODIE")).isGreaterThan(Catalog.defaultWarmth("LONGTEE"));
+        assertThat(Catalog.defaultWarmth("SUMMER_DRESS")).isLessThan(Catalog.defaultWarmth("WINTER_DRESS"));
+        assertThat(Catalog.defaultWarmth("LONG_SKIRT")).isGreaterThan(Catalog.defaultWarmth("SHORT_SKIRT"));
+        assertThat(Catalog.defaultWarmth("CARDIGAN")).isLessThan(Catalog.defaultWarmth("JACKET"));
+    }
+
+    @Test
+    void 종류_표의_보온은_0에서_5_사이이고_신발은_0이다() {
+        for (Catalog.Type t : Catalog.TYPES.values()) {
+            assertThat(t.warmth()).isBetween(0, 5);
+            if (t.slot().equals("SHOES")) assertThat(t.warmth()).isZero();
+        }
+        assertThat(Catalog.TYPES).hasSize(25);
+    }
+
+    /** P2 확인용: 종류와 격식만 있는 옷 */
+    private static Map<String, Object> styled(String type, int formality) {
+        Map<String, Object> g = new LinkedHashMap<>();
+        g.put("type", type);
+        g.put("formality", formality);
+        return g;
+    }
+
+    @Test
+    void P2_추천_옷은_하나당_2점_올리고_최대_4점() {
+        Engine.Situation interview = Engine.SITUATION.get("PRESENTATION_INTERVIEW"); // 격식 4
+        // 격식 3 옷 한 벌 → 격식 차 1 → 20점, 셔츠(추천) +2
+        assertThat(Engine.situationScore("PRESENTATION_INTERVIEW", interview, List.of(styled("SHIRT", 3)))).isEqualTo(22);
+        // 추천 두 벌 → +4
+        assertThat(Engine.situationScore("PRESENTATION_INTERVIEW", interview,
+                List.of(styled("SHIRT", 3), styled("SLACKS", 3)))).isEqualTo(24);
+        // 추천 세 벌이어도 +4에서 멈춘다
+        assertThat(Engine.situationScore("PRESENTATION_INTERVIEW", interview,
+                List.of(styled("SHIRT", 3), styled("SLACKS", 3), styled("JACKET", 3)))).isEqualTo(24);
+    }
+
+    @Test
+    void P2_피할_옷은_하나당_5점_내린다() {
+        Engine.Situation exercise = Engine.SITUATION.get("EXERCISE"); // 격식 1, 데님은 운동에서 피할 옷
+        // 격식 차 0 → 25, 데님(피함) −5
+        assertThat(Engine.situationScore("EXERCISE", exercise, List.of(styled("DENIM", 1)))).isEqualTo(20);
+        // 면접에서 롱패딩(피함)은 격식 차 0이어도 −5
+        Engine.Situation interview = Engine.SITUATION.get("PRESENTATION_INTERVIEW");
+        assertThat(Engine.situationScore("PRESENTATION_INTERVIEW", interview, List.of(styled("LONG_PADDING", 4)))).isEqualTo(20);
+    }
+
+    @Test
+    void P2_일상의_피할_것은_격식_4_이상() {
+        Engine.Situation daily = Engine.SITUATION.get("DAILY"); // 격식 2
+        // 격식 4 슬랙스: 격식 차 2 → 15, 일상의 피할 것(격식 4 이상) −5 → 10
+        assertThat(Engine.situationScore("DAILY", daily, List.of(styled("SLACKS", 4)))).isEqualTo(10);
+        // 격식 3 슬랙스: 격식 차 1 → 20, 피할 것 아님 → 20
+        assertThat(Engine.situationScore("DAILY", daily, List.of(styled("SLACKS", 3)))).isEqualTo(20);
+    }
+
+    @Test
+    void P2_점수는_0과_25_사이() {
+        Engine.Situation exercise = Engine.SITUATION.get("EXERCISE");
+        // 추천 옷(+2)이 격식 차 0이어도 25를 넘지 않는다
+        assertThat(Engine.situationScore("EXERCISE", exercise, List.of(styled("TRAINING", 1)))).isEqualTo(25);
+        // 격식 차가 커도 0 아래로 내려가지 않는다
+        Engine.Situation daily = Engine.SITUATION.get("DAILY");
+        assertThat(Engine.situationScore("DAILY", daily, List.of(styled("LONG_PADDING", 7)))).isEqualTo(0);
+    }
+
+    @Test
+    void 상황_종류_판정은_표의_추천과_피할_것을_따른다() {
+        assertThat(Engine.picksSituation("PRESENTATION_INTERVIEW", styled("JACKET", 4))).isTrue();
+        assertThat(Engine.picksSituation("PRESENTATION_INTERVIEW", styled("HOODIE", 2))).isFalse();
+        assertThat(Engine.skipsSituation("EXERCISE", styled("SHIRT", 3))).isTrue();
+        assertThat(Engine.skipsSituation("CEREMONY", styled("LONG_PADDING", 5))).isTrue();
+        assertThat(Engine.skipsSituation("DATE", styled("SHIRT", 4))).isFalse();
     }
 }

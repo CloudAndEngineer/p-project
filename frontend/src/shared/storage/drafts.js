@@ -109,6 +109,7 @@ export function clearDeviceDrafts() {
   localStorage.removeItem(AVATAR_KEY)
   localStorage.removeItem(STYLE_WISH_KEY)
   localStorage.removeItem(RECENT_REGIONS_KEY)
+  localStorage.removeItem('fitme.sampleModel') // 예시 모델 여성 · 남성 고르기(usePersonImage)
   garmentDraft.clear()
   window.dispatchEvent(new Event('fitme-drafts'))
 }

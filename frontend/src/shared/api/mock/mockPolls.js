@@ -2,6 +2,7 @@
 // 디자인 시안 "FitMe 친구 공유 v6 (투표 설정·피드백)"의 규칙을 따른다.
 // Design Ref: result-sharing.md 4-1 (투표) · 5 (방문자에게 주는 데이터)
 import { outfitOf } from '../../model/garments.js'
+import { SAMPLE_MODEL } from '../../renderer/usePersonImage.js'
 
 const MIN = 60_000
 export const LETTERS = ['A', 'B', 'C']
@@ -113,7 +114,8 @@ export function visitorPollView(poll, voter) {
     question: poll.question,
     status: poll.status,
     closesAt: poll.closesAt,
-    candidates: poll.candidates.map(({ letter, outfit }) => ({ letter, outfit })),
+    // 목 데이터는 실제 주인 사진이 없어서 예시 모델 사진으로 대신한다
+    candidates: poll.candidates.map(({ letter, outfit }) => ({ letter, outfit, personImageUrl: SAMPLE_MODEL })),
     myVote: mine && { choice: mine.choice, reasonCodes: mine.reasonCodes },
     result: poll.status === 'CLOSED' || mine ? { total, counts } : null,
     myNotes: voter ? poll.notes.filter((n) => n.voter === voter).map(noteView) : [],

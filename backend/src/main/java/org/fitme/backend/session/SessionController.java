@@ -167,8 +167,11 @@ public class SessionController {
         return w != null ? w : WeatherService.season(Kst.today().getMonthValue());
     }
 
+    /** 체형은 1-8 화면에 보인 값을 쓴다(2026-12-17): 고르거나 고친 값, 그대로 넘긴 사진 분석값 모두. "잘 모르겠어요"(UNKNOWN)와 기본값(DEFAULT)은 쓰지 않는다. */
     private String boneType(UUID me) {
-        return jdbc.sql("SELECT body_type FROM avatar WHERE user_id = ?").param(me).query(String.class).optional().orElse(null);
+        return jdbc.sql("SELECT body_type FROM avatar WHERE user_id = ? AND body_type IS NOT NULL AND body_type <> 'UNKNOWN' "
+                + "AND COALESCE(value_sources->>'boneType', '') <> 'DEFAULT'")
+                .param(me).query(String.class).optional().orElse(null);
     }
 
     private Integer heightCm(UUID me) {

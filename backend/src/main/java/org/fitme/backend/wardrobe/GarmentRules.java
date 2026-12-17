@@ -200,7 +200,7 @@ final class GarmentRules {
         }
         if (Body.has(body, "warmth")) {
             Integer w = Body.integer(body, "warmth");
-            if (w != null && w >= 0 && w <= 3) cols.put("warmth", w);
+            if (w != null && w >= 0 && w <= 5) cols.put("warmth", w);
         }
         cols.put("value_sources", vs);
         return cols;

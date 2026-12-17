@@ -61,12 +61,14 @@ export const GLASSES = [
 
 // ── 몸
 // 성별은 사진으로 추정하지 않는다. 아바타 기본 몸과 평균 키에만 쓴다.
+// MVP는 여성 · 남성 둘 중 하나를 꼭 고른다(2026-12-17). "입력하지 않음"은 post-MVP. 순서는 예시 모델 고르기와 같게 여성 → 남성.
 export const GENDERS = [
   { code: 'FEMALE', label: '여성' },
   { code: 'MALE', label: '남성' },
-  { code: 'NONE', label: '입력하지 않음' },
 ]
-export const AVERAGE_HEIGHT = { FEMALE: 161, MALE: 175, NONE: 168 }
+// 성별을 고르면 그 성별의 평균 키를 기본값으로 쓴다(20대 초반)
+export const AVERAGE_HEIGHT = { FEMALE: 161, MALE: 175 }
+export const isGender = (v) => v === 'FEMALE' || v === 'MALE'
 
 export const BUILD_LEVELS = [
   { code: 'SLIM', label: '마른 편' },

@@ -11,30 +11,46 @@ export const SLOTS = [
 ]
 export const slotLabel = (code) => SLOTS.find((s) => s.code === code)?.label ?? ''
 
+// 종류 25종(2026-12-17). backend Catalog.java와 같은 표다. 바꿀 때는 두 곳을 함께 고친다.
+// kind = 렌더러 조각. formality 1(편한)~5(격식), seasons = 기본 계절(사용자가 고칠 수 있다)
+// group = 화면 2단계 그룹(GROUPS). warmth = 보온 등급 0~5(엔진이 쓴다). sourceClo = 논문 원본 clo(보관용, 엔진은 안 쓴다)
+export const GROUPS = {
+  TEE: '티셔츠', SHIRT: '셔츠', KNIT_HOODIE: '니트·후드', PANTS: '바지', SKIRT: '스커트', DRESS: '원피스', OUTER: '아우터', SHOES: '신발',
+}
+
 const ALL = ['SPRING', 'SUMMER', 'FALL', 'WINTER']
 
-// kind = 렌더러 조각. formality 1(편한)~5(격식), seasons = 기본 계절(사용자가 고칠 수 있다)
 export const GARMENT_TYPES = [
-  { code: 'TEE', slot: 'TOP', label: '반팔 티', kind: 'tee', formality: 2, seasons: ['SPRING', 'SUMMER', 'FALL'] },
-  { code: 'LONGTEE', slot: 'TOP', label: '긴팔 티·맨투맨', kind: 'longtee', formality: 2, seasons: ['SPRING', 'FALL', 'WINTER'] },
-  { code: 'SHIRT', slot: 'TOP', label: '셔츠', kind: 'shirt', formality: 4, seasons: ['SPRING', 'SUMMER', 'FALL'] },
-  { code: 'KNIT', slot: 'TOP', label: '니트', kind: 'knit', formality: 3, seasons: ['FALL', 'WINTER'] },
-  { code: 'HOODIE', slot: 'TOP', label: '후드', kind: 'hoodie', formality: 1, seasons: ['SPRING', 'FALL', 'WINTER'] },
-  { code: 'DENIM', slot: 'BOTTOM', label: '데님 팬츠', kind: 'straight', denim: true, formality: 2, seasons: ['SPRING', 'FALL', 'WINTER'] },
-  { code: 'SLACKS', slot: 'BOTTOM', label: '슬랙스', kind: 'straight', formality: 4, seasons: ['SPRING', 'FALL', 'WINTER'] },
-  { code: 'SLIM', slot: 'BOTTOM', label: '슬림 팬츠', kind: 'slim', formality: 3, seasons: ['SPRING', 'FALL', 'WINTER'] },
-  { code: 'SHORTS', slot: 'BOTTOM', label: '반바지', kind: 'shorts', formality: 1, seasons: ['SUMMER'] },
-  { code: 'SKIRT', slot: 'BOTTOM', label: '스커트', kind: 'skirt', formality: 3, seasons: ['SPRING', 'SUMMER', 'FALL'] },
-  { code: 'JACKET', slot: 'OUTER', label: '자켓·카디건', kind: 'jacket', formality: 3, seasons: ['SPRING', 'FALL'] },
-  { code: 'COAT', slot: 'OUTER', label: '코트', kind: 'coat', formality: 4, seasons: ['FALL', 'WINTER'] },
-  { code: 'PADDING', slot: 'OUTER', label: '패딩', kind: 'padding', formality: 2, seasons: ['WINTER'] },
-  { code: 'LONG_PADDING', slot: 'OUTER', label: '롱패딩', kind: 'padding', long: true, formality: 1, seasons: ['WINTER'] },
-  { code: 'DRESS', slot: 'ONEPIECE', label: '원피스', kind: 'dress', formality: 3, seasons: ['SPRING', 'SUMMER', 'FALL'] },
-  { code: 'SNEAKERS', slot: 'SHOES', label: '스니커즈', kind: 'sneaker', formality: 2, seasons: ALL },
-  { code: 'RUNNING', slot: 'SHOES', label: '러닝화', kind: 'sneaker', formality: 1, seasons: ALL },
-  { code: 'LOAFERS', slot: 'SHOES', label: '로퍼·구두', kind: 'loafer', formality: 4, seasons: ['SPRING', 'FALL', 'WINTER'] },
-  { code: 'BOOTS', slot: 'SHOES', label: '부츠', kind: 'boots', formality: 3, seasons: ['FALL', 'WINTER'] },
-  { code: 'RAIN_BOOTS', slot: 'SHOES', label: '레인부츠', kind: 'boots', formality: 1, seasons: ['SPRING', 'SUMMER', 'FALL'] },
+  // TOP
+  { code: 'TEE', slot: 'TOP', group: 'TEE', label: '반팔 티셔츠', kind: 'tee', formality: 2, warmth: 0, sourceClo: 0.22, seasons: ['SPRING', 'SUMMER', 'FALL'] },
+  { code: 'LONGTEE', slot: 'TOP', group: 'TEE', label: '긴팔 티셔츠·맨투맨', kind: 'longtee', formality: 2, warmth: 1, sourceClo: 0.22, seasons: ['SPRING', 'FALL', 'WINTER'] },
+  { code: 'SHORT_SHIRT', slot: 'TOP', group: 'SHIRT', label: '반팔 셔츠', kind: 'shirt', formality: 3, warmth: 0, sourceClo: 0.21, seasons: ['SPRING', 'SUMMER', 'FALL'] }, // 격식 3은 임시값
+  { code: 'SHIRT', slot: 'TOP', group: 'SHIRT', label: '긴팔 셔츠', kind: 'shirt', formality: 4, warmth: 1, sourceClo: 0.21, seasons: ['SPRING', 'SUMMER', 'FALL'] },
+  { code: 'KNIT', slot: 'TOP', group: 'KNIT_HOODIE', label: '니트', kind: 'knit', formality: 3, warmth: 2, sourceClo: 0.22, seasons: ['FALL', 'WINTER'] }, // clo 0.22는 추정
+  { code: 'HOODIE', slot: 'TOP', group: 'KNIT_HOODIE', label: '후드', kind: 'hoodie', formality: 1, warmth: 2, sourceClo: null, seasons: ['SPRING', 'FALL', 'WINTER'] },
+  // BOTTOM
+  { code: 'DENIM', slot: 'BOTTOM', group: 'PANTS', label: '청바지', kind: 'straight', denim: true, formality: 2, warmth: 2, sourceClo: 0.21, seasons: ['SPRING', 'FALL', 'WINTER'] },
+  { code: 'SLACKS', slot: 'BOTTOM', group: 'PANTS', label: '슬랙스', kind: 'straight', formality: 4, warmth: 2, sourceClo: 0.21, seasons: ['SPRING', 'FALL', 'WINTER'] },
+  { code: 'COTTON', slot: 'BOTTOM', group: 'PANTS', label: '면바지', kind: 'straight', formality: 3, warmth: 2, sourceClo: 0.21, seasons: ['SPRING', 'FALL', 'WINTER'] }, // 격식 3은 임시값
+  { code: 'TRAINING', slot: 'BOTTOM', group: 'PANTS', label: '트레이닝 팬츠', kind: 'straight', formality: 1, warmth: 2, sourceClo: 0.21, seasons: ['SPRING', 'FALL', 'WINTER'] }, // clo는 추정
+  { code: 'SHORTS', slot: 'BOTTOM', group: 'PANTS', label: '반바지', kind: 'shorts', formality: 1, warmth: 0, sourceClo: null, seasons: ['SUMMER'] },
+  { code: 'LONG_SKIRT', slot: 'BOTTOM', group: 'SKIRT', label: '긴 스커트', kind: 'skirt', formality: 3, warmth: 2, sourceClo: 0.18, seasons: ['SPRING', 'FALL', 'WINTER'] },
+  { code: 'SHORT_SKIRT', slot: 'BOTTOM', group: 'SKIRT', label: '짧은 스커트', kind: 'skirt', formality: 3, warmth: 1, sourceClo: 0.18, seasons: ['SPRING', 'SUMMER', 'FALL'] },
+  // OUTER
+  { code: 'JACKET', slot: 'OUTER', group: 'OUTER', label: '자켓', kind: 'jacket', formality: 3, warmth: 2, sourceClo: 0.40, seasons: ['SPRING', 'FALL'] },
+  { code: 'CARDIGAN', slot: 'OUTER', group: 'OUTER', label: '카디건', kind: 'jacket', formality: 3, warmth: 1, sourceClo: 0.23, seasons: ['SPRING', 'FALL'] },
+  { code: 'COAT', slot: 'OUTER', group: 'OUTER', label: '코트', kind: 'coat', formality: 4, warmth: 3, sourceClo: 0.40, seasons: ['FALL', 'WINTER'] },
+  { code: 'PADDING', slot: 'OUTER', group: 'OUTER', label: '패딩', kind: 'padding', formality: 2, warmth: 4, sourceClo: 0.49, seasons: ['WINTER'] },
+  { code: 'LONG_PADDING', slot: 'OUTER', group: 'OUTER', label: '롱패딩', kind: 'padding', long: true, formality: 1, warmth: 5, sourceClo: 0.49, seasons: ['WINTER'] }, // clo는 추정
+  // ONEPIECE
+  { code: 'SUMMER_DRESS', slot: 'ONEPIECE', group: 'DRESS', label: '여름 원피스', kind: 'dress', formality: 3, warmth: 0, sourceClo: 0.34, seasons: ['SUMMER'] },
+  { code: 'WINTER_DRESS', slot: 'ONEPIECE', group: 'DRESS', label: '겨울 원피스', kind: 'dress', formality: 3, warmth: 2, sourceClo: 0.34, seasons: ['FALL', 'WINTER'] },
+  // SHOES (보온 0)
+  { code: 'SNEAKERS', slot: 'SHOES', group: 'SHOES', label: '스니커즈', kind: 'sneaker', formality: 2, warmth: 0, sourceClo: null, seasons: ALL },
+  { code: 'RUNNING', slot: 'SHOES', group: 'SHOES', label: '러닝화', kind: 'sneaker', formality: 1, warmth: 0, sourceClo: null, seasons: ALL },
+  { code: 'LOAFERS', slot: 'SHOES', group: 'SHOES', label: '로퍼·구두', kind: 'loafer', formality: 4, warmth: 0, sourceClo: null, seasons: ['SPRING', 'FALL', 'WINTER'] },
+  { code: 'BOOTS', slot: 'SHOES', group: 'SHOES', label: '부츠', kind: 'boots', formality: 3, warmth: 0, sourceClo: null, seasons: ['FALL', 'WINTER'] },
+  { code: 'RAIN_BOOTS', slot: 'SHOES', group: 'SHOES', label: '레인부츠', kind: 'boots', formality: 1, warmth: 0, sourceClo: null, seasons: ['SPRING', 'SUMMER', 'FALL'] },
 ]
 export const typeOf = (code) => GARMENT_TYPES.find((t) => t.code === code)
 export const typesOfSlot = (slot) => GARMENT_TYPES.filter((t) => t.slot === slot)
@@ -53,7 +69,7 @@ const BASES = [
   ['GREEN', '초록', ['짙은 초록', '#1F3D2A', 0], ['진초록', '#2F5A3B', 0], ['초록', '#4F7A55', 0], ['연초록', '#8DB08F', 0], ['연두', '#C7DCC2', 0]],
   ['KHAKI', '카키', ['짙은 카키', '#33331F', 0], ['국방색', '#4B4A2E', 0], ['카키', '#6F6A45', 0], ['연카키', '#9A9470', 0], ['세이지', '#C6C2A2', 0]],
   ['BLUE', '파랑', ['남색', '#1E2B4A', 1], ['진파랑', '#2C4A86', 0], ['파랑', '#3F6FC0', 0], ['연파랑', '#7FA3D8', 0], ['하늘색', '#A9C4E2', 0]],
-  ['DENIM', '데님', ['진청', '#1F2D45', 0], ['중청', '#33496B', 0], ['청바지색', '#4E6C93', 0], ['연청', '#7E98B8', 0], ['아주 연청', '#B3C4D8', 0]],
+  ['DENIM', '데님', ['진청', '#1F2D45', 0], ['중청', '#33496B', 0], ['기본 청', '#4E6C93', 0], ['연청', '#7E98B8', 0], ['아주 연청', '#B3C4D8', 0]],
   ['PURPLE', '보라', ['진보라', '#3A2350', 0], ['짙은 보라', '#5A3B7A', 0], ['보라', '#8466A8', 0], ['연보라', '#B5A0CF', 0], ['라벤더', '#DCD0EA', 0]],
 ]
 export const PALETTE = BASES.flatMap(([base, baseLabel, ...cells]) =>
@@ -66,9 +82,15 @@ export const cellByName = (name) => PALETTE.find((c) => c.name === name)
 const PICK = {
   무채색: ['흰색', '연회색', '회색', '진회색', '검정', '아이보리'],
   '따뜻한 색': ['베이지', '카멜', '갈색', '짙은 갈색', '와인', '빨강', '분홍', '연분홍', '주황', '노랑', '카키'],
-  '차가운 색': ['초록', '연두', '남색', '파랑', '하늘색', '청바지색', '보라'],
+  '차가운 색': ['초록', '연두', '남색', '파랑', '하늘색', '기본 청', '보라'],
 }
 export const PICK_GROUPS = Object.entries(PICK).map(([label, names]) => ({ label, items: names.map(cellByName) }))
+
+// 구매 후보 확인 화면의 색 16개. 서버는 60칸 색 이름만 받으므로 같은 이름 · hex를 쓴다
+export const CANDIDATE_COLORS = [
+  '흰색', '아이보리', '베이지', '회색', '진회색', '검정', '남색', '갈색',
+  '카키', '기본 청', '하늘색', '버건디', '빨강', '분홍', '노랑', '초록',
+].map(cellByName)
 
 const toLab = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -99,25 +121,30 @@ export function nearestCell(hex) {
 // 소매 · 카라 · 여밈 · 무늬 · 프린트 · 소재는 점수에 쓰지 않아 없앴다. 소매는 종류(반팔 티 · 긴팔 티)로 나뉜다.
 export const ATTRS = {
   neck: { label: '넥라인', options: [['ROUND', '라운드넥'], ['V', '브이넥'], ['TURTLE', '터틀넥'], ['BOAT', '보트넥']] },
-  length: { label: '기장', options: [['REGULAR', '기본'], ['CROP', '크롭'], ['LONG', '롱'], ['MINI', '미니'], ['KNEE', '무릎'], ['MIDI', '미디'], ['ANKLE', '발목'], ['FLOOR', '바닥']] },
+  length: { label: '기장', options: [['REGULAR', '기본'], ['CROP', '크롭'], ['LONG', '롱'], ['MINI', '미니'], ['KNEE', '무릎'], ['MIDI', '미디']] },
   fit: { label: '핏', options: [['REGULAR', '레귤러'], ['SLIM', '슬림'], ['OVER', '오버'], ['WIDE', '와이드']] },
   rise: { label: '허리 높이', options: [['MID', '기본'], ['HIGH', '하이웨이스트'], ['LOW', '로우라이즈']] },
 }
 
 // 종류마다 쓰는 속성과 고를 수 있는 값. 값 목록이 없으면 ATTRS 전체. 여기 없는 종류는 속성이 없다.
+// 슬림 팬츠는 종류가 아니라 DENIM · SLACKS의 핏 SLIM이다. 스커트 · 원피스 길이는 종류가 정하므로 속성에서 뺐다.
 const TOP_BASE = { neck: null, length: ['REGULAR', 'CROP', 'LONG'] }
-const PANTS = { length: ['ANKLE', 'FLOOR'], fit: ['REGULAR', 'SLIM', 'WIDE'], rise: null }
+const PANTS = { length: null, fit: ['REGULAR', 'SLIM', 'WIDE'], rise: null }
 const ATTRS_BY_TYPE = {
   TEE: TOP_BASE,
   LONGTEE: TOP_BASE,
+  SHORT_SHIRT: { length: ['REGULAR', 'CROP', 'LONG'] },
   SHIRT: { length: ['REGULAR', 'CROP', 'LONG'] },
   KNIT: { neck: null },
   DENIM: PANTS,
   SLACKS: PANTS,
-  SLIM: { length: ['ANKLE', 'FLOOR'], rise: null },
+  COTTON: PANTS,
+  TRAINING: PANTS,
   SHORTS: { fit: ['REGULAR', 'WIDE'], rise: null },
-  SKIRT: { length: ['MINI', 'KNEE', 'MIDI', 'LONG'], rise: null },
-  DRESS: { neck: null, length: ['KNEE', 'MINI', 'MIDI', 'LONG'] },
+  LONG_SKIRT: { rise: null },
+  SHORT_SKIRT: { rise: null },
+  SUMMER_DRESS: { neck: null },
+  WINTER_DRESS: { neck: null },
 }
 export function attrsOfType(type) {
   const spec = ATTRS_BY_TYPE[type] ?? {}
@@ -138,7 +165,8 @@ export function resolvedAttrs(type, attrs = {}) {
 
 // ── 템플릿(렌더러 조각) ───────────────────────────────────────────────
 // 서버의 garment.template 값과 같은 모양: { kind, color, denim?, long?, length? }
-const SKIRT_LEN = { MINI: 'mini', KNEE: 'knee', MIDI: 'midi', LONG: 'long' }
+// 치마 · 원피스 길이는 종류가 정한다(backend Catalog.TYPE_LENGTH와 같다)
+const TYPE_LENGTH = { SHORT_SKIRT: 'knee', LONG_SKIRT: 'midi', SUMMER_DRESS: 'knee', WINTER_DRESS: 'knee' }
 export function templateOf(type, colorHex, attrs = {}) {
   const t = typeOf(type)
   if (!t) return null
@@ -146,10 +174,12 @@ export function templateOf(type, colorHex, attrs = {}) {
   const piece = { kind: t.kind, color: colorHex }
   if (t.denim) piece.denim = true
   if (t.long) piece.long = true
-  if (t.slot === 'ONEPIECE') piece.length = SKIRT_LEN[a.length] ?? 'knee'
+  if (t.slot === 'ONEPIECE') piece.length = TYPE_LENGTH[type] ?? 'knee'
   if (t.slot === 'BOTTOM') {
-    if (t.kind === 'skirt') piece.length = SKIRT_LEN[a.length] ?? 'midi'
+    if (t.kind === 'skirt') piece.length = TYPE_LENGTH[type] ?? 'midi'
     if (a.fit === 'WIDE' && t.kind !== 'skirt' && t.kind !== 'shorts') piece.kind = 'wide'
+    // 핏 SLIM인 데님 · 슬랙스는 예전 슬림 팬츠 모양(slim)으로 그린다
+    if (a.fit === 'SLIM' && t.kind === 'straight') piece.kind = 'slim'
   }
   return piece
 }

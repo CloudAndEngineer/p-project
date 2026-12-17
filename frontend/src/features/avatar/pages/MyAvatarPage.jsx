@@ -15,7 +15,7 @@ import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
-import { draftFromAvatar, effectiveHeight } from '../model/draft.js'
+import { draftFromAvatar, heightText } from '../model/draft.js'
 import { BONE_TYPES, BUILD_LEVELS, GLASSES, HAIR_COLORS, HAIR_LENGTHS, labelOf, MORE_HAIR_COLORS, PERSONAL_COLORS, SKIN_TONES } from '../model/options.js'
 import { usePersonModel } from '../model/usePersonModel.js'
 import styles from './MyAvatarPage.module.css'
@@ -35,7 +35,7 @@ const ROWS = [
   { key: 'hairLength', label: '머리 길이', text: (v) => labelOf(HAIR_LENGTHS, v.hairLength) || '기본 길이' },
   { key: 'hairColor', label: '머리색', text: (v) => labelOf([...HAIR_COLORS, ...MORE_HAIR_COLORS], v.hairColor) },
   { key: 'glasses', label: '안경', text: (v) => labelOf(GLASSES, v.glasses) },
-  { key: 'heightCm', label: '키', text: (v) => `${effectiveHeight(v)}cm` },
+  { key: 'heightCm', label: '키', text: heightText },
   { key: 'buildLevel', label: '체격', text: (v) => labelOf(BUILD_LEVELS, v.buildLevel) },
   { key: 'boneType', label: '체형', text: (v) => labelOf(BONE_TYPES, v.boneType) },
 ]
@@ -61,7 +61,7 @@ function ValueList({ avatar }) {
   )
 }
 
-// 내 아바타(H2, PRD v5 7-0 · 채택 UI 08): 저장한 아바타와 값마다 출처 · [다듬기](→ 1-4) · [사진으로 다시 만들기](→ 1-1).
+// 내 아바타(H2, PRD v5 7-0 · 채택 UI 08): 저장한 아바타와 값마다 출처 · [아바타 다시 만들기](→ 1-4, 저장된 값에서 시작 · 사진도 다시 넣을 수 있음).
 // 아래에 사진 분석 동의(철회, N-01. 사진 보내기 동의는 만들 때마다 1-10에서 받고 서버에만 기록) · 로그아웃 · 계정 삭제(F-12). 설정 화면은 따로 두지 않는다(MVP).
 export default function MyAvatarPage() {
   const navigate = useNavigate()
@@ -126,32 +126,16 @@ export default function MyAvatarPage() {
     body = (
       <div className={styles.preview}>
         <AvatarStage outfit={BASE_OUTFIT} look={lookFromAvatar(avatar.data)} width="100%" radius={0} frame className={styles.stage} alt="저장된 내 전신 아바타" />
-        <div className={styles.actions}>
-          <Button onClick={() => navigate('/avatar/edit')}>아바타 다듬기</Button>
-          <Button variant="outline" onClick={() => navigate('/avatar/new')}>
-            사진으로 다시 만들기
-          </Button>
-        </div>
-        {making.ready && (
-          <section className={styles.model} aria-label="실사 내 모델">
-            <span className={styles.modelText}>
-              <b>실사 내 모델</b>
-              <span className={styles.subLeft} role={making.running ? 'status' : undefined}>
-                {making.running
-                  ? '새로 만들고 있어요. 다른 화면에 있어도 끝나면 알려 드려요'
-                  : making.failed
-                    ? `지난번에 만들지 못했어요.${making.model ? ' 지금 모습은 그대로예요' : ''}`
-                    : making.model
-                      ? '위 사진이 내 모델이에요 · 옷을 입혀 볼 때 써요'
-                      : '아직 없어서 위에 예시 모델을 보여 드려요'}
-              </span>
-              {!making.running && (making.failed || !making.model) && (
-                <Button variant="outline" size="small" onClick={() => navigate('/avatar/edit')}>
-                  {making.failed ? '다시 만들기' : '만들기'}
-                </Button>
-              )}
-            </span>
-          </section>
+        {/* 다듬기(/avatar/edit)가 저장된 값에서 시작해 얼굴 · 전신 사진도 다시 넣을 수 있어 [사진으로 다시 만들기]와 실사 내 모델 카드의 [만들기]를 이 버튼 하나로 합쳤다(2026-12-17) */}
+        <Button inactive={making.running} onClick={() => navigate('/avatar/edit')}>
+          {making.model ? '아바타 다시 만들기' : '내 아바타 만들기'}
+        </Button>
+        {making.ready && (making.running || making.failed) && (
+          <p className={`${styles.makeState} ${making.failed && !making.running ? styles.makeFailed : ''}`} role={making.running ? 'status' : 'alert'}>
+            {making.running
+              ? '새로 만들고 있어요. 다른 화면에 있어도 끝나면 알려 드려요'
+              : `지난번에 만들지 못했어요.${making.model ? ' 지금 모습은 그대로예요' : ' 위 버튼으로 다시 만들어 주세요'}`}
+          </p>
         )}
         <details className={styles.details}>
           <summary>아바타 설정</summary>
@@ -180,9 +164,18 @@ export default function MyAvatarPage() {
           </span>
           <span className={styles.rowEnd}>
             <span className={`${styles.state} ${agreed ? styles.stateOn : ''}`}>{agreed ? '✓ 동의함' : '동의 안 함'}</span>
-            {agreed && (
+            {agreed ? (
               <button type="button" className={`${styles.state} ${styles.stateButton}`} onClick={() => setAsk('consent')}>
                 철회
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={`${styles.state} ${styles.stateButton}`}
+                disabled={consent.isPending}
+                onClick={() => consent.mutate(true, { onSuccess: () => toast('사진 분석에 동의했어요'), onError: () => toast('동의하지 못했어요. 다시 시도해 주세요') })}
+              >
+                동의하기
               </button>
             )}
           </span>

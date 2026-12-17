@@ -1,7 +1,7 @@
 // 가짜 API의 옷장 · 구매 후보 · 구매 고민 추천. 실제로는 서버의 wardrobe · recommendation 모듈이 맡는다.
 // 자동 태깅은 흉내만 낸다: 색은 사진 픽셀로 실제로 읽고, 종류는 사진 비율로 짐작해 "확인 필요"로 돌려준다.
 // Design Ref: recommendation.md 9-4 (구매 고민 규칙 · 제안), result-sharing.md 4-4, 시안 "FitMe 옷장 등록 설계 규칙" 5 · 11번
-import { GARMENT_TYPES, cellByName, isAttrValue, templateOf as pieceOf } from '../../model/garments.js'
+import { CANDIDATE_COLORS, GARMENT_TYPES, cellByName, isAttrValue, templateOf as pieceOf } from '../../model/garments.js'
 // 코디 추천 가짜 엔진(아래 "코디 추천")이 쓰는 이름 · 날씨 판단
 import { typeLabel } from '../../model/garments.js'
 import { dayAverage, isHeavyRain, isRainDay, needsUmbrella, rainText, weatherCase } from '../../model/weather.js'
@@ -9,18 +9,14 @@ import { dayAverage, isHeavyRain, isRainDay, needsUmbrella, rainText, weatherCas
 // 종류 → 템플릿 표는 화면과 같은 shared/model/garments.js를 쓴다(실제로는 서버가 정한다).
 const TYPES = Object.fromEntries(GARMENT_TYPES.map((t) => [t.code, t]))
 
-export const MOCK_COLORS = [
-  ['화이트', '#F4F2EC', true], ['크림', '#EDE2CC', true], ['베이지', '#C9B99A', true], ['그레이', '#9A9A98', true],
-  ['차콜', '#45464A', true], ['블랙', '#222120', true], ['네이비', '#272D3F', true], ['브라운', '#6A3F22', false],
-  ['카키', '#6F6A45', false], ['데님 블루', '#4E6C93', false], ['스카이 블루', '#A9C4E2', false], ['버건디', '#6E2430', false],
-  ['레드', '#B5352F', false], ['핑크', '#E8B4BC', false], ['옐로', '#E9C85A', false], ['그린', '#4F7A55', false],
-].map(([name, hex, neutral]) => ({ name, hex, neutral }))
+// 구매 후보 확인 화면과 같은 16색. 이름은 서버와 같은 60칸 색 이름이다
+export const MOCK_COLORS = CANDIDATE_COLORS
 
-// 구매 고민의 16색 이름과 옷장 등록의 60칸 색 이름을 함께 받는다
-const colorByName = (name) => MOCK_COLORS.find((c) => c.name === name) ?? cellByName(name) ?? MOCK_COLORS[0]
+// 서버처럼 60칸 색 이름만 받는다
+const colorByName = (name) => cellByName(name) ?? MOCK_COLORS[0]
 export const isNeutral = (g) => g.colorNeutral ?? Boolean(colorByName(g.colorName).neutral)
 export const isMockType = (type) => Object.hasOwn(TYPES, type)
-export const isMockColor = (name) => MOCK_COLORS.some((c) => c.name === name) || Boolean(cellByName(name))
+export const isMockColor = (name) => Boolean(cellByName(name))
 
 // 템플릿 값: 렌더러가 그리는 조각 (garment의 template 컬럼 자리)
 export const templateOf = (type, colorHex, attrs, color2) => pieceOf(type, colorHex, attrs, color2)
@@ -36,17 +32,20 @@ function makeGarment(id, owner, source, type, colorName, extra = {}) {
 }
 
 const SEED_WARDROBE = [
-  ['KNIT', '크림'], ['TEE', '화이트'], ['SHIRT', '스카이 블루'], ['KNIT', '네이비'],
-  ['DENIM', '데님 블루'], ['SLACKS', '베이지'], ['SLIM', '블랙'],
-  ['COAT', '네이비'], ['JACKET', '카키'],
-  ['SNEAKERS', '화이트'], ['LOAFERS', '브라운'], ['LOAFERS', '블랙'],
+  ['KNIT', '아이보리'], ['TEE', '흰색'], ['SHIRT', '하늘색'], ['KNIT', '남색'],
+  ['DENIM', '기본 청'], ['SLACKS', '베이지'], ['DENIM', '검정', { fit: 'SLIM' }],
+  ['COAT', '남색'], ['JACKET', '카키'],
+  ['SNEAKERS', '흰색'], ['LOAFERS', '갈색'], ['LOAFERS', '검정'],
 ]
 
 // 계정마다 옷 12벌(가짜 옷장)
 export function seedGarments(owners) {
   let id = 1000
   // 예시 옷장은 '빠르게 넣기'로 넣은 옷으로 둔다: 옷장 목록에 참고 이미지와 함께 보이고, 추천에 쓰이는 옷과 옷장에 보이는 옷이 같다
-  return owners.flatMap((owner) => SEED_WARDROBE.map(([type, color]) => makeGarment(++id, owner, 'OWNED', type, color, { entry: 'QUICK' })))
+  return owners.flatMap((owner) => SEED_WARDROBE.map(([type, color, attrs]) => makeGarment(++id, owner, 'OWNED', type, color, {
+    entry: 'QUICK',
+    ...(attrs ? { attrs, template: templateOf(type, colorByName(color).hex, attrs) } : {}),
+  })))
 }
 
 export function garmentView(g) {
@@ -125,7 +124,7 @@ export async function runMockTagging(g) {
     // 읽지 못하면 회색 · 확인 필요로 둔다
   }
   const named = nearestColor(color.hex)
-  const type = color.ratio < 0.75 ? 'SNEAKERS' : color.ratio > 1.3 ? (named.name === '데님 블루' ? 'DENIM' : 'SLACKS') : 'SHIRT'
+  const type = color.ratio < 0.75 ? 'SNEAKERS' : color.ratio > 1.3 ? (named.name === '기본 청' ? 'DENIM' : 'SLACKS') : 'SHIRT'
   const t = TYPES[type]
   Object.assign(g, {
     slot: t.slot, type, colorName: named.name, colorHex: named.hex, seasons: t.seasons, formality: t.formality,
@@ -282,14 +281,32 @@ function reasonsOf(items, cand) {
 
 // ── 코디 추천 (가짜 엔진) ──────────────────────────────────────────
 // 실제 엔진은 서버의 recommendation 모듈이 맡는다(recommendation.md 1장 "가짜 엔진"). 여기서는 문서 규칙을 근사한다:
-// 경우 A·B·C와 기온 구간표(2-1), 빼기 X1~X5(5-1), 100점 점수 P1~P5 근사(5-2 · 5-3), 서로 2자리 이상 다른 최대 3개(5-4),
+// 경우 A·B·C와 기온 구간표(2-1), 빼기 X1~X5(5-1), 87점 점수 P1~P4 근사(5-2 · 5-3, P5 새 옷 점수는 2026-12-17에 뺌), 서로 2자리 이상 다른 최대 3개(5-4),
 // 챙기세요(2-1), 이번엔 빼기(2-2). 후보는 내 옷만(9-1), 기본 제공 의상은 쓰지 않는다(8장 기각). 점수 값은 예시값이다.
+
+// 상황별 추천 · 피할 아이템 종류(3-3, 엔진 Engine.SITUATION_PICK · SITUATION_SKIP과 같은 값)
+const SITUATION_PICK = {
+  DAILY: ['TEE', 'SHIRT'],
+  DATE: ['KNIT', 'SHIRT', 'SLACKS', 'LOAFERS', 'LONG_SKIRT', 'SHORT_SKIRT'],
+  PRESENTATION_INTERVIEW: ['SHIRT', 'SLACKS', 'JACKET', 'LOAFERS'],
+  TRAVEL_FESTIVAL: ['SHIRT', 'CARDIGAN', 'TEE', 'HOODIE', 'SNEAKERS', 'DENIM', 'COAT'],
+  EXERCISE: ['TRAINING', 'SHORTS', 'RUNNING'],
+  CEREMONY: ['SHIRT', 'SLACKS', 'LONG_SKIRT', 'LOAFERS'],
+}
+const SITUATION_SKIP = {
+  PRESENTATION_INTERVIEW: ['TRAINING', 'LONG_PADDING'],
+  EXERCISE: ['DENIM', 'SHIRT', 'LOAFERS'],
+  CEREMONY: ['LONG_PADDING'],
+}
+const picksSituation = (situation, g) => (SITUATION_PICK[situation] ?? []).includes(g.type)
+const skipsSituation = (situation, g) =>
+  situation === 'DAILY' ? (g.formality ?? 3) >= 4 : (SITUATION_SKIP[situation] ?? []).includes(g.type)
 
 // 상황 칩 격식(3-2)과 근거 문구
 const SITUATION_RULE = {
   DAILY: { label: '일상', formality: 2, chip: '편하게', line: '편하게 입기 좋은 옷으로' },
   DATE: { label: '데이트·소개팅', formality: 3, chip: '깔끔하게', line: '깔끔해 보이는 조합으로' },
-  PRESENTATION_INTERVIEW: { label: '발표·면접', formality: 5, chip: '단정하게', line: '셔츠 · 슬랙스처럼 단정한 옷으로' },
+  PRESENTATION_INTERVIEW: { label: '발표·면접', formality: 4, chip: '단정하게', line: '셔츠 · 슬랙스처럼 단정한 옷으로' },
   TRAVEL_FESTIVAL: { label: '여행·축제', formality: 1, chip: '편한 차림', line: '오래 걸어도 편한 옷으로' },
   EXERCISE: { label: '운동', formality: 1, chip: '움직이기 편하게', line: '움직이기 편한 옷으로' },
   CEREMONY: { label: '하객·행사', formality: 4, chip: '단정하게', line: '단정한 자리에 맞는 옷으로' },
@@ -301,17 +318,20 @@ const SITUATION_AVOID = {
   DATE: '큰 로고 · 신경 안 쓴 차림',
 }
 
-// 보온 0~3(3-1). 옷마다 값이 없으면 종류 기본값
-const WARMTH = { TEE: 0, LONGTEE: 1, SHIRT: 1, HOODIE: 1, KNIT: 2, SHORTS: 0, SKIRT: 1, DENIM: 1, SLACKS: 1, SLIM: 1, DRESS: 1, JACKET: 1, COAT: 2, PADDING: 3, LONG_PADDING: 3 }
+// 보온 0~5(2026-12-17 표. backend Catalog.java와 같다). 옷마다 값이 없으면 종류 기본값. 신발은 0
+const WARMTH = {
+  TEE: 0, LONGTEE: 1, SHORT_SHIRT: 0, SHIRT: 1, KNIT: 2, HOODIE: 2, CARDIGAN: 1, JACKET: 2, COAT: 3, PADDING: 4, LONG_PADDING: 5,
+  DENIM: 2, SLACKS: 2, COTTON: 2, TRAINING: 2, SHORTS: 0, SHORT_SKIRT: 1, LONG_SKIRT: 2, SUMMER_DRESS: 0, WINTER_DRESS: 2,
+}
 const warmthOf = (g) => g.warmth ?? WARMTH[g.type] ?? 1
 
 // 기온 구간표(2-1, 내부 결정). top = 상의 보온 목표, outer = 겉옷 보온 목표, need = 겉옷 필요
 function bandOf(avg) {
   if (avg >= 23) return { label: '반팔 · 얇은 소재, 겉옷 없이', chip: '얇게', top: 0, outer: null, need: 'none' }
-  if (avg >= 17) return { label: '긴팔 한 겹, 얇은 겉옷은 골라서', chip: '긴팔 한 겹', top: 1, outer: 1, need: 'optional' }
-  if (avg >= 10) return { label: '긴팔 + 가벼운 겉옷', chip: '가벼운 겉옷', top: 1, outer: 1, need: 'required' }
-  if (avg >= 4) return { label: '니트 + 코트 · 두꺼운 재킷', chip: '코트 · 니트', top: 2, outer: 2, need: 'required' }
-  return { label: '패딩 · 두꺼운 코트 + 보온 이너', chip: '두꺼운 겉옷', top: 2, outer: 3, need: 'required' }
+  if (avg >= 17) return { label: '긴팔 한 겹, 얇은 겉옷은 골라서', chip: '긴팔 한 겹', top: 1, outer: 2, need: 'optional' }
+  if (avg >= 10) return { label: '긴팔 + 가벼운 겉옷', chip: '가벼운 겉옷', top: 1, outer: 2, need: 'required' }
+  if (avg >= 4) return { label: '니트 + 코트 · 두꺼운 재킷', chip: '코트 · 니트', top: 2, outer: 3, need: 'required' }
+  return { label: '패딩 · 두꺼운 코트 + 보온 이너', chip: '두꺼운 겉옷', top: 2, outer: 4, need: 'required' }
 }
 // 계절 레이어링(경우 C): 봄·가을 2단 · 여름 1단 · 겨울 3단
 const seasonOfMonth = (m) => (m <= 2 || m === 12 ? ['겨울', 3] : m <= 5 ? ['봄', 2] : m <= 8 ? ['여름', 1] : ['가을', 2])
@@ -324,7 +344,7 @@ const CHIP_LABEL = {
   'LEGS:LONGER': '키·다리 길어 보이게', 'BUILD:BIGGER': '체격 있어 보이게', 'BUILD:SLIMMER': '체격 슬림해 보이게',
 }
 
-const WHITE_NAMES = new Set(['화이트', '흰색', '아이보리', '크림', '연회색'])
+const WHITE_NAMES = new Set(['흰색', '아이보리', '연회색'])
 const luminance = (hex) => {
   const [r, g, b] = hexRgb(hex ?? '#808080').map((v) => v / 255)
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
@@ -371,10 +391,9 @@ function chipRules(chip, f, buildLevel, boneType) {
     if (f.bottom?.attrs?.rise === 'HIGH') plus.push('하이웨이스트 하의')
     if (top?.attrs?.length === 'LONG' && f.bottom?.attrs?.fit === 'WIDE') minus += 1
   } else if (chip === 'LOWER:VOLUME') {
-    if (f.bottom?.type === 'SKIRT' || f.bottom?.attrs?.fit === 'WIDE') plus.push('볼륨 있는 하의')
+    if (['LONG_SKIRT', 'SHORT_SKIRT'].includes(f.bottom?.type) || f.bottom?.attrs?.fit === 'WIDE') plus.push('볼륨 있는 하의')
     if (f.shoes?.type === 'BOOTS') plus.push('부츠 레이어드')
   } else if (chip === 'CALF:SLIMMER') {
-    if (f.bottom?.attrs?.length === 'FLOOR') plus.push('발목 근처까지 오는 기장')
     if (f.shoes?.type === 'BOOTS') plus.push('부츠')
   } else if (chip === 'WAIST:WAISTLINE') {
     if (f.outer?.type === 'COAT') plus.push('코트(허리끈 여부는 확인 전)')
@@ -410,7 +429,7 @@ function runEngine(ctx, excludedIds) {
     if (excluded.has(g.garmentId)) continue
     if (rainDay && g.slot === 'SHOES' && isWhite(g)) drop(g, '비·눈 날이라 흰 신발은 젖기 쉬워요', 0) // X1
     else if (cold && g.type === 'SHORTS') drop(g, '추운 날이라 반바지는 빼요', 0) // X4
-    else if (wcase !== 'C' && avg >= 23 && g.slot === 'OUTER' && warmthOf(g) >= 2) drop(g, '더운 날이라 두꺼운 겉옷은 빼요', 0) // X5
+    else if (wcase !== 'C' && avg >= 23 && g.slot === 'OUTER' && warmthOf(g) >= 3) drop(g, '더운 날이라 두꺼운 겉옷은 빼요', 0) // X5
     else if (situation === 'PRESENTATION_INTERVIEW' && ['SHORTS', 'HOODIE', 'RUNNING', 'RAIN_BOOTS'].includes(g.type)) drop(g, '발표·면접 자리에 맞지 않아요', 1) // X2
     else if (situation === 'CEREMONY' && (['SHORTS', 'RUNNING', 'RAIN_BOOTS'].includes(g.type) || (['TOP', 'ONEPIECE'].includes(g.slot) && isWhite(g)))) drop(g, isWhite(g) ? '하객 자리에서는 흰색 옷을 피해요' : '하객·행사 자리에 맞지 않아요', 1) // X3
     else pool.push(g)
@@ -422,7 +441,7 @@ function runEngine(ctx, excludedIds) {
   const shoes = rainBoots.length ? rainBoots : of('SHOES')
   // 겉옷: 구간표의 필요 여부. 꼭 필요한데 옷장에 없으면 겉옷 없이(모자란 정보로 알린다)
   const need = wcase === 'C' ? (layers === 1 ? 'none' : 'required') : band.need
-  let outerOptions = need === 'none' ? [null] : need === 'optional' ? [null, ...outers.filter((g) => warmthOf(g) <= 1)] : outers
+  let outerOptions = need === 'none' ? [null] : need === 'optional' ? [null, ...outers.filter((g) => warmthOf(g) <= 2)] : outers
   const noOuter = need === 'required' && !outers.length
   if (!outerOptions.length) outerOptions = [null]
 
@@ -447,8 +466,10 @@ function runEngine(ctx, excludedIds) {
     }
     // P2 상황 25
     const formal = items.reduce((s, g) => s + (g.formality ?? 3), 0) / items.length
-    const p2 = Math.max(0, 25 - 5 * Math.abs(formal - sit.formality))
-    // P3 색 20
+    const picks = items.filter((g) => picksSituation(ctx.situation, g)).length
+    const skips = items.filter((g) => skipsSituation(ctx.situation, g)).length
+    const p2 = Math.max(0, Math.min(25, 25 - 5 * Math.abs(formal - sit.formality) + Math.min(4, 2 * picks) - 5 * skips))
+    // P3 색 17
     const color = colorOf(items)
     // P4 몸 보완 20
     let p4 = 14
@@ -461,14 +482,17 @@ function runEngine(ctx, excludedIds) {
         if (r.plus.length) chipHits.push({ chip: c, plus: r.plus })
       }
     }
-    const lower = f.bottom ?? f.onepiece
-    if (ctx.heightCm != null && ctx.heightCm < 160 && lower?.attrs?.length === 'FLOOR') p4 -= 1
-    if (ctx.heightCm != null && ctx.heightCm >= 180 && lower?.attrs?.length === 'SHORT') p4 -= 1
+    // 체형 기본 규칙: 보완 칩을 하나라도 고르면 칩이 이기고 건너뛴다(2026-12-17)
+    let bodyHit = null
+    if (!chips.length) {
+      const b = bodyDefault(ctx.boneType, f.bottom)
+      p4 += b.delta
+      bodyHit = b.text
+    }
     p4 = Math.max(0, Math.min(20, p4))
-    // P5 새 옷 10
+    // 새로 넣은 옷은 점수에 넣지 않는다(2026-12-17, 설명 줄에만 쓴다)
     const fresh = items.find((g) => isNew(g, now))
-    const p5 = fresh ? 10 : 6
-    return { items, score: p1 + p2 + color.score + p4 + p5, p2, p3: color.score, color, chipHits, fresh }
+    return { items, score: p1 + p2 + color.score + p4, p2, p3: color.score, color, chipHits, fresh, bodyHit }
   })
   const idsKey = (s) => SLOT_ORDER.map((slot) => s.items.find((g) => g.slot === slot)?.garmentId ?? 0)
   const cmpIds = (x, y) => x.reduce((r, v, i) => r || v - y[i], 0)
@@ -488,6 +512,28 @@ const diurnalText = (w) => (w.maxC - w.minC >= 10 ? ' · 일교차가 커서 벗
 
 // session: 상황 · 날짜 · 보완 칩. options.weather: GET /weather와 같은 모양(없으면 경우 C). options.excludedIds: 이번엔 뺀 옷(최대 2벌).
 // options.avatar: 체형을 모르면 모자란 정보 문구. 돌려주는 값: { fits, notes, carry, avoid, excluded, dropOk, rainBootsWorn, weather }
+// 체형 기본 규칙(B안, 내부 결정 2026-12-17). Engine.bodyDefault · BODY_RULE과 같은 값
+const BODY_RULE = {
+  STRAIGHT: ['스트레이트 체형 → 정핏 하의', '스트레이트 체형 → 오버핏 피함'],
+  WAVE: ['웨이브 체형 → 적당히 슬림한 하의', '웨이브 체형 → 지나친 오버핏 피함'],
+  NATURAL: ['내추럴 체형 → 여유 있는 하의', '내추럴 체형 → 딱 붙는 슬림 하의 피함'],
+}
+function bodyDefault(boneType, bottom) {
+  const fit = bottom?.attrs?.fit
+  if (!BODY_RULE[boneType] || !fit) return { delta: 0, text: null }
+  const delta = boneType === 'STRAIGHT' ? (fit === 'REGULAR' ? 2 : fit === 'WIDE' ? -2 : 0)
+    : boneType === 'WAVE' ? (fit === 'SLIM' ? 2 : fit === 'WIDE' ? -2 : 0)
+    : (fit === 'WIDE' ? 2 : fit === 'SLIM' ? -2 : 0)
+  return { delta, text: delta ? BODY_RULE[boneType][delta > 0 ? 0 : 1] : null }
+}
+
+// 체형은 1-8 화면에 보인 값을 쓴다(2026-12-17): 고르거나 고친 값, 그대로 넘긴 사진 분석값 모두. UNKNOWN · DEFAULT는 쓰지 않는다. 백엔드 SessionController.boneType과 같은 기준.
+function confirmedBone(avatar) {
+  const bone = avatar?.body?.boneType ?? avatar?.boneType ?? null
+  if (!bone || bone === 'UNKNOWN' || avatar?.valueSources?.boneType === 'DEFAULT') return null
+  return bone
+}
+
 export function recommendForSession(session, owned, { weather = null, excludedIds = [], avatar = null } = {}) {
   const now = Date.now()
   const w = weather
@@ -500,7 +546,7 @@ export function recommendForSession(session, owned, { weather = null, excludedId
   const chips = (session.concernChips ?? []).map((c) => `${c.part}:${c.direction}`).filter((c) => CHIP_LABEL[c])
   const body = avatar?.body ?? {}
   const ctx = { w, case: wcase, band, layers, rainDay: isRainDay(w), heavyRain: isHeavyRain(w), situation, chips, owned, now,
-    heightCm: body.heightCm, buildLevel: body.buildLevel, boneType: body.boneType }
+    heightCm: body.heightCm, buildLevel: body.buildLevel, boneType: confirmedBone(avatar) }
   const { chosen, dropped, noOuter, rainBootsWorn, sit } = runEngine(ctx, excludedIds)
 
   // 근거 칩 3개(날씨 · 상황 · 보완 또는 색)와 [왜 이 코디예요?] 줄(날씨 · 상황 · 보완 · 색 · 옷장 순). 숫자 점수는 넣지 않는다.
@@ -518,6 +564,7 @@ export function recommendForSession(session, owned, { weather = null, excludedId
       { kind: '날씨', text: weatherLine() },
       { kind: '상황', text: `${sit.label} → ${sit.line}` },
       ...s.chipHits.map((h) => ({ kind: '보완', text: `${CHIP_LABEL[h.chip]} → ${h.plus.join(' · ')}` })),
+      ...(s.bodyHit ? [{ kind: '체형', text: s.bodyHit }] : []),
       { kind: '색', text: s.color.line },
       { kind: '옷장', text: s.fresh ? `새로 넣은 ${garmentName(s.fresh)}${objectParticle(garmentName(s.fresh))} 넣었어요` : `내 옷 ${owned.length}벌 중에서 골랐어요` },
     ]
@@ -533,7 +580,7 @@ export function recommendForSession(session, owned, { weather = null, excludedId
   // 모자란 정보는 숨기지 않는다(result-sharing.md 2장)
   const notes = []
   if (wcase === 'C') notes.push('지역이 없어 계절 기준으로 골랐어요')
-  const bone = avatar?.body?.boneType ?? avatar?.boneType
+  const bone = confirmedBone(avatar)
   if (chips.length && (!bone || bone === 'UNKNOWN')) notes.push('체형을 몰라 공통 규칙으로 골랐어요')
   if (noOuter) notes.push('옷장에 겉옷이 없어 겉옷 없이 골랐어요')
 

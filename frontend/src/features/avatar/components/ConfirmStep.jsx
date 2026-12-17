@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Spacer } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
-import { SAMPLE_MODEL } from '../../../shared/renderer/usePersonImage.js'
-import { effectiveHeight } from '../model/draft.js'
+import { useSampleModel } from '../../../shared/renderer/usePersonImage.js'
+import { SampleModelPicker } from '../../../shared/ui/SampleModelPicker.jsx'
+import { heightText } from '../model/draft.js'
 import { BANGS, BONE_TYPES, BUILD_LEVELS, GENDERS, GLASSES, HAIR_COLORS, HAIR_LENGTHS, MORE_HAIR_COLORS, SKIN_TONES, labelOf } from '../model/options.js'
 import { Progress, StepHead, ValueBadge } from './parts.jsx'
 import styles from './avatar.module.css'
@@ -17,7 +18,7 @@ const FACE_ROWS = [
 ]
 const BODY_ROWS = [
   ['gender', '성별', (v) => labelOf(GENDERS, v.gender)],
-  ['heightCm', '키', (v) => `${effectiveHeight(v)}cm`],
+  ['heightCm', '키', heightText],
   ['buildLevel', '체격', (v) => labelOf(BUILD_LEVELS, v.buildLevel)],
   ['boneType', '체형', (v) => labelOf(BONE_TYPES, v.boneType)],
 ]
@@ -57,6 +58,7 @@ function Summary({ title, rows, draft, onEdit }) {
 // [아바타 만들기]를 눌러야 처음으로 외부(FASHN)에 보낸다. 사진은 종류마다 동의한 것만 보낸다(PRD v5 5-1 · F-18 · F-20).
 // photos: 분석을 마쳐 참고로 쓸 수 있는 사진 { face, body }. lostPhotos: 이어 하기로 사진이 사라진 경우
 export function ConfirmStep({ draft, photos, lostPhotos, started, making, model, sending, error, errorCode, onEdit, onCreate, onSaveOnly, onRetryEdit, closet }) {
+  const sampleModel = useSampleModel()
   const [agreed, setAgreed] = useState({ face: false, body: false })
   const kinds = ['face', 'body'].filter((k) => photos[k])
   const create = () => onCreate({ face: agreed.face, body: agreed.body })
@@ -103,8 +105,9 @@ export function ConfirmStep({ draft, photos, lostPhotos, started, making, model,
           <img className={styles.modelImage} src={model.imageUrl} alt="지금 내 아바타" />
         ) : (
           <figure className={styles.sampleFigure}>
-            <img className={styles.modelImage} src={SAMPLE_MODEL} alt="예시 모델" />
+            <img className={styles.modelImage} src={sampleModel.src} alt="예시 모델" />
             <figcaption>그동안은 예시 모델로 보여 드려요. 내 모습이 아니에요</figcaption>
+            <SampleModelPicker value={sampleModel.gender} />
           </figure>
         )}
         <p className={styles.noteLeft}>고른 값은 저장했어요. 나중에 내 아바타 화면에서 다시 만들 수 있어요.</p>
@@ -162,13 +165,21 @@ export function ConfirmStep({ draft, photos, lostPhotos, started, making, model,
           {model && ' 지금 아바타는 그대로 남아 있어요.'}
         </p>
       )}
+      {!draft.values.gender && (
+        <p className={styles.warnBox} role="alert">
+          성별을 골라야 만들 수 있어요.{' '}
+          <button type="button" className={styles.inlineLink} onClick={() => onEdit('body')}>
+            성별 고르기
+          </button>
+        </p>
+      )}
       <Spacer />
       <div className={`${styles.footer} ${styles.buttons}`}>
-        <Button loading={sending} inactive={making.running} onClick={create}>
+        <Button loading={sending} inactive={making.running || !draft.values.gender} onClick={create}>
           {sending ? '보내는 중' : message ? '다시 만들기' : '아바타 만들기'}
         </Button>
         {onSaveOnly && (
-          <button type="button" className={styles.link} disabled={sending} onClick={onSaveOnly}>
+          <button type="button" className={styles.link} disabled={sending || !draft.values.gender} onClick={onSaveOnly}>
             지금 아바타는 그대로 두고 값만 저장
           </button>
         )}

@@ -206,3 +206,16 @@
   flex: none;
   background: var(--color-line-soft);
 }
+
+/* 마감 투표가 여러 개일 때: 카드 아래 한 줄(홈 · 투표 목록의 "홈으로"에도 씀) */
+.morePolls {
+  align-self: flex-start;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--type-caption);
+  font-weight: 700;
+  color: var(--color-olive);
+  cursor: pointer;
+}

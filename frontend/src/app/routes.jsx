@@ -5,6 +5,7 @@ import { Spinner } from '../shared/ui/Spinner.jsx'
 import AdminPage from '../features/admin/pages/AdminPage.jsx'
 import ExamplePage from '../features/auth/pages/ExamplePage.jsx'
 import ForgotPasswordPage from '../features/auth/pages/ForgotPasswordPage.jsx'
+import PollListPage from '../features/home/pages/PollListPage.jsx'
 import LandingPage from '../features/auth/pages/LandingPage.jsx'
 import LoginPage from '../features/auth/pages/LoginPage.jsx'
 import ResetPasswordPage from '../features/auth/pages/ResetPasswordPage.jsx'
@@ -79,6 +80,7 @@ export function AppRoutes() {
       <Route path="/sessions/:sessionId/try-on" element={<RequireAuth><TryOnPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/poll/new" element={<RequireAuth><PollSetupPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/poll" element={<RequireAuth><PollPage /></RequireAuth>} />
+      <Route path="/polls" element={<RequireAuth><PollListPage /></RequireAuth>} />
 
       {/* 관리자 A-1(PRD v5 7-7): 운영자만. 아니면 화면이 홈으로 보낸다. 하단 탭 없음 */}
       <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />

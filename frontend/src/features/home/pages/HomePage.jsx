@@ -20,24 +20,20 @@ import { TabIcon } from '../../../shared/ui/TabBar.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import { useNow } from '../../../shared/ui/useNow.js'
 import { homeApi } from '../api/homeApi.js'
+import { closedPollsOf, dayText } from '../model/closedPolls.js'
 import styles from './HomePage.module.css'
 
 const SAVED_MAX = 2
-const CLOSED_POLL_DAYS = 7 // 마감 뒤 이 기간만 홈에 결과 카드를 둔다
-const dayText = (iso) => {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일`
-}
 
 // 큰 버튼 하나(PRD v5 7-0 H1, 채택 UI 08). 이어 하기 값이 있으면 이어 하기가 먼저(아바타 → 옷),
-// 다음은 옷장 최소 조건 미달이면 [옷 넣기], 채웠으면 [오늘 코디 추천 받기].
+// 다음은 옷장 최소 조건 미달이면 [옷 넣기], 채웠으면 [코디 추천 받기].
 function bigAction({ drafts, closet }) {
   if (drafts.avatar) return { key: 'avatar', title: '아바타 이어 만들기', desc: '만들던 아바타를 멈춘 곳부터 이어서 만들어요', to: '/avatar/new?resume=1' }
   if (drafts.garment) return { key: 'garment', title: '넣던 옷 이어서 넣기', desc: '넣던 옷을 멈춘 곳부터 이어서 넣어요', to: '/closet/new?resume=1' }
   if (!closet.ready) {
     return { key: 'closet', title: '옷 넣기', desc: `코디 추천에 필요한 옷: 상의 · 하의(또는 원피스) · 신발${closet.missing.length ? ` · 남은 것 ${closet.missing.join(' · ')}` : ''}`, to: '/closet/new' }
   }
-  return { key: 'coordi', title: '오늘 코디 추천 받기', desc: null }
+  return { key: 'coordi', title: '코디 추천 받기', desc: null }
 }
 
 // 저장한 코디 한 줄: 작은 아바타 + 상황 · 날짜(PRD v5 F-15). 누르면 옷장 › 저장한 코디 탭
@@ -98,18 +94,17 @@ export default function HomePage() {
     else startCoordi.mutate()
   }
 
-  // 마감된 투표 중 가장 최근 것(최근 CLOSED_POLL_DAYS일)
-  const closedPoll = (sessions.data?.items ?? [])
-    .filter((s) => s.poll?.status === 'CLOSED')
-    .map((s) => ({ ...s, closedAt: s.poll.closedAt ?? s.poll.closesAt }))
-    .filter((s) => now - Date.parse(s.closedAt) <= CLOSED_POLL_DAYS * 86400000)
-    .sort((a, b) => Date.parse(b.closedAt) - Date.parse(a.closedAt))[0]
+  // 마감된 투표(최근 7일, 최근 것부터). 카드는 가장 최근 것 하나, 나머지는 목록 화면에서 본다
+  const closedPolls = closedPollsOf(sessions.data?.items, now)
+  const closedPoll = closedPolls[0]
 
-  const savedItems = (saved.data?.items ?? []).slice(0, SAVED_MAX)
+  // 저장한 코디: 최근 2개 + 전체 보기. 한 개도 없으면 섹션을 두지 않는다(빈 안내 문구 없음)
+  const savedAll = saved.data?.items ?? []
+  const savedItems = savedAll.slice(0, SAVED_MAX)
   let savedList
   if (saved.isPending) savedList = <div className={styles.state} role="status"><Spinner /></div>
   else if (saved.isError) savedList = <p className={styles.state} role="alert">저장한 코디를 불러오지 못했어요.</p>
-  else if (!savedItems.length) savedList = <p className={styles.state}>코디 결과에서 [이 코디 저장]을 누르면 여기에 보여요</p>
+  else if (!savedItems.length) savedList = null
   else {
     savedList = (
       <ul className={styles.list}>
@@ -137,7 +132,7 @@ export default function HomePage() {
       </div>
       <div className={styles.hello}>
         {nickname && <span className={styles.name}>{nickname}님, 안녕하세요</span>}
-        <h1 className={styles.title}>오늘 뭐 입을까?</h1>
+        <h1 className={styles.title}>어떤 코디가 좋을까요?</h1>
       </div>
 
       {closedPoll && (
@@ -153,6 +148,11 @@ export default function HomePage() {
           <span className={styles.chev} aria-hidden="true">결과 보기 ›</span>
         </button>
       )}
+      {closedPolls.length > 1 && (
+        <button type="button" className={styles.morePolls} onClick={() => navigate('/polls', { state: { from: '/home' } })}>
+          투표 결과 {closedPolls.length - 1}개 더 보기 ›
+        </button>
+      )}
 
       <div className={styles.primaryAction}>
         <Button onClick={onBig} loading={busy} disabled={!action} className={styles.recommendButton}>
@@ -164,10 +164,17 @@ export default function HomePage() {
         {action?.desc && <p className={styles.actionHint}>{action.desc}</p>}
       </div>
 
+      {savedList !== null && (
       <section className={styles.section} aria-labelledby="home-saved">
         <h2 id="home-saved" className={styles.sectionH}>저장한 코디</h2>
         {savedList}
+        {savedAll.length > 0 && (
+          <button type="button" className={styles.morePolls} onClick={() => navigate('/closet?tab=saved')}>
+            저장한 코디 {savedAll.length}개 전체 보기 ›
+          </button>
+        )}
       </section>
+      )}
 
       {/* 옷장과 구매 고민 입구 */}
       <div className={styles.entries}>

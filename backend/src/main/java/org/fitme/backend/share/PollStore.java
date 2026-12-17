@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.fitme.backend.fitting.FittingService;
 import org.fitme.backend.session.SessionStore;
 import org.fitme.backend.wardrobe.Catalog;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -42,10 +43,33 @@ public class PollStore {
 
     private final JdbcClient jdbc;
     private final SessionStore sessions;
+    private final FittingService fitting;
 
-    public PollStore(JdbcClient jdbc, SessionStore sessions) {
+    public PollStore(JdbcClient jdbc, SessionStore sessions, FittingService fitting) {
         this.jdbc = jdbc;
         this.sessions = sessions;
+        this.fitting = fitting;
+    }
+
+    /** 후보 코디를 주인 모델에 입힌 사진의 키(없으면 empty). 공유 화면은 이 사진이 있는 후보만 입은 아바타로 보인다(2026-12-17). */
+    public Optional<String> tryOnKey(Poll p, String letter) {
+        if (!"OPEN".equals(p.status())) return Optional.empty(); // 마감되면 사진 주소를 막는다(2026-12-17)
+        return candidates(p.pollId()).stream().filter(c -> c.letter().equals(letter)).findFirst()
+                .flatMap(c -> fitting.outfitTryOnKey(p.owner(), garmentIdsOf(p.owner(), c.outfitId())));
+    }
+
+    /** 투표가 열려 있을 때 주인의 내 모델 사진 키. 입혀 보지 않은 코디는 이 사진과 옷 사진을 따로 보인다(2026-12-17). */
+    public Optional<String> personKey(Poll p) {
+        if (!"OPEN".equals(p.status())) return Optional.empty();
+        return fitting.personModelKey(p.owner());
+    }
+
+    public byte[] readImage(String key) {
+        return fitting.readImage(key);
+    }
+
+    private List<Long> garmentIdsOf(UUID owner, long outfitId) {
+        return sessions.outfitItems(owner, outfitId).stream().map(m -> (Long) m.get("garmentId")).toList();
     }
 
     /** 마감 시각이 지난 투표를 닫는다(자동 마감). 읽기 전과 1분마다 */
@@ -150,6 +174,10 @@ public class PollStore {
                 v.put("garments", items);
             }
             v.put("outfit", Catalog.outfitOf(items));
+            boolean dressed = !owner && "OPEN".equals(p.status()) && fitting.outfitTryOnKey(p.owner(), garmentIdsOf(p.owner(), c.outfitId())).isPresent();
+            v.put("tryOnImageUrl", dressed ? "/api/share/" + p.shareToken() + "/polls/" + p.pollId() + "/candidates/" + c.letter() + "/image" : null);
+            boolean person = !owner && !dressed && personKey(p).isPresent();
+            v.put("personImageUrl", person ? "/api/share/" + p.shareToken() + "/polls/" + p.pollId() + "/model-image" : null);
             list.add(v);
         }
         return list;

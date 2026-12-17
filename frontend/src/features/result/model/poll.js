@@ -76,8 +76,8 @@ export const fitName = (rank) => (rank === 1 ? 'BEST' : `다른 코디 ${rank - 
 const shortType = (type) => typeLabel(type).split('·')[0]
 export const compoText = (fit) => fit.items.filter((g) => g.slot !== 'SHOES').map((g) => shortType(g.type)).join(' · ')
 // 코디 이름(입은 옷 나열, result-sharing.md 2장): "크림 니트 · 데님 블루 데님 팬츠 · 브라운 로퍼"
-// 데님은 종류 이름에 이미 색이 들어 있어 '청바지색 데님 팬츠'처럼 겹치는 색 이름은 뺀다(진청 · 연청처럼 농도를 말하는 색은 둔다)
-const DENIM_COLOR = /^(청바지색|데님 블루|데님)\s+(?=\S*데님)/
+// 데님은 종류 이름에 이미 색이 들어 있어 '기본 청 데님 팬츠'처럼 겹치는 색 이름은 뺀다(진청 · 연청처럼 농도를 말하는 색은 둔다)
+const DENIM_COLOR = /^(기본 청|데님 블루|데님)\s+(?=\S*데님)/
 export const garmentText = (g) => (g.name ?? `${g.colorName ?? ''} ${shortType(g.type)}`.trim()).replace(DENIM_COLOR, '')
 export const outfitTitle = (fit) => fit.items.map(garmentText).join(' · ')
 

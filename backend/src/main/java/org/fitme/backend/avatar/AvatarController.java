@@ -50,6 +50,9 @@ public class AvatarController {
         Integer height = Body.integer(b, "heightCm");
         if (b.get("heightCm") != null && (height == null || height < 140 || height > 200))
             fieldErrors.put("body.heightCm", "키는 140~200cm로 입력해 주세요");
+        // MVP 성별은 여성 · 남성 둘 중 하나(2026-12-17). "입력하지 않음"은 post-MVP라 새로 저장하지 않는다(예전 값은 그대로 읽는다).
+        String gender = Body.str(body, "gender");
+        if (!"FEMALE".equals(gender) && !"MALE".equals(gender)) fieldErrors.put("gender", "성별을 골라 주세요");
         if (!fieldErrors.isEmpty()) throw ApiException.fields(fieldErrors);
 
         jdbc.sql("""
@@ -64,7 +67,7 @@ public class AvatarController {
                     value_sources = EXCLUDED.value_sources, asset_version = EXCLUDED.asset_version, updated_at = now()
                 """)
                 .param("id", me.userId())
-                .param("gender", Body.str(body, "gender"))
+                .param("gender", gender)
                 .param("skin", Body.str(colors, "skinTone"))
                 .param("pc", Body.str(body, "personalColor"))
                 .param("glasses", Body.str(parts, "glasses"))

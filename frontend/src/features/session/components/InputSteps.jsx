@@ -45,15 +45,12 @@ function WeatherCard({ today, dayOffset, region, regionSource }) {
   if (wx.isError || !w) return <div className={styles.weather}><span className={styles.weatherNote}>날씨를 불러오지 못했어요. 그래도 다음으로 갈 수 있어요.</span></div>
 
   if (w.source === 'SEASON') {
-    const layers = { 1: '한 겹', 2: '이너 + 겉옷', 3: '이너 + 중간층 + 겉옷' }[w.layers]
     return (
       <section className={`${styles.weather} ${styles.weatherSeason}`} aria-label="날씨">
         <b className={styles.weatherTitle}>{day} · 계절 기준 추천</b>
         <div className={styles.weatherMain}>
           <span className={`${styles.weatherTag} ${styles.tagSeason}`}>{sourceLabel(w)}</span>
-          <b>
-            {w.season} · {w.layers}단 레이어링 ({layers})
-          </b>
+          <b>{w.season}</b>
         </div>
         <span className={styles.weatherNote}>지역이 없어 기온 대신 {date.getMonth() + 1}월의 계절로 겹쳐 입기 단계만 정해요. 지역을 고르면 날씨를 반영해요.</span>
       </section>

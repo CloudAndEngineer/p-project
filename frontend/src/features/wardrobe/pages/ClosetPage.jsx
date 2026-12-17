@@ -8,7 +8,7 @@ import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { useSaveOutfit, useSavedOutfits } from '../../../shared/api/useSavedOutfits.js'
 import { closetMissing, isRegisteredClosetItem } from '../../../shared/model/closet.js'
-import { PALETTE, SLOTS, attrsOfType, outfitOf, templateOf, typeLabel, typeOf, typesOfSlot } from '../../../shared/model/garments.js'
+import { PALETTE, SLOTS, attrsOfType, outfitOf, templateOf, typeLabel, typeOf } from '../../../shared/model/garments.js'
 import { situationLabel } from '../../../shared/model/situations.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { BASE_OUTFIT } from '../../../shared/renderer/outfits.js'
@@ -168,6 +168,8 @@ export default function ClosetPage() {
 
   const pickAttr = (stale, key, value) => {
     const g = latest(stale)
+    // 큰 종류만 누른 것은 저장하지 않는다(세부 종류를 골라야 정해진다)
+    if (key === 'group') return
     // 종류를 바꾸면 예전 종류의 모양 값(여밈 · 핏 등)은 비운다
     if (key === 'type') {
       if (value === g.type) return
@@ -314,13 +316,12 @@ export default function ClosetPage() {
                 : <span className={styles.photoMissing}>등록된 사진 없음</span>}</span>
               <span className={styles.detailText}>
                 <span className={styles.note}>{attrLineOf(open)}</span>
-                {quickNoPhoto(open) && <span className={styles.quickMark}>참고 이미지 · 실제 사진 추가 가능</span>}
               </span>
             </div>
             <div className={styles.detailActions}>
-              {!open.imageUrl && open.source === 'OWNED' && (
+              {quickNoPhoto(open) && open.source === 'OWNED' && (
                 <Button size="medium" variant="outline" onClick={() => navigate('/closet/new', { state: { from: '/closet', photoFor: { garmentId: open.garmentId, title: garmentTitle(open), type: open.type, slot: open.slot } } })}>
-                  사진 추가
+                  내 사진으로 바꾸기
                 </Button>
               )}
               <Button size="medium" variant="outline" onClick={() => setEditing(!editing)} aria-expanded={editing}>
@@ -336,8 +337,7 @@ export default function ClosetPage() {
             )}
             {editing && (
               <>
-                <SlotRow slot={open.slot} onPick={(slot) => slot !== open.slot && pickAttr(open, 'type', typesOfSlot(slot)[0].code)} />
-                <AttrRows slot={open.slot} type={open.type} values={open.attrs ?? {}} onPick={(key, value) => pickAttr(open, key, value)} />
+                <AttrRows key={open.garmentId} type={open.type} values={open.attrs ?? {}} onPick={(key, value) => pickAttr(open, key, value)} />
                 <SeasonFormalityRows
                   seasons={open.seasons}
                   formality={open.formality}
@@ -417,22 +417,6 @@ export default function ClosetPage() {
         />
       )}
     </Screen>
-  )
-}
-
-// 옷 수정: 묶음(상의 · 하의 …)을 바꾸면 그 묶음의 첫 종류로 바뀐다. 세부 종류는 아래 종류 줄에서 고른다.
-function SlotRow({ slot, onPick }) {
-  return (
-    <div className={styles.attrRow}>
-      <span className={styles.attrLabel}>묶음</span>
-      <div className={styles.chips}>
-        {SLOTS.map((s) => (
-          <button key={s.code} type="button" className={cx(styles.chip, styles.chipSmall, s.code === slot && styles.chipOn)} onClick={() => onPick(s.code)} aria-pressed={s.code === slot}>
-            {s.label}
-          </button>
-        ))}
-      </div>
-    </div>
   )
 }
 

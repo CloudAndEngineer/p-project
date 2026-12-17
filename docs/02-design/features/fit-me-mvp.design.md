@@ -45,7 +45,7 @@ PRD 표기를 그대로 쓴다.
 |-----|-------|
 | **WHY** | 대학생은 옷 고를 때 색 조합(45.5%)과 체형(43.9%)에서 가장 막힌다. 기존 추천은 실제 옷과 동떨어진 추상 코디이고(교수님 피드백), 체형을 반영하는 가상 피팅은 얼굴 · 전신 사진을 요구하는데 사진을 낼 수 있는 사람은 15.2% · 13.6%뿐이다 |
 | **WHO** | 20대 초중반 대학생(취업준비생 포함). 소유자(로그인, 아바타 · 옷장 · 코디), 방문자(공유 링크, 로그인 없이 투표 · 한마디), 운영자(관리자 화면 A-1) |
-| **RISK** | 메시 렌더러 · 휴대폰 MediaPipe 속도(M0), 옷 템플릿 약 65개 제작 일정, 옷장 최소 조건을 못 채워 코디 3개를 못 만듦, FASHN 비용 · 대기(15~45초) · Preview 모델 변경, 사진 해외 전송 동의와 개인정보 처리방침, KPI 목표값이 근거 없는 임의값 |
+| **RISK** | 휴대폰 MediaPipe 속도(M0), 옷장 최소 조건을 못 채워 코디 3개를 못 만듦, FASHN 비용 · 대기(15~45초) · Preview 모델 변경, 사진 해외 전송 동의와 개인정보 처리방침, KPI 목표값이 근거 없는 임의값 |
 | **SUCCESS** | 같은 입력에 같은 코디 3개와 BEST(F-07), 규칙 FIXTURE 100% 통과, 코디 탭 전환 0.5초 이내(N-02), 동의 없는 참조 사진 요청 0건(N-01), 방문자 권한 위반 0건(N-03), 관리자 화면 숫자 = 이벤트 로그 집계(F-14) |
 | **SCOPE** | M0 기술 검증 → M1 계정 · 아바타 · 이벤트 로그 → M2 옷장(빠르게 넣기 · 사진) → M3 코디 준비 · 추천 · 결과 · 저장 → M4 공유 · 투표 → M4-b 실사 내 모델 · 입혀 보기 → M5 구매 고민 · 관리자 · 마무리 |
 
@@ -55,7 +55,7 @@ PRD 표기를 그대로 쓴다.
 
 ### 1.1 Design Goals
 
-1. **결정성**: 같은 옷장 · 같은 입력 · 같은 날씨면 같은 코디 3개와 BEST가 나온다(F-07). 추천은 규칙과 100점 점수로 하고 LLM을 쓰지 않는다(PRD 5장). 2D 아바타도 부품 조립이라 같은 값이면 같은 그림이다. 실사 내 모델 · 입혀 보기(PRD 5-1)는 생성형이라 매번 조금 다르다. 그래서 추천 계산과 떼어 놓고, 결과를 "보여 주기"에만 쓴다. (확정 (2026-12-16): 2D 아바타를 빼도 추천 계산은 칩 값 · 규칙 그대로라 결정성은 유지된다. 보이는 아바타만 생성형이 된다.)
+1. **결정성**: 같은 옷장 · 같은 입력 · 같은 날씨면 같은 코디 3개와 BEST가 나온다(F-07). 추천은 규칙과 87점 점수로 하고 LLM을 쓰지 않는다(PRD 5장). 2D 아바타도 부품 조립이라 같은 값이면 같은 그림이다. 실사 내 모델 · 입혀 보기(PRD 5-1)는 생성형이라 매번 조금 다르다. 그래서 추천 계산과 떼어 놓고, 결과를 "보여 주기"에만 쓴다. (확정 (2026-12-16): 2D 아바타를 빼도 추천 계산은 칩 값 · 규칙 그대로라 결정성은 유지된다. 보이는 아바타만 생성형이 된다.)
 2. **브라우저에서 그리기** (확정 (2026-12-16): 이 원칙은 빠진다. 아바타 · 착장은 FASHN이 만든 사진이고, 서버가 결과 사진을 저장한다. 탭 전환 0.5초는 이미 입혀 본 탭 기준, PRD 5-2 #1): 2D 아바타와 착장은 브라우저가 SVG 부품으로 조립한다. 서버는 그림이 아니라 "무엇을 입혔는지"만 저장한다. 코디 탭 전환 0.5초(N-02)를 네트워크와 무관하게 지킨다.
 3. **사진은 최소로 보낸다**: 얼굴 · 전신 · 옷 사진 분석은 브라우저(MediaPipe) 안에서 끝난다. 서버로 가는 이미지는 (가) 브라우저가 잘라 낸 옷 PNG, (나) 갖고 싶은 옷 상품 사진, (다) 입혀 보기용으로 외부 전송에 동의한 사람 사진(PRD 5-1 표대로)뿐이다.
 4. **외부 서비스는 포트 뒤에**: 날씨(Open-Meteo), 외부 이미지 AI(FASHN), 이미지 저장소는 백엔드의 포트 뒤에 둔다. 제공자를 바꿔도 어댑터만 바꾼다. FASHN 키가 없으면 가짜 제공자로 돈다.
@@ -99,7 +99,7 @@ PRD 8-1을 따르고, 구현에서 정해진 버전을 적었다.
 | 프론트엔드 | **React 19 · Vite 8 · React Router 7 · TanStack Query 5 · CSS Modules · oxlint**, JavaScript(JSX) | 확정 (구현) | 입력 단계가 많은 폼과 상태에 따라 다시 그리는 아바타. 서버 데이터 · 폴링은 TanStack Query(`refetchInterval`) |
 | 가짜 API | `VITE_API_MOCK`로 켜는 프론트 안의 가짜 API | 확정 (구현) | 백엔드 없이 시연. 백엔드와 같은 계약(4장)을 쓴다 |
 | 사진 분석 | **MediaPipe `@mediapipe/tasks-vision`**(Face Landmarker · Pose Landmarker · Image Segmenter · Interactive Segmenter), 브라우저 실행 | 확정 | 분석하는 동안 사진이 기기를 떠나지 않는다. 모델 파일만 처음 한 번 받는다 |
-| 2D 렌더러 | 브라우저 **SVG 부품 조립**(`buildAvatarSvg.js`). 메시 변형 · 명암은 Canvas 2D / WebGL(PixiJS v8 후보) | SVG 확정 · 메시 검증 후 확정. 확정 (2026-12-16): MVP에서 쓰지 않음 | 코디 전환 0.5초를 네트워크와 무관하게 지킨다 |
+| 2D 렌더러 | 브라우저 **SVG 부품 조립**(`buildAvatarSvg.js`, 2026-12-16에 삭제). 메시 변형 · 명암은 Canvas 2D / WebGL(PixiJS v8 후보) | SVG 확정 · 메시 검증 후 확정. 확정 (2026-12-16): MVP에서 쓰지 않음 | 코디 전환 0.5초를 네트워크와 무관하게 지킨다 |
 | 백엔드 | **Spring Boot 4.1 · Java 21 · Maven**, 모듈형 모놀리스(Spring Modulith) | 확정 (구현) | 권한 규칙 · 트랜잭션 삭제 · 입력 검증을 한 앱에서. 서버는 API와 DB 두 개 |
 | 백엔드 구성 | Spring Web MVC, Spring Security, Bean Validation, **`JdbcClient`(SQL 직접, JPA 엔티티 없음)**, `RestClient`(Open-Meteo · FASHN), Spring Mail(메일 인증) | 확정 (구현) | 표가 단순하고 집계 SQL이 많아 SQL을 직접 쓴다. `pom.xml`에 data-jpa 스타터가 남아 있지만 엔티티는 없다(`ddl-auto: none`) |
 | DB | **PostgreSQL 17** | 확정 | 관계 · CASCADE 삭제 · CHECK · `jsonb` · `text[]` · UUID. 이벤트 로그도 같은 DB에 둔다 |
@@ -157,7 +157,7 @@ flowchart LR
     subgraph Browser[브라우저 · 반응형 웹]
         SPA[React SPA<br/>아바타 · 옷장 · 코디 · 투표 · 관리자]
         ANALYZE[사진 분석<br/>MediaPipe · 기기 안에서만]
-        RENDER[2D 아바타 렌더러<br/>SVG 부품 조립]
+        RENDER[아바타 자리<br/>실사 내 모델 · 예시 모델 사진]
         LOCAL[(이 기기 저장<br/>이어 하기 · 방문 키 · 투표자 토큰)]
     end
 
@@ -188,7 +188,7 @@ flowchart LR
     API -->|동의한 사진 · 설명문 · 옷 이미지| FASHN
 ```
 
-- 사진 분석과 2D 렌더링은 브라우저 안에서 끝난다.
+- 사진 분석은 브라우저 안에서 끝난다. 입혀 보기는 FASHN이 한다(2026-12-16).
 - 서버로 가는 사람 사진은 모델 생성 시 외부 전송에 동의한 참조뿐이다. 서버는 참조 원본을 저장하지 않고 FASHN에 전달하며 생성 결과 이미지만 저장한다.
 - 이벤트 로그는 같은 PostgreSQL에 두고 외부 분석 도구로 보내지 않는다.
 
@@ -250,7 +250,7 @@ flowchart TB
 | `wardrobe` | 내 옷 · 갖고 싶은 옷 등록(빠르게 · 사진), 수정, 구매 판단, 이미지 저장(`ImageStore`), 태깅 작업 | F-04, F-05, F-11, N-04, N-07 |
 | `weather` | 예보 · 평년값 · 계절 기준, 지역 좌표 | F-06, F-08, N-06 |
 | `session` | 코디 세션(코디 · 구매 고민), 입력값, 추천 실행 · 이번엔 빼기, 저장한 코디 | F-06, F-07, F-09, F-15 |
-| `recommend` | 조합 → 빼기 → 100점 점수 → 서로 다른 3개 → 근거 · 챙기세요. 순수 계산(`Engine`) | F-07, F-08, F-11 |
+| `recommend` | 조합 → 빼기 → 87점 점수 → 서로 다른 3개 → 근거 · 챙기세요. 순수 계산(`Engine`) | F-07, F-08, F-11 |
 | `share` | 투표 열기 · 마감, 공유 토큰, 방문자 투표 · 한마디, 권한 | F-10, N-03, N-07 |
 | `event` | 이벤트 로그 받기 · 90일 삭제, 관리자 집계(`/api/admin/summary`) | F-13, F-14, N-14 |
 | `fitting` | 설명문·동의 참조 기반 내 모델 생성 · 지우기, 입혀 보기, 작업 조회, 하루 횟수, `FittingProvider` 포트(가짜 · FASHN) | F-18, F-19, N-13 |
@@ -281,7 +281,7 @@ flowchart LR
 ```
 
 - SPA와 API를 같은 도메인(`/`와 `/api`)으로 내보내 CORS와 쿠키 문제를 없앤다. 앱은 `forward-headers-strategy: framework`로 프록시 뒤의 원래 주소를 쓴다.
-- 정적 에셋(부품 · 템플릿)은 파일 이름에 판을 붙여 오래 캐시한다.
+- 정적 에셋(예시 모델 사진 · 견본 옷 아틀라스)은 프런트 빌드에 포함한다.
 - 로컬 개발: 백엔드는 `./mvnw spring-boot:run`(PostgreSQL 자동 기동), 프론트는 Vite 개발 서버가 `/api`를 백엔드로 넘긴다. 백엔드 없이 볼 때는 `VITE_API_MOCK`.
 - 비밀 값(DB 비밀번호, `FASHN_API_KEY`, 메일, 운영자 계정)은 서버 환경 변수나 Git에 넣지 않는 `backend/.env`에만 둔다(7장).
 - 목표: main 머지 뒤 10분 안에 자동 배포(N-12, 제안).
@@ -504,7 +504,7 @@ sequenceDiagram
     API-->>FE: 200 완료
 ```
 
-설명문은 성별·키·체격·피부톤·머리·골격 등 확인된 값으로 만든다. 미입력 성별은 중립이다. 사용자가 입력한 키는 대략적인 비율 힌트로 쓰이며 결과의 실제 키·체형을 보장하지 않는다. 사진 분석 동의 거부·5회 실패 시 기본값을 편집하고 설명문만 보내 생성한다.
+설명문은 성별·키·체격·피부톤·머리·골격 등 확인된 값으로 만든다. 사용자가 입력한 키는 대략적인 비율 힌트로 쓰이며 결과의 실제 키·체형을 보장하지 않는다. 사진 분석 동의 거부·5회 실패 시 기본값을 편집하고 설명문만 보내 생성한다.
 
 #### 2.4-6. 입혀 보기 (PRD 5-1, F-19)
 
@@ -575,7 +575,7 @@ sequenceDiagram
 | `fitting` | `FittingProvider`(가짜 · FASHN), `wardrobe.ImageStore`, `avatar` 표, `ai_job` · `person_model` 표 | 내 모델 · 입혀 보기 |
 | `account` | `auth`, `ImageStore` | 계정 삭제와 이미지 삭제 |
 | `event` | `event_log` 표, `garment` 표(옷장 최소 조건) | 이벤트 저장 · 관리자 집계 |
-| 프론트 `renderer` | 정적 에셋(부품 · 옷 템플릿) | SVG 부품 조립 |
+| 프론트 `renderer` | 아바타 자리(`FitAvatar.jsx`), 사진 분석 | 실사 사진 표시(2D 그림 없음, 2026-12-16) |
 
 ---
 
@@ -625,7 +625,7 @@ erDiagram
     }
     AVATAR {
         uuid user_id PK, FK "계정당 1개"
-        text gender "FEMALE MALE NONE"
+        text gender "FEMALE MALE"
         text skin_tone "SHADE_13 ~ SHADE_25, UNKNOWN"
         text personal_color "4계절, UNKNOWN"
         text glasses "NONE 포함"
@@ -936,7 +936,7 @@ v3 → v4 차이표는 이전 판(`git show e96d4b4:docs/02-design/features/fit-
 | `situation` | 6 | recommendation.md 3장 | 격식 범위 · 목표 |
 | `region` | 광역 17 + 기초 약 250 | 행정안전부 행정구역 코드 + 청사 좌표 | 변환 스크립트를 `infra/seed/`에 둔다 |
 | `climate_station`, `climate_normal` | 쓴 지역 수 × 366 (최대 161 × 366) | Open-Meteo 과거 자료로 처음 쓸 때 계산 | weather.md |
-| `garment_template` | MVP 종류 수 | asset-spec.md | 지금은 규격 + 시범 2개(반팔 티 · 와이드 바지) |
+| `garment_template` | MVP 종류 수 | wardrobe.md 1-2 | 종류 25개(`garments.js`) |
 | 운영자 계정 | 1 | 배포 설정(`FITME_ADMIN_EMAIL` · `FITME_ADMIN_PASSWORD` 환경 변수) | `role = 'ADMIN'`. 비밀번호를 시드 파일에 넣지 않는다 |
 | 예시 계정 | 1 (옷 12벌) | `FITME_SEED_DEMO=true`(개발 기본값) | 운영에서는 끈다 |
 
@@ -990,7 +990,7 @@ v3 → v4 차이표는 이전 판(`git show e96d4b4:docs/02-design/features/fit-
 | GET | `/api/me/saved-outfits` | 저장한 코디 최신순 | 구현 | F-15 |
 | PUT · DELETE | `/api/sessions/{id}/fits/{rank}/save` | 코디 저장 · 저장 해제 | 구현 | F-15 |
 | GET | `/api/sessions/{id}/poll` | 내 투표(진행 · 마감, 득표는 마감 뒤) | 구현 | F-10 |
-| POST | `/api/sessions/{id}/polls` | 투표 열기(세션당 한 번), 공유 토큰 발급 | 구현 | F-10 |
+| POST | `/api/sessions/{id}/polls` | 투표 열기(세션당 한 번), 공유 토큰 발급. (2026-12-17: 공개 체크 없음. 입혀 본 코디는 투표가 열려 있는 동안 방문자에게 사진으로 보인다) | 구현 | F-10 |
 | PATCH | `/api/sessions/{id}/polls/{pollId}` | 지금 마감 `{status: CLOSED}` | 구현 | F-10 |
 | GET | `/api/fitting/status` | 제공자(`fake` · `fashn`) · 입혀 보기 하루 한도 · 오늘 쓴 횟수(`dailyLimit` · `usedToday`) · 아바타 만들기 하루 한도 · 오늘 쓴 횟수(`modelDailyLimit` · `modelUsedToday`) · 내 모델 · 가장 최근 내 모델 작업(`personJob`, 없으면 null) | 구현(제안 기능) | F-18, F-19 |
 | POST | `/api/fitting/person-models` | 확인값 설명문 + 사진별 동의 참조로 내 모델 생성 (202 + 작업). 사진을 보내면 `photoConsent {version, photos: ["FACE", "BODY"]}` 필수, 없으면 400 `CONSENT_REQUIRED` | 구현 | F-18, F-20 |
@@ -1002,8 +1002,12 @@ v3 → v4 차이표는 이전 판(`git show e96d4b4:docs/02-design/features/fit-
 
 | Method | Path | Description | 상태 | 관련 |
 |---|---|---|---|---|
-| GET | `/api/share/{shareToken}` | 투표 화면 데이터. 득표는 자기 투표 뒤 · 마감 뒤에만 | 구현 | F-10, N-03 |
+| GET | `/api/share/{shareToken}` | 투표 화면 데이터. 득표는 자기 투표 뒤 · 마감 뒤에만. 후보마다 `tryOnImageUrl`(입혀 본 사진이 있고 투표가 열려 있을 때만), `personImageUrl`(입혀 보지 않은 후보, 내 모델이 있고 열려 있을 때) | 구현 | F-10, N-03 |
+| GET | `/api/share/{shareToken}/polls/{pollId}/model-image` | 주인의 내 모델 사진(투표가 열려 있을 때만, 아니면 404). 후보 `personImageUrl`이 가리킨다 | 구현(2026-12-17) | F-10 |
+| GET | `/api/share/{shareToken}/polls/{pollId}/candidates/{letter}/image` | 후보 코디를 입힌 사진(방문자용. 투표가 열려 있을 때만, 아니면 404) | 구현(2026-12-17) | F-10 |
 | PUT | `/api/share/{shareToken}/polls/{pollId}/vote` | 투표 · 선택 바꾸기(`X-Voter-Token`) | 구현 | F-10 |
+| POST | `/api/share/{shareToken}/polls/{pollId}/notes` | 한마디 보내기. 투표한 사람만, 투표마다 3번까지, 마감 전만. 소유자에게만 간다(`X-Voter-Token`) | 구현 | F-10 |
+| DELETE | `/api/share/{shareToken}/polls/{pollId}/notes/{noteId}` | 한마디 지우기. 지워도 보낸 횟수는 돌아오지 않는다 | 구현 | F-10 |
 | POST | `/api/share/{shareToken}/polls/{pollId}/notes` | 한마디(80자, 투표 뒤, 3번까지) | 구현 | F-10 |
 | DELETE | `/api/share/{shareToken}/polls/{pollId}/notes/{noteId}` | 내 한마디 지우기(진행 중에만) | 구현 | F-10 |
 
@@ -1114,7 +1118,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 
 #### `POST /api/fitting/person-models` (F-18)
 
-**Request**: 확인된 값과 선택 동의한 이미지 참조를 전송한다. `{ "gender":"NONE", "heightCm":168, "buildLevel":"REGULAR", "imageReference":"data:image/jpeg;base64,…", "faceReference":"data:image/jpeg;base64,…" }`. 참조는 각각 선택이다.
+**Request**: 확인된 값과 선택 동의한 이미지 참조를 전송한다. `{ "gender":"FEMALE", "heightCm":161, "buildLevel":"REGULAR", "imageReference":"data:image/jpeg;base64,…", "faceReference":"data:image/jpeg;base64,…" }`. 참조는 각각 선택이다.
 
 ```json
 { "jobId": "8f0c…", "kind": "PERSON_MODEL", "status": "RUNNING", "provider": "fashn",
@@ -1216,7 +1220,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 |---|---|---|
 | API 클라이언트 · 가짜 API | `src/shared/api/` (`client.js`, `mock/`) | `fetch`, CSRF 헤더, 오류 변환, `VITE_API_MOCK` 전환 |
 | 이벤트 전송 | `src/shared/api/eventLog.js` | 방문 키 · 화면 ID를 붙여 `POST /api/events` |
-| 아바타 자리 | `src/shared/renderer/` (`FitAvatar.jsx`, `usePersonImage.js`) | 실사 내 모델 사진, 없으면 예시 모델 사진(`src/assets/avatar/sample-model.jpg`). 기본 옷차림이 아니면 견본 옷 사진을 옆에 보인다. 2D SVG 렌더러(`buildAvatarSvg.js` 등)는 2026-12-16에 지웠다 |
+| 아바타 자리 | `src/shared/renderer/` (`FitAvatar.jsx`, `usePersonImage.js`) | 실사 내 모델 사진, 없으면 예시 모델 사진(`src/assets/avatar/sample-model.jpg` 여성 · `sample-model-male.jpg` 남성 중 고른 것, 불러오기 실패 때도). 기본 옷차림이 아니면 견본 옷 사진을 옆에 보인다. 2D SVG 렌더러(`buildAvatarSvg.js` 등)는 2026-12-16에 지웠다 |
 | 사진 분석 | `src/shared/vision/mediapipe.js` | MediaPipe 모델 불러오기 · 분석 |
 | 이어 하기 저장 | `src/shared/storage/` (`drafts.js`) | F-16 · F-17 기기 저장, 로그아웃 때 지움 |
 | 화면 틀 · 공용 UI | `src/shared/ui/` (`Screen`, `TabBar`, `TopBar`, `Sheet`, `Toast` …) | 하단 탭 · 단계 화면 틀 · 시트 · 토스트 |
@@ -1375,7 +1379,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | 전신만 외부 전송 동의 | 설명문 + `image_reference`, 얼굴 참조 없음 |
 | 얼굴·전신 모두 동의 | 설명문 + 두 참조 이미지 |
 | 둘 다 사진 있으나 한 장만 동의 | 동의한 한 장만 포함 |
-| 성별 미입력·키 입력 | 성별 중립, 입력 키 설명문·추천에 반영 |
+| 키 입력 | 입력 키를 설명문·추천에 반영 |
 | 미동의 참조 사진 | 네트워크 요청에 미동의 사진이 없어야 함 |
 
 ### 8.4 경계값 · 결정성 (추천 엔진 단위)
@@ -1439,7 +1443,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 |---|---|---|
 | React 컴포넌트 · 파일 | PascalCase | `FitAvatar.jsx` |
 | 훅 | `use` + camelCase | `useSavedOutfits.js` |
-| JS 유틸 | camelCase | `buildAvatarSvg.js` |
+| JS 유틸 | camelCase | `usePersonImage.js` |
 | Java 클래스 | PascalCase | `FittingService` |
 | Java 패키지 | 소문자 | `org.fitme.backend.fitting` |
 | DB 테이블 · 컬럼 | snake_case, 단수 | `style_session.target_date` |
@@ -1558,9 +1562,8 @@ p-project/
 | 여러 옷 입히기(이어 입히기) | 7-4 제안 | `POST /api/fitting/try-ons` `personImage` | 앞 결과를 다음 사람 이미지로. 내 결과만 받게 좁힌다 |
 | 저장소 | 8-1 제안 | `ImageStore` | S3 호환 비공개 버킷 + 만료 주소 |
 | 인증 · 배포 | 8-1 제안 | 2.2-3 | 세션 쿠키 + CSRF, 서버 1대 + Docker Compose |
-| 추천 가중치 | 5장 제안 | `recommend` | 날씨 25 · 상황 25 · 색 20 · 몸 보완 20 · 새 옷 10 |
+| 추천 가중치 | 5장 제안 | `recommend` | 날씨 25 · 상황 25 · 색 17 · 몸 보완 20 (87점. 새 옷 점수는 2026-12-17에 뺌) |
 | 옷 속성 분류 모델 | 5장 확인 필요 | 태깅 작업 | 지금은 픽셀 규칙 + "확인 필요" |
-| 메시 렌더러 | 8-1 검증 후 확정 | 렌더러 | SVG 유지, 메시는 M0 결과로 |
 | 구매 고민 | 7-6 MVP 조건부 | `session` PURCHASE | 수요가 낮으면 Post-MVP |
 | 관리자 화면 집계 | 11-5 제안 | `event` | 기간 안 이벤트를 서버에서 셈 → 사용자가 늘면 SQL 집계 |
 | 비기능 목표값 | N-08~N-12 제안 | 테스트 · 배포 | PRD 값 그대로 |

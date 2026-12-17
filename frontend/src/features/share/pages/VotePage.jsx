@@ -186,7 +186,11 @@ export default function VotePage() {
             return (
               <button key={c.letter} type="button" role="radio" aria-checked={on} aria-label={candidateName(c.letter)} onClick={() => pickCandidate(c.letter)} className={`${styles.cand} ${on ? styles.on : ''}`}>
                 <div className={styles.stage}>
-                  <AvatarStage outfit={c.outfit} width="100%" height={size.height} radius={8} frame controls={false} alt="" />
+                  {c.tryOnImageUrl
+                    // 입혀 본 코디: 옷을 입은 아바타 사진(2026-12-17)
+                    ? <img src={c.tryOnImageUrl} alt="" style={{ display: 'block', width: '100%', height: size.height, objectFit: 'cover', borderRadius: 8 }} />
+                    // 입혀 보지 않은 코디: 아바타와 옷을 따로 보인다
+                    : <AvatarStage outfit={c.outfit} personUrl={c.personImageUrl} width="100%" height={size.height} radius={8} frame controls={false} alt="" />}
                   <span className={`${styles.badge} ${on ? styles.badgeOn : ''}`}>{c.letter}</span>
                 </div>
                 <span className={styles.candName}>{on ? `✓ ${candidateName(c.letter)}` : candidateName(c.letter)}</span>

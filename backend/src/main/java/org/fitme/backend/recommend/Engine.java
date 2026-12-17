@@ -20,7 +20,7 @@ import org.fitme.backend.weather.WeatherService;
 
 /**
  * 코디 추천 규칙 엔진(recommendation.md 2장). 가짜 API(mockGarments.js recommendForSession)와 같은 규칙을 서버로 옮겼다:
- * 경우 A · B · C와 기온 구간표(2-1), 빼기 X1~X5(5-1), 100점 점수 P1~P5 근사(5-2 · 5-3),
+ * 경우 A · B · C와 기온 구간표(2-1), 빼기 X1~X5(5-1), 점수 P1~P4 근사(P5 새 옷 점수는 2026-12-17에 뺌)(5-2 · 5-3),
  * 서로 2자리 이상 다른 최대 3개(5-4), 챙기세요(2-1), 이번엔 빼기(2-2). 후보는 내 옷만(9-1). 점수 값은 예시값이다.
  * 옷은 화면 모양(GarmentStore.view)의 Map으로 받는다.
  */
@@ -33,7 +33,7 @@ public final class Engine {
     static final Map<String, Situation> SITUATION = Map.of(
             "DAILY", new Situation("일상", 2, "편하게", "편하게 입기 좋은 옷으로"),
             "DATE", new Situation("데이트·소개팅", 3, "깔끔하게", "깔끔해 보이는 조합으로"),
-            "PRESENTATION_INTERVIEW", new Situation("발표·면접", 5, "단정하게", "셔츠 · 슬랙스처럼 단정한 옷으로"),
+            "PRESENTATION_INTERVIEW", new Situation("발표·면접", 4, "단정하게", "셔츠 · 슬랙스처럼 단정한 옷으로"),
             "TRAVEL_FESTIVAL", new Situation("여행·축제", 1, "편한 차림", "오래 걸어도 편한 옷으로"),
             "EXERCISE", new Situation("운동", 1, "움직이기 편하게", "움직이기 편한 옷으로"),
             "CEREMONY", new Situation("하객·행사", 4, "단정하게", "단정한 자리에 맞는 옷으로"));
@@ -42,6 +42,38 @@ public final class Engine {
             "PRESENTATION_INTERVIEW", "반바지 · 후드 · 러닝화",
             "CEREMONY", "흰색 옷 · 찢어진 청바지",
             "DATE", "큰 로고 · 신경 안 쓴 차림");
+
+    /** 상황별 추천 아이템 종류(3-3). 맞는 옷마다 +2, 최대 +4 */
+    static final Map<String, Set<String>> SITUATION_PICK = Map.of(
+            "DAILY", Set.of("TEE", "SHIRT"),
+            "DATE", Set.of("KNIT", "SHIRT", "SLACKS", "LOAFERS", "LONG_SKIRT", "SHORT_SKIRT"),
+            "PRESENTATION_INTERVIEW", Set.of("SHIRT", "SLACKS", "JACKET", "LOAFERS"),
+            "TRAVEL_FESTIVAL", Set.of("SHIRT", "CARDIGAN", "TEE", "HOODIE", "SNEAKERS", "DENIM", "COAT"),
+            "EXERCISE", Set.of("TRAINING", "SHORTS", "RUNNING"),
+            "CEREMONY", Set.of("SHIRT", "SLACKS", "LONG_SKIRT", "LOAFERS"));
+
+    /** 상황별 피할 아이템 종류(3-3). 맞는 옷마다 −5. 일상의 격식 4 이상은 종류가 아니라 격식으로 본다. 빼기(X2 · X3)로 이미 빠진 옷은 여기까지 오지 않는다 */
+    static final Map<String, Set<String>> SITUATION_SKIP = Map.of(
+            "PRESENTATION_INTERVIEW", Set.of("TRAINING", "LONG_PADDING"),
+            "EXERCISE", Set.of("DENIM", "SHIRT", "LOAFERS"),
+            "CEREMONY", Set.of("LONG_PADDING"));
+
+    static boolean picksSituation(String situation, Map<String, Object> g) {
+        return SITUATION_PICK.getOrDefault(situation, Set.of()).contains(s(g, "type"));
+    }
+
+    static boolean skipsSituation(String situation, Map<String, Object> g) {
+        if ("DAILY".equals(situation)) return formality(g) >= 4;
+        return SITUATION_SKIP.getOrDefault(situation, Set.of()).contains(s(g, "type"));
+    }
+
+    /** P2 상황 점수(만점 25): 격식 차 −5/단계, 추천 옷 +2(최대 +4), 피할 옷 −5 */
+    static double situationScore(String situation, Situation sit, List<Map<String, Object>> items) {
+        double formal = items.stream().mapToInt(Engine::formality).sum() / (double) items.size();
+        long picks = items.stream().filter(g -> picksSituation(situation, g)).count();
+        long skips = items.stream().filter(g -> skipsSituation(situation, g)).count();
+        return Math.max(0, Math.min(25, 25 - 5 * Math.abs(formal - sit.formality()) + Math.min(4, 2 * picks) - 5 * skips));
+    }
 
     static final Map<String, String> CHIP_LABEL = Map.ofEntries(
             Map.entry("HEAD:SMALLER", "머리 크기 작아 보이게"), Map.entry("SHOULDER:WIDER", "어깨 넓어 보이게"),
@@ -60,6 +92,9 @@ public final class Engine {
     }
 
     static final Set<String> WHITE_NAMES = Set.of("화이트", "흰색", "아이보리", "크림", "연회색");
+
+    /** 치마 종류(짧은 · 긴). 옛 SKIRT 한 종류는 2026-12-17에 둘로 나뉘었다 */
+    static final Set<String> SKIRTS = Set.of("SHORT_SKIRT", "LONG_SKIRT");
 
     // ── 옷 값 읽기 ──
     static long id(Map<String, Object> g) {
@@ -118,10 +153,10 @@ public final class Engine {
 
     static Band bandOf(double avg) {
         if (avg >= 23) return new Band("반팔 · 얇은 소재, 겉옷 없이", "얇게", 0, null, "none");
-        if (avg >= 17) return new Band("긴팔 한 겹, 얇은 겉옷은 골라서", "긴팔 한 겹", 1, 1, "optional");
-        if (avg >= 10) return new Band("긴팔 + 가벼운 겉옷", "가벼운 겉옷", 1, 1, "required");
-        if (avg >= 4) return new Band("니트 + 코트 · 두꺼운 재킷", "코트 · 니트", 2, 2, "required");
-        return new Band("패딩 · 두꺼운 코트 + 보온 이너", "두꺼운 겉옷", 2, 3, "required");
+        if (avg >= 17) return new Band("긴팔 한 겹, 얇은 겉옷은 골라서", "긴팔 한 겹", 1, 2, "optional");
+        if (avg >= 10) return new Band("긴팔 + 가벼운 겉옷", "가벼운 겉옷", 1, 2, "required");
+        if (avg >= 4) return new Band("니트 + 코트 · 두꺼운 재킷", "코트 · 니트", 2, 3, "required");
+        return new Band("패딩 · 두꺼운 코트 + 보온 이너", "두꺼운 겉옷", 2, 4, "required");
     }
 
     /** 착장 하나: 자리별 옷 */
@@ -136,6 +171,25 @@ public final class Engine {
     }
 
     record ChipResult(List<String> plus, int minus) {}
+
+    /** 체형 기본 규칙 문구 {맞음 → 추천, 피함}. 근거: 패션 매체 · 민간 골격진단(B안 내부 결정, avatar.md·recommendation.md 5-3) */
+    static final Map<String, String[]> BODY_RULE = Map.of(
+            "STRAIGHT", new String[]{"스트레이트 체형 → 정핏 하의", "스트레이트 체형 → 오버핏 피함"},
+            "WAVE", new String[]{"웨이브 체형 → 적당히 슬림한 하의", "웨이브 체형 → 지나친 오버핏 피함"},
+            "NATURAL", new String[]{"내추럴 체형 → 여유 있는 하의", "내추럴 체형 → 딱 붙는 슬림 하의 피함"});
+
+    /** 체형 기본 ±2. 확인된 체형(boneType)과 하의 핏이 맞으면 +2, 피할 핏이면 −2, 그 밖이면 0 */
+    static int bodyDefault(String boneType, Map<String, Object> bottom) {
+        if (boneType == null || !BODY_RULE.containsKey(boneType)) return 0;
+        String fit = attr(bottom, "fit");
+        if (fit == null) return 0;
+        return switch (boneType) {
+            case "STRAIGHT" -> "REGULAR".equals(fit) ? 2 : "WIDE".equals(fit) ? -2 : 0;
+            case "WAVE" -> "SLIM".equals(fit) ? 2 : "WIDE".equals(fit) ? -2 : 0;
+            case "NATURAL" -> "WIDE".equals(fit) ? 2 : "SLIM".equals(fit) ? -2 : 0;
+            default -> 0;
+        };
+    }
 
     /** ② 칩 규칙 일부(5-3 근사). 속성이 없는 옷은 건너뛴다. 맞으면 +3, 피하기면 −3 */
     static ChipResult chipRules(String chip, Fit f, String buildLevel, String boneType) {
@@ -175,11 +229,10 @@ public final class Engine {
                 if ("LONG".equals(attr(top, "length")) && "WIDE".equals(attr(f.bottom, "fit"))) minus++;
             }
             case "LOWER:VOLUME" -> {
-                if ("SKIRT".equals(s(f.bottom, "type")) || "WIDE".equals(attr(f.bottom, "fit"))) plus.add("볼륨 있는 하의");
+                if (SKIRTS.contains(s(f.bottom, "type")) || "WIDE".equals(attr(f.bottom, "fit"))) plus.add("볼륨 있는 하의");
                 if ("BOOTS".equals(s(f.shoes, "type"))) plus.add("부츠 레이어드");
             }
             case "CALF:SLIMMER" -> {
-                if ("FLOOR".equals(attr(f.bottom, "length"))) plus.add("발목 근처까지 오는 기장");
                 if ("BOOTS".equals(s(f.shoes, "type"))) plus.add("부츠");
             }
             case "WAIST:WAISTLINE" -> {
@@ -217,7 +270,7 @@ public final class Engine {
     }
 
     record Scored(List<Map<String, Object>> items, double score, double p2, int p3, ColorResult color,
-            List<Map.Entry<String, List<String>>> chipHits, Map<String, Object> fresh) {}
+            List<Map.Entry<String, List<String>>> chipHits, Map<String, Object> fresh, String bodyHit) {}
 
     record Dropped(Map<String, Object> g, String reason, int order) {}
 
@@ -241,7 +294,7 @@ public final class Engine {
             String slot = s(g, "slot"), type = s(g, "type");
             if (ctx.rainDay() && "SHOES".equals(slot) && isWhite(g)) dropped.add(new Dropped(g, "비·눈 날이라 흰 신발은 젖기 쉬워요", 0)); // X1
             else if (cold && "SHORTS".equals(type)) dropped.add(new Dropped(g, "추운 날이라 반바지는 빼요", 0)); // X4
-            else if (ctx.wcase() != 'C' && avg >= 23 && "OUTER".equals(slot) && warmth(g) >= 2)
+            else if (ctx.wcase() != 'C' && avg >= 23 && "OUTER".equals(slot) && warmth(g) >= 3)
                 dropped.add(new Dropped(g, "더운 날이라 두꺼운 겉옷은 빼요", 0)); // X5
             else if ("PRESENTATION_INTERVIEW".equals(ctx.situation()) && interviewBad.contains(type))
                 dropped.add(new Dropped(g, "발표·면접 자리에 맞지 않아요", 1)); // X2
@@ -262,7 +315,7 @@ public final class Engine {
         if (need.equals("none")) outerOptions.add(null);
         else if (need.equals("optional")) {
             outerOptions.add(null);
-            outers.stream().filter(g -> warmth(g) <= 1).forEach(outerOptions::add);
+            outers.stream().filter(g -> warmth(g) <= 2).forEach(outerOptions::add);
         } else outerOptions.addAll(outers);
         boolean noOuter = need.equals("required") && outers.isEmpty();
         if (outerOptions.isEmpty()) outerOptions.add(null);
@@ -308,9 +361,8 @@ public final class Engine {
                 p1 = Math.max(0, Math.min(25, p1));
             }
             // P2 상황 25
-            double formal = items.stream().mapToInt(Engine::formality).sum() / (double) items.size();
-            double p2 = Math.max(0, 25 - 5 * Math.abs(formal - sit.formality()));
-            // P3 색 20
+            double p2 = situationScore(ctx.situation(), sit, items);
+            // P3 색 17
             ColorResult color = colorOf(items);
             // P4 몸 보완 20
             double p4 = 14;
@@ -323,11 +375,19 @@ public final class Engine {
                     if (!r.plus().isEmpty()) chipHits.add(Map.entry(c, r.plus()));
                 }
             }
-            p4 = Math.max(0, Math.min(20, p4 + heightFitAdjustment(f.bottom, f.onepiece, ctx.heightCm())));
-            // P5 새 옷 10
+            // 체형 기본 규칙(B안, 내부 결정 2026-12-17): 확인된 체형이면 하의 핏에 ±2. 보완 칩을 하나라도 고르면 칩이 이기고 이 규칙은 건너뛴다
+            String bodyHit = null;
+            if (ctx.chips().isEmpty()) {
+                int d = bodyDefault(ctx.boneType(), f.bottom);
+                if (d != 0) {
+                    p4 += d;
+                    bodyHit = BODY_RULE.get(ctx.boneType())[d > 0 ? 0 : 1];
+                }
+            }
+            p4 = Math.max(0, Math.min(20, p4));
+            // 새로 넣은 옷은 점수에 넣지 않는다(2026-12-17). 설명 줄("새로 넣은 …")에만 쓴다
             Map<String, Object> fresh = items.stream().filter(g -> isNew(g, ctx.now())).findFirst().orElse(null);
-            double p5 = fresh != null ? 10 : 6;
-            scored.add(new Scored(items, p1 + p2 + color.score() + p4 + p5, p2, color.score(), color, chipHits, fresh));
+            scored.add(new Scored(items, p1 + p2 + color.score() + p4, p2, color.score(), color, chipHits, fresh, bodyHit));
         }
         scored.sort(Comparator.comparingDouble((Scored x) -> -x.score())
                 .thenComparingDouble(x -> -x.p2())
@@ -345,16 +405,6 @@ public final class Engine {
         return new Run(chosen, dropped, noOuter, !rainBoots.isEmpty(), sit);
     }
 
-    // Height is an approximate fit signal only: avoid floor-length hems for shorter users and very short hems for taller users.
-    // Missing garment length metadata is ignored; user-selected leg-length chips remain the stronger signal.
-    private static int heightFitAdjustment(Map<String, Object> bottom, Map<String, Object> onepiece, Integer heightCm) {
-        if (heightCm == null) return 0;
-        Map<String, Object> lower = bottom != null ? bottom : onepiece;
-        String length = attr(lower, "length");
-        if (heightCm < 160 && "FLOOR".equals(length)) return -1;
-        if (heightCm >= 180 && "SHORT".equals(length)) return -1;
-        return 0;
-    }
 
     static long[] idsKey(Scored x) {
         long[] k = new long[Catalog.SLOT_ORDER.size()];
@@ -431,6 +481,7 @@ public final class Engine {
             why.add(Map.of("kind", "상황", "text", sit.label() + " → " + sit.line()));
             for (Map.Entry<String, List<String>> h : x.chipHits())
                 why.add(Map.of("kind", "보완", "text", CHIP_LABEL.get(h.getKey()) + " → " + String.join(" · ", h.getValue())));
+            if (x.bodyHit() != null) why.add(Map.of("kind", "체형", "text", x.bodyHit()));
             why.add(Map.of("kind", "색", "text", x.color().line()));
             String freshName = x.fresh() == null ? null : name(x.fresh());
             why.add(Map.of("kind", "옷장", "text", freshName != null ? "새로 넣은 " + freshName + objectParticle(freshName) + " 넣었어요"
