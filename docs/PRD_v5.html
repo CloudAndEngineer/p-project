@@ -220,7 +220,7 @@
                 <tr><td>얼굴 분석</td><td>MediaPipe Face Landmarker + 비율 · 색 규칙 (브라우저)</td><td>얼굴 사진(선택) → 얼굴형 · 피부톤 · 헤어 길이 · 머리색 · 안경</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>전신 분석</td><td>Pose Landmarker + Image Segmenter + 비율 규칙 (브라우저)</td><td>전신 사진(선택) → 어깨/골반 비율 · 체격 · 체형. 키 · 성별은 추정하지 않음</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>옷 찾기 · 속성</td><td>Pose + 멀티클래스 셀피 분할, 탭해서 추가는 Interactive Segmenter, 대표색은 k-means → 60칸 (브라우저)</td><td>옷 사진 → 옷 영역 · 종류 · 대표색 · 부품. 모르는 속성은 R4 질문으로</td><td><span class="tag ok">확정</span> · 속성 분류 모델 <span class="tag prop">확인 필요</span></td></tr>
-                <tr><td>코디 추천</td><td>규칙 기반: 조합 → 빼기 → 87점(날씨 25 · 상황 25 · 색 17 · 몸 보완 20, 새 옷 점수는 2026-12-17에 뺌) → 서로 2자리 이상 다른 3개, 1등 BEST</td><td>상황 칩 · 날씨 · ② 칩 · 아바타 · 내 옷 → 코디 최대 3개 + 근거 + 챙기세요 · 피하는 게 좋아요</td><td>방식 <span class="tag ok">확정</span> · 가중치 <span class="tag prop">제안</span></td></tr>
+                <tr><td>코디 추천</td><td>규칙 기반: 조합 → 빼기 → 87점(날씨 25 · 상황 25 · 색 17 · 몸 보완 20, 새 옷 점수는 2026-12-17에 뺌) → 서로 2자리 이상 다른 3개, 1등 BEST</td><td>상황 칩 · 날씨 · ② 칩 · 아바타 · 내 옷 → 코디 최대 3개 + 근거 + 챙기세요 · 피하는 게 좋아요</td><td>방식 <span class="tag ok">확정</span> · 가중치 <span class="tag ok">확정</span> (2026-12-18, 이슈 66)</td></tr>
                 <tr><td>이번엔 빼고 다시 고르기</td><td>코디 속 옷을 탭해 이번 추천에서만 빼고 다시 계산(최대 2벌)</td><td>뺀 옷 → 새 3개</td><td><span class="tag ok">확정</span> · 구현 전</td></tr>
                 <tr><td>구매 고민 도우미</td><td>후보 1벌을 슬롯에 고정하고 나머지를 내 옷으로 조합, 비슷한 옷 찾기</td><td>후보 → 함께 입을 코디 + "비슷한 옷이 이미 있어요"</td><td><span class="tag prop">제안</span> · 구현 초안</td></tr>
                 <tr><td>실사 내 모델 (= MVP 아바타)</td><td>외부 AI FASHN <code>model-create</code>(fast · 1k). 확인된 설명문과 사진 동의를 거친 참조(image_reference · face_reference)로 생성한다. 5-1</td><td>확인한 아바타 값 → 설명문(+ 동의한 얼굴·전신 참조) → 사람 이미지 1장</td><td>보내는 것 <span class="tag ok">확정</span> · 화면 연결 <span class="tag prop">제안</span> · 백엔드 초안(PR #42)</td></tr>
@@ -311,7 +311,7 @@ flowchart LR
             <li>날씨: 예보(D+0~14) · 평년값(D+15~1년) · 계절(지역 없음) 중 하나로 겹 수 · 겉옷 두께 · 비 · 눈을 정한다. <b>평년값</b>은 Open-Meteo 과거 자료의 직전 10년 같은 날짜 일 최고 · 최저 기온 평균이다(기상청 평년값은 쓰지 않는다, 2026-12-15)</li>
             <li>상황: 격식 · 활동성으로 피할 옷을 빼고 가중치를 준다</li>
             <li>② 보완 칩: 남은 후보 안에서 핏 · 기장 · 색 점수</li>
-            <li>87점 점수 → 서로 2자리 이상 다른 3개, 1등 BEST</li>
+            <li>87점 점수(날씨 25 · 상황 25 · 색 17 · 몸 보완 20, 2026-12-18 확정 · 이슈 66) → 서로 2자리 이상 다른 3개, 1등 BEST</li>
             <li>챙기세요(우산 · 장화 · 목도리 · 장갑) · 피하는 게 좋아요 카드</li>
         </ol>
         <p>근거: <code>docs/design/recommendation.md</code> 2장, <code>weather.md</code>.</p>
