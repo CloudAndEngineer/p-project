@@ -507,10 +507,11 @@ function bodyDefault(boneType, bottom) {
   return { delta, text: delta ? BODY_RULE[boneType][delta > 0 ? 0 : 1] : null }
 }
 
-// 체형은 사용자가 고르거나 확인한 값만 쓴다(2026-12-17). 사진 자동 판정(AI · CHECK)은 쓰지 않는다. 백엔드 SessionController.boneType과 같은 기준.
+// 체형은 1-8 화면에 보인 값을 쓴다(2026-12-17): 고르거나 고친 값, 그대로 넘긴 사진 분석값 모두. UNKNOWN · DEFAULT는 쓰지 않는다. 백엔드 SessionController.boneType과 같은 기준.
 function confirmedBone(avatar) {
-  if (avatar?.valueSources?.boneType !== 'EDITED') return null
-  return avatar?.body?.boneType ?? avatar?.boneType ?? null
+  const bone = avatar?.body?.boneType ?? avatar?.boneType ?? null
+  if (!bone || bone === 'UNKNOWN' || avatar?.valueSources?.boneType === 'DEFAULT') return null
+  return bone
 }
 
 export function recommendForSession(session, owned, { weather = null, excludedIds = [], avatar = null } = {}) {

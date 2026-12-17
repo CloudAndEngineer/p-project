@@ -545,7 +545,7 @@ public class FittingService {
         Integer height = Body.integer(body, "heightCm");
         if (height == null && saved.get("heightCm") instanceof Integer h) height = h;
         if (height == null) height = AVERAGE_HEIGHT.get(gender);
-        if (height < 140 || height > 210) throw ApiException.fields(Map.of("heightCm", "OUT_OF_RANGE"));
+        if (height < 140 || height > 200) throw ApiException.fields(Map.of("heightCm", "OUT_OF_RANGE"));
         String build = pickStr(body, saved, "buildLevel");
         if (build != null && !BUILDS.contains(build)) throw ApiException.fields(Map.of("buildLevel", "INVALID"));
         return new PersonPrompt.Values(gender, height, build, pickStr(body, saved, "skinTone"), pickStr(body, saved, "hairLength"),
