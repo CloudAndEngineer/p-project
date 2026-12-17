@@ -107,7 +107,68 @@
   color: var(--color-ink-muted);
 }
 
+.kpiFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.kpiDefine {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-ink);
+  word-break: keep-all;
+}
+
+/* ── 다음 단계 지표(접힘) ── */
+.next {
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-card);
+}
+
+.next[open] {
+  padding-bottom: 10px;
+}
+
+.next .kpis {
+  padding: 0 10px;
+}
+
+.nextSummary {
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nextSummary:focus-visible {
+  outline: 2px solid var(--color-olive);
+  outline-offset: 2px;
+}
+
+.loopMeta {
+  font-weight: 800;
+}
+
+/* ── 퍼널 · Top 5 공통 패널 ── */
+.panel {
+  margin: 0;
+  padding: 4px 16px 6px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-card);
+}
+
 /* ── 퍼널 표 ── */
+.panelTitle {
+  margin: 12px 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
 .tableWrap {
   overflow-x: auto;
 }
@@ -115,83 +176,126 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .table th,
 .table td {
-  padding: 8px 6px;
-  border-bottom: 1px solid var(--color-line-soft);
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--color-line);
   text-align: right;
+  vertical-align: middle;
   white-space: nowrap;
 }
 
-.table thead th {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-ink-muted);
-}
-
 .table th:first-child {
+  padding-left: 0;
   text-align: left;
 }
 
-.table tbody th {
-  position: relative;
-  font-weight: 700;
+.table th:last-child,
+.table td:last-child {
+  padding-right: 0;
 }
 
-.bar {
-  display: block;
-  height: 4px;
-  margin-top: 4px;
-  border-radius: 2px;
-  background: var(--color-olive);
-}
-
-/* ── 마지막으로 본 화면 ── */
-.lastList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lastRow {
-  display: grid;
-  grid-template-columns: minmax(110px, 1fr) 2fr auto;
-  align-items: center;
-  gap: 10px;
+.table thead th {
+  padding-top: 8px;
   font-size: 13px;
-}
-
-.lastName {
   font-weight: 700;
-}
-
-.lastId {
-  font-size: 11px;
-  font-weight: 400;
   color: var(--color-ink-muted);
 }
 
-.lastTrack {
+.table tbody th {
+  font-weight: 500;
+}
+
+.table .rateHead,
+.table .rateCell {
+  width: 45%;
+  text-align: left;
+}
+
+/* 헤더를 % · – 가 나오는 오른쪽 끝에 맞춘다(다른 숫자 칸과 같은 정렬) */
+.table .rateHead {
+  text-align: right;
+}
+
+.rate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.track {
+  flex: 1;
+  min-width: 40px;
   height: 10px;
   border-radius: 5px;
   background: var(--color-line-soft);
   overflow: hidden;
 }
 
-.lastFill {
-  display: block;
-  height: 100%;
-  background: var(--color-olive);
+.trackHidden {
+  visibility: hidden;
 }
 
-.lastNum {
-  font-size: 12px;
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--color-ink);
+}
+
+.rateNum {
+  flex: none;
+  width: 3.2em;
+  text-align: right;
+}
+
+.table tfoot th,
+.table tfoot td {
+  border-bottom: none;
+  font-weight: 800;
+}
+
+.table tfoot td {
+  white-space: normal;
+}
+
+/* 휴대폰: 옆으로 넘치지 않게 칸 사이를 줄이고 단계 이름은 줄바꿈 */
+@media (max-width: 480px) {
+  .table {
+    font-size: 13px;
+  }
+
+  .table th,
+  .table td {
+    padding: 10px 4px;
+  }
+
+  .table tbody th,
+  .table thead th {
+    white-space: normal;
+    word-break: keep-all;
+  }
+
+  .rate {
+    gap: 6px;
+  }
+
+  .track {
+    min-width: 24px;
+  }
+
+  .rateNum {
+    width: 2.9em;
+  }
+}
+
+.empty {
+  margin: 0;
+  padding: 16px 0;
+  font-size: 13px;
   color: var(--color-ink-muted);
-  white-space: nowrap;
 }
