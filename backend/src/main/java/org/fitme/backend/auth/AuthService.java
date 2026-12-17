@@ -118,7 +118,9 @@ public class AuthService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "이메일 형식을 확인해 주세요",
                     Map.of("fieldErrors", Map.of("email", "FORMAT")));
         // 가입 여부와 관계없이 같은 응답. 비밀번호가 있는(이메일 가입) 계정에만 메일이 간다.
+        // 다시 요청하면 이전 재설정 링크는 지운다(인증 메일 다시 보내기와 같음).
         users.byEmail(email).filter(u -> u.passwordHash() != null).ifPresent(u -> {
+            users.deleteTokens(u.userId(), "RESET");
             String token = Tokens.random(24);
             users.saveToken(Tokens.sha256(token), u.userId(), "RESET", Instant.now().plus(RESET_TTL));
             mail.sendReset(email, token);
@@ -145,7 +147,8 @@ public class AuthService {
                     Map.of("fieldErrors", Map.of("password", "TOO_SHORT")));
         UserRow u = users.byId(t.userId()).orElseThrow(() -> ApiException.notFound("계정을 찾을 수 없어요"));
         users.setPassword(u.userId(), encoder.encode(password));
-        users.useToken(t.tokenHash());
+        // 쓴 링크뿐 아니라 남은 재설정 링크도 모두 지운다. 비밀번호를 바꾼 뒤 다른 메일의 링크로 다시 바꿀 수 없게 한다.
+        users.deleteTokens(u.userId(), "RESET");
         // 재설정 링크를 받았다는 것은 메일을 확인했다는 뜻이다
         users.markVerified(u.userId());
         limiter.reset(u.email());
