@@ -37,6 +37,10 @@ spring:
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
+      # 메일은 가입 · 재설정 요청 안에서 바로 보낸다. 기본값(무제한)이면 SMTP가 멈출 때 요청도 멈추므로 5초로 끊는다(ms).
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 
 server:
   port: 8080

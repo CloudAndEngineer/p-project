@@ -107,10 +107,6 @@ public class UserStore {
                 .params(hash, kind).query(TokenRow.class).optional();
     }
 
-    public void useToken(String hash) {
-        jdbc.sql("UPDATE auth_token SET used_at = now() WHERE token_hash = ?").param(hash).update();
-    }
-
     public void deleteTokens(UUID userId, String kind) {
         jdbc.sql("DELETE FROM auth_token WHERE user_id = ? AND kind = ?").params(userId, kind).update();
     }
