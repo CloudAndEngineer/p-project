@@ -281,8 +281,26 @@ function reasonsOf(items, cand) {
 
 // ── 코디 추천 (가짜 엔진) ──────────────────────────────────────────
 // 실제 엔진은 서버의 recommendation 모듈이 맡는다(recommendation.md 1장 "가짜 엔진"). 여기서는 문서 규칙을 근사한다:
-// 경우 A·B·C와 기온 구간표(2-1), 빼기 X1~X5(5-1), 100점 점수 P1~P5 근사(5-2 · 5-3), 서로 2자리 이상 다른 최대 3개(5-4),
+// 경우 A·B·C와 기온 구간표(2-1), 빼기 X1~X5(5-1), 87점 점수 P1~P4 근사(5-2 · 5-3, P5 새 옷 점수는 2026-12-17에 뺌), 서로 2자리 이상 다른 최대 3개(5-4),
 // 챙기세요(2-1), 이번엔 빼기(2-2). 후보는 내 옷만(9-1), 기본 제공 의상은 쓰지 않는다(8장 기각). 점수 값은 예시값이다.
+
+// 상황별 추천 · 피할 아이템 종류(3-3, 엔진 Engine.SITUATION_PICK · SITUATION_SKIP과 같은 값)
+const SITUATION_PICK = {
+  DAILY: ['TEE', 'SHIRT'],
+  DATE: ['KNIT', 'SHIRT', 'SLACKS', 'LOAFERS', 'LONG_SKIRT', 'SHORT_SKIRT'],
+  PRESENTATION_INTERVIEW: ['SHIRT', 'SLACKS', 'JACKET', 'LOAFERS'],
+  TRAVEL_FESTIVAL: ['SHIRT', 'CARDIGAN', 'TEE', 'HOODIE', 'SNEAKERS', 'DENIM', 'COAT'],
+  EXERCISE: ['TRAINING', 'SHORTS', 'RUNNING'],
+  CEREMONY: ['SHIRT', 'SLACKS', 'LONG_SKIRT', 'LOAFERS'],
+}
+const SITUATION_SKIP = {
+  PRESENTATION_INTERVIEW: ['TRAINING', 'LONG_PADDING'],
+  EXERCISE: ['DENIM', 'SHIRT', 'LOAFERS'],
+  CEREMONY: ['LONG_PADDING'],
+}
+const picksSituation = (situation, g) => (SITUATION_PICK[situation] ?? []).includes(g.type)
+const skipsSituation = (situation, g) =>
+  situation === 'DAILY' ? (g.formality ?? 3) >= 4 : (SITUATION_SKIP[situation] ?? []).includes(g.type)
 
 // 상황 칩 격식(3-2)과 근거 문구
 const SITUATION_RULE = {
@@ -448,8 +466,10 @@ function runEngine(ctx, excludedIds) {
     }
     // P2 상황 25
     const formal = items.reduce((s, g) => s + (g.formality ?? 3), 0) / items.length
-    const p2 = Math.max(0, 25 - 5 * Math.abs(formal - sit.formality))
-    // P3 색 20
+    const picks = items.filter((g) => picksSituation(ctx.situation, g)).length
+    const skips = items.filter((g) => skipsSituation(ctx.situation, g)).length
+    const p2 = Math.max(0, Math.min(25, 25 - 5 * Math.abs(formal - sit.formality) + Math.min(4, 2 * picks) - 5 * skips))
+    // P3 색 17
     const color = colorOf(items)
     // P4 몸 보완 20
     let p4 = 14

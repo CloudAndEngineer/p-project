@@ -43,6 +43,30 @@ public final class Engine {
             "CEREMONY", "흰색 옷 · 찢어진 청바지",
             "DATE", "큰 로고 · 신경 안 쓴 차림");
 
+    /** 상황별 추천 아이템 종류(3-3). 맞는 옷마다 +2, 최대 +4 */
+    static final Map<String, Set<String>> SITUATION_PICK = Map.of(
+            "DAILY", Set.of("TEE", "SHIRT"),
+            "DATE", Set.of("KNIT", "SHIRT", "SLACKS", "LOAFERS", "LONG_SKIRT", "SHORT_SKIRT"),
+            "PRESENTATION_INTERVIEW", Set.of("SHIRT", "SLACKS", "JACKET", "LOAFERS"),
+            "TRAVEL_FESTIVAL", Set.of("SHIRT", "CARDIGAN", "TEE", "HOODIE", "SNEAKERS", "DENIM", "COAT"),
+            "EXERCISE", Set.of("TRAINING", "SHORTS", "RUNNING"),
+            "CEREMONY", Set.of("SHIRT", "SLACKS", "LONG_SKIRT", "LOAFERS"));
+
+    /** 상황별 피할 아이템 종류(3-3). 맞는 옷마다 −5. 일상의 격식 4 이상은 종류가 아니라 격식으로 본다. 빼기(X2 · X3)로 이미 빠진 옷은 여기까지 오지 않는다 */
+    static final Map<String, Set<String>> SITUATION_SKIP = Map.of(
+            "PRESENTATION_INTERVIEW", Set.of("TRAINING", "LONG_PADDING"),
+            "EXERCISE", Set.of("DENIM", "SHIRT", "LOAFERS"),
+            "CEREMONY", Set.of("LONG_PADDING"));
+
+    static boolean picksSituation(String situation, Map<String, Object> g) {
+        return SITUATION_PICK.getOrDefault(situation, Set.of()).contains(s(g, "type"));
+    }
+
+    static boolean skipsSituation(String situation, Map<String, Object> g) {
+        if ("DAILY".equals(situation)) return formality(g) >= 4;
+        return SITUATION_SKIP.getOrDefault(situation, Set.of()).contains(s(g, "type"));
+    }
+
     static final Map<String, String> CHIP_LABEL = Map.ofEntries(
             Map.entry("HEAD:SMALLER", "머리 크기 작아 보이게"), Map.entry("SHOULDER:WIDER", "어깨 넓어 보이게"),
             Map.entry("SHOULDER:NARROWER", "어깨 좁아 보이게"), Map.entry("ARM:SLIMMER", "팔뚝 가늘어 보이게"),
@@ -330,8 +354,10 @@ public final class Engine {
             }
             // P2 상황 25
             double formal = items.stream().mapToInt(Engine::formality).sum() / (double) items.size();
-            double p2 = Math.max(0, 25 - 5 * Math.abs(formal - sit.formality()));
-            // P3 색 20
+            long picks = items.stream().filter(g -> picksSituation(ctx.situation(), g)).count();
+            long skips = items.stream().filter(g -> skipsSituation(ctx.situation(), g)).count();
+            double p2 = Math.max(0, Math.min(25, 25 - 5 * Math.abs(formal - sit.formality()) + Math.min(4, 2 * picks) - 5 * skips));
+            // P3 색 17
             ColorResult color = colorOf(items);
             // P4 몸 보완 20
             double p4 = 14;
