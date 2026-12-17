@@ -257,10 +257,10 @@ public final class Engine {
     static ColorResult colorOf(List<Map<String, Object>> items) {
         List<Map<String, Object>> accents = items.stream().filter(g -> !neutral(g)).toList();
         int score = switch (accents.size()) {
-            case 0 -> 15;
+            case 0 -> 14;
             case 1 -> 17;
-            case 2 -> 11;
-            default -> 5;
+            case 2 -> 10;
+            default -> 4;
         };
         String chip = accents.isEmpty() ? "무채색끼리" : accents.size() == 1 ? s(accents.get(0), "colorName") + " 포인트 하나" : "색 조합";
         String line = accents.isEmpty() ? "무채색끼리 맞춰 차분하게"

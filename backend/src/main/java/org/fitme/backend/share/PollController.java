@@ -150,7 +150,7 @@ public class PollController {
         if (bytes == null) throw ApiException.notFound("사진을 찾을 수 없어요");
         MediaType type = key.endsWith(".png") ? MediaType.IMAGE_PNG
                 : key.endsWith(".webp") ? MediaType.parseMediaType("image/webp") : MediaType.IMAGE_JPEG;
-        return ResponseEntity.ok().contentType(type).cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate()).body(bytes);
+        return ResponseEntity.ok().contentType(type).cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePrivate()).body(bytes);
     }
 
     @GetMapping("/api/share/{token}")
