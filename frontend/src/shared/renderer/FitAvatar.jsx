@@ -14,7 +14,7 @@ import { useOutfitTryOn } from './useOutfitTryOn.js'
 //   버튼을 누를 때만 크레딧을 쓴다. 판 전체가 버튼인 작은 칸(홈 · 옷장 목록 · 투표 후보 고르기)은 tryOn을 주지 않는다.
 // - 예시 모델에는 입히지 않는다. 남의 몸에 입힌 사진으로 코디를 판단하지 않게, 견본 옷 사진만 옆에 둔다.
 // - look이 없으면(친구 투표 방문자) 사람 없이 옷만 보인다. 방문자에게는 실사 이미지를 보이지 않는다(result-sharing.md).
-//   예외(2026-12-17): 주인이 투표에서 "입혀 본 사진 보여 주기"를 켠 경우에만, 입혀 본 코디는 tryOnImageUrl 사진(옷을 입은 아바타)으로 보인다(VotePage). 나머지는 옷만 보인다.
+//   예외(2026-12-17): 투표가 열려 있는 동안 입혀 본 코디는 tryOnImageUrl 사진(옷을 입은 아바타)으로 보인다(VotePage). 나머지는 옷만 보인다.
 const SLOT_ORDER = ['outer', 'top', 'bottom', 'shoes']
 const SLOT_OF = { outer: 'OUTER', top: 'TOP', bottom: 'BOTTOM', shoes: 'SHOES' }
 // 렌더러 조각 kind → 견본 옷 종류. 셔츠는 긴팔 칸을 쓰고, 스커트 · 원피스는 같은 칸이라 대표 종류로 둔다.

@@ -741,7 +741,6 @@ erDiagram
         text close_mode "H1 H3 MIDNIGHT CUSTOM"
         timestamptz closes_at
         text status "OPEN CLOSED"
-        boolean show_tryon "입혀 본 사진을 친구에게 보임(기본 false, 2026-12-17)"
         timestamptz created_at
         timestamptz closed_at "nullable"
     }
@@ -990,7 +989,7 @@ v3 → v4 차이표는 이전 판(`git show e96d4b4:docs/02-design/features/fit-
 | GET | `/api/me/saved-outfits` | 저장한 코디 최신순 | 구현 | F-15 |
 | PUT · DELETE | `/api/sessions/{id}/fits/{rank}/save` | 코디 저장 · 저장 해제 | 구현 | F-15 |
 | GET | `/api/sessions/{id}/poll` | 내 투표(진행 · 마감, 득표는 마감 뒤) | 구현 | F-10 |
-| POST | `/api/sessions/{id}/polls` | 투표 열기(세션당 한 번), 공유 토큰 발급. `showTryOn`(공개 설정, 기본 false)이 켜져 있으면 투표가 열려 있는 동안 방문자에게 입혀 본 사진을 보인다(2026-12-17) | 구현 | F-10 |
+| POST | `/api/sessions/{id}/polls` | 투표 열기(세션당 한 번), 공유 토큰 발급. (2026-12-17: 공개 체크 없음. 입혀 본 코디는 투표가 열려 있는 동안 방문자에게 사진으로 보인다) | 구현 | F-10 |
 | PATCH | `/api/sessions/{id}/polls/{pollId}` | 지금 마감 `{status: CLOSED}` | 구현 | F-10 |
 | GET | `/api/fitting/status` | 제공자(`fake` · `fashn`) · 입혀 보기 하루 한도 · 오늘 쓴 횟수(`dailyLimit` · `usedToday`) · 아바타 만들기 하루 한도 · 오늘 쓴 횟수(`modelDailyLimit` · `modelUsedToday`) · 내 모델 · 가장 최근 내 모델 작업(`personJob`, 없으면 null) | 구현(제안 기능) | F-18, F-19 |
 | POST | `/api/fitting/person-models` | 확인값 설명문 + 사진별 동의 참조로 내 모델 생성 (202 + 작업). 사진을 보내면 `photoConsent {version, photos: ["FACE", "BODY"]}` 필수, 없으면 400 `CONSENT_REQUIRED` | 구현 | F-18, F-20 |
@@ -1002,8 +1001,8 @@ v3 → v4 차이표는 이전 판(`git show e96d4b4:docs/02-design/features/fit-
 
 | Method | Path | Description | 상태 | 관련 |
 |---|---|---|---|---|
-| GET | `/api/share/{shareToken}` | 투표 화면 데이터. 득표는 자기 투표 뒤 · 마감 뒤에만. 후보마다 `tryOnImageUrl`(입혀 본 사진이 있고 `showTryOn`일 때만) | 구현 | F-10, N-03 |
-| GET | `/api/share/{shareToken}/polls/{pollId}/candidates/{letter}/image` | 후보 코디를 입힌 사진(방문자용. `showTryOn`이고 투표가 열려 있을 때만, 아니면 404) | 구현(2026-12-17) | F-10 |
+| GET | `/api/share/{shareToken}` | 투표 화면 데이터. 득표는 자기 투표 뒤 · 마감 뒤에만. 후보마다 `tryOnImageUrl`(입혀 본 사진이 있고 투표가 열려 있을 때만) | 구현 | F-10, N-03 |
+| GET | `/api/share/{shareToken}/polls/{pollId}/candidates/{letter}/image` | 후보 코디를 입힌 사진(방문자용. 투표가 열려 있을 때만, 아니면 404) | 구현(2026-12-17) | F-10 |
 | PUT | `/api/share/{shareToken}/polls/{pollId}/vote` | 투표 · 선택 바꾸기(`X-Voter-Token`) | 구현 | F-10 |
 | POST | `/api/share/{shareToken}/polls/{pollId}/notes` | 한마디(80자, 투표 뒤, 3번까지) | 구현 | F-10 |
 | DELETE | `/api/share/{shareToken}/polls/{pollId}/notes/{noteId}` | 내 한마디 지우기(진행 중에만) | 구현 | F-10 |

@@ -104,7 +104,7 @@ public class PollController {
         }
         if (closesAt == null || !closesAt.toInstant().isAfter(Instant.now())) fieldErrors.put("closesAt", "현재 시각 이후로 설정해 주세요");
         if (!fieldErrors.isEmpty()) throw ApiException.fields(fieldErrors);
-        polls.create(s.sessionId(), q, closesAt, outfitIds, Boolean.TRUE.equals(body.get("showTryOn")));
+        polls.create(s.sessionId(), q, closesAt, outfitIds);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("poll", polls.ownerView(polls.ofSession(s.sessionId()).orElseThrow())));
     }
 

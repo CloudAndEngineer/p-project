@@ -27,7 +27,7 @@ public class PollStore {
     public static final int NOTES_PER_VOTER = 3;
 
     public record Poll(long pollId, UUID sessionId, UUID owner, String ownerNickname, UUID shareToken, String question,
-            String status, OffsetDateTime createdAt, OffsetDateTime closesAt, OffsetDateTime closedAt, boolean showTryOn) {}
+            String status, OffsetDateTime createdAt, OffsetDateTime closesAt, OffsetDateTime closedAt) {}
 
     record Candidate(String letter, long outfitId, int rankOrder) {}
 
@@ -37,7 +37,7 @@ public class PollStore {
 
     private static final String SELECT = """
             SELECT p.poll_id, p.session_id, s.owner_user_id AS owner, u.display_name AS owner_nickname, s.share_token, p.question,
-                   p.status, p.created_at, p.closes_at, p.closed_at, p.show_tryon
+                   p.status, p.created_at, p.closes_at, p.closed_at
             FROM poll p JOIN style_session s ON s.session_id = p.session_id JOIN app_user u ON u.user_id = s.owner_user_id
             """;
 
@@ -53,7 +53,7 @@ public class PollStore {
 
     /** 후보 코디를 주인 모델에 입힌 사진의 키(없으면 empty). 공유 화면은 이 사진이 있는 후보만 입은 아바타로 보인다(2026-12-17). */
     public Optional<String> tryOnKey(Poll p, String letter) {
-        if (!p.showTryOn() || !"OPEN".equals(p.status())) return Optional.empty(); // 마감되면 사진 주소를 막는다(2026-12-17)
+        if (!"OPEN".equals(p.status())) return Optional.empty(); // 마감되면 사진 주소를 막는다(2026-12-17)
         return candidates(p.pollId()).stream().filter(c -> c.letter().equals(letter)).findFirst()
                 .flatMap(c -> fitting.outfitTryOnKey(p.owner(), garmentIdsOf(p.owner(), c.outfitId())));
     }
@@ -99,10 +99,10 @@ public class PollStore {
         }).orElse(null);
     }
 
-    public long create(UUID sessionId, String question, OffsetDateTime closesAt, List<Long> outfitIds, boolean showTryOn) {
+    public long create(UUID sessionId, String question, OffsetDateTime closesAt, List<Long> outfitIds) {
         jdbc.sql("UPDATE style_session SET share_token = coalesce(share_token, ?) WHERE session_id = ?").params(UUID.randomUUID(), sessionId).update();
-        long id = jdbc.sql("INSERT INTO poll (session_id, question, closes_at, show_tryon) VALUES (?, ?, ?, ?) RETURNING poll_id")
-                .params(sessionId, question, closesAt, showTryOn).query(Long.class).single();
+        long id = jdbc.sql("INSERT INTO poll (session_id, question, closes_at) VALUES (?, ?, ?) RETURNING poll_id")
+                .params(sessionId, question, closesAt).query(Long.class).single();
         for (int i = 0; i < outfitIds.size(); i++)
             jdbc.sql("INSERT INTO poll_candidate (poll_id, letter, outfit_id) VALUES (?, ?, ?)").params(id, "ABC".substring(i, i + 1), outfitIds.get(i)).update();
         return id;
@@ -168,7 +168,7 @@ public class PollStore {
                 v.put("garments", items);
             }
             v.put("outfit", Catalog.outfitOf(items));
-            boolean dressed = !owner && p.showTryOn() && "OPEN".equals(p.status()) && fitting.outfitTryOnKey(p.owner(), garmentIdsOf(p.owner(), c.outfitId())).isPresent();
+            boolean dressed = !owner && "OPEN".equals(p.status()) && fitting.outfitTryOnKey(p.owner(), garmentIdsOf(p.owner(), c.outfitId())).isPresent();
             v.put("tryOnImageUrl", dressed ? "/api/share/" + p.shareToken() + "/polls/" + p.pollId() + "/candidates/" + c.letter() + "/image" : null);
             list.add(v);
         }
