@@ -1,6 +1,8 @@
 %% FitMe 시스템 구성 (PRD v5 8-2 기준, 2026-12-15. PRD가 단일 기준). 근거: docs/design/architecture.md, weather.md, docs/research/virtual-fitting.md
+%% 배포 구성은 2026-12-17 실제 배포(PR #60 · #63)에 맞춤: 프론트 Vercel, 백엔드 AWS EC2(Nginx → Spring Boot jar, systemd), DB AWS RDS, 메일 Gmail SMTP
 %% 분석용 사진은 브라우저를 떠나지 않는다. 서버로 가는 사람 사진은 PRD 5-1 표에 적힌 것뿐(외부 전송에 동의한 사진만)이고, 서버가 FASHN에 넘긴 뒤 결과 이미지만 저장한다
-%% 저장소 이미지: 잘라 낸 옷 PNG · 내 모델 1장 · 입혀 본 사진 (PRD 8-1)
+%% 저장소 이미지: 잘라 낸 옷 PNG · 내 모델 1장 · 입혀 본 사진 (PRD 8-1). EC2 로컬 디스크(루트 볼륨 EBS). S3 호환 버킷은 쓰지 않는다(2026-12-18 팀 결정)
+%% 브라우저는 Vercel 주소 하나만 본다(/api도 Vercel이 넘김). 그래서 세션 쿠키 · CSRF가 같은 도메인처럼 동작한다. Vercel → EC2 구간은 아직 HTTP(HTTPS는 후속)
 flowchart LR
     OWNER[소유자 · 로그인]
     VISITOR[방문자 · 공유 링크 · 로그인 없음]
@@ -9,21 +11,32 @@ flowchart LR
     subgraph Browser[브라우저 · 반응형 웹]
         FE[React SPA<br/>React 19 · Vite · React Router · TanStack Query]
         VISION[MediaPipe tasks-vision<br/>얼굴 · 전신 · 옷 사진 분석<br/>WASM은 앱과 함께 배포]
-        RENDER[아바타 렌더러<br/>2D 렌더러 없음(2026-12-16). 아바타 자리는 실사 내 모델 · 예시 모델 사진]
+        RENDER["아바타 렌더러<br/>2D 렌더러 없음(2026-12-16). 아바타 자리는 실사 내 모델 · 예시 모델 사진"]
         TRACK[이벤트 전송<br/>visit_key · screen_id]
     end
 
     MODELS[Google 저장소<br/>MediaPipe 모델 파일만 내려받음]
 
-    subgraph Server[서버 1대 · Docker Compose]
-        NGINX[Nginx<br/>정적 파일 · /api 같은 도메인]
-        APP[Spring Boot 모듈형 모놀리스<br/>auth · avatar · wardrobe · session<br/>recommendation · share · analytics · fitting]
-        DB[(PostgreSQL<br/>계정 · 아바타 선택값 · 옷장<br/>코디 세션 · 투표 · event_log<br/>climate_normal 10년 평년값)]
+    subgraph Vercel[Vercel · 프론트 호스팅]
+        STATIC[React 빌드 정적 파일<br/>그 밖의 주소는 index.html]
+        REWRITE[vercel.json rewrite<br/>/api/* → EC2]
     end
 
-    STORE[(S3 호환 비공개 버킷<br/>잘라 낸 옷 PNG · 내 모델 · 입혀 본 사진<br/>만료 주소)]
+    subgraph EC2[AWS EC2 1대 · 탄력적 IP]
+        NGINX[Nginx :80<br/>/api/ → 127.0.0.1:8080<br/>업로드 40MB까지]
+        APP[Spring Boot jar · systemd fitme<br/>모듈형 모놀리스<br/>auth · avatar · wardrobe · session<br/>recommendation · share · analytics · fitting]
+        STORE[(이미지 로컬 디스크<br/>FITME_STORAGE_DIR<br/>잘라 낸 옷 PNG · 내 모델 · 입혀 본 사진<br/>루트 볼륨 EBS · S3 안 씀)]
+    end
+
+    subgraph AWSDB[AWS RDS]
+        DB[(PostgreSQL · SSL<br/>계정 · 아바타 선택값 · 옷장<br/>코디 세션 · 투표 · event_log<br/>climate_normal 10년 평년값)]
+    end
+
+    subgraph External[외부 서비스]
+    MAIL[Gmail SMTP 587 · STARTTLS<br/>가입 인증 · 비밀번호 재설정]
     WEATHER[Open-Meteo<br/>예보 API D+0~14 · 기온 · 강수 확률 · 강수량 · 적설<br/>과거 자료 API 직전 10년 일 최고 · 최저]
     FASHN[FASHN API<br/>내 모델 · 입혀 보기<br/>model-create · tryon-v1.6 · tryon-max]
+    end
 
     OWNER --> FE
     VISITOR -->|/s/shareToken| FE
@@ -33,11 +46,14 @@ flowchart LR
     FE --- TRACK
     VISION -->|모델 파일| MODELS
 
-    FE -->|HTTPS /api · 세션 쿠키 + CSRF| NGINX
-    TRACK -->|POST /api/events| NGINX
+    FE -->|HTTPS 화면 파일| STATIC
+    FE -->|HTTPS /api · 세션 쿠키 + CSRF| REWRITE
+    TRACK -->|POST /api/events| REWRITE
+    REWRITE -->|HTTP · HTTPS는 후속| NGINX
     NGINX --> APP
     APP -->|조회 · 저장 · 집계 SQL| DB
-    APP -->|이미지 저장 · 만료 주소 발급| STORE
+    APP -->|이미지 저장 · 권한 확인 뒤 /api/images로 내려 줌| STORE
+    APP -->|메일 · 대기 5초| MAIL
     APP -->|D+0~14 · 3초 넘으면 평년값| WEATHER
     APP -->|지역을 처음 쓸 때 한 번 · 10년 과거 자료| WEATHER
     APP -->|D+15 이후 · 예보 장애: 저장한 평년값| DB
