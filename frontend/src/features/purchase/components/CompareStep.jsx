@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BASE_OUTFIT } from '../../../shared/renderer/outfits.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
+import { GarmentPhotoSample } from '../../../shared/ui/GarmentPhotoSample.jsx'
 import { Spacer } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { DECISIONS, garmentName, outfitOf, slotLabel, wonLabel } from '../model/garment.js'
@@ -18,7 +19,9 @@ function ItemRow({ g, isCandidate }) {
   const [label, cls] = isCandidate ? SOURCE.CANDIDATE : SOURCE[g.source] ?? SOURCE.OWNED
   return (
     <li className={styles.item}>
-      {g.imageUrl ? <img src={g.imageUrl} alt="" className={styles.itemThumb} /> : <span className={styles.itemThumb} style={{ background: g.colorHex }} />}
+      {g.imageUrl ? <img src={g.imageUrl} alt="" className={styles.itemThumb} />
+        : g.entry === 'QUICK' ? <span className={`${styles.itemThumb} ${styles.itemSample}`}><GarmentPhotoSample type={g.type} slot={g.slot} color={g.colorHex} /></span>
+          : <span className={styles.itemThumb} style={{ background: g.colorHex }} />}
       <span className={styles.itemName}>
         <span className={styles.itemSlot}>{slotLabel(g.slot)}</span>
         <b>{garmentName(g)}</b>

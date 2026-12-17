@@ -1215,7 +1215,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 |---|---|---|
 | API 클라이언트 · 가짜 API | `src/shared/api/` (`client.js`, `mock/`) | `fetch`, CSRF 헤더, 오류 변환, `VITE_API_MOCK` 전환 |
 | 이벤트 전송 | `src/shared/api/eventLog.js` | 방문 키 · 화면 ID를 붙여 `POST /api/events` |
-| 아바타 자리 | `src/shared/renderer/` (`FitAvatar.jsx`, `usePersonImage.js`) | 실사 내 모델 사진, 없으면 예시 모델 사진(`src/assets/avatar/sample-model.jpg`). 기본 옷차림이 아니면 견본 옷 사진을 옆에 보인다. 2D SVG 렌더러(`buildAvatarSvg.js` 등)는 2026-12-16에 지웠다 |
+| 아바타 자리 | `src/shared/renderer/` (`FitAvatar.jsx`, `usePersonImage.js`) | 실사 내 모델 사진, 없으면 예시 모델 사진(`src/assets/avatar/sample-model.jpg` 여성 · `sample-model-male.jpg` 남성 중 고른 것, 불러오기 실패 때도). 기본 옷차림이 아니면 견본 옷 사진을 옆에 보인다. 2D SVG 렌더러(`buildAvatarSvg.js` 등)는 2026-12-16에 지웠다 |
 | 사진 분석 | `src/shared/vision/mediapipe.js` | MediaPipe 모델 불러오기 · 분석 |
 | 이어 하기 저장 | `src/shared/storage/` (`drafts.js`) | F-16 · F-17 기기 저장, 로그아웃 때 지움 |
 | 화면 틀 · 공용 UI | `src/shared/ui/` (`Screen`, `TabBar`, `TopBar`, `Sheet`, `Toast` …) | 하단 탭 · 단계 화면 틀 · 시트 · 토스트 |

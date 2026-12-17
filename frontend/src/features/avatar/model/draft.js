@@ -2,7 +2,7 @@
 // 값 출처는 시안 v5의 배지 4가지: 기본값 · 사진 분석 · 수정함 · 확인 필요.
 // Design Ref: §4.2 PUT /api/me/avatar(valueSources), docs/design/avatar.md 1-3(기본값·값 출처)
 import { defaultHairLength } from '../../../shared/renderer/look.js'
-import { AVERAGE_HEIGHT } from './options.js'
+import { AVERAGE_HEIGHT, isGender } from './options.js'
 
 // 설명문 · 추천에 쓰는 값만 둔다(avatar.md 1-2-2). 얼굴형 · 눈 · 쌍꺼풀 · 눈썹 · 입 · 컷 · 펌 · 묶음 · 테 색 · 1-9 부위 보정은
 // 2D 부품 그림에만 쓰던 값이라 2026-12-16에 저장 칸까지 지웠다(DB V5).
@@ -13,7 +13,7 @@ export const DEFAULT_VALUES = {
   bangs: 'NONE',
   hairColor: 'BLACK',
   glasses: 'NONE',
-  gender: 'NONE',
+  gender: null, // 여성 · 남성 중 꼭 고른다(1-8). null = 아직 안 고름
   heightCm: null, // null = 성별 평균 키
   buildLevel: 'REGULAR',
   boneType: 'UNKNOWN',
@@ -40,7 +40,7 @@ export function draftFromAvatar(avatar) {
     bangs: hair.bangs ?? 'NONE',
     hairColor: pick(c.hairColor, ['BLACK', 'DARK_BROWN', 'CHOCO', 'MOCHA', 'ASH_BROWN', 'MILKTEA', 'WINE', 'RED_BROWN', 'PINK_BROWN', 'BLUE_BLACK', 'ASH_BEIGE', 'ORANGE_BROWN', 'BLONDE', 'LAVENDER', 'SILVER']) ?? 'BLACK',
     glasses: pick(p.glasses, ['ROUND', 'SQUARE', 'HORN', 'RIMLESS']) ?? 'NONE',
-    gender: avatar.gender ?? 'NONE',
+    gender: isGender(avatar.gender) ? avatar.gender : null,
     heightCm: b.heightCm ?? null,
     buildLevel: b.buildLevel ?? 'REGULAR',
     boneType: b.boneType ?? 'UNKNOWN',
@@ -111,13 +111,15 @@ export const isConfirmed = (draft, key) => Boolean(draft.touched[key]) && key in
 export const effectiveHeight = (v) => v.heightCm ?? AVERAGE_HEIGHT[v.gender] ?? AVERAGE_HEIGHT.NONE
 
 // 예전 버전이 이 기기에 남긴 값 중 지금 쓰지 않는 칸(얼굴형 등)은 버린다
+// 예전 이어 하기 값의 "입력하지 않음"(NONE)은 아직 안 고른 것으로 본다
+const withGender = (v) => ({ ...v, gender: isGender(v.gender) ? v.gender : null })
 const pickKnown = (v) => Object.fromEntries(Object.keys(DEFAULT_VALUES).map((k) => [k, v[k]]))
 
 // 이어 하기(F-16): 이 기기에 남긴 값 → 만들기 중의 값. 사진 · 분석 중간값은 남기지 않는다(avatar.md 1-3).
 export function draftFromSaved(saved) {
   return {
     ...initialDraft,
-    values: pickKnown({ ...DEFAULT_VALUES, ...saved?.values }),
+    values: withGender(pickKnown({ ...DEFAULT_VALUES, ...saved?.values })),
     ai: saved?.ai ?? {},
     touched: saved?.touched ?? {},
     check: saved?.check ?? {},
@@ -126,7 +128,7 @@ export function draftFromSaved(saved) {
 
 export function toPayload(draft) {
   const v = draft.values
-  const gender = v.gender === 'NONE' ? null : v.gender
+  const gender = isGender(v.gender) ? v.gender : null
   return {
     parts: {
       glasses: v.glasses,

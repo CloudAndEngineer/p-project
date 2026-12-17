@@ -717,6 +717,17 @@
   object-fit: contain;
 }
 
+/* 사진 없이 빠르게 넣은 옷의 견본 옷 사진 자리. 불러오는 동안에도 크기를 지킨다 */
+.pairSample {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+
+.pairSample img {
+  padding: 2px;
+}
+
 .pairTag {
   font-size: var(--type-caption);
   font-weight: 700;

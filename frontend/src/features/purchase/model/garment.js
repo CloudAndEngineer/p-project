@@ -1,4 +1,4 @@
-import { GARMENT_TYPES, templateOf, typeOf } from '../../../shared/model/garments.js'
+import { CANDIDATE_COLORS, GARMENT_TYPES, cellByName, templateOf, typeOf } from '../../../shared/model/garments.js'
 
 // 옷 종류 · 색 · 계절 · 격식의 화면 이름과 렌더러 조각.
 // 종류 → 템플릿 대응은 서버(가짜 API의 mockGarments.js)와 같아야 한다. 확인 화면에서 고친 값을 저장 전에 미리 그리려고 둔다.
@@ -7,12 +7,7 @@ import { GARMENT_TYPES, templateOf, typeOf } from '../../../shared/model/garment
 export { SLOTS, slotLabel, typeOf, outfitOf } from '../../../shared/model/garments.js'
 export const TYPES = GARMENT_TYPES
 
-export const COLORS = [
-  ['화이트', '#F4F2EC'], ['크림', '#EDE2CC'], ['베이지', '#C9B99A'], ['그레이', '#9A9A98'],
-  ['차콜', '#45464A'], ['블랙', '#222120'], ['네이비', '#272D3F'], ['브라운', '#6A3F22'],
-  ['카키', '#6F6A45'], ['데님 블루', '#4E6C93'], ['스카이 블루', '#A9C4E2'], ['버건디', '#6E2430'],
-  ['레드', '#B5352F'], ['핑크', '#E8B4BC'], ['옐로', '#E9C85A'], ['그린', '#4F7A55'],
-].map(([name, hex]) => ({ name, hex }))
+export const COLORS = CANDIDATE_COLORS.map(({ name, hex }) => ({ name, hex }))
 
 export const SEASONS = [
   { code: 'SPRING', label: '봄' },
@@ -31,7 +26,8 @@ export const DECISIONS = [
 ]
 export const decisionLabel = (code) => (code === 'BOUGHT' ? '샀어요' : DECISIONS.find((d) => d.code === code)?.label ?? '판단 전')
 
-export const colorOf = (name) => COLORS.find((c) => c.name === name)
+// 사진에서 읽은 색이 16개 밖의 60칸 색(예: 연회색)이어도 그 색으로 그린다
+export const colorOf = (name) => COLORS.find((c) => c.name === name) ?? cellByName(name)
 export const garmentName = (g) => `${typeOf(g.type)?.label ?? '옷'} · ${g.colorName ?? '색 모름'}`
 
 // 태그 값으로 렌더러 조각을 만든다(서버의 template 값과 같은 모양)

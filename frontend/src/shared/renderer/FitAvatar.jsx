@@ -1,11 +1,14 @@
+import { useState } from 'react'
 import { GarmentPhotoSample } from '../ui/GarmentPhotoSample.jsx'
+import { SampleModelPicker } from '../ui/SampleModelPicker.jsx'
 import styles from '../ui/AvatarStage.module.css'
 import { BASE_OUTFIT } from './outfits.js'
 import { usePersonImage } from './usePersonImage.js'
 import { useOutfitTryOn } from './useOutfitTryOn.js'
 
 // 아바타 자리(PRD v5 5-1 · 7장). 2D 부품 그림은 쓰지 않는다(2026-12-16).
-// - 사람: 실사 내 모델이 있으면 그 사진, 없으면 예시 모델 사진(usePersonImage).
+// - 사람: 실사 내 모델이 있으면 그 사진, 없으면 예시 모델 사진(usePersonImage, 여성 · 남성 중 고른 것).
+//   내 모델 사진을 불러오지 못하면 예시 모델로 바꾸고 [다시 불러오기]를 둔다. 예시 모델이 보일 때는 안내 줄에 [여성 · 남성]을 둔다.
 // - 코디(garments = 내 옷 목록): 이 코디를 내 모델에 입힌 사진(FASHN)이 있으면 그 사진(useOutfitTryOn, 서버가 조합마다 기억).
 //   아직 없으면 입히지 않은 내 모델 옆에 입을 옷을 견본 옷 사진으로 세로로 보이고, tryOn이면 [입혀 보기] 버튼을 둔다.
 //   버튼을 누를 때만 크레딧을 쓴다. 판 전체가 버튼인 작은 칸(홈 · 옷장 목록 · 투표 후보 고르기)은 tryOn을 주지 않는다.
@@ -55,10 +58,18 @@ function Pieces({ pieces, alone }) {
 
 export function FitAvatar({ outfit, garments, look, width = 120, alt = '아바타 착장', frame = false, controls = true, tryOn = false }) {
   const showPerson = look != null
-  const person = usePersonImage({ enabled: showPerson })
+  const [broken, setBroken] = useState(() => new Set())
+  const [attempt, setAttempt] = useState(0)
+  const person = usePersonImage({ enabled: showPerson, broken })
   const own = showPerson && !person.loading && !person.sample
   const dress = useOutfitTryOn(isBase(outfit) ? [] : garments, { enabled: own })
-  const dressed = own ? dress.imageUrl : null
+  const dressed = own && dress.imageUrl && !broken.has(dress.imageUrl) ? dress.imageUrl : null
+  const markBroken = (url) => setBroken((prev) => new Set(prev).add(url))
+  const reload = () => {
+    setBroken(new Set())
+    setAttempt((n) => n + 1)
+    person.refetch()
+  }
   const pieces = dressed || isBase(outfit) ? [] : outfitPieces(outfit)
 
   // 방문자: 사람 없이 견본 옷 사진만
@@ -74,8 +85,12 @@ export function FitAvatar({ outfit, garments, look, width = 120, alt = '아바�
     <div className={styles.studioPlaceholder} aria-hidden="true" style={frame ? undefined : { width, height: Math.round(width * 1.5) }} />
   ) : (
     <img
+      key={attempt}
       className={frame ? styles.studioPhoto : undefined}
       src={dressed ?? person.src}
+      onError={() => {
+        if (dressed || !person.sample) markBroken(dressed ?? person.src)
+      }}
       alt={person.sample ? `${alt} · 예시 모델` : dressed ? alt : pieces.length ? `${alt} · 옷은 아직 입히지 않은 내 모델` : alt}
       draggable="false"
       style={frame ? undefined : { display: 'block', width, height: 'auto', maxWidth: 'none', userSelect: 'none' }}
@@ -83,36 +98,78 @@ export function FitAvatar({ outfit, garments, look, width = 120, alt = '아바�
   )
   if (!frame) return image
   const canDress = own && !dressed && dress.count > 0
+
+  // 안내 카드(사진 아래 한 줄): 입히는 중 → 입혀 보기 → 예시 모델 · 불러오기 실패 · 입히지 않은 내 모델 순으로 하나만
+  let guide = null
+  if (canDress && dress.running) {
+    guide = <Guide icon="wait" title={tryOn ? '내 모델에 코디를 입히고 있어요' : '입히는 중'} sub={tryOn ? '20초 안팎 걸려요' : null} live />
+  } else if (canDress && tryOn && !dress.checking) {
+    guide = (
+      <Guide
+        icon={dress.error ? 'alert' : 'shirt'}
+        title={dress.error ?? `옷 ${dress.count}벌을 입혀 볼 수 있어요`}
+        sub={dress.error ? null : dress.samples > 0 ? `사진 없는 옷 ${dress.samples}벌은 견본 옷 사진으로 입혀요` : null}
+        alert={Boolean(dress.error)}
+        hideText={!controls}
+      >
+        <button type="button" className={styles.guideButton} onClick={dress.start}>
+          {dress.error ? '다시 입혀 보기' : '입혀 보기'}
+        </button>
+      </Guide>
+    )
+  } else if (controls && !person.loading && (person.sample || pieces.length > 0)) {
+    guide = person.failed ? (
+      <Guide icon="alert" title="내 아바타 사진을 불러오지 못했어요" sub="잠시 예시 모델로 보여 드려요" alert>
+        <button type="button" className={styles.guideButton} onClick={reload}>
+          다시 불러오기
+        </button>
+        <SampleModelPicker value={person.gender} />
+      </Guide>
+    ) : person.sample ? (
+      <Guide icon="person" title="예시 모델이에요" sub={pieces.length > 0 ? '내 아바타를 만들면 이 코디를 입혀 볼 수 있어요' : '내 아바타를 만들면 내 모습으로 바뀌어요'}>
+        <SampleModelPicker value={person.gender} />
+      </Guide>
+    ) : (
+      <Guide icon="shirt" title="옷은 아직 입히지 않은 내 모델이에요" sub="옆의 견본 옷 사진으로 코디를 봐 주세요" />
+    )
+  }
+
   return (
     <>
-      {image}
-      <Pieces pieces={pieces} />
-      {canDress && dress.running && (
-        <span className={styles.photoStatus} role="status">
-          {tryOn ? '내 모델에 코디를 입히고 있어요 · 20초 안팎' : '입히는 중'}
-        </span>
-      )}
-      {canDress && !dress.running && tryOn && !dress.checking && (
-        <div className={styles.photoControls}>
-          {controls && (
-            <span role={dress.error ? 'alert' : 'status'} className={styles.photoNote}>
-              {dress.error ?? (dress.samples > 0 ? `옷 ${dress.count}벌을 입혀요 · 사진 없는 옷 ${dress.samples}벌은 견본 옷 사진으로` : `옷 ${dress.count}벌을 입혀요`)}
-            </span>
-          )}
-          <button type="button" onClick={dress.start}>
-            {dress.error ? '다시 입혀 보기' : '입혀 보기'}
-          </button>
-        </div>
-      )}
-      {controls && !person.loading && !(canDress && (tryOn || dress.running)) && (person.sample || pieces.length > 0) && (
-        <div className={styles.photoControls}>
-          <span role="status" className={styles.photoNote}>
-            {person.sample
-              ? pieces.length > 0 ? '예시 모델이에요 · 내 아바타를 만들면 이 코디를 입혀 볼 수 있어요' : '예시 모델이에요 · 내 아바타를 만들면 바뀌어요'
-              : '옷은 아직 입히지 않은 내 모델이에요'}
-          </span>
-        </div>
-      )}
+      <div className={styles.photoArea}>
+        {image}
+        <Pieces pieces={pieces} />
+      </div>
+      {guide}
     </>
+  )
+}
+
+const ICONS = {
+  person: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0" />,
+  alert: <path d="M12 8v5m0 3.5v.01M12 3l9.5 17h-19L12 3Z" />,
+  shirt: <path d="m8 4-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0Z" />,
+  wait: <path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />,
+}
+
+// 아바타 사진 아래 안내 카드: 아이콘 · 제목 · 한 줄 설명, 오른쪽에 버튼
+function Guide({ icon, title, sub, alert = false, live = false, hideText = false, children }) {
+  return (
+    <div className={`${styles.guide} ${alert ? styles.guideAlert : ''}`}>
+      {!hideText && (
+        <>
+          <span className={styles.guideIcon} aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              {ICONS[icon]}
+            </svg>
+          </span>
+          <span className={styles.guideText} role={alert ? 'alert' : live ? 'status' : undefined}>
+            <b>{title}</b>
+            {sub && <span>{sub}</span>}
+          </span>
+        </>
+      )}
+      {children && <span className={styles.guideActions}>{children}</span>}
+    </div>
   )
 }

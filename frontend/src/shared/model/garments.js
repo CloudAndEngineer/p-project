@@ -70,6 +70,12 @@ const PICK = {
 }
 export const PICK_GROUPS = Object.entries(PICK).map(([label, names]) => ({ label, items: names.map(cellByName) }))
 
+// 구매 후보 확인 화면의 색 16개. 서버는 60칸 색 이름만 받으므로 같은 이름 · hex를 쓴다
+export const CANDIDATE_COLORS = [
+  '흰색', '아이보리', '베이지', '회색', '진회색', '검정', '남색', '갈색',
+  '카키', '청바지색', '하늘색', '버건디', '빨강', '분홍', '노랑', '초록',
+].map(cellByName)
+
 const toLab = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
   const f = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))

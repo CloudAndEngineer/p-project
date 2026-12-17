@@ -1,7 +1,7 @@
 // 가짜 API의 옷장 · 구매 후보 · 구매 고민 추천. 실제로는 서버의 wardrobe · recommendation 모듈이 맡는다.
 // 자동 태깅은 흉내만 낸다: 색은 사진 픽셀로 실제로 읽고, 종류는 사진 비율로 짐작해 "확인 필요"로 돌려준다.
 // Design Ref: recommendation.md 9-4 (구매 고민 규칙 · 제안), result-sharing.md 4-4, 시안 "FitMe 옷장 등록 설계 규칙" 5 · 11번
-import { GARMENT_TYPES, cellByName, isAttrValue, templateOf as pieceOf } from '../../model/garments.js'
+import { CANDIDATE_COLORS, GARMENT_TYPES, cellByName, isAttrValue, templateOf as pieceOf } from '../../model/garments.js'
 // 코디 추천 가짜 엔진(아래 "코디 추천")이 쓰는 이름 · 날씨 판단
 import { typeLabel } from '../../model/garments.js'
 import { dayAverage, isHeavyRain, isRainDay, needsUmbrella, rainText, weatherCase } from '../../model/weather.js'
@@ -9,18 +9,14 @@ import { dayAverage, isHeavyRain, isRainDay, needsUmbrella, rainText, weatherCas
 // 종류 → 템플릿 표는 화면과 같은 shared/model/garments.js를 쓴다(실제로는 서버가 정한다).
 const TYPES = Object.fromEntries(GARMENT_TYPES.map((t) => [t.code, t]))
 
-export const MOCK_COLORS = [
-  ['화이트', '#F4F2EC', true], ['크림', '#EDE2CC', true], ['베이지', '#C9B99A', true], ['그레이', '#9A9A98', true],
-  ['차콜', '#45464A', true], ['블랙', '#222120', true], ['네이비', '#272D3F', true], ['브라운', '#6A3F22', false],
-  ['카키', '#6F6A45', false], ['데님 블루', '#4E6C93', false], ['스카이 블루', '#A9C4E2', false], ['버건디', '#6E2430', false],
-  ['레드', '#B5352F', false], ['핑크', '#E8B4BC', false], ['옐로', '#E9C85A', false], ['그린', '#4F7A55', false],
-].map(([name, hex, neutral]) => ({ name, hex, neutral }))
+// 구매 후보 확인 화면과 같은 16색. 이름은 서버와 같은 60칸 색 이름이다
+export const MOCK_COLORS = CANDIDATE_COLORS
 
-// 구매 고민의 16색 이름과 옷장 등록의 60칸 색 이름을 함께 받는다
-const colorByName = (name) => MOCK_COLORS.find((c) => c.name === name) ?? cellByName(name) ?? MOCK_COLORS[0]
+// 서버처럼 60칸 색 이름만 받는다
+const colorByName = (name) => cellByName(name) ?? MOCK_COLORS[0]
 export const isNeutral = (g) => g.colorNeutral ?? Boolean(colorByName(g.colorName).neutral)
 export const isMockType = (type) => Object.hasOwn(TYPES, type)
-export const isMockColor = (name) => MOCK_COLORS.some((c) => c.name === name) || Boolean(cellByName(name))
+export const isMockColor = (name) => Boolean(cellByName(name))
 
 // 템플릿 값: 렌더러가 그리는 조각 (garment의 template 컬럼 자리)
 export const templateOf = (type, colorHex, attrs, color2) => pieceOf(type, colorHex, attrs, color2)
@@ -36,10 +32,10 @@ function makeGarment(id, owner, source, type, colorName, extra = {}) {
 }
 
 const SEED_WARDROBE = [
-  ['KNIT', '크림'], ['TEE', '화이트'], ['SHIRT', '스카이 블루'], ['KNIT', '네이비'],
-  ['DENIM', '데님 블루'], ['SLACKS', '베이지'], ['SLIM', '블랙'],
-  ['COAT', '네이비'], ['JACKET', '카키'],
-  ['SNEAKERS', '화이트'], ['LOAFERS', '브라운'], ['LOAFERS', '블랙'],
+  ['KNIT', '아이보리'], ['TEE', '흰색'], ['SHIRT', '하늘색'], ['KNIT', '남색'],
+  ['DENIM', '청바지색'], ['SLACKS', '베이지'], ['SLIM', '검정'],
+  ['COAT', '남색'], ['JACKET', '카키'],
+  ['SNEAKERS', '흰색'], ['LOAFERS', '갈색'], ['LOAFERS', '검정'],
 ]
 
 // 계정마다 옷 12벌(가짜 옷장)
@@ -125,7 +121,7 @@ export async function runMockTagging(g) {
     // 읽지 못하면 회색 · 확인 필요로 둔다
   }
   const named = nearestColor(color.hex)
-  const type = color.ratio < 0.75 ? 'SNEAKERS' : color.ratio > 1.3 ? (named.name === '데님 블루' ? 'DENIM' : 'SLACKS') : 'SHIRT'
+  const type = color.ratio < 0.75 ? 'SNEAKERS' : color.ratio > 1.3 ? (named.name === '청바지색' ? 'DENIM' : 'SLACKS') : 'SHIRT'
   const t = TYPES[type]
   Object.assign(g, {
     slot: t.slot, type, colorName: named.name, colorHex: named.hex, seasons: t.seasons, formality: t.formality,
@@ -324,7 +320,7 @@ const CHIP_LABEL = {
   'LEGS:LONGER': '키·다리 길어 보이게', 'BUILD:BIGGER': '체격 있어 보이게', 'BUILD:SLIMMER': '체격 슬림해 보이게',
 }
 
-const WHITE_NAMES = new Set(['화이트', '흰색', '아이보리', '크림', '연회색'])
+const WHITE_NAMES = new Set(['흰색', '아이보리', '연회색'])
 const luminance = (hex) => {
   const [r, g, b] = hexRgb(hex ?? '#808080').map((v) => v / 255)
   return 0.2126 * r + 0.7152 * g + 0.0722 * b

@@ -8,6 +8,7 @@ import { Sheet } from '../../../shared/ui/Sheet.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { ASK_REASON, FORMALITY, SEASONS, answer, canStep, colorFromCell, editValues, pendingOf, questionsOf, setFormality, setSeason, stepColor, summaryAttrs, unknownOf } from '../model/draft.js'
 import { TabIcon } from '../../../shared/ui/TabBar.jsx'
+import { GarmentPhotoSample } from '../../../shared/ui/GarmentPhotoSample.jsx'
 import { GarmentIcon } from './GarmentIcon.jsx'
 import styles from './wardrobe.module.css'
 
@@ -654,12 +655,14 @@ export function DuplicateSheet({ dup, onAdd, onDrop, onMove, moving }) {
         <div className={styles.pair}>
           <div className={styles.pairCard}>
             <span className={styles.pairTag}>이번 사진</span>
-            {item.crop ? <img src={item.crop} alt="" /> : <GarmentIcon type={item.type} slot={item.slot} color={item.color.hex} size={64} />}
+            {item.crop ? <img src={item.crop} alt="" /> : <span className={styles.pairSample}><GarmentPhotoSample type={item.type} slot={item.slot} color={item.color.hex} /></span>}
             <b>{item.color.name} {typeLabel(item.type)}</b>
           </div>
           <div className={styles.pairCard}>
             <span className={styles.pairTag} style={{ color: 'var(--color-ink-muted)' }}>{wishMatch ? '갖고 싶은 옷' : '옷장에 있는 옷'}</span>
-            {other.imageUrl ? <img src={other.imageUrl} alt="" /> : <GarmentIcon type={other.type} slot={other.slot} color={other.colorHex} size={64} />}
+            {other.imageUrl ? <img src={other.imageUrl} alt="" /> : other.entry === 'QUICK'
+              ? <span className={styles.pairSample}><GarmentPhotoSample type={other.type} slot={other.slot} color={other.colorHex} /></span>
+              : <GarmentIcon color={other.colorHex} size={64} />}
             <b>{other.color?.name ?? other.colorName} {typeLabel(other.type)}</b>
           </div>
         </div>

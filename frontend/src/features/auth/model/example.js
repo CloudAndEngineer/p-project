@@ -1,13 +1,18 @@
 // 첫 화면 · 결과 예시(PRD v5 7-0 "빠른 한 바퀴 장치" 01)에 쓰는 예시 옷장 코디. 서버를 부르지 않는 읽기 전용 상수다.
 // items는 결과 화면 "입은 옷" 카드 모양(이름 · 종류 · 칸 · 색, 예시 사진은 기본 샘플)이다.
 // 착장 조각은 렌더러 템플릿 모양({ kind, color, ... }, shared/model/garments.js templateOf)과 같다.
-// photo: 코디를 입은 예시 실사 사진(src/assets/examples). 예시는 고정이라 프런트에 두고, 가상 피팅(FASHN)을 부르지 않는다.
+// photo: 코디를 입은 예시 실사 사진(src/assets/examples). 예시 모델(assets/avatar/sample-model.jpg)에 이 코디를 FASHN tryon-max로
+//   한 번 입혀 만든 고정 사진이다(2026-12-17, 연회색 배경). 화면에서는 가상 피팅(FASHN)을 부르지 않는다.
 import best from '../../../assets/examples/example-best.webp'
 import second from '../../../assets/examples/example-2.webp'
 import third from '../../../assets/examples/example-3.webp'
 
-export const EXAMPLE_WEATHER = { text: '12°C · 맑음', source: '예보' }
-export const EXAMPLE_SITUATION = '일상'
+// 결과 화면 제목 · 조건 칩과 같은 모양(ResultHeading)
+export const EXAMPLE_TITLE = '일상에 입을 코디'
+export const EXAMPLE_CHIPS = [
+  { key: 'temp', icon: 'temp', text: '12°C · 맑음' },
+  { key: 'source', text: '예보', muted: true },
+]
 
 export const EXAMPLE_FITS = [
   {
@@ -27,6 +32,10 @@ export const EXAMPLE_FITS = [
       { garmentId: 'ex-4', name: '아이보리 롱부츠', type: 'BOOTS', slot: 'SHOES', colorHex: '#EAE3D6', entry: 'QUICK' },
     ],
     reasons: ['12°C · 재킷 한 겹이면 충분', '아이보리 톤온톤 조합', '일상 격식에 맞음'],
+    why: [
+      { kind: '날씨', text: '12°C · 맑음이라 트위드 크롭 재킷 한 겹이면 충분해요.' },
+      { kind: '상황', text: '일상 자리라 아이보리 톤온톤으로 맞춘 단정한 조합을 골랐어요.' },
+    ],
   },
   {
     key: 'second',
@@ -45,6 +54,10 @@ export const EXAMPLE_FITS = [
       { garmentId: 'ex-8', name: '흰 스니커즈', type: 'SNEAKERS', slot: 'SHOES', colorHex: '#F1EFEA', entry: 'QUICK' },
     ],
     reasons: ['아침저녁 쌀쌀해 재킷 한 겹', '흑백 + 데님 깔끔한 조합'],
+    why: [
+      { kind: '날씨', text: '아침저녁이 쌀쌀해 검정 블루종을 한 겹 걸쳤어요.' },
+      { kind: '상황', text: '일상 자리라 흑백에 데님을 더한 깔끔한 조합을 골랐어요.' },
+    ],
   },
   {
     key: 'third',
@@ -62,9 +75,11 @@ export const EXAMPLE_FITS = [
       { garmentId: 'ex-11', name: '흰 스니커즈', type: 'SNEAKERS', slot: 'SHOES', colorHex: '#F1EFEA', entry: 'QUICK' },
     ],
     reasons: ['편하게 움직이기 좋음', '흰색 + 연청 밝은 톤'],
+    why: [
+      { kind: '상황', text: '일상 자리라 편하게 움직이기 좋은 맨투맨과 데님 반바지를 골랐어요.' },
+    ],
   },
 ]
 
-export const EXAMPLE_BRING = ['얇은 목도리']
 export const EXAMPLE_AVOID = ['반팔 티만 입기']
 
