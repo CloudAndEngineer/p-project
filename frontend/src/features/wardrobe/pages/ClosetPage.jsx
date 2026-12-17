@@ -8,7 +8,7 @@ import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { useSaveOutfit, useSavedOutfits } from '../../../shared/api/useSavedOutfits.js'
 import { closetMissing, isRegisteredClosetItem } from '../../../shared/model/closet.js'
-import { PALETTE, SLOTS, attrsOfType, outfitOf, templateOf, typeLabel, typeOf, typesOfSlot } from '../../../shared/model/garments.js'
+import { PALETTE, SLOTS, attrsOfType, outfitOf, templateOf, typeLabel, typeOf } from '../../../shared/model/garments.js'
 import { situationLabel } from '../../../shared/model/situations.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { BASE_OUTFIT } from '../../../shared/renderer/outfits.js'
@@ -336,8 +336,7 @@ export default function ClosetPage() {
             )}
             {editing && (
               <>
-                <SlotRow slot={open.slot} onPick={(slot) => slot !== open.slot && pickAttr(open, 'type', typesOfSlot(slot)[0].code)} />
-                <AttrRows slot={open.slot} type={open.type} values={open.attrs ?? {}} onPick={(key, value) => pickAttr(open, key, value)} />
+                <AttrRows type={open.type} values={open.attrs ?? {}} onPick={(key, value) => pickAttr(open, key, value)} />
                 <SeasonFormalityRows
                   seasons={open.seasons}
                   formality={open.formality}
@@ -417,22 +416,6 @@ export default function ClosetPage() {
         />
       )}
     </Screen>
-  )
-}
-
-// 옷 수정: 묶음(상의 · 하의 …)을 바꾸면 그 묶음의 첫 종류로 바뀐다. 세부 종류는 아래 종류 줄에서 고른다.
-function SlotRow({ slot, onPick }) {
-  return (
-    <div className={styles.attrRow}>
-      <span className={styles.attrLabel}>묶음</span>
-      <div className={styles.chips}>
-        {SLOTS.map((s) => (
-          <button key={s.code} type="button" className={cx(styles.chip, styles.chipSmall, s.code === slot && styles.chipOn)} onClick={() => onPick(s.code)} aria-pressed={s.code === slot}>
-            {s.label}
-          </button>
-        ))}
-      </div>
-    </div>
   )
 }
 

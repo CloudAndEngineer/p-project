@@ -27,7 +27,7 @@ export const EXAMPLE_FITS = [
     },
     items: [
       { garmentId: 'ex-1', name: '아이보리 이너 티', type: 'TEE', slot: 'TOP', colorHex: '#F7F4EE', entry: 'QUICK' },
-      { garmentId: 'ex-2', name: '트위드 미니스커트', type: 'SKIRT', slot: 'BOTTOM', colorHex: '#EDE5D8', entry: 'QUICK' },
+      { garmentId: 'ex-2', name: '트위드 미니스커트', type: 'SHORT_SKIRT', slot: 'BOTTOM', colorHex: '#EDE5D8', entry: 'QUICK' },
       { garmentId: 'ex-3', name: '트위드 크롭 재킷', type: 'JACKET', slot: 'OUTER', colorHex: '#EDE5D8', entry: 'QUICK' },
       { garmentId: 'ex-4', name: '아이보리 롱부츠', type: 'BOOTS', slot: 'SHOES', colorHex: '#EAE3D6', entry: 'QUICK' },
     ],

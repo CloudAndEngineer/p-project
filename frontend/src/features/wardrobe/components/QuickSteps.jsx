@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { CLOSET_NEED_TEXT } from '../../../shared/model/closet.js'
-import { SLOTS, attrsOfType, typesOfSlot } from '../../../shared/model/garments.js'
+import { attrsOfType, typeOf } from '../../../shared/model/garments.js'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Sheet } from '../../../shared/ui/Sheet.jsx'
 import { BASE_COLORS, QUICK_GROUPS, QUICK_PALETTE, brightnessOf } from '../model/quick.js'
+import { GROUP_CHOICES, defaultVariant, groupChoice } from '../model/kinds.js'
 import { GarmentIcon } from './GarmentIcon.jsx'
 import { Heading, SourceCard } from './RegisterSteps.jsx'
 import styles from './wardrobe.module.css'
@@ -131,19 +132,21 @@ export function QuickStep({ items, needs, onToggle, onColor, onMore, onSave, sav
 }
 
 // ── Q2 한 벌씩 만들기(wardrobe.md 1-16-1) ─────────────────────────────
-// 종류 → 세부 종류 → 기본색 12 → 밝기 5(60칸) → 기장 · 핏(선택, 안 고르면 기본 모양)
+// 큰 종류 8개 → 세부 종류 → 기본색 12 → 밝기 5(60칸) → 기장 · 핏(선택, 안 고르면 기본 모양)
 // onSave({ type, cell, picked }) — 부모가 quickDraft로 만들어 겹침 확인 뒤 저장한다
 const OPTIONAL_KEYS = ['length', 'fit']
 export function MakeStep({ onSave, saving, error }) {
-  const [slot, setSlot] = useState(null)
+  const [group, setGroup] = useState(null)
   const [type, setType] = useState(null)
   const [base, setBase] = useState(null)
   const [cell, setCell] = useState(null)
   const [picked, setPicked] = useState({})
+  const slot = groupChoice(group)?.slot ?? null
   const optional = type ? attrsOfType(type).filter((s) => OPTIONAL_KEYS.includes(s.key)) : []
-  const pickSlot = (code) => {
-    setSlot(code)
-    setType(null)
+  // 큰 종류를 고르면 이 계절의 기본 세부 종류를 미리 고른다
+  const pickGroup = (code) => {
+    setGroup(code)
+    setType(defaultVariant(code))
     setPicked({})
   }
   const pickType = (code) => {
@@ -154,7 +157,7 @@ export function MakeStep({ onSave, saving, error }) {
     setBase(code)
     setCell(brightnessOf(code).find((c) => c.step === 0))
   }
-  const typeObj = type ? typesOfSlot(slot).find((t) => t.code === type) : null
+  const typeObj = type ? typeOf(type) : null
   return (
     <>
       <Heading title="한 벌씩 만들기" sub="목록에 없는 옷이나 같은 종류 두 번째 벌을 넣어요" />
@@ -162,18 +165,18 @@ export function MakeStep({ onSave, saving, error }) {
       <div className={styles.makeStep}>
         <span className={styles.sectionTitle}>1. 종류</span>
         <div className={styles.chips}>
-          {SLOTS.map((s) => (
-            <button key={s.code} type="button" className={cx(styles.chip, slot === s.code && styles.chipOn)} onClick={() => pickSlot(s.code)} aria-pressed={slot === s.code}>{s.label}</button>
+          {GROUP_CHOICES.map((g) => (
+            <button key={g.code} type="button" className={cx(styles.chip, group === g.code && styles.chipOn)} onClick={() => pickGroup(g.code)} aria-pressed={group === g.code}>{g.label}</button>
           ))}
         </div>
       </div>
 
-      {slot && (
+      {group && (
         <div className={styles.makeStep}>
           <span className={styles.sectionTitle}>2. 세부 종류</span>
           <div className={styles.chips}>
-            {typesOfSlot(slot).map((t) => (
-              <button key={t.code} type="button" className={cx(styles.chip, type === t.code && styles.chipOn)} onClick={() => pickType(t.code)} aria-pressed={type === t.code}>{t.label}</button>
+            {groupChoice(group).variants.map((v) => (
+              <button key={v.code} type="button" className={cx(styles.chip, type === v.code && styles.chipOn)} onClick={() => pickType(v.code)} aria-pressed={type === v.code}>{v.label}</button>
             ))}
           </div>
         </div>

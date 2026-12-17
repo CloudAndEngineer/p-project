@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import { PICK_GROUPS, SLOTS, attrsOfType, slotLabel, typeLabel, typesOfSlot } from '../../../shared/model/garments.js'
+import { PICK_GROUPS, attrsOfType, slotLabel, typeLabel } from '../../../shared/model/garments.js'
 import { logEvent } from '../../../shared/api/eventLog.js'
 import { DEFAULT_TYPE, previewOutfit } from '../model/preview.js'
+import { GROUP_CHOICES, defaultVariant, groupChoice, groupOf } from '../model/kinds.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Sheet } from '../../../shared/ui/Sheet.jsx'
@@ -379,21 +380,37 @@ function Thumb({ src, type, slot, color }) {
 }
 
 // 종류 · 속성 칩(R4 [수정] · 옷장 [수정]에서 같이 쓴다). values: { key: 값 }, onPick(key, value), exclude: 보이지 않을 key(답을 기다리는 속성)
-export function AttrRows({ slot, type, values, onPick, exclude = [] }) {
-  const types = slot ? typesOfSlot(slot) : []
+// 종류는 2단계: 큰 종류 8개를 고르면 그 묶음의 기본 세부 종류(계절)가 정해지고, 세부 종류 줄에서 바꾼다.
+export function AttrRows({ type, values, onPick, exclude = [] }) {
+  const group = groupOf(type)
+  const choice = groupChoice(group)
   return (
     <>
       {!exclude.includes('type') && (
-        <div className={styles.attrRow}>
-          <span className={styles.attrLabel}>종류</span>
-          <div className={styles.chips}>
-            {(slot ? types : SLOTS.flatMap((s) => typesOfSlot(s.code))).map((t) => (
-              <button key={t.code} type="button" className={cx(styles.chip, styles.chipSmall, t.code === type && styles.chipOn)} onClick={() => onPick('type', t.code)} aria-pressed={t.code === type}>
-                {t.label}
-              </button>
-            ))}
+        <>
+          <div className={styles.attrRow}>
+            <span className={styles.attrLabel}>종류</span>
+            <div className={styles.chips}>
+              {GROUP_CHOICES.map((g) => (
+                <button key={g.code} type="button" className={cx(styles.chip, styles.chipSmall, g.code === group && styles.chipOn)} onClick={() => { if (g.code !== group) onPick('type', defaultVariant(g.code)) }} aria-pressed={g.code === group}>
+                  {g.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+          {choice && (
+            <div className={styles.attrRow}>
+              <span className={styles.attrLabel}>세부 종류</span>
+              <div className={styles.chips}>
+                {choice.variants.map((v) => (
+                  <button key={v.code} type="button" className={cx(styles.chip, styles.chipSmall, v.code === type && styles.chipOn)} onClick={() => onPick('type', v.code)} aria-pressed={v.code === type}>
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
       )}
       {type && attrsOfType(type).filter((spec) => !exclude.includes(spec.key)).map((spec) => (
         <div key={spec.key} className={styles.attrRow}>
@@ -487,7 +504,7 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
             <span className={cx(styles.badge, q.required ? styles.badgeWarn : styles.badgeCheck)}>{q.required ? '꼭 골라 주세요' : '확인 필요'}</span>
             {q.text}
           </span>
-          {ASK_REASON[q.key] && <span className={styles.reason}>{q.step === 'slot' ? '분류를 고르면 그 안의 종류를 골라요' : ASK_REASON[q.key]}</span>}
+          {ASK_REASON[q.key] && <span className={styles.reason}>{q.step === 'group' ? '큰 종류를 고르면 그 안의 세부 종류를 골라요' : ASK_REASON[q.key]}</span>}
           <div className={styles.chips}>
             {q.options.map(([code, label]) => (
               <button key={code} type="button" className={cx(styles.chip, styles.chipSmall)} onClick={() => reply(q.key, code, q)}>
@@ -496,8 +513,8 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
             ))}
           </div>
           {q.step === 'type' && q.required && (
-            <button type="button" className={styles.slotBack} onClick={() => onChange(answer(item, 'slot', null))}>
-              ← 분류 다시 고르기
+            <button type="button" className={styles.slotBack} onClick={() => onChange(answer(item, 'group', null))}>
+              ← 큰 종류 다시 고르기
             </button>
           )}
         </div>
@@ -511,7 +528,6 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
       {open && !saved && (
         <>
           <AttrRows
-            slot={item.slot}
             type={item.type}
             values={editValues(item)}
             exclude={pending.map((q) => q.key)}

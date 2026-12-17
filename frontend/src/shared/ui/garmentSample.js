@@ -1,10 +1,11 @@
 import atlasUrl from './garment-photo-atlas.png'
 
+// 종류 → 견본 칸(atlas 4열). 새 종류 칸은 임시다: 반팔 셔츠는 긴팔 셔츠 칸(2)을 쓰고, 그림 작업 후 바꾼다.
 const typeCells = {
-  TEE: 0, LONGTEE: 1, SHIRT: 2, KNIT: 3, HOODIE: 4,
-  DENIM: 5, SLACKS: 6, SLIM: 6, SHORTS: 7, SKIRT: 8,
-  JACKET: 9, COAT: 10, PADDING: 11, LONG_PADDING: 11, DRESS: 12,
-  SNEAKERS: 13, RUNNING: 13, LOAFERS: 14, BOOTS: 15,
+  TEE: 0, LONGTEE: 1, SHORT_SHIRT: 2, SHIRT: 2, KNIT: 3, HOODIE: 4,
+  DENIM: 5, SLACKS: 6, COTTON: 6, TRAINING: 6, SHORTS: 7, LONG_SKIRT: 8, SHORT_SKIRT: 8,
+  JACKET: 9, CARDIGAN: 9, COAT: 10, PADDING: 11, LONG_PADDING: 11, SUMMER_DRESS: 12, WINTER_DRESS: 12,
+  SNEAKERS: 13, RUNNING: 13, RAIN_BOOTS: 13, LOAFERS: 14, BOOTS: 15,
 }
 const slotCells = { TOP: 0, BOTTOM: 6, OUTER: 9, ONEPIECE: 12, SHOES: 13 }
 const samples = new Map()

@@ -33,7 +33,7 @@ function makeGarment(id, owner, source, type, colorName, extra = {}) {
 
 const SEED_WARDROBE = [
   ['KNIT', '아이보리'], ['TEE', '흰색'], ['SHIRT', '하늘색'], ['KNIT', '남색'],
-  ['DENIM', '청바지색'], ['SLACKS', '베이지'], ['SLIM', '검정'],
+  ['DENIM', '청바지색'], ['SLACKS', '베이지'], ['DENIM', '검정', { fit: 'SLIM' }],
   ['COAT', '남색'], ['JACKET', '카키'],
   ['SNEAKERS', '흰색'], ['LOAFERS', '갈색'], ['LOAFERS', '검정'],
 ]
@@ -42,7 +42,10 @@ const SEED_WARDROBE = [
 export function seedGarments(owners) {
   let id = 1000
   // 예시 옷장은 '빠르게 넣기'로 넣은 옷으로 둔다: 옷장 목록에 참고 이미지와 함께 보이고, 추천에 쓰이는 옷과 옷장에 보이는 옷이 같다
-  return owners.flatMap((owner) => SEED_WARDROBE.map(([type, color]) => makeGarment(++id, owner, 'OWNED', type, color, { entry: 'QUICK' })))
+  return owners.flatMap((owner) => SEED_WARDROBE.map(([type, color, attrs]) => makeGarment(++id, owner, 'OWNED', type, color, {
+    entry: 'QUICK',
+    ...(attrs ? { attrs, template: templateOf(type, colorByName(color).hex, attrs) } : {}),
+  })))
 }
 
 export function garmentView(g) {
@@ -285,7 +288,7 @@ function reasonsOf(items, cand) {
 const SITUATION_RULE = {
   DAILY: { label: '일상', formality: 2, chip: '편하게', line: '편하게 입기 좋은 옷으로' },
   DATE: { label: '데이트·소개팅', formality: 3, chip: '깔끔하게', line: '깔끔해 보이는 조합으로' },
-  PRESENTATION_INTERVIEW: { label: '발표·면접', formality: 5, chip: '단정하게', line: '셔츠 · 슬랙스처럼 단정한 옷으로' },
+  PRESENTATION_INTERVIEW: { label: '발표·면접', formality: 4, chip: '단정하게', line: '셔츠 · 슬랙스처럼 단정한 옷으로' },
   TRAVEL_FESTIVAL: { label: '여행·축제', formality: 1, chip: '편한 차림', line: '오래 걸어도 편한 옷으로' },
   EXERCISE: { label: '운동', formality: 1, chip: '움직이기 편하게', line: '움직이기 편한 옷으로' },
   CEREMONY: { label: '하객·행사', formality: 4, chip: '단정하게', line: '단정한 자리에 맞는 옷으로' },
@@ -297,17 +300,20 @@ const SITUATION_AVOID = {
   DATE: '큰 로고 · 신경 안 쓴 차림',
 }
 
-// 보온 0~3(3-1). 옷마다 값이 없으면 종류 기본값
-const WARMTH = { TEE: 0, LONGTEE: 1, SHIRT: 1, HOODIE: 1, KNIT: 2, SHORTS: 0, SKIRT: 1, DENIM: 1, SLACKS: 1, SLIM: 1, DRESS: 1, JACKET: 1, COAT: 2, PADDING: 3, LONG_PADDING: 3 }
+// 보온 0~5(2026-12-17 표. backend Catalog.java와 같다). 옷마다 값이 없으면 종류 기본값. 신발은 0
+const WARMTH = {
+  TEE: 0, LONGTEE: 1, SHORT_SHIRT: 0, SHIRT: 1, KNIT: 2, HOODIE: 2, CARDIGAN: 1, JACKET: 2, COAT: 3, PADDING: 4, LONG_PADDING: 5,
+  DENIM: 2, SLACKS: 2, COTTON: 2, TRAINING: 2, SHORTS: 0, SHORT_SKIRT: 1, LONG_SKIRT: 2, SUMMER_DRESS: 0, WINTER_DRESS: 2,
+}
 const warmthOf = (g) => g.warmth ?? WARMTH[g.type] ?? 1
 
 // 기온 구간표(2-1, 내부 결정). top = 상의 보온 목표, outer = 겉옷 보온 목표, need = 겉옷 필요
 function bandOf(avg) {
   if (avg >= 23) return { label: '반팔 · 얇은 소재, 겉옷 없이', chip: '얇게', top: 0, outer: null, need: 'none' }
-  if (avg >= 17) return { label: '긴팔 한 겹, 얇은 겉옷은 골라서', chip: '긴팔 한 겹', top: 1, outer: 1, need: 'optional' }
-  if (avg >= 10) return { label: '긴팔 + 가벼운 겉옷', chip: '가벼운 겉옷', top: 1, outer: 1, need: 'required' }
-  if (avg >= 4) return { label: '니트 + 코트 · 두꺼운 재킷', chip: '코트 · 니트', top: 2, outer: 2, need: 'required' }
-  return { label: '패딩 · 두꺼운 코트 + 보온 이너', chip: '두꺼운 겉옷', top: 2, outer: 3, need: 'required' }
+  if (avg >= 17) return { label: '긴팔 한 겹, 얇은 겉옷은 골라서', chip: '긴팔 한 겹', top: 1, outer: 2, need: 'optional' }
+  if (avg >= 10) return { label: '긴팔 + 가벼운 겉옷', chip: '가벼운 겉옷', top: 1, outer: 2, need: 'required' }
+  if (avg >= 4) return { label: '니트 + 코트 · 두꺼운 재킷', chip: '코트 · 니트', top: 2, outer: 3, need: 'required' }
+  return { label: '패딩 · 두꺼운 코트 + 보온 이너', chip: '두꺼운 겉옷', top: 2, outer: 4, need: 'required' }
 }
 // 계절 레이어링(경우 C): 봄·가을 2단 · 여름 1단 · 겨울 3단
 const seasonOfMonth = (m) => (m <= 2 || m === 12 ? ['겨울', 3] : m <= 5 ? ['봄', 2] : m <= 8 ? ['여름', 1] : ['가을', 2])
@@ -367,7 +373,7 @@ function chipRules(chip, f, buildLevel, boneType) {
     if (f.bottom?.attrs?.rise === 'HIGH') plus.push('하이웨이스트 하의')
     if (top?.attrs?.length === 'LONG' && f.bottom?.attrs?.fit === 'WIDE') minus += 1
   } else if (chip === 'LOWER:VOLUME') {
-    if (f.bottom?.type === 'SKIRT' || f.bottom?.attrs?.fit === 'WIDE') plus.push('볼륨 있는 하의')
+    if (['LONG_SKIRT', 'SHORT_SKIRT'].includes(f.bottom?.type) || f.bottom?.attrs?.fit === 'WIDE') plus.push('볼륨 있는 하의')
     if (f.shoes?.type === 'BOOTS') plus.push('부츠 레이어드')
   } else if (chip === 'CALF:SLIMMER') {
     if (f.bottom?.attrs?.length === 'FLOOR') plus.push('발목 근처까지 오는 기장')
@@ -406,7 +412,7 @@ function runEngine(ctx, excludedIds) {
     if (excluded.has(g.garmentId)) continue
     if (rainDay && g.slot === 'SHOES' && isWhite(g)) drop(g, '비·눈 날이라 흰 신발은 젖기 쉬워요', 0) // X1
     else if (cold && g.type === 'SHORTS') drop(g, '추운 날이라 반바지는 빼요', 0) // X4
-    else if (wcase !== 'C' && avg >= 23 && g.slot === 'OUTER' && warmthOf(g) >= 2) drop(g, '더운 날이라 두꺼운 겉옷은 빼요', 0) // X5
+    else if (wcase !== 'C' && avg >= 23 && g.slot === 'OUTER' && warmthOf(g) >= 3) drop(g, '더운 날이라 두꺼운 겉옷은 빼요', 0) // X5
     else if (situation === 'PRESENTATION_INTERVIEW' && ['SHORTS', 'HOODIE', 'RUNNING', 'RAIN_BOOTS'].includes(g.type)) drop(g, '발표·면접 자리에 맞지 않아요', 1) // X2
     else if (situation === 'CEREMONY' && (['SHORTS', 'RUNNING', 'RAIN_BOOTS'].includes(g.type) || (['TOP', 'ONEPIECE'].includes(g.slot) && isWhite(g)))) drop(g, isWhite(g) ? '하객 자리에서는 흰색 옷을 피해요' : '하객·행사 자리에 맞지 않아요', 1) // X3
     else pool.push(g)
@@ -418,7 +424,7 @@ function runEngine(ctx, excludedIds) {
   const shoes = rainBoots.length ? rainBoots : of('SHOES')
   // 겉옷: 구간표의 필요 여부. 꼭 필요한데 옷장에 없으면 겉옷 없이(모자란 정보로 알린다)
   const need = wcase === 'C' ? (layers === 1 ? 'none' : 'required') : band.need
-  let outerOptions = need === 'none' ? [null] : need === 'optional' ? [null, ...outers.filter((g) => warmthOf(g) <= 1)] : outers
+  let outerOptions = need === 'none' ? [null] : need === 'optional' ? [null, ...outers.filter((g) => warmthOf(g) <= 2)] : outers
   const noOuter = need === 'required' && !outers.length
   if (!outerOptions.length) outerOptions = [null]
 

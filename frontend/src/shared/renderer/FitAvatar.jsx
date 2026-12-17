@@ -16,9 +16,10 @@ import { useOutfitTryOn } from './useOutfitTryOn.js'
 // - look이 없으면(친구 투표 방문자) 사람 없이 옷만 보인다. 방문자에게는 실사 이미지를 보이지 않는다(result-sharing.md).
 const SLOT_ORDER = ['outer', 'top', 'bottom', 'shoes']
 const SLOT_OF = { outer: 'OUTER', top: 'TOP', bottom: 'BOTTOM', shoes: 'SHOES' }
+// 렌더러 조각 kind → 견본 옷 종류. 셔츠는 긴팔 칸을 쓰고, 스커트 · 원피스는 같은 칸이라 대표 종류로 둔다.
 const TYPE_OF = {
   tee: 'TEE', longtee: 'LONGTEE', shirt: 'SHIRT', knit: 'KNIT', hoodie: 'HOODIE',
-  slim: 'SLIM', shorts: 'SHORTS', skirt: 'SKIRT',
+  shorts: 'SHORTS', skirt: 'LONG_SKIRT',
   jacket: 'JACKET', coat: 'COAT', padding: 'PADDING',
   sneaker: 'SNEAKERS', loafer: 'LOAFERS', boots: 'BOOTS',
 }
@@ -34,10 +35,10 @@ function outfitPieces(outfit) {
     const part = outfit[k]
     if (!part) continue
     if (part.dress) {
-      if (k === 'top') pieces.push({ key: 'dress', slot: 'ONEPIECE', type: 'DRESS', color: part.color })
+      if (k === 'top') pieces.push({ key: 'dress', slot: 'ONEPIECE', type: 'SUMMER_DRESS', color: part.color }) // 겨울 · 여름 원피스는 같은 견본 칸
       continue
     }
-    const type = part.kind === 'straight' ? (part.denim ? 'DENIM' : 'SLACKS') : TYPE_OF[part.kind]
+    const type = part.kind === 'straight' || part.kind === 'slim' ? (part.denim ? 'DENIM' : 'SLACKS') : TYPE_OF[part.kind]
     pieces.push({ key: k, slot: SLOT_OF[k], type, color: part.color })
   }
   return pieces

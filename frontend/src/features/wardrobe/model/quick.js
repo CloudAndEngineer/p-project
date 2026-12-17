@@ -1,6 +1,6 @@
 // 빠르게 넣기(사진 없이) 목록 · 기본색 · 색.
 // wardrobe.md 1-16-2(1차 체크리스트 2026-12-12) · 1-9(색 60칸) · asset-spec.md 7장(템플릿)
-// Q1 목록 20개는 모두 앱에 템플릿(shared/model/garments.js의 종류 + 속성)이 있는 옷이다.
+// Q1 목록은 모두 앱에 템플릿(shared/model/garments.js의 종류 + 속성)이 있는 옷이다. 2026-12-17: 스커트 · 원피스를 둘로 나눠 22개가 되었다(목록 개수는 화면 세션이 확인).
 //   품목마다 정해 둔 모양(예: 와이드 청바지 = 데님 팬츠 + 와이드 핏)은 attrs로 미리 채운다.
 //   경량 패딩(1-16-2 "패딩 경량")은 렌더러에 경량 변형이 아직 없어 숏패딩과 같은 패딩(PADDING)으로 그린다.
 // Q1 색 10개 · Q2 기본색 12개는 모두 9번 60칸의 이름이라 저장 값(base · step · hex)이 칸과 같다.
@@ -20,7 +20,8 @@ const LIST = [
     ['slacks', '슬랙스', 'SLACKS', '검정'],
     ['wide', '와이드 바지', 'SLACKS', '베이지', { fit: 'WIDE' }],
     ['shorts', '반바지', 'SHORTS', '검정'],
-    ['skirt', '스커트(미디)', 'SKIRT', '검정', { length: 'MIDI' }],
+    ['skirt', '긴 스커트', 'LONG_SKIRT', '검정'],
+    ['short_skirt', '짧은 스커트', 'SHORT_SKIRT', '검정'],
   ]],
   ['OUTER', [
     ['jacket', '자켓', 'JACKET', '검정'],
@@ -29,7 +30,7 @@ const LIST = [
     ['short', '숏패딩', 'PADDING', '검정'],
     ['longpad', '롱패딩', 'LONG_PADDING', '검정'],
   ]],
-  ['ONEPIECE', [['dress', '원피스', 'DRESS', '검정']]],
+  ['ONEPIECE', [['dress', '여름 원피스', 'SUMMER_DRESS', '검정'], ['dress_winter', '겨울 원피스', 'WINTER_DRESS', '검정']]],
   ['SHOES', [
     ['sneaker', '흰 스니커즈', 'SNEAKERS', '흰색'],
     ['running', '러닝화', 'RUNNING', '회색'],
