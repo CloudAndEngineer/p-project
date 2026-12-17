@@ -517,36 +517,50 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
               onChange(answer(item, key, value))
             }}
           />
-          <div className={styles.attrRow}>
-            <span className={styles.attrLabel}>계절</span>
-            <div className={styles.chips}>
-              {SEASONS.map((s) => {
-                const on = item.seasons.includes(s.code)
-                return (
-                  <button key={s.code} type="button" className={cx(styles.chip, styles.chipSmall, on && styles.chipOn)} onClick={() => onChange(setSeason(item, s.code))} aria-pressed={on}>
-                    {on && '✓ '}{s.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-          <div className={styles.attrRow}>
-            <span className={styles.attrLabel}>격식</span>
-            <div className={styles.chips}>
-              {[1, 2, 3, 4, 5].map((n) => {
-                const on = item.formality === n
-                return (
-                  <button key={n} type="button" className={cx(styles.chip, styles.chipSmall, on && styles.chipOn)} onClick={() => onChange(setFormality(item, n))} aria-pressed={on}>
-                    {FORMALITY[n]}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <SeasonFormalityRows
+            seasons={item.seasons}
+            formality={item.formality}
+            onSeason={(code) => onChange(setSeason(item, code))}
+            onFormality={(n) => onChange(setFormality(item, n))}
+          />
           <span className={styles.note}>색은 요약 줄의 색 이름을 눌러 고칠 수 있어요</span>
         </>
       )}
     </div>
+  )
+}
+
+// 계절 · 격식 줄: 등록 확인(R4)과 옷장 옷 상세 [수정]이 같이 쓴다
+export function SeasonFormalityRows({ seasons = [], formality, onSeason, onFormality }) {
+  return (
+    <>
+      <div className={styles.attrRow}>
+        <span className={styles.attrLabel}>계절</span>
+        <div className={styles.chips}>
+          {SEASONS.map((s) => {
+            const on = seasons.includes(s.code)
+            return (
+              <button key={s.code} type="button" className={cx(styles.chip, styles.chipSmall, on && styles.chipOn)} onClick={() => onSeason(s.code)} aria-pressed={on}>
+                {on && '✓ '}{s.label}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      <div className={styles.attrRow}>
+        <span className={styles.attrLabel}>격식</span>
+        <div className={styles.chips}>
+          {[1, 2, 3, 4, 5].map((n) => {
+            const on = formality === n
+            return (
+              <button key={n} type="button" className={cx(styles.chip, styles.chipSmall, on && styles.chipOn)} onClick={() => onFormality(n)} aria-pressed={on}>
+                {FORMALITY[n]}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </>
   )
 }
 
