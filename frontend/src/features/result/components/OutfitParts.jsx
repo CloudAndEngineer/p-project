@@ -170,7 +170,7 @@ function weatherLine(w, fit) {
 }
 
 // [왜 이 코디예요?] 줄. 접힌 한 줄(short)과 펼친 줄(text)을 같이 만든다. 날씨 · 상황 · 원하는 핏만 쓴다.
-// 체형 줄은 체형 규칙이 실제로 쓰인 경우에만 보이는데, 아직 출처 B 이상 규칙이 없어 만들지 않았다(recommendation.md 5-3).
+// 체형 줄은 체형 기본 규칙(B안 내부 결정, recommendation.md 5-3)이 실제로 맞거나 피했을 때만 보인다(백엔드 why kind '체형').
 export function whyRows(why, fit, weather = null, hasWish = false) {
   const byKind = (kind) => why.filter((w) => w.kind === kind)
   const rows = []
@@ -192,6 +192,8 @@ export function whyRows(why, fit, weather = null, hasWish = false) {
   } else if (hasWish) {
     rows.push({ key: 'wish', label: '원하는 핏', text: '고른 핏에 맞는 옷이 이 코디에는 없어요', short: '맞는 옷 없음' })
   }
+  const body = byKind('체형')[0]
+  if (body) rows.push({ key: 'body', label: '체형', text: body.text, short: body.text })
   return rows
 }
 

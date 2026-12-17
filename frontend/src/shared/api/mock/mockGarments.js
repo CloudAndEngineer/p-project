@@ -462,10 +462,17 @@ function runEngine(ctx, excludedIds) {
         if (r.plus.length) chipHits.push({ chip: c, plus: r.plus })
       }
     }
+    // 체형 기본 규칙: 하의 칩(LEGS · BUILD)이 있으면 칩이 이기고 건너뛴다
+    let bodyHit = null
+    if (!chips.some((c) => c.startsWith('LEGS:') || c.startsWith('BUILD:'))) {
+      const b = bodyDefault(ctx.boneType, f.bottom)
+      p4 += b.delta
+      bodyHit = b.text
+    }
     p4 = Math.max(0, Math.min(20, p4))
     // 새로 넣은 옷은 점수에 넣지 않는다(2026-12-17, 설명 줄에만 쓴다)
     const fresh = items.find((g) => isNew(g, now))
-    return { items, score: p1 + p2 + color.score + p4, p2, p3: color.score, color, chipHits, fresh }
+    return { items, score: p1 + p2 + color.score + p4, p2, p3: color.score, color, chipHits, fresh, bodyHit }
   })
   const idsKey = (s) => SLOT_ORDER.map((slot) => s.items.find((g) => g.slot === slot)?.garmentId ?? 0)
   const cmpIds = (x, y) => x.reduce((r, v, i) => r || v - y[i], 0)
@@ -485,6 +492,21 @@ const diurnalText = (w) => (w.maxC - w.minC >= 10 ? ' · 일교차가 커서 벗
 
 // session: 상황 · 날짜 · 보완 칩. options.weather: GET /weather와 같은 모양(없으면 경우 C). options.excludedIds: 이번엔 뺀 옷(최대 2벌).
 // options.avatar: 체형을 모르면 모자란 정보 문구. 돌려주는 값: { fits, notes, carry, avoid, excluded, dropOk, rainBootsWorn, weather }
+// 체형 기본 규칙(B안, 내부 결정 2026-12-17). Engine.bodyDefault · BODY_RULE과 같은 값
+const BODY_RULE = {
+  STRAIGHT: ['스트레이트 체형 → 정핏 하의', '스트레이트 체형 → 오버핏 피함'],
+  WAVE: ['웨이브 체형 → 적당히 슬림한 하의', '웨이브 체형 → 지나친 오버핏 피함'],
+  NATURAL: ['내추럴 체형 → 여유 있는 하의', '내추럴 체형 → 딱 붙는 슬림 하의 피함'],
+}
+function bodyDefault(boneType, bottom) {
+  const fit = bottom?.attrs?.fit
+  if (!BODY_RULE[boneType] || !fit) return { delta: 0, text: null }
+  const delta = boneType === 'STRAIGHT' ? (fit === 'REGULAR' ? 2 : fit === 'WIDE' ? -2 : 0)
+    : boneType === 'WAVE' ? (fit === 'SLIM' ? 2 : fit === 'WIDE' ? -2 : 0)
+    : (fit === 'WIDE' ? 2 : fit === 'SLIM' ? -2 : 0)
+  return { delta, text: delta ? BODY_RULE[boneType][delta > 0 ? 0 : 1] : null }
+}
+
 // 체형은 사용자가 고르거나 확인한 값만 쓴다(2026-12-17). 사진 자동 판정(AI · CHECK)은 쓰지 않는다. 백엔드 SessionController.boneType과 같은 기준.
 function confirmedBone(avatar) {
   if (avatar?.valueSources?.boneType !== 'EDITED') return null
@@ -521,6 +543,7 @@ export function recommendForSession(session, owned, { weather = null, excludedId
       { kind: '날씨', text: weatherLine() },
       { kind: '상황', text: `${sit.label} → ${sit.line}` },
       ...s.chipHits.map((h) => ({ kind: '보완', text: `${CHIP_LABEL[h.chip]} → ${h.plus.join(' · ')}` })),
+      ...(s.bodyHit ? [{ kind: '체형', text: s.bodyHit }] : []),
       { kind: '색', text: s.color.line },
       { kind: '옷장', text: s.fresh ? `새로 넣은 ${garmentName(s.fresh)}${objectParticle(garmentName(s.fresh))} 넣었어요` : `내 옷 ${owned.length}벌 중에서 골랐어요` },
     ]

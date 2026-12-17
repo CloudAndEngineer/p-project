@@ -140,6 +140,25 @@ public final class Engine {
 
     record ChipResult(List<String> plus, int minus) {}
 
+    /** 체형 기본 규칙 문구 {맞음 → 추천, 피함}. 근거: 패션 매체 · 민간 골격진단(B안 내부 결정, avatar.md·recommendation.md 5-3) */
+    static final Map<String, String[]> BODY_RULE = Map.of(
+            "STRAIGHT", new String[]{"스트레이트 체형 → 정핏 하의", "스트레이트 체형 → 오버핏 피함"},
+            "WAVE", new String[]{"웨이브 체형 → 적당히 슬림한 하의", "웨이브 체형 → 지나친 오버핏 피함"},
+            "NATURAL", new String[]{"내추럴 체형 → 여유 있는 하의", "내추럴 체형 → 딱 붙는 슬림 하의 피함"});
+
+    /** 체형 기본 ±2. 확인된 체형(boneType)과 하의 핏이 맞으면 +2, 피할 핏이면 −2, 그 밖이면 0 */
+    static int bodyDefault(String boneType, Map<String, Object> bottom) {
+        if (boneType == null || !BODY_RULE.containsKey(boneType)) return 0;
+        String fit = attr(bottom, "fit");
+        if (fit == null) return 0;
+        return switch (boneType) {
+            case "STRAIGHT" -> "REGULAR".equals(fit) ? 2 : "WIDE".equals(fit) ? -2 : 0;
+            case "WAVE" -> "SLIM".equals(fit) ? 2 : "WIDE".equals(fit) ? -2 : 0;
+            case "NATURAL" -> "WIDE".equals(fit) ? 2 : "SLIM".equals(fit) ? -2 : 0;
+            default -> 0;
+        };
+    }
+
     /** ② 칩 규칙 일부(5-3 근사). 속성이 없는 옷은 건너뛴다. 맞으면 +3, 피하기면 −3 */
     static ChipResult chipRules(String chip, Fit f, String buildLevel, String boneType) {
         List<String> plus = new ArrayList<>();
@@ -219,7 +238,7 @@ public final class Engine {
     }
 
     record Scored(List<Map<String, Object>> items, double score, double p2, int p3, ColorResult color,
-            List<Map.Entry<String, List<String>>> chipHits, Map<String, Object> fresh) {}
+            List<Map.Entry<String, List<String>>> chipHits, Map<String, Object> fresh, String bodyHit) {}
 
     record Dropped(Map<String, Object> g, String reason, int order) {}
 
@@ -325,10 +344,20 @@ public final class Engine {
                     if (!r.plus().isEmpty()) chipHits.add(Map.entry(c, r.plus()));
                 }
             }
+            // 체형 기본 규칙(B안, 내부 결정 2026-12-17): 확인된 체형이면 하의 핏에 ±2. 하의 칩(LEGS·BUILD)을 고르면 칩이 이기고 건너뛴다
+            String bodyHit = null;
+            boolean lowerChip = ctx.chips().stream().anyMatch(c -> c.startsWith("LEGS:") || c.startsWith("BUILD:"));
+            if (!lowerChip) {
+                int d = bodyDefault(ctx.boneType(), f.bottom);
+                if (d != 0) {
+                    p4 += d;
+                    bodyHit = BODY_RULE.get(ctx.boneType())[d > 0 ? 0 : 1];
+                }
+            }
             p4 = Math.max(0, Math.min(20, p4));
             // 새로 넣은 옷은 점수에 넣지 않는다(2026-12-17). 설명 줄("새로 넣은 …")에만 쓴다
             Map<String, Object> fresh = items.stream().filter(g -> isNew(g, ctx.now())).findFirst().orElse(null);
-            scored.add(new Scored(items, p1 + p2 + color.score() + p4, p2, color.score(), color, chipHits, fresh));
+            scored.add(new Scored(items, p1 + p2 + color.score() + p4, p2, color.score(), color, chipHits, fresh, bodyHit));
         }
         scored.sort(Comparator.comparingDouble((Scored x) -> -x.score())
                 .thenComparingDouble(x -> -x.p2())
@@ -422,6 +451,7 @@ public final class Engine {
             why.add(Map.of("kind", "상황", "text", sit.label() + " → " + sit.line()));
             for (Map.Entry<String, List<String>> h : x.chipHits())
                 why.add(Map.of("kind", "보완", "text", CHIP_LABEL.get(h.getKey()) + " → " + String.join(" · ", h.getValue())));
+            if (x.bodyHit() != null) why.add(Map.of("kind", "체형", "text", x.bodyHit()));
             why.add(Map.of("kind", "색", "text", x.color().line()));
             String freshName = x.fresh() == null ? null : name(x.fresh());
             why.add(Map.of("kind", "옷장", "text", freshName != null ? "새로 넣은 " + freshName + objectParticle(freshName) + " 넣었어요"
