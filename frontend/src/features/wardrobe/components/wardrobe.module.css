@@ -1933,3 +1933,24 @@
   flex: none;
   background: var(--color-line-soft);
 }
+
+/* 옷 상세: [이 옷 빼기]. [수정]과 같은 테두리 버튼 모양, 좌우 꽉 차게, 되돌릴 수 없는 동작이라 빨간색 */
+.deleteGarment.deleteGarment {
+  --button-ink: #c62828;
+  --button-border: #c62828;
+  --button-hover: #fdecea;
+  --button-pressed: #f9d6d2;
+}
+
+/* 꼭 고르는 종류 ② 단계: ① 분류로 돌아가기 */
+.slotBack {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink-muted);
+  font-size: var(--type-caption);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

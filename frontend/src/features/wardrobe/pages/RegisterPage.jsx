@@ -641,7 +641,6 @@ export default function RegisterPage() {
         item={colorItem}
         items={onItems}
         index={colorIndex}
-        look={look}
         onChange={(color) => updateItem({ ...colorItem, color })}
         onOk={() => confirmColor('ok')}
         onConfirm={() => confirmColor('confirm')}

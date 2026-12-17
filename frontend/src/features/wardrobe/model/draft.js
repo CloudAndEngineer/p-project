@@ -7,6 +7,8 @@ import { attrLabel, attrsOfType, cellOf, nearestCell, typeLabel, typeOf, typesOf
 export const SURE = 0.6
 export const UNSURE = 0.4
 export const MAX_ASKS = 2
+// 상의 구간에서 찾은 조각이 될 수 있는 분류(상의 위에 걸친 아우터, 상의 구간에서 시작하는 원피스)
+const TOP_LIKE = ['TOP', 'OUTER', 'ONEPIECE']
 
 // 계절 · 격식(R4 [수정]). 구매 고민 화면과 같은 이름이지만 기능끼리 import하지 않으려고 따로 둔다.
 export const SEASONS = [
@@ -146,7 +148,17 @@ export function questionsOf(item) {
       const required = !guess || (item.typeConf ?? 0) < UNSURE
       const slotName = SLOTS.find((s) => s.code === item.slot)?.label
       if (required) {
-        return { key, required, answered: answeredOf(item, key), text: slotName ? `어떤 ${slotName}인가요?` : '어떤 옷인가요?', options: pool.map((t) => [t.code, t.label]) }
+        // 꼭 고르는 종류는 두 단계: ① 분류(상의 · 하의 · 아우터 · 원피스 · 신발) → ② 그 분류의 종류.
+        // 사진에서 몸 구간을 찾았으면 ②부터 보여 주고, [분류 다시 고르기]로 ①로 돌아갈 수 있다.
+        // 상의 구간에서 찾은 조각은 아우터 · 원피스일 수도 있다(겉옷을 걸친 사진은 안의 옷과 한 조각으로 잘린다).
+        // 분류를 고르기 전, 그리고 [분류 다시 고르기]로 돌아왔을 때도 이 셋 중에서만 묻는다.
+        if (('slotFound' in item ? item.slotFound : item.slot) === 'TOP' && !item.slotUser) {
+          return { key, step: 'slot', answerKey: 'slot', required, answered: answeredOf(item, key), text: '상의 · 아우터 · 원피스 중 무엇인가요?', options: SLOTS.filter((s) => TOP_LIKE.includes(s.code)).map((s) => [s.code, s.label]) }
+        }
+        if (!item.slot) {
+          return { key, step: 'slot', answerKey: 'slot', required, answered: answeredOf(item, key), text: '어떤 옷인가요?', options: SLOTS.map((s) => [s.code, s.label]) }
+        }
+        return { key, step: 'type', required, answered: answeredOf(item, key), text: `어떤 ${slotName}인가요?`, options: pool.map((t) => [t.code, t.label]) }
       }
       const alts = pool.filter((t) => t.code !== guess).slice(0, 2)
       return { key, required, answered: answeredOf(item, key), text: `${typeLabel(guess)} 맞나요?`, options: [[guess, typeLabel(guess)], ...alts.map((t) => [t.code, t.label]), ['UNKNOWN', '잘 모르겠어요']] }
@@ -202,6 +214,9 @@ export function drawnAttrs(item) {
 }
 
 export function answer(item, key, value) {
+  // 종류 고르기 ① 분류. null이면 분류를 다시 고른다
+  // slotFound: 사진에서 처음 잡힌 분류(다시 골라도 바뀌지 않는다)
+  if (key === 'slot') return { ...item, slot: value, slotUser: value != null, slotFound: 'slotFound' in item ? item.slotFound : (item.slot ?? null), type: null, typeUser: false }
   if (key === 'type') {
     if (value === 'UNKNOWN') return { ...item, typeConf: Math.max(item.typeConf ?? 0, UNSURE), typeUser: true }
     const t = typeOf(value)

@@ -976,7 +976,7 @@ v3 → v4 차이표는 이전 판(`git show e96d4b4:docs/02-design/features/fit-
 | GET | `/api/me/garments/{id}` | 옷 하나(속성 · 템플릿 값 · 이미지 주소) | 구현 | F-04 |
 | POST | `/api/me/garments` | `kind=REGISTER`: 빠르게 넣기 · 사진으로 넣기(최대 30벌, 201). `kind=CANDIDATE`: 갖고 싶은 옷 상품 사진(202 + 태깅 작업) | 구현 | F-04, F-05, F-11 |
 | PATCH | `/api/me/garments/{id}` | 속성 · 색 · 사진 고치기 | 구현 | F-04 |
-| DELETE | `/api/me/garments/{id}` | 옷 지우기(`deleted_at` 표시) | 계획 | R6, F-15 |
+| DELETE | `/api/me/garments/{id}` | 옷 지우기(`deleted_at` 표시, `204`). 옷장 · 코디 추천에서 빠지고 저장한 코디 · 투표에는 "지운 옷"으로 남는다 | 구현 | R6, F-15 |
 | PATCH | `/api/me/garments/{id}/purchase` | 구매 판단 `BUY` · `HOLD` · `SKIP` · `BOUGHT`. `BOUGHT`면 내 옷으로 옮김 | 구현 | F-05, F-11 |
 | GET | `/api/images/{owner}/{file}` | 내 이미지(옷 · 내 모델 · 입혀 본 사진). 소유자만 | 구현 | N-04 |
 | GET | `/api/jobs/{id}` | 태깅 작업 상태 | 구현 | F-11 |
@@ -1185,7 +1185,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 | 1-10 · H2 내 모델 | 사진별 전송 동의 · [아바타 만들기] · 만드는 중(나가도 계속) · 완성 · 실패. 앱 전체에 완성 알림 하나 | 1-10 · H2 안. 예전 `/avatar/model`은 `/avatar/edit`로 보냄 | `POST /api/fitting/person-models`, `GET /api/fitting/status`, `GET /api/fitting/jobs/{id}` | F-18 |
 | R0 · Q1 · Q2 | 넣는 방법 · 빠르게 넣기(목록 체크 · 한 벌씩) | `/closet/new` | `POST /api/me/garments`(REGISTER, QUICK) | F-04 |
 | R1 ~ R5 | 사진으로 넣기(등록 방법 · 옷 찾기 · 색 확인 · 요약 · 겹치는 옷) | `/closet/new` | `POST /api/me/garments`(REGISTER, PHOTO / CANDIDATE), `GET /api/jobs/{id}` | F-04, F-05, F-17 |
-| R6 | 옷장(내 옷 · 갖고 싶은 옷 · 저장한 코디) | `/closet` | `GET /api/me/garments`, `GET /api/me/saved-outfits`, `PATCH …/purchase`, 저장 해제 | F-05, F-15 |
+| R6 | 옷장(내 옷 · 갖고 싶은 옷 · 저장한 코디) | `/closet` | `GET /api/me/garments`, `PATCH /api/me/garments/{id}`(옷 수정), `DELETE /api/me/garments/{id}`(옷 빼기), `GET /api/me/saved-outfits`, `PATCH …/purchase`, 저장 해제 | F-05, F-15 |
 | 2-1 · ② | 코디 준비(상황 · 날짜 · 지역 / 어떻게 보이고 싶나요) | `/sessions/new`, `/sessions/:id/input` | `POST`/`PATCH /api/sessions`, `GET /api/weather` | F-06 |
 | C3 | 코디 결과(BEST · 2 · 3, 날씨 줄, 챙기세요 · 피하는 게 좋아요, 사진 카드, 빼기, 저장, 투표 입구) | `/sessions/:id/result`, `/coordi` | `POST …/recommendations`, `PUT`/`DELETE …/fits/{rank}/save` | F-07~F-09, F-15 |
 | 코디 입혀 본 사진 | 코디를 내 모델에 한 번에 입힌 사진, 없으면 [입혀 보기], 실패하면 견본 옷 사진 + [다시 입혀 보기] | C3 · 투표 결과 · 저장한 코디 · 구매 고민 | `GET` · `POST /api/fitting/outfit-try-ons`, `GET /api/fitting/jobs/{id}` | F-19 |
@@ -1575,7 +1575,6 @@ p-project/
 | 4 | 이미지는 만료 주소로만(N-04) | 로컬 디스크 + 소유자 확인 경로(캐시 30일) |
 | 5 | 이벤트 이름은 서버 허용 목록(PRD 11-2) | 형식만 검사 |
 | 6 | 사진 분석 동의도 시각 · 문구 판을 서버에 남긴다(F-20) | 분석 동의는 시각(`app_user.photo_consent_at`)만 남기고 문구 판은 남기지 않는다. 보내기 동의는 작업마다 사진 종류 · 문구 판을 남긴다(V7) |
-| 7 | 옷 지우기(R6, "삭제된 옷 포함") | `DELETE /api/me/garments/{id}` 없음 |
 | 10 | ERD 코드 값 `OUTFIT` · `H1 H3 MIDNIGHT CUSTOM` · `NONE` | `RECOMMEND` · `AT MANUAL` · `NEITHER` |
 | 11 | 지역 목록 API(2-1) | 보안 설정에만 `/api/regions`가 열려 있고 컨트롤러가 없다(화면 상수 사용) |
 | 12 | V1의 `[구현 추가]` 컬럼(3.2) | ERD에 없다. ERD에 올릴지, 지울지 정한다 |
@@ -1594,6 +1593,7 @@ p-project/
 | 0.4.2 | 2026-12-16 | PRD 5-1 기준을 반영: 두 종류 사진 참조·설명문 생성, 사진별 외부 전송 동의, 기본값 및 분석 5회 실패 흐름, 키 추천 신호 | CloudAndEngineer |
 | 0.4.2 | 2026-12-16 | PRD 5-1 · 5-2 확정 변경(MVP 아바타 = 실사 내 모델, 2D 렌더러 · 옷 템플릿 제외, 빠르게 넣은 옷은 견본 옷 사진)을 머리말 안내와 원칙 · 스택 · M0 · 빠르게 넣은 옷 줄에 표시. 테이블(`garment_template` · `avatar`) · API 세부는 팀 결정 뒤 | CloudAndEngineer |
 | 0.4.3 | 2026-12-16 | 아바타 만들기를 4개 화면(1-1 · 1-4 · 1-8 · 1-10)으로 줄임, 화면을 떠나도 내 모델 작업을 끝내는 서버 확인(`background-poll-ms`), `personJob` · `MODEL_IN_PROGRESS` 추가 | ji-hyeon-im |
+| 0.4.7 | 2026-12-17 | 옷장 옷 지우기 `DELETE /api/me/garments/{id}` 구현(API 표 · R6 화면 표, 12.2의 7번 해소). 옷 사진 잘라 내기 · 종류 고르기 변경은 wardrobe.md 1-1 · 1-6 | kimonha |
 | 0.4.6 | 2026-12-16 | 이슈 #56 결정 반영: 입혀 보기 하루 20회 · 아바타 만들기 하루 3회를 따로 세고 실패는 세지 않음(A5 · C3), `ai_job.credits`(V7) · 이벤트에 쓴 크레딧 예상값(A4), 사진 보내기 동의를 서버가 확인 · 기록(A3, V7), 코디 한 장 Max(C1), 실패 화면(C5), 12.2에서 고친 줄 삭제 |
 | 0.4.5 | 2026-12-16 | 코디 입혀 보기 결과를 다시 씀: `ai_job.outfit_key` · `model_key`(V6), `GET /api/fitting/outfit-try-ons` 추가, `POST`에 `sampleImages`(사진 없는 옷은 견본 옷 사진) · 같은 조합은 새로 보내지 않음, 투표 소유자 후보에 `garments`. 2.4-6을 코디 한 벌 방식으로 다시 씀 |
 | 0.4.4 | 2026-12-16 | 2D 부품 아바타 코드 삭제(아바타 자리는 실사 내 모델 → 예시 모델 사진), 아바타 표에서 얼굴형 · 눈 · 쌍꺼풀 · 눈썹 · 입 · 테 색 · 컷 · 펌 · 묶음 · 부위 보정 칸 삭제(V5), `PUT /api/me/avatar` 예시 갱신, 만들 수 없는 실패(하루 횟수 · 서비스 불가)는 예시 모델로 이어 감 |

@@ -8,25 +8,43 @@ import { queryKeys } from '../../../shared/api/queryKeys.js'
 import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { useSaveOutfit, useSavedOutfits } from '../../../shared/api/useSavedOutfits.js'
 import { closetMissing, isRegisteredClosetItem } from '../../../shared/model/closet.js'
-import { PALETTE, SLOTS, attrsOfType, outfitOf, templateOf, typeLabel, typesOfSlot } from '../../../shared/model/garments.js'
+import { PALETTE, SLOTS, attrsOfType, outfitOf, templateOf, typeLabel, typeOf, typesOfSlot } from '../../../shared/model/garments.js'
 import { situationLabel } from '../../../shared/model/situations.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { BASE_OUTFIT } from '../../../shared/renderer/outfits.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
+import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Sheet } from '../../../shared/ui/Sheet.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
 import { useStartRecommend } from '../api/useStartRecommend.js'
 import { wardrobeApi } from '../api/wardrobeApi.js'
-import { AttrRows } from '../components/RegisterSteps.jsx'
+import { AttrRows, SeasonFormalityRows } from '../components/RegisterSteps.jsx'
 import { SavedToast } from '../components/SavedToast.jsx'
 import { BASE_COLORS, brightnessOf, quickColor } from '../model/quick.js'
-import { attrLineOf, garmentTitle } from '../model/draft.js'
+import { SEASONS, attrLineOf, garmentTitle } from '../model/draft.js'
 import styles from '../components/wardrobe.module.css'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
+
+const UPDATE_KEY = ['garment-update']
+
+// 고친 값을 목록의 옷에 바로 반영한다(서버가 돌려줄 모양과 같게). 사진 · 출처 표시는 다시 불러올 때 맞춰진다.
+function patched(g, body) {
+  const next = { ...g }
+  if (body.type) {
+    next.type = body.type
+    next.slot = typeOf(body.type)?.slot ?? g.slot
+  }
+  if (body.attrs) next.attrs = Object.fromEntries(Object.entries({ ...g.attrs, ...body.attrs }).filter(([, v]) => v != null))
+  if (body.color) Object.assign(next, { color: body.color, colorName: body.color.name, colorHex: body.color.hex, colorNeutral: body.color.neutral })
+  if (body.seasons) next.seasons = body.seasons
+  if (body.formality != null) next.formality = body.formality
+  if (body.type || body.attrs) next.needsCheck = false
+  return next
+}
 
 // 옷장에 있는 옷 → 아바타 미리보기용 초안 모양
 
@@ -68,6 +86,7 @@ export default function ClosetPage() {
   const [openId, setOpenId] = useState(() => location.state?.open ?? null)
   const [openOutfit, setOpenOutfit] = useState(null)
   const [editing, setEditing] = useState(false)
+  const [asking, setAsking] = useState(false) // 옷 지우기 확인
 
   const owned = useQuery({ queryKey: queryKeys.garments('OWNED'), queryFn: () => wardrobeApi.list('OWNED') })
   const wish = useQuery({ queryKey: queryKeys.garments('CANDIDATE'), queryFn: () => wardrobeApi.list('CANDIDATE') })
@@ -89,11 +108,37 @@ export default function ClosetPage() {
     setEditing(false)
   }
 
+  // 속성 고치기: 서버 응답을 기다리지 않고 화면부터 바꾼다(낙관적 업데이트). 실패하면 되돌린다.
+  // 연달아 누르면 마지막 저장이 끝난 뒤에 한 번만 다시 불러온다(중간 응답이 방금 누른 값을 덮지 않게).
   const update = useMutation({
+    mutationKey: UPDATE_KEY,
     mutationFn: ({ id, body }) => wardrobeApi.update(id, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me', 'garments'] }),
-    onError: () => toast('옷 정보를 저장하지 못했어요. 다시 시도해 주세요.'),
+    onMutate: async ({ id, body }) => {
+      await queryClient.cancelQueries({ queryKey: ['me', 'garments'] })
+      const before = queryClient.getQueriesData({ queryKey: ['me', 'garments'] })
+      queryClient.setQueriesData({ queryKey: ['me', 'garments'] }, (data) =>
+        Array.isArray(data?.items) ? { ...data, items: data.items.map((g) => (g.garmentId === id ? patched(g, body) : g)) } : data,
+      )
+      return { before }
+    },
+    onError: (_e, _v, ctx) => {
+      ctx?.before.forEach(([key, data]) => queryClient.setQueryData(key, data))
+      toast('옷 정보를 저장하지 못했어요. 다시 시도해 주세요.')
+    },
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: UPDATE_KEY }) <= 1) queryClient.invalidateQueries({ queryKey: ['me', 'garments'] })
+    },
   })
+  // 연달아 누를 때 화면이 다시 그려지기 전이어도 방금 고친 값에서 이어 고치도록, 캐시에 있는 최신 값을 쓴다
+  const latest = (g) =>
+    queryClient.getQueriesData({ queryKey: ['me', 'garments'] }).flatMap(([, d]) => (Array.isArray(d?.items) ? d.items : [])).find((x) => x.garmentId === g.garmentId) ?? g
+  const pickSeason = (stale, code) => {
+    const g = latest(stale)
+    const has = (g.seasons ?? []).includes(code)
+    const next = SEASONS.map((s) => s.code).filter((c) => (c === code ? !has : g.seasons?.includes(c)))
+    if (!next.length) return toast('계절을 하나 이상 골라 주세요')
+    update.mutate({ id: g.garmentId, body: { seasons: next } })
+  }
   // [내 옷으로 옮기기](PRD v5 F-05): 속성 · 사진 카드 그대로 내 옷으로
   const bought = useMutation({
     mutationFn: (g) => wardrobeApi.markBought(g.garmentId),
@@ -105,10 +150,24 @@ export default function ClosetPage() {
     },
     onError: () => toast('옮기지 못했어요. 다시 눌러 주세요'),
   })
+  // 옷 빼기: 옷장 · 코디 추천에서 빠진다. 이미 저장한 코디에는 "지운 옷"으로 남는다
+  const remove = useMutation({
+    mutationFn: (g) => wardrobeApi.remove(g.garmentId),
+    onSuccess: (_r, g) => {
+      logEvent('garment_deleted', { item_id: g.garmentId, tab })
+      queryClient.invalidateQueries({ queryKey: ['me'] })
+      setAsking(false)
+      setOpenId(null)
+      setEditing(false)
+      toast('옷장에서 뺐어요')
+    },
+    onError: () => toast('옷을 빼지 못했어요. 다시 시도해 주세요'),
+  })
   const startRecommend = useStartRecommend('closet')
   const startFromToast = useStartRecommend('garment_saved')
 
-  const pickAttr = (g, key, value) => {
+  const pickAttr = (stale, key, value) => {
+    const g = latest(stale)
     // 종류를 바꾸면 예전 종류의 모양 값(여밈 · 핏 등)은 비운다
     if (key === 'type') {
       if (value === g.type) return
@@ -147,6 +206,7 @@ export default function ClosetPage() {
   const isNew = (g) => savedIds.includes(g.garmentId)
   const quickNoPhoto = (g) => g.entry === 'QUICK' && !g.imageUrl
   const close = () => {
+    setAsking(false)
     setOpenId(null)
     setEditing(false)
   }
@@ -278,6 +338,12 @@ export default function ClosetPage() {
               <>
                 <SlotRow slot={open.slot} onPick={(slot) => slot !== open.slot && pickAttr(open, 'type', typesOfSlot(slot)[0].code)} />
                 <AttrRows slot={open.slot} type={open.type} values={open.attrs ?? {}} onPick={(key, value) => pickAttr(open, key, value)} />
+                <SeasonFormalityRows
+                  seasons={open.seasons}
+                  formality={open.formality}
+                  onSeason={(code) => pickSeason(open, code)}
+                  onFormality={(n) => n !== open.formality && update.mutate({ id: open.garmentId, body: { formality: n } })}
+                />
                 <ColorRows hex={open.colorHex} onPick={(cell) => cell.hex !== open.colorHex && update.mutate({ id: open.garmentId, body: { color: quickColor(cell, 'pick') } })} />
               </>
             )}
@@ -286,8 +352,24 @@ export default function ClosetPage() {
                 내 옷으로 옮기기
               </Button>
             )}
+            {/* 수정 중에는 속성 버튼 사이에서 잘못 누르지 않게 숨긴다 */}
+            {!editing && (
+              <Button size="medium" variant="outline" className={styles.deleteGarment} onClick={() => setAsking(true)}>
+                이 옷 빼기
+              </Button>
+            )}
           </div>
         </Sheet>
+      )}
+      {open && asking && (
+        <ConfirmDialog
+          title="이 옷을 뺄까요?"
+          body={tab === 'wish' ? '갖고 싶은 옷 목록에서 빠져요.' : '옷장과 코디 추천에서 빠져요. 이미 저장한 코디에는 그대로 남아요.'}
+          confirmLabel="빼기"
+          loading={remove.isPending}
+          onCancel={() => setAsking(false)}
+          onConfirm={() => remove.mutate(open)}
+        />
       )}
 
       {openOutfit && (

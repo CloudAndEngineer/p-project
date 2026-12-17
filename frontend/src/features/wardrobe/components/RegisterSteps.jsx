@@ -69,6 +69,7 @@ export function PickStep({ onCamera, onAlbum, error, maxPhotos = 10, photoFor })
 
       <div className={styles.footNotes}>
         <span className={styles.note}>상의 · 하의 · 아우터 · 원피스 · 신발을 넣을 수 있어요. 가방 · 모자 · 액세서리는 옷장에 넣지 않아요</span>
+        <span className={styles.note}>겉옷을 걸친 사진은 안의 옷과 함께 잘려요. 아우터는 벗어서 따로 찍어 주세요</span>
         <span className={styles.note}>사진은 이 기기 안에서만 분석해요. 옷 부분만 잘라 저장하고 원본은 바로 지워요</span>
       </div>
     </>
@@ -197,15 +198,6 @@ export function FindStep({ photo, index, total, items, strip, onToggle, onTap, o
 
       {r && (
         <div className={styles.section}>
-          {items.length > 0 && (
-            <div className={styles.chips}>
-              {items.map((it) => (
-                <button key={it.id} type="button" className={cx(styles.chip, it.on && styles.chipOn, it.tooSmall && styles.chipOff)} disabled={it.tooSmall} onClick={() => onToggle(it.id)} aria-pressed={it.on}>
-                  {it.type ? typeLabel(it.type) : slotLabel(it.slot) || '옷'} {it.tooSmall ? '· 너무 작아요' : it.on ? '✓' : ''}
-                </button>
-              ))}
-            </div>
-          )}
           <div className={styles.chips}>
             {!manual && <button type="button" className={cx(styles.chip, styles.chipTool, activeMode === 'tap' && styles.chipToolOn)} onClick={() => setMode(mode === 'tap' ? 'none' : 'tap')} aria-pressed={activeMode === 'tap'}>
               + 빠진 옷 탭해서 추가
@@ -216,6 +208,7 @@ export function FindStep({ photo, index, total, items, strip, onToggle, onTap, o
           </div>
           {toolError && <span className={styles.error} role="alert">{toolError}</span>}
           {r.excluded > 0 && <span className={styles.note}>👜 가방 · 모자 · 액세서리는 옷장에 넣지 않아요</span>}
+          {items.some((i) => i.slot === 'TOP') && <span className={styles.note}>겉옷을 걸친 사진은 안의 옷과 함께 잘려요. 아우터는 벗어서 따로 찍어 주세요</span>}
           {items.some((i) => i.tooSmall) && <span className={styles.note}>너무 작게 나온 옷은 넣을 수 없어요. 그 옷만 가까이 찍어 주세요</span>}
         </div>
       )}
@@ -264,11 +257,10 @@ export function FoundList({ items, onToggle, onNext, nextLabel, toolError }) {
 // ── R3 색 확인(wardrobe.md 1-1 R3 · 1-9) ─────────────────────────────
 // items: 체크한 옷 전부(찾은 옷 줄), index: 지금 옷. onOk: ① [맞아요], onConfirm: ②③에서 [이 색으로], onUnsure: 잘 모르겠어요,
 // onAllSame: 이 옷과 나머지도 사진 색 그대로, onJump(i): 찾은 옷 줄에서 다른 옷으로
-export function ColorStep({ item, items, index, look, onChange, onOk, onConfirm, onUnsure, onAllSame, onJump }) {
+export function ColorStep({ item, items, index, onChange, onOk, onConfirm, onUnsure, onAllSame, onJump }) {
   const [mode, setMode] = useState('ask') // ask · fine · grid
   const c = item.color
   const typeCode = item.type ?? DEFAULT_TYPE[item.slot] ?? 'TEE'
-  const mineOn = items.filter((i) => i.owner !== 'wish')
   const pick = (cell) => {
     logEvent('color_selected', { color: cell.name })
     onChange({ ...colorFromCell(cell, 'grid'), photoHex: c.photoHex })
@@ -306,12 +298,6 @@ export function ColorStep({ item, items, index, look, onChange, onOk, onConfirm,
             <span className={styles.trioImage}><GarmentIcon type={typeCode} slot={item.slot} color={c.hex} size={74} /></span>
             이 색으로 저장 · <b>{c.name}</b>
           </span>
-          {item.owner !== 'wish' && (
-            <span className={styles.trioCell}>
-              <AvatarStage outfit={previewOutfit(mineOn)} look={look} avatarWidth={44} width="100%" height={112} radius={10} alt="고른 색을 입힌 내 아바타" />
-              내 아바타
-            </span>
-          )}
         </div>
 
         {mode === 'ask' && (
@@ -453,8 +439,11 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
   const seasons = SEASONS.filter((s) => item.seasons.includes(s.code)).map((s) => s.label).join('·')
   const typeAsked = questions.some((q) => q.key === 'type' && q.answered)
   const reply = (key, value, q) => {
-    logEvent('garment_attr_confirmed', { attr: key, ai: q.options[0][0], user: value })
-    onChange(answer(item, key, value))
+    const k = q.answerKey ?? key
+    logEvent('garment_attr_confirmed', { attr: k, ai: q.options[0][0], user: value })
+    onChange(answer(item, k, value))
+    // 꼭 고르는 종류를 고르면 질문 칸을 닫고 바로 전체 속성(수정) 칸을 연다
+    if (k === 'type' && q.required) setOpen(true)
   }
   return (
     <div className={cx(styles.item, needs && styles.itemNeeds, item.saveFailed && styles.itemFailed)}>
@@ -497,7 +486,7 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
             <span className={cx(styles.badge, q.required ? styles.badgeWarn : styles.badgeCheck)}>{q.required ? '꼭 골라 주세요' : '확인 필요'}</span>
             {q.text}
           </span>
-          {ASK_REASON[q.key] && <span className={styles.reason}>{ASK_REASON[q.key]}</span>}
+          {ASK_REASON[q.key] && <span className={styles.reason}>{q.step === 'slot' ? '분류를 고르면 그 안의 종류를 골라요' : ASK_REASON[q.key]}</span>}
           <div className={styles.chips}>
             {q.options.map(([code, label]) => (
               <button key={code} type="button" className={cx(styles.chip, styles.chipSmall)} onClick={() => reply(q.key, code, q)}>
@@ -505,6 +494,11 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
               </button>
             ))}
           </div>
+          {q.step === 'type' && q.required && (
+            <button type="button" className={styles.slotBack} onClick={() => onChange(answer(item, 'slot', null))}>
+              ← 분류 다시 고르기
+            </button>
+          )}
         </div>
       ))}
       {unknown.length > 0 && !open && !saved && (
@@ -525,36 +519,50 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
               onChange(answer(item, key, value))
             }}
           />
-          <div className={styles.attrRow}>
-            <span className={styles.attrLabel}>계절</span>
-            <div className={styles.chips}>
-              {SEASONS.map((s) => {
-                const on = item.seasons.includes(s.code)
-                return (
-                  <button key={s.code} type="button" className={cx(styles.chip, styles.chipSmall, on && styles.chipOn)} onClick={() => onChange(setSeason(item, s.code))} aria-pressed={on}>
-                    {on && '✓ '}{s.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-          <div className={styles.attrRow}>
-            <span className={styles.attrLabel}>격식</span>
-            <div className={styles.chips}>
-              {[1, 2, 3, 4, 5].map((n) => {
-                const on = item.formality === n
-                return (
-                  <button key={n} type="button" className={cx(styles.chip, styles.chipSmall, on && styles.chipOn)} onClick={() => onChange(setFormality(item, n))} aria-pressed={on}>
-                    {FORMALITY[n]}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <SeasonFormalityRows
+            seasons={item.seasons}
+            formality={item.formality}
+            onSeason={(code) => onChange(setSeason(item, code))}
+            onFormality={(n) => onChange(setFormality(item, n))}
+          />
           <span className={styles.note}>색은 요약 줄의 색 이름을 눌러 고칠 수 있어요</span>
         </>
       )}
     </div>
+  )
+}
+
+// 계절 · 격식 줄: 등록 확인(R4)과 옷장 옷 상세 [수정]이 같이 쓴다
+export function SeasonFormalityRows({ seasons = [], formality, onSeason, onFormality }) {
+  return (
+    <>
+      <div className={styles.attrRow}>
+        <span className={styles.attrLabel}>계절</span>
+        <div className={styles.chips}>
+          {SEASONS.map((s) => {
+            const on = seasons.includes(s.code)
+            return (
+              <button key={s.code} type="button" className={cx(styles.chip, styles.chipSmall, on && styles.chipOn)} onClick={() => onSeason(s.code)} aria-pressed={on}>
+                {on && '✓ '}{s.label}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      <div className={styles.attrRow}>
+        <span className={styles.attrLabel}>격식</span>
+        <div className={styles.chips}>
+          {[1, 2, 3, 4, 5].map((n) => {
+            const on = formality === n
+            return (
+              <button key={n} type="button" className={cx(styles.chip, styles.chipSmall, on && styles.chipOn)} onClick={() => onFormality(n)} aria-pressed={on}>
+                {FORMALITY[n]}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </>
   )
 }
 

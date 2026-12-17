@@ -1,10 +1,12 @@
 // 옷 사진에서 옷을 찾아 잘라 낸다. 브라우저 안에서만 하고 사진은 서버로 보내지 않는다(설계 규칙 6 · 12번).
 // - 사람 수 · 몸 구간: MediaPipe Pose Landmarker(최대 3명)
 // - 입은 옷 영역: MediaPipe 멀티클래스 셀피 분할(0 배경 · 1 머리 · 2 몸 피부 · 3 얼굴 피부 · 4 옷 · 5 기타)
-// - 옷만 있는 사진: 가장자리 색을 배경으로 보고 나머지를 옷으로 본다(휴대폰의 피사체 분리를 대신하는 간단한 방법)
-// - "무슨 옷인지"(종류 · 넥라인 등)는 분류 모델이 아직 없어 몸 구간 · 맨살 비율로만 짐작하고, 확신을 낮게 둔다(확인 필요).
+// - 옷만 있는 사진: MediaPipe 인터랙티브 분할(MagicTouch)로 사진 가운데(탭하면 그 점)의 물체 하나를 잘라 낸다.
+//   모델을 못 받으면 가장자리 색을 배경으로 보고 나머지를 옷으로 본다. 어느 쪽이든 그 점에 이어진 덩어리만 남기고 속 구멍은 메운다.
+// - "무슨 옷인지"(종류)는 짐작하지 않는다. 분류 모델이 없어 짐작하면 대부분 틀렸다(옷만 있는 사진은 모두 '긴팔 티'로 나옴).
+//   입은 사진은 몸 구간(상의 · 하의 · 신발)만 힌트로 남기고, 종류는 R4에서 사용자가 고른다.
 // 기준값(흐림 · 어두움 · 크기)은 설계 규칙처럼 예시이고 실제 사진으로 조정한다.
-import { POSE_MODEL, SEG_MODEL, fileToCanvas, fileset, loader } from '../../../shared/vision/mediapipe.js'
+import { POSE_MODEL, SEG_MODEL, TOUCH_MODEL, fileToCanvas, fileset, loader } from '../../../shared/vision/mediapipe.js'
 
 const poseLandmarker = loader('pose3', (m) =>
   m.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: POSE_MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', numPoses: 3 }),
@@ -13,11 +15,17 @@ const segmenter = loader('seg', (m) =>
   m.ImageSegmenter.createFromOptions(fileset, { baseOptions: { modelAssetPath: SEG_MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', outputCategoryMask: true, outputConfidenceMasks: false }),
 )
 
+const touchSegmenter = loader('touch', (m) =>
+  m.InteractiveSegmenterLegacy.createFromOptions(fileset, { baseOptions: { modelAssetPath: TOUCH_MODEL, delegate: 'CPU' }, outputCategoryMask: true, outputConfidenceMasks: false }),
+)
+
 const CLOTHES = 4
 const OTHERS = 5
-const SKIN = 2
 const MIN_SIDE = 160 // 잘라 낸 옷의 짧은 변(원본 기준)이 이보다 작으면 넣지 않는다(설계 규칙 4번)
-const CROP_MAX = 320 // 저장하는 잘라 낸 사진의 긴 변
+const ANALYZE_MAX = 900 // 분석에 쓰는 사진의 긴 변(속도)
+const SOURCE_MAX = 2048 // 잘라 낼 때 쓰는 사진의 긴 변(화질)
+const CROP_MAX = 1024 // 저장하는 잘라 낸 사진의 긴 변
+const CROP_MAX_BYTES = 2 * 1024 * 1024 // 서버 상한(ImageStore.MAX_CROP_BYTES, PNG 2MB). 넘으면 크기를 줄여 다시 만든다
 
 let seq = 0
 const newId = () => `it${Date.now().toString(36)}${(++seq).toString(36)}`
@@ -143,42 +151,32 @@ function colorsOf(data, mask, W, b) {
   return { hex: hexOf(groups[0].c), hex2: second }
 }
 
-function cropOf(canvas, mask, b) {
-  const W = canvas.width
-  const bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1
-  const k = Math.min(1, CROP_MAX / Math.max(bw, bh))
-  const src = canvas.getContext('2d', { willReadFrequently: true }).getImageData(b.x0, b.y0, bw, bh)
-  for (let y = 0; y < bh; y++)
-    for (let x = 0; x < bw; x++) if (!mask[(b.y0 + y) * W + b.x0 + x]) src.data[(y * bw + x) * 4 + 3] = 0
-  const full = document.createElement('canvas')
-  full.width = bw
-  full.height = bh
-  full.getContext('2d').putImageData(src, 0, 0)
-  const out = document.createElement('canvas')
-  out.width = Math.max(1, Math.round(bw * k))
-  out.height = Math.max(1, Math.round(bh * k))
-  out.getContext('2d').drawImage(full, 0, 0, out.width, out.height)
-  return out.toDataURL('image/png')
+// 잘라 낸 옷: 찾은 옷 영역을 조금 넉넉하게 감싼 네모를 원본 화질 사진(ctx.source)에서 그대로 잘라 낸다.
+// 배경은 지우지 않는다(누끼 없이). 마스크는 색 계산 · 위치에만 쓴다.
+const CROP_PAD = 0.08 // 옷 영역 둘레 여유(영역 크기 대비)
+function cropOf(ctx, _mask, b) {
+  const { W, H } = ctx
+  const src = ctx.source ?? ctx.canvas
+  const k = src.width / W // 분석 사진 → 원본 사진 배율
+  const px = Math.round((b.x1 - b.x0 + 1) * CROP_PAD), py = Math.round((b.y1 - b.y0 + 1) * CROP_PAD)
+  const x0 = Math.max(0, b.x0 - px), y0 = Math.max(0, b.y0 - py)
+  const x1 = Math.min(W - 1, b.x1 + px), y1 = Math.min(H - 1, b.y1 + py)
+  const sx = x0 * k, sy = y0 * k, sw = (x1 - x0 + 1) * k, sh = (y1 - y0 + 1) * k
+  for (let max = CROP_MAX; ; max = Math.round(max * 0.8)) {
+    const s = Math.min(1, max / Math.max(sw, sh))
+    const out = document.createElement('canvas')
+    out.width = Math.max(1, Math.round(sw * s))
+    out.height = Math.max(1, Math.round(sh * s))
+    const o = out.getContext('2d')
+    o.imageSmoothingQuality = 'high'
+    o.drawImage(src, sx, sy, sw, sh, 0, 0, out.width, out.height)
+    const url = out.toDataURL('image/png')
+    if ((url.length - 22) * 0.75 <= CROP_MAX_BYTES || max <= 320) return url
+  }
 }
 
-// 종류 · 속성 짐작(확신은 낮게). 분류 모델이 들어오면 이 부분을 바꾼다.
-const DENIM_HUE = (hex) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  return b > r + 18 && b > g && r < 150
-}
-function guessOf(slot, color, extra = {}) {
-  if (slot === 'TOP') {
-    const sleeve = extra.sleeve
-    // 소매 길이는 종류(반팔 티 · 긴팔 티)를 고르는 데만 쓴다. 속성으로는 저장하지 않는다
-    return { type: sleeve?.v === 'SHORT' || sleeve?.v === 'SLEEVELESS' ? 'TEE' : 'LONGTEE', typeConf: 0.5, attrs: {} }
-  }
-  if (slot === 'BOTTOM') {
-    if (extra.bareLegs) return { type: 'SHORTS', typeConf: 0.45, attrs: {} }
-    return DENIM_HUE(color.hex) ? { type: 'DENIM', typeConf: 0.55, attrs: {} } : { type: 'SLACKS', typeConf: 0.45, attrs: {} }
-  }
-  if (slot === 'SHOES') return { type: 'SNEAKERS', typeConf: 0.45, attrs: {} }
-  return { type: null, typeConf: 0.3, attrs: {} }
-}
+// 종류는 짐작하지 않는다(type: null → R4에서 꼭 고르는 질문). 분류 모델이 들어오면 여기서 채운다.
+const guessOf = () => ({ type: null, typeConf: 0, attrs: {} })
 
 function makeItem(ctx, mask, slot, extra = {}) {
   const { canvas, W, H } = ctx
@@ -187,33 +185,18 @@ function makeItem(ctx, mask, slot, extra = {}) {
   const data = ctx.data
   const color = colorsOf(data, mask, W, b)
   const shortSide = Math.min(b.x1 - b.x0, b.y1 - b.y0) / canvas.scale
-  const g = slot ? guessOf(slot, color, extra) : { type: null, typeConf: 0.3, attrs: {} }
+  const g = guessOf()
   return {
     id: newId(),
     slot: slot ?? null,
     ...g,
     color,
-    crop: cropOf(canvas, mask, b),
+    crop: cropOf(ctx, mask, b),
     box: { l: b.x0 / W, t: b.y0 / H, w: (b.x1 - b.x0) / W, h: (b.y1 - b.y0) / H },
     tooSmall: shortSide < MIN_SIDE,
     on: shortSide >= MIN_SIDE,
     via: extra.via ?? 'auto',
   }
-}
-
-// 팔 · 다리 맨살 비율: 팔꿈치~손목, 무릎~발목 사이 점의 분할 클래스
-function bareRatio(ctx, lm, a, b) {
-  let bare = 0, n = 0
-  for (const side of [0, 1]) {
-    const p = lm[a[side]], q = lm[b[side]]
-    if (!seen(p) || !seen(q)) continue
-    for (const t of [0.3, 0.5, 0.7]) {
-      const c = ctx.catAt((p.x + (q.x - p.x) * t) * ctx.W, (p.y + (q.y - p.y) * t) * ctx.H)
-      if (c === SKIN) bare++
-      if (c === SKIN || c === CLOTHES) n++
-    }
-  }
-  return n >= 2 ? { ratio: bare / n, sides: n / 3 } : null
 }
 
 function wornItems(ctx, person) {
@@ -238,13 +221,9 @@ function wornItems(ctx, person) {
       }
     }
   }
-  const arms = bareRatio(ctx, person.lm, L.el, L.wr)
-  const upper = bareRatio(ctx, person.lm, L.sh, L.el)
-  const sleeve = arms ? { v: upper && upper.ratio > 0.6 ? 'SLEEVELESS' : arms.ratio > 0.6 ? 'SHORT' : 'LONG', conf: arms.sides > 1 ? 0.65 : 0.5 } : null
-  const legs = bareRatio(ctx, person.lm, L.kn, L.an)
   const items = [
-    makeItem(ctx, masks.TOP, 'TOP', { sleeve }),
-    makeItem(ctx, masks.BOTTOM, 'BOTTOM', { bareLegs: legs && legs.ratio > 0.6 }),
+    makeItem(ctx, masks.TOP, 'TOP'),
+    makeItem(ctx, masks.BOTTOM, 'BOTTOM'),
     makeItem(ctx, masks.SHOES, 'SHOES'),
   ].filter(Boolean)
   // 가방 · 모자 등(분할의 "기타")은 넣지 않는다. 개수만 센다.
@@ -265,35 +244,141 @@ function flatMask(ctx) {
   for (let i = 0; i < W * H; i++) if (data[i * 4 + 3] > 128 && dist([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]], bg) > 40) mask[i] = 1
   return mask
 }
-const slotByShape = (b) => {
-  const r = b.h / Math.max(0.001, b.w)
-  return r > 1.35 ? 'BOTTOM' : r < 0.7 ? 'SHOES' : 'TOP'
+// 마스크 정리: 시작점(sx, sy)에 이어진 덩어리만 남기고(시작점이 비어 있으면 가장 큰 덩어리), 속 구멍을 메운다.
+// 시작점 없이(null) 부르면 덩어리는 모두 두고 구멍만 메운다.
+// 옷 안의 밝은 부분이 배경색과 비슷해 뚫려 보이던 문제(흰 얼룩)를 막는다.
+function cleanMask(mask, W, H, sx, sy) {
+  const label = new Int32Array(W * H)
+  const stack = new Int32Array(W * H)
+  const fill = (start, id, match) => {
+    let n = 0, top = 0
+    stack[top++] = start
+    label[start] = id
+    while (top) {
+      const i = stack[--top]
+      n++
+      const x = i % W, y = (i - x) / W
+      if (x > 0 && !label[i - 1] && match(i - 1)) { label[i - 1] = id; stack[top++] = i - 1 }
+      if (x < W - 1 && !label[i + 1] && match(i + 1)) { label[i + 1] = id; stack[top++] = i + 1 }
+      if (y > 0 && !label[i - W] && match(i - W)) { label[i - W] = id; stack[top++] = i - W }
+      if (y < H - 1 && !label[i + W] && match(i + W)) { label[i + W] = id; stack[top++] = i + W }
+    }
+    return n
+  }
+  const on = (i) => mask[i] === 1
+  let keep = 0
+  const seed = sy * W + sx
+  if (sx == null) {
+    keep = 1
+    for (let i = 0; i < W * H; i++) if (mask[i]) label[i] = 1
+  } else if (mask[seed]) keep = (fill(seed, 1, on), 1)
+  else {
+    let best = 0, id = 1
+    for (let i = 0; i < W * H; i++) {
+      if (!mask[i] || label[i]) continue
+      const n = fill(i, ++id, on)
+      if (n > best) [best, keep] = [n, id]
+    }
+  }
+  if (!keep) return null
+  // 바깥 배경: 가장자리에서 닿는 빈칸. 닿지 않는 빈칸 = 구멍 → 옷으로 채운다
+  const out = new Uint8Array(W * H)
+  const BG = -1
+  const empty = (i) => label[i] !== keep
+  const edge = []
+  for (let x = 0; x < W; x++) edge.push(x, (H - 1) * W + x)
+  for (let y = 0; y < H; y++) edge.push(y * W, y * W + W - 1)
+  const bgLabel = new Int32Array(W * H)
+  for (const e of edge) {
+    if (!empty(e) || bgLabel[e]) continue
+    let top = 0
+    stack[top++] = e
+    bgLabel[e] = BG
+    while (top) {
+      const i = stack[--top]
+      const x = i % W, y = (i - x) / W
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) {
+        if (j >= 0 && !bgLabel[j] && empty(j)) { bgLabel[j] = BG; stack[top++] = j }
+      }
+    }
+  }
+  for (let i = 0; i < W * H; i++) if (bgLabel[i] !== BG) out[i] = 1
+  return out
+}
+
+// MagicTouch: (nx, ny) 점의 물체. 모델이 없거나 실패하면 null
+function touchMask(ctx, nx, ny) {
+  if (!ctx.touch) return null
+  const { W, H } = ctx
+  let mw, mh, raw
+  try {
+    const res = ctx.touch.segment(ctx.canvas, { keypoint: { x: nx, y: ny } })
+    const m = res.categoryMask
+    if (!m) return null
+    mw = m.width
+    mh = m.height
+    raw = m.getAsUint8Array().slice()
+    m.close?.()
+  } catch {
+    return null
+  }
+  // 누른 점의 값 = 그 물체의 값(모델마다 0 · 1 중 어느 쪽이 물체인지 달라도 맞게)
+  const at = (x, y) => raw[Math.min(mh - 1, Math.floor((y * mh) / H)) * mw + Math.min(mw - 1, Math.floor((x * mw) / W))]
+  const sx = Math.min(W - 1, Math.round(nx * W)), sy = Math.min(H - 1, Math.round(ny * H))
+  const fgv = at(sx, sy)
+  const mask = new Uint8Array(W * H)
+  let n = 0
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === fgv) n += mask[y * W + x] = 1
+  if (n < W * H * 0.01 || n > W * H * 0.9) return null
+  return cleanMask(mask, W, H, sx, sy)
 }
 
 function analyzeFlat(ctx) {
-  const mask = flatMask(ctx)
   const { W, H } = ctx
-  const bounds = boundsOf(mask, W, H)
-  if (!bounds || bounds.total > W * H * 0.85) return []
-  const slot = slotByShape({ w: (bounds.x1 - bounds.x0) / W, h: (bounds.y1 - bounds.y0) / H })
-  const item = makeItem(ctx, mask, slot)
+  // 사진 가운데 물체를 옷으로 본다(옷만 찍은 사진은 보통 가운데에 옷이 있다)
+  let mask = touchMask(ctx, 0.5, 0.5)
+  if (!mask) {
+    const raw = flatMask(ctx)
+    const bounds = boundsOf(raw, W, H)
+    if (!bounds || bounds.total > W * H * 0.85) return []
+    // 배경색 기준이라 옷 안의 밝은 부분이 뚫리기 쉽다 → 덩어리는 그대로 두고 구멍만 메운다
+    mask = cleanMask(raw, W, H, null, null)
+  }
+  if (!mask) return []
+  // 옷만 있는 사진은 모양(가로 · 세로 비율)만으로 상의 · 하의 · 아우터를 가를 수 없어 비워 둔다
+  const item = makeItem(ctx, mask, null)
   if (!item || item.tooSmall) return []
   ctx.fg = mask
-  return [{ ...item, typeConf: 0.35 }]
+  return [item]
 }
 
 // ── 공개 함수 ─────────────────────────────────────────────────────────
 
+function shrink(source, max) {
+  const k = Math.min(1, max / Math.max(source.width, source.height))
+  if (k === 1) return source
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(source.width * k))
+  c.height = Math.max(1, Math.round(source.height * k))
+  const g = c.getContext('2d', { willReadFrequently: true })
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(source, 0, 0, c.width, c.height)
+  return Object.assign(c, { scale: source.scale * k })
+}
+
 // 사진 한 장 분석. ctx는 탭해서 추가 · 직접 자르기에 다시 쓴다(분석이 끝나면 화면이 버린다).
 export async function analyzePhoto(file, { onRetry } = {}) {
-  const canvas = await fileToCanvas(file, 900)
+  // 한 번만 디코딩: 원본 화질(긴 변 2048)로 읽고, 분석용은 거기서 줄인다
+  const source = await fileToCanvas(file, SOURCE_MAX)
+  const canvas = shrink(source, ANALYZE_MAX)
   const W = canvas.width, H = canvas.height
   if (Math.min(W, H) / canvas.scale < MIN_SIDE) throw new Error('TOO_SMALL')
   const data = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data
-  const ctx = { canvas, W, H, data, cat: null, catAt: () => 0, people: [], main: null, fg: null }
+  const ctx = { canvas, source, W, H, data, cat: null, catAt: () => 0, people: [], main: null, fg: null }
   const q = quality(canvas)
   const base = { screenshot: isScreenshot(file, W, H), quality: q, ctx, excluded: 0, w: W, h: H }
-  const fallback = () => {
+  const fallback = async () => {
+    ctx.touch = await touchSegmenter().catch(() => null) // 못 받으면 가장자리 색 방식으로
     const items = analyzeFlat(ctx)
     return { ...base, photoType: items.length ? 'flat' : 'manual', items }
   }
@@ -341,7 +426,7 @@ export async function analyzePhoto(file, { onRetry } = {}) {
 export function addByTap(ctx, nx, ny) {
   const { W, H } = ctx
   if (ctx.fg) {
-    const item = makeItem(ctx, ctx.fg, null, { via: 'tap' })
+    const item = makeItem(ctx, touchMask(ctx, nx, ny) ?? ctx.fg, null, { via: 'tap' })
     return item ?? { error: '옷을 찾지 못했어요. 직접 잘라 주세요' }
   }
   const c = ctx.catAt(nx * W, ny * H)
@@ -392,8 +477,7 @@ export function addByLasso(ctx, points) {
   const use = m > a * 0.3 ? mask : area
   const b = boundsOf(use, W, H)
   const cy = (b.y0 + b.y1) / 2 / H
-  const slot = ctx.main ? bandOf(ctx.main, cy) : slotByShape({ w: (b.x1 - b.x0) / W, h: (b.y1 - b.y0) / H })
+  const slot = ctx.main ? bandOf(ctx.main, cy) : null
   const item = makeItem(ctx, use, slot, { via: 'cut' })
-  if (item) item.typeConf = Math.min(item.typeConf, 0.35)
   return item ?? { error: '조금 더 크게 그려 주세요' }
 }

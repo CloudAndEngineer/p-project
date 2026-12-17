@@ -8,6 +8,8 @@ export const wardrobeApi = {
   // kind: OWNED(내 옷) · CANDIDATE(갖고 싶은 옷) · ''(전부)
   list: (kind) => api.get(`/me/garments?kind=${encodeURIComponent(kind)}`),
   update: (id, body) => api.patch(`/me/garments/${encodeURIComponent(id)}`, body),
+  // 옷 지우기: 옷장 · 코디 추천에서 빠진다. 저장한 코디에는 "지운 옷"으로 남는다
+  remove: (id) => api.delete(`/me/garments/${encodeURIComponent(id)}`),
   // 갖고 싶은 옷 → [샀어요 · 내 옷으로 옮기기](PRD v5 F-05, wardrobe.md 1-3-1)
   markBought: (id) => api.patch(`/me/garments/${encodeURIComponent(id)}/purchase`, { decision: 'BOUGHT' }),
   // 코디 준비 시작: 세션을 만들고 2-1로 간다(COMMON 약속: 각 기능이 자기 api 파일에서 직접 부른다)

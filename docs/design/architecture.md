@@ -63,7 +63,7 @@
 | 서버 상태 | **TanStack Query 5** | API 응답 캐시, 폴링, 실패 재시도를 직접 만들지 않는다 | 확정 (구현) |
 | 스타일 | **CSS Modules** | 화면별 스타일이 섞이지 않고 별도 라이브러리가 없다 | 확정 (구현) |
 | 린트 | **oxlint** | 설정이 적고 빠르다 | 확정 (구현) |
-| 가짜 API | `VITE_API_MOCK=true`이면 `src/shared/api/mock/`이 브라우저 안에서 응답한다(`localStorage` 저장) | 백엔드 없이 화면 흐름 전체를 시연 · 검증한다. 모든 요청은 `src/shared/api/client.js` 한 곳을 지난다 | 채택 (구현) |
+| 가짜 API | `VITE_API_MOCK=true`이면 `src/shared/api/mock/`이 브라우저 안에서 응답한다(`localStorage` 저장. 큰 사진은 IndexedDB `fitme-mock-images`에 두고 `localStorage`에는 키만 남긴다 — `localStorage`는 사이트당 약 5MB라 옷 사진 두세 장이면 찬다) | 백엔드 없이 화면 흐름 전체를 시연 · 검증한다. 모든 요청은 `src/shared/api/client.js` 한 곳을 지난다 | 채택 (구현) |
 | 사진 분석 | MediaPipe Face Landmarker · Pose Landmarker · Image Segmenter(멀티클래스 셀피) | 1장 | 확정 |
 | 렌더러 | SVG 생성기 → 메시 렌더러는 검증 후 | 1장 | SVG 확정 · 메시 검증 후 확정. 확정 (2026-12-16): MVP에서 쓰지 않음 |
 | Backend | Spring Boot (Java) 모듈형 모놀리스 | 권한 규칙 · 트랜잭션 삭제 · 입력 검증을 계층으로 나누기 좋고 JPA로 PostgreSQL을 다룬다. 팀 경험 기준(사후 기록 필요) | 채택(설계) (PRD 8-1) · 코드 초안(`backend/`) |

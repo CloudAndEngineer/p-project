@@ -6,6 +6,8 @@ import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?ur
 const MODELS = 'https://storage.googleapis.com/mediapipe-models/'
 export const FACE_MODEL = MODELS + 'face_landmarker/face_landmarker/float16/1/face_landmarker.task'
 export const POSE_MODEL = MODELS + 'pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task'
+// 옷만 있는 사진: 누른 점(또는 사진 가운데)의 물체 하나를 잘라 내는 모델(MagicTouch)
+export const TOUCH_MODEL = MODELS + 'interactive_segmenter/magic_touch/float32/1/magic_touch.tflite'
 export const SEG_MODEL = MODELS + 'image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite'
 
 let visionP

@@ -78,6 +78,10 @@ public class GarmentStore {
         return spec.query(Long.class).single();
     }
 
+    public void markDeleted(long id) {
+        jdbc.sql("UPDATE garment SET deleted_at = now() WHERE garment_id = ? AND deleted_at IS NULL").param(id).update();
+    }
+
     public void update(long id, Map<String, Object> cols) {
         if (cols.isEmpty()) return;
         StringJoiner sets = new StringJoiner(", ");
