@@ -24,8 +24,17 @@ const SCREEN_NAMES = {
   password: '비밀번호 재설정',
   H1: '홈',
   H2: '내 아바타',
+  '1-1': '아바타 얼굴 사진',
+  '1-4': '아바타 얼굴 값 확인',
+  '1-8': '아바타 몸 정보',
+  '1-10': '아바타 최종 확인',
   R6: '옷장',
   R0: '옷 넣는 방법',
+  R1: '등록 방법',
+  R2: '옷 찾기',
+  R3: '색 확인',
+  R4: '요약',
+  R5: '겹치는 옷',
   Q1: '목록 체크',
   Q2: '한 벌씩 만들기',
   '2-1': '코디 준비 ①',
@@ -39,14 +48,38 @@ const SCREEN_NAMES = {
 }
 const screenName = (id) => SCREEN_NAMES[id] ?? (/^1-\d+$/.test(id) ? `아바타 ${id}` : /^R\d$/.test(id) ? `옷 등록 ${id}` : id)
 
-const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`)
-const kpiValue = (k) => (k.value == null ? '—' : k.unit === 'count' ? `${Math.round(k.value * 10) / 10}벌` : pct(k.value))
+// 분모가 0이거나 값이 없으면 숫자 대신 "–"(kpi-benchmark 2-1)
+const DASH = '–'
+const pct = (v) => (v == null ? DASH : `${Math.round(v * 100)}%`)
+const kpiValue = (k) => (k.value == null ? DASH : k.unit === 'count' ? `${Math.round(k.value * 10) / 10}벌` : pct(k.value))
+// 7일 창으로 세는 지표: 기간 끝 7일 안에 들어온 사람은 아직 7일이 안 돼 덜 센다(MVP 단순 규칙, kpi-benchmark 2-1)
+const SEVEN_DAY_KPIS = new Set(['first_week', 'saved_reopened', 'reuse_7d'])
+
+function KpiCard({ k }) {
+  return (
+    <li className={styles.kpi}>
+      <span className={styles.kpiLabel}>{k.label}</span>
+      <b className={styles.kpiValue}>{kpiValue(k)}</b>
+      <span className={styles.kpiDefine}>
+        {k.num != null && k.den ? `${k.num}/${k.den} · ` : k.unit === 'count' && k.den ? `${k.den}명 · ` : ''}
+        {k.define}
+      </span>
+      {/* 목표 · 7일 안내는 카드 끝에 붙여, 정의 길이가 달라도 옆 카드와 같은 높이에 온다 */}
+      <span className={styles.kpiFoot}>
+        <span className={styles.kpiMeta}>임시 목표 {k.target}</span>
+        {SEVEN_DAY_KPIS.has(k.key) && <span className={styles.kpiMeta}>기간 끝 7일은 덜 셈</span>}
+      </span>
+    </li>
+  )
+}
 
 // 관리자 A-1(PRD v5 7-7 · F-14 · 11-3 · 11-4 · 11-5): 기간 → 제품 KPI 숫자 → 퍼널 표 → 마지막으로 본 화면 Top 5.
 // 운영자(/me.role === 'ADMIN')만. 차트 라이브러리 없이 표 + CSS 가로 막대. 하단 탭 없음. 품질 KPI는 넣지 않는다(11-5).
+// KPI는 MVP 5개만 카드로 펼치고, 나머지는 "다음 단계"로 접는다(11-4). 정의는 휴대폰에서도 보이게 글자로 쓴다.
 export default function AdminPage() {
   const { data: me } = useMe()
-  const [period, setPeriod] = useState('today')
+  // 기본 기간은 7일: 파일럿은 사람이 적어 "오늘"은 대부분 비고, 다음 판 우선순위는 주 단위로 본다(이슈 #68 팀 결정)
+  const [period, setPeriod] = useState('7d')
   const isAdmin = me?.role === 'ADMIN'
   const summary = useQuery({
     queryKey: ['admin', 'summary', period],
@@ -57,7 +90,14 @@ export default function AdminPage() {
   if (!isAdmin) return <Navigate to="/home" replace />
 
   const data = summary.data
-  const maxEntered = Math.max(1, ...(data?.funnel ?? []).map((s) => s.entered))
+  const kpis = data?.kpis ?? []
+  const mvpKpis = kpis.filter((k) => (k.stage ?? 'mvp') === 'mvp')
+  const nextKpis = kpis.filter((k) => k.stage === 'next')
+  // 처음 한 바퀴 완료율: 퍼널 첫 단계 → 마지막 단계(kpi-benchmark 1-1 · 4장). 카드 대신 퍼널 표 맨 아래 줄
+  const funnelRows = data?.funnel ?? []
+  const loopFirst = funnelRows[0]?.entered ?? 0
+  const loopLast = funnelRows.at(-1)?.entered ?? 0
+  const loopRate = loopFirst > 0 ? loopLast / loopFirst : null
 
   return (
     <Screen gap={18}>
@@ -88,76 +128,127 @@ export default function AdminPage() {
       ) : (
         <>
           <p className={styles.meta} aria-busy={summary.isFetching}>
-            이벤트 {data.eventCount}개 · 방문 {data.visitCount}번
+            이벤트 {data.eventCount}개 · 방문 {data.visitCount}번 · 운영자 계정 제외
           </p>
 
           <section className={styles.section} aria-labelledby="admin-kpi">
-            <h2 id="admin-kpi" className={styles.h2}>제품 KPI</h2>
+            <h2 id="admin-kpi" className={styles.h2}>
+              제품 KPI
+            </h2>
             <ul className={styles.kpis}>
-              {data.kpis.map((k) => (
-                <li key={k.key} className={styles.kpi} title={k.define}>
-                  <span className={styles.kpiLabel}>{k.label}</span>
-                  <b className={styles.kpiValue}>{kpiValue(k)}</b>
-                  <span className={styles.kpiMeta}>
-                    목표 {k.target}
-                    {k.den ? ` · ${k.num != null ? `${k.num}/` : ''}${k.den}` : ' · 데이터 부족'}
-                  </span>
-                </li>
+              {mvpKpis.map((k) => (
+                <KpiCard key={k.key} k={k} />
               ))}
             </ul>
+            {nextKpis.length > 0 && (
+              <details className={styles.next}>
+                <summary className={styles.nextSummary}>다음 단계 지표 {nextKpis.length}개</summary>
+                <ul className={styles.kpis}>
+                  {nextKpis.map((k) => (
+                    <KpiCard key={k.key} k={k} />
+                  ))}
+                </ul>
+              </details>
+            )}
           </section>
 
           <section className={styles.section} aria-labelledby="admin-funnel">
-            <h2 id="admin-funnel" className={styles.h2}>퍼널</h2>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">단계</th>
-                    <th scope="col">들어온 수</th>
-                    <th scope="col">다음 단계</th>
-                    <th scope="col">여기서 끝난 방문</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.funnel.map((s) => (
-                    <tr key={s.key}>
-                      <th scope="row">
-                        {s.label}
-                        <span className={styles.bar} style={{ width: `${(s.entered / maxEntered) * 100}%` }} aria-hidden="true" />
+            <div className={styles.panel}>
+              <h2 id="admin-funnel" className={styles.panelTitle}>
+                퍼널 · 이탈
+              </h2>
+              <div className={styles.tableWrap}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th scope="col">단계</th>
+                      <th scope="col">들어온 수</th>
+                      <th scope="col" className={styles.rateHead}>
+                        다음 단계 비율
                       </th>
-                      <td>{s.entered}</td>
-                      <td>{s.nextRate == null ? '—' : pct(s.nextRate)}</td>
-                      <td>{s.endedVisits == null ? '—' : s.endedVisits}</td>
+                      <th scope="col">여기서 끝난 방문</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {funnelRows.map((s) => (
+                      <tr key={s.key}>
+                        <th scope="row">{s.label}</th>
+                        <td>{s.entered}</td>
+                        <td className={styles.rateCell}>
+                          {/* 값이 없으면(–) 막대는 숨기고 자리만 남겨 "–"가 % 자리에 오게 한다. 0%는 빈 막대로 보인다 */}
+                          <span className={styles.rate}>
+                            <span className={`${styles.track} ${s.nextRate == null ? styles.trackHidden : ''}`} aria-hidden="true">
+                              {s.nextRate != null && <span className={styles.fill} style={{ width: pct(s.nextRate) }} />}
+                            </span>
+                            <span className={styles.rateNum}>{pct(s.nextRate)}</span>
+                          </span>
+                        </td>
+                        <td>{s.endedVisits == null ? DASH : s.endedVisits}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">처음 한 바퀴 완료율</th>
+                      <td colSpan={3}>
+                        {loopFirst > 0 ? `${loopLast} / ${loopFirst} = ${pct(loopRate)}` : DASH}
+                        {funnelRows.length > 1 && (
+                          <span className={styles.loopMeta}>
+                            {' '}
+                            ({funnelRows[0].label} → {funnelRows.at(-1).label})
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
             </div>
-            <p className={styles.note}>사람은 브라우저 키(visit_key)로 센다. 방문은 30분 동안 이벤트가 없으면 끝난 것으로 본다.</p>
+            <p className={styles.note}>사람은 브라우저 기준으로 세요(같은 사람이 기기를 바꾸면 두 명). 30분 동안 아무 동작이 없으면 방문 하나가 끝난 것으로 봐요.</p>
           </section>
 
           <section className={styles.section} aria-labelledby="admin-last">
-            <h2 id="admin-last" className={styles.h2}>마지막으로 본 화면 Top 5</h2>
-            {data.lastScreens.length ? (
-              <ol className={styles.lastList}>
-                {data.lastScreens.map((s) => (
-                  <li key={s.screenId} className={styles.lastRow}>
-                    <span className={styles.lastName}>
-                      {screenName(s.screenId)} <span className={styles.lastId}>{s.screenId}</span>
-                    </span>
-                    <span className={styles.lastTrack} aria-hidden="true">
-                      <span className={styles.lastFill} style={{ width: pct(s.share) }} />
-                    </span>
-                    <span className={styles.lastNum}>
-                      {s.visits}번 · {pct(s.share)}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className={styles.state}>이 기간에 방문 기록이 없어요</p>
-            )}
+            <div className={styles.panel}>
+              <h2 id="admin-last" className={styles.panelTitle}>
+                마지막으로 본 화면 Top 5
+              </h2>
+              {data.lastScreens.length ? (
+                <div className={styles.tableWrap}>
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th scope="col">화면</th>
+                        <th scope="col">끝난 방문</th>
+                        <th scope="col" className={styles.rateHead}>
+                          비율
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.lastScreens.map((s) => (
+                        <tr key={s.screenId}>
+                          <th scope="row">
+                            {/^[A-Z0-9]/.test(s.screenId) ? `${s.screenId} ` : ''}
+                            {screenName(s.screenId)}
+                          </th>
+                          <td>{s.visits}</td>
+                          <td className={styles.rateCell}>
+                            <span className={styles.rate}>
+                              <span className={styles.track} aria-hidden="true">
+                                <span className={styles.fill} style={{ width: pct(s.share) }} />
+                              </span>
+                              <span className={styles.rateNum}>{pct(s.share)}</span>
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className={styles.empty}>이 기간에 방문 기록이 없어요</p>
+              )}
+            </div>
           </section>
         </>
       )}
