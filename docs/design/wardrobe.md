@@ -262,7 +262,7 @@ AI는 그림을 새로 그리지 않고 **템플릿을 고르는 값**만 뽑는
 | R3 | color_check_answered(answer = ok / slight / wrong / all_same, near, n) · color_step_changed · color_selected · color_confirmed(source) |
 | R4 | garment_attr_confirmed(attr, ai, user, conf) · garment_attr_edited |
 | R5 | garment_similar_found(level, attr_match, img_sim) · garment_duplicate_answered(answer) · garment_saved(count, edited, unknown_attrs, to = mine / wish, source) · wish_match_answered(item, answer = move / diff) · original_photo_deleted |
-| R6 | closet_viewed(tab = mine / wish / outfits, type) · garment_opened · saved_outfit_opened(outfit_id) · outfit_unsaved(outfit_id, from = closet) · style_session_started(from) · wish_bought(item_id, via = button / photo) |
+| R6 | closet_viewed(tab = mine / wish / outfits, type) · garment_opened · saved_outfit_opened(outfit_id) · outfit_unsaved(outfit_id, from = closet) · style_session_started(from) · wish_bought(item_id, via = button / photo) · garment_deleted(item_id, tab = mine / wish) |
 | C3 | recommendation_viewed의 source별 옷 수(빠르게 넣은 옷이 추천에 쓰이는 비율) · 입혀 보기 결과 tryon_completed · tryon_failed(옷 종류 · 엔진 v16 / max · 걸린 초 · 실패 코드, 제안, PRD 11-2) |
 
 > 목표값은 실제 사용 데이터 없이 정한 임의의 값이다. 파일럿 테스트 · 베타 운영으로 데이터를 모은 뒤 다시 정한다(PRD v5 11-4).

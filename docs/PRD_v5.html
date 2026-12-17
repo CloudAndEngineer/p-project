@@ -659,6 +659,7 @@ flowchart LR
                 <tr><td><code>signup_started</code> · <code>signup_completed</code></td><td>회원가입 시작 · 가입 완료. 투표 화면의 [나도 코디 추천받기]를 누를 때도 <code>signup_started</code></td><td><code>from</code>(entry · example · vote) · 투표에서 왔으면 투표 ID · <code>state</code>(result · closed)</td></tr>
                 <tr><td><code>avatar_completed</code></td><td>1-10에서 [아바타 만들기]를 눌러 값이 처음 저장됨(이미지 완성은 <code>person_model_created</code>)</td><td>얼굴 · 전신 사진을 썼는지</td></tr>
                 <tr><td><code>garment_saved</code></td><td>옷장에 옷 저장(빠르게 넣기 · 사진으로 넣기)</td><td>옷 수 · <code>source</code>(quick · photo) · <code>via</code>(list · single) · <code>to</code>(mine · wish)</td></tr>
+                <tr><td><code>garment_deleted</code></td><td>R6 옷 상세에서 [이 옷 빼기]로 옷을 지움(지운 표시만, 저장한 코디 · 투표에는 "지운 옷"으로 남음)</td><td>옷 ID(<code>item_id</code>) · <code>tab</code>(mine · wish)</td></tr>
                 <tr><td><code>color_check_answered</code></td><td>R3 ① 응답</td><td><code>answer</code>(맞아요 · 아니요 · 나머지도 모두 맞아요 <code>all_same</code>)</td></tr>
                 <tr><td><code>recommendation_viewed</code></td><td>C3 결과 표시</td><td>결과 수(0~3) · 상황 칩 · 날씨 출처</td></tr>
                 <tr><td><code>outfit_item_dropped</code></td><td>이번엔 빼기</td><td>뺀 옷 · 자리 · 몇 번째(1~2)</td></tr>

@@ -544,7 +544,6 @@ const routes = [
     return ok(garmentView(g))
   }],
 
-  // 구매 판단(FR-43). BOUGHT면 내 옷으로 옮겨 일반 추천 후보가 된다.
   // 옷 지우기: 지운 표시만(저장한 코디에는 "지운 옷"으로 남는다)
   ['DELETE', /^\/me\/garments\/(\d+)$/, (db, _b, [id]) => {
     const g = myGarment(db, id)
@@ -554,6 +553,7 @@ const routes = [
     return ok(null, 204)
   }],
 
+  // 구매 판단(FR-43). BOUGHT면 내 옷으로 옮겨 일반 추천 후보가 된다.
   ['PATCH', /^\/me\/garments\/(\d+)\/purchase$/, (db, body, [id]) => {
     const g = myGarment(db, id, 'CANDIDATE')
     if (!g) return fail(404, 'NOT_FOUND', '구매 후보를 찾을 수 없어요')
