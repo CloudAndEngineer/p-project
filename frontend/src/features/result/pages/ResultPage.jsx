@@ -56,8 +56,8 @@ function metaChips(s, w) {
   const date = dateText(s?.targetDate)
   if (date) chips.push({ key: 'date', icon: 'date', text: date })
   if (weatherCase(w) === 'C') {
-    chips.push({ key: 'temp', icon: 'temp', text: `${w?.season ? `${w.season} · ` : ''}계절 기준` })
-    chips.push({ key: 'source', text: '지역이 없어 날씨 미반영', muted: true })
+    // 지역이 없으면 날씨 칩 하나로 합친다(2026-12-17): "계절 기준"과 "날씨 미반영"을 따로 두면 서로 모순돼 보인다
+    chips.push({ key: 'temp', icon: 'temp', text: `${w?.season ? `${w.season} ` : ''}계절 기준 · 날씨 미반영` })
   } else if (typeof w?.minC === 'number' && typeof w?.maxC === 'number') {
     const where = regionText(s?.regionCode)
     chips.push({ key: 'temp', icon: 'temp', text: `${where ? `${where} · ` : ''}최저 ${deg(w.minC)} / 최고 ${deg(w.maxC)}` })
