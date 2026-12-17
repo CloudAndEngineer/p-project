@@ -151,24 +151,17 @@ function colorsOf(data, mask, W, b) {
   return { hex: hexOf(groups[0].c), hex2: second }
 }
 
-// 잘라 낸 옷: 분석용 마스크(작은 사진 기준)를 부드럽게 키워 원본 화질 사진(ctx.source)에 씌운다
-function cropOf(ctx, mask, b) {
+// 잘라 낸 옷: 찾은 옷 영역을 조금 넉넉하게 감싼 네모를 원본 화질 사진(ctx.source)에서 그대로 잘라 낸다.
+// 배경은 지우지 않는다(누끼 없이). 마스크는 색 계산 · 위치에만 쓴다.
+const CROP_PAD = 0.08 // 옷 영역 둘레 여유(영역 크기 대비)
+function cropOf(ctx, _mask, b) {
   const { W, H } = ctx
   const src = ctx.source ?? ctx.canvas
   const k = src.width / W // 분석 사진 → 원본 사진 배율
-  // 마스크 테두리가 잘리지 않게 한 칸 여유를 둔다
-  const x0 = Math.max(0, b.x0 - 1), y0 = Math.max(0, b.y0 - 1)
-  const x1 = Math.min(W - 1, b.x1 + 1), y1 = Math.min(H - 1, b.y1 + 1)
-  const bw = x1 - x0 + 1, bh = y1 - y0 + 1
-  const alpha = document.createElement('canvas')
-  alpha.width = bw
-  alpha.height = bh
-  const actx = alpha.getContext('2d')
-  const img = actx.createImageData(bw, bh)
-  for (let y = 0; y < bh; y++)
-    for (let x = 0; x < bw; x++) if (mask[(y0 + y) * W + x0 + x]) img.data[(y * bw + x) * 4 + 3] = 255
-  actx.putImageData(img, 0, 0)
-  const sx = x0 * k, sy = y0 * k, sw = bw * k, sh = bh * k
+  const px = Math.round((b.x1 - b.x0 + 1) * CROP_PAD), py = Math.round((b.y1 - b.y0 + 1) * CROP_PAD)
+  const x0 = Math.max(0, b.x0 - px), y0 = Math.max(0, b.y0 - py)
+  const x1 = Math.min(W - 1, b.x1 + px), y1 = Math.min(H - 1, b.y1 + py)
+  const sx = x0 * k, sy = y0 * k, sw = (x1 - x0 + 1) * k, sh = (y1 - y0 + 1) * k
   for (let max = CROP_MAX; ; max = Math.round(max * 0.8)) {
     const s = Math.min(1, max / Math.max(sw, sh))
     const out = document.createElement('canvas')
@@ -177,8 +170,6 @@ function cropOf(ctx, mask, b) {
     const o = out.getContext('2d')
     o.imageSmoothingQuality = 'high'
     o.drawImage(src, sx, sy, sw, sh, 0, 0, out.width, out.height)
-    o.globalCompositeOperation = 'destination-in'
-    o.drawImage(alpha, 0, 0, out.width, out.height)
     const url = out.toDataURL('image/png')
     if ((url.length - 22) * 0.75 <= CROP_MAX_BYTES || max <= 320) return url
   }
