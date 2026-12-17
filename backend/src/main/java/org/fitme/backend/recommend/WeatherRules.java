@@ -5,8 +5,9 @@ import java.util.Map;
 /** 날씨 판단(recommendation.md 2-1 · weather.md 1장). 화면의 shared/model/weather.js와 같은 규칙. */
 public final class WeatherRules {
     public static final int RAIN_PROB = 60;
+    /** 시간당 강수량 기준(mm/h). 기상청 예보용어: 약한 비 1~3mm/h, 강한 비 15~30mm/h */
     public static final double RAIN_MM = 1;
-    public static final double HEAVY_MM = 5;
+    public static final double HEAVY_MM = 15;
 
     private WeatherRules() {}
 
@@ -50,7 +51,7 @@ public final class WeatherRules {
     public static String rainText(Map<String, Object> w) {
         if (weatherCase(w) != 'A') return "";
         Double mm = num(w, "precipitationMm");
-        String mmText = mm == null ? "" : " · " + fmt(mm) + "mm";
+        String mmText = mm == null ? "" : " · 최대 " + fmt(mm) + "mm/h";
         return (isSnow(w) ? "눈" : "비") + " " + (int) numOr(w, "precipitationProbability", 0) + "%" + mmText;
     }
 

@@ -48,7 +48,7 @@ class EngineTest {
         w.put("minC", min);
         w.put("maxC", max);
         w.put("precipitationProbability", prob);
-        w.put("precipitationMm", mm);
+        w.put("precipitationMm", mm); // 하루 중 최대 시간당 강수량(mm/h)
         w.put("snowfallCm", 0);
         return w;
     }
@@ -81,6 +81,12 @@ class EngineTest {
         for (Map<String, Object> f : fits(r)) assertThat(items(f)).noneMatch(g -> "SNEAKERS".equals(g.get("type")));
         assertThat((List<Map<String, Object>>) (List<?>) r.get("carry")).extracting(c -> c.get("code")).contains("UMBRELLA");
         assertThat((List<Map<String, Object>>) (List<?>) r.get("avoid")).isNotEmpty();
+    }
+
+    @Test
+    void 시간당_15mm_이상이면_큰비로_레인부츠를_신긴다() {
+        assertThat(WeatherRules.isHeavyRain(forecast(2, 8, 70, 14.9))).isFalse();
+        assertThat(WeatherRules.isHeavyRain(forecast(2, 8, 70, 15))).isTrue();
     }
 
     @Test
