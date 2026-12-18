@@ -22,7 +22,7 @@
 | 화면 설계 | 팀 UI 설계 문서(Claude 아티팩트 "FitMe UI") | 와이어프레임과 화면 규칙 |
 | 팀 규칙 | [docs/conventions/team-conventions.md](docs/conventions/team-conventions.md) | 브랜치 · 커밋 · PR 규칙 |
 
-우선순위: 팀 UI 설계 문서 = `docs/design/` > PRD > 구현. 구현이 문서와 다르면 이슈로 고친다.
+우선순위: PRD v5 > 설계 문서 > 팀 UI 설계 문서 · 구현. 구현이 문서와 다르면 이슈로 고친다.
 
 ## 실행
 

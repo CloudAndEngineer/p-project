@@ -13,7 +13,6 @@ import ResetSentPage from '../features/auth/pages/ResetSentPage.jsx'
 import SignupPage from '../features/auth/pages/SignupPage.jsx'
 import VerifyLinkPage from '../features/auth/pages/VerifyLinkPage.jsx'
 import VerifySentPage from '../features/auth/pages/VerifySentPage.jsx'
-import AvatarCheckPage from '../features/avatar/pages/AvatarCheckPage.jsx'
 import AvatarCreatePage from '../features/avatar/pages/AvatarCreatePage.jsx'
 import AvatarEditPage from '../features/avatar/pages/AvatarEditPage.jsx'
 import TryOnPage from '../features/result/pages/TryOnPage.jsx'
@@ -59,9 +58,7 @@ export function AppRoutes() {
       <Route path="/password/reset" element={<ResetPasswordPage />} />
       <Route path="/s/:shareToken" element={<VotePage />} />
 
-      {/* 로그인 직후: 아바타가 있으면 홈, 없으면 아바타 만들기(온보딩) */}
-      <Route path="/start" element={<RequireAuth><AvatarCheckPage /></RequireAuth>} />
-      {/* 하단 탭 화면: 홈 · 옷장 · 코디 · 내 아바타 */}
+      {/* 하단 탭 화면: 홈 · 옷장 · 코디 · 내 아바타. 로그인하면 누구나 홈으로 온다 */}
       <Route path="/home" element={<RequireAuth><HomePage /></RequireAuth>} />
       <Route path="/coordi" element={<RequireAuth><CoordiPage /></RequireAuth>} />
       <Route path="/avatar" element={<RequireAuth><MyAvatarPage /></RequireAuth>} />
