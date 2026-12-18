@@ -162,10 +162,9 @@ function AdminDashboard() {
   // 처음 한 바퀴 완료율: 첫 단계에 온 사람 중 마지막 단계에도 온 사람(docs/design/kpi-benchmark 1-1 · 4장). 맨 위 요약에 둔다 [제안]
   const loop = data?.loop
   const lastScreens = data?.lastScreens ?? []
-  // 가장 많이 빠지는 단계: 표의 "다음 단계로 간 비율"이 가장 낮은 단계. 사람 수로 고르면 모두가 지나는 첫 화면이 늘 뽑힌다.
-  // 표본 기준을 채운 단계끼리만 견주고, 견줄 단계가 2개보다 적으면 고르지 않는다 [제안]
-  const enough = funnelRows.filter((s) => s.nextRate != null && s.entered >= SMALL_SAMPLE)
-  const lowest = enough.length >= 2 ? enough.reduce((a, b) => (b.nextRate < a.nextRate ? b : a)) : null
+  // 가장 많이 빠지는 단계: 표의 "다음 단계로 간 비율"이 가장 낮은 단계(같으면 사람이 많은 쪽). 사람 수로 고르면 모두가 지나는 첫 화면이 늘 뽑힌다.
+  // 표본이 적어도 고르고 "참고만"을 붙인다. 파일럿에서는 뒤쪽 단계가 30명을 넘기 어렵다 [제안]
+  const lowest = funnelRows.filter((s) => s.nextRate != null).sort((a, b) => a.nextRate - b.nextRate || b.entered - a.entered)[0]
   const worst = lowest?.nextRate < 1 ? lowest : null
   const hasSmall = [loop?.den, ...mvpKpis.map((k) => k.den), ...funnelRows.map((s) => s.entered), lastScreens[0]?.total].some(isSmall)
 
@@ -243,15 +242,15 @@ function AdminDashboard() {
                 <dd>
                   {worst ? (
                     <>
-                      <b>{worst.label}</b>
+                      <b className={isSmall(worst.entered) ? styles.faint : undefined}>{worst.label}</b>
                       <span>
-                        {worst.entered}명 중 {worst.entered - worst.nextCount}명이 다음 단계로 안 감
+                        {worst.entered}명 중 {worst.entered - worst.nextCount}명이 더 나아가지 않음{isSmall(worst.entered) && ' · 참고만'}
                       </span>
                     </>
                   ) : (
                     <>
                       <b className={styles.faint}>{DASH}</b>
-                      <span>{SMALL_SAMPLE}명 이상 온 단계가 2개는 있어야 비교해요</span>
+                      <span>{lowest ? '빠진 사람 없음' : '기록 없음'}</span>
                     </>
                   )}
                 </dd>
@@ -314,7 +313,7 @@ function AdminDashboard() {
                       <tr key={s.key}>
                         <th scope="row">
                           {s.label}
-                          {s === worst && <span className={styles.mostEnded}>가장 많이 빠지는 단계</span>}
+                          {s === worst && <span className={`${styles.mostEnded} ${isSmall(s.entered) ? styles.mostEndedSmall : ''}`}>가장 많이 빠짐{isSmall(s.entered) && ' · 참고만'}</span>}
                         </th>
                         <td>{s.entered}</td>
                         <td className={styles.rateCell}>
@@ -335,10 +334,10 @@ function AdminDashboard() {
                 <li>로그인하지 않은 사람은 브라우저 하나를 한 명으로 세요. 나중에 가입하거나 로그인하면 그 계정과 이어요.</li>
                 <li>방문은 브라우저마다 세요. 30분 동안 아무 동작이 없으면 방문 하나가 끝난 것으로 봐요.</li>
                 <li>처음 한 바퀴 완료율은 첫 화면에 온 사람 중 코디를 저장하거나 투표를 연 사람의 비율이에요.</li>
-                <li>단계를 건너뛰는 사람이 있어 아래 단계의 사람이 더 많을 수 있어요. 다음 단계로 간 비율은 이 단계에 온 사람만 놓고 세요.</li>
+                <li>단계를 건너뛰는 사람이 있어 아래 단계의 사람이 더 많을 수 있어요. 다음 단계로 간 비율은 이 단계에 온 사람 중 그 뒤 단계에 한 번이라도 온 사람의 비율이에요.</li>
                 <li>아바타 입력 완료는 [아바타 만들기]를 누른 사람이에요. 사진이 잘 만들어졌는지는 세지 않아요.</li>
                 <li>상의 · 하의 · 신발 등록은 코디 추천에 필요한 옷을 모두 갖춘 사람이에요. 원피스는 상의와 하의를 대신해요. 이 기간에 옷을 넣은 사람만 세요.</li>
-                <li>가장 많이 빠지는 단계는 다음 단계로 간 비율이 가장 낮은 단계예요. {SMALL_SAMPLE}명 이상 온 단계끼리만 비교해요.</li>
+                <li>가장 많이 빠지는 단계는 다음 단계로 간 비율이 가장 낮은 단계예요. 그 단계에 온 사람이 {SMALL_SAMPLE}명보다 적으면 우연일 수 있어 "참고만"을 붙여요.</li>
               </ul>
             </details>
           </section>

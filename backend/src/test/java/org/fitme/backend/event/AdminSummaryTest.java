@@ -230,6 +230,13 @@ class AdminSummaryTest {
     }
 
     @Test
+    void 바로_다음_단계를_건너뛰고_뒤로_간_사람은_넘어간_것으로_센다() {
+        // a: 아바타 입력을 마치고, 전에 채운 옷장으로 바로 코디를 받는다. b: 아바타 입력에서 멈춘다
+        var funnel = funnelOf(List.of(ev("a", "avatar_completed", "1-10"), ev("a", "recommendation_viewed", "C3"), ev("b", "avatar_completed", "1-10")));
+        assertThat(stepOf(funnel, "1-10")).containsEntry("entered", 2).containsEntry("nextCount", 1).containsEntry("nextRate", 0.5);
+    }
+
+    @Test
     void 처음_한_바퀴_완료율은_첫_화면을_본_사람_중_끝까지_간_사람이다() {
         List<AdminController.Ev> events = List.of(ev("a", "screen_viewed", "entry"), ev("a", "poll_opened", null),
                 ev("b", "screen_viewed", "entry"), ev("c", "outfit_saved", null));

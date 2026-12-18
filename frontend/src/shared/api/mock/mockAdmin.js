@@ -219,6 +219,9 @@ function productKpis(db, events, visits, start, now) {
 // from 단계에 온 사람 중 to 단계에도 온 사람 수
 const reachedBoth = (people, from, to) => [...people.values()].filter((list) => list.some(from.test) && list.some(to.test)).length
 
+// 이 단계에 온 사람 중 그 뒤 단계에 한 번이라도 온 사람 수. 바로 다음 단계를 건너뛴 사람을 빠진 사람으로 세지 않는다
+const reachedAfter = (people, from, later) => [...people.values()].filter((list) => list.some(from.test) && list.some((e) => later.some((s) => s.test(e)))).length
+
 // 처음 한 바퀴 완료율: 첫 단계에 온 사람 중 마지막 단계에도 온 사람
 function loop(steps, people) {
   const den = reachedBoth(people, steps[0], steps[0])
@@ -227,12 +230,12 @@ function loop(steps, people) {
 }
 
 // 단계를 건너뛰는 사람이 있어 다음 단계 사람 수가 더 많을 수 있다.
-// 그래서 다음 단계 비율은 이 단계에 온 사람 중 다음 단계에도 온 사람(nextCount)으로 센다(0~100%).
+// 그래서 다음 단계 비율은 이 단계에 온 사람 중 그 뒤 단계에 온 사람(nextCount)으로 센다(0~100%).
 function funnel(steps, people) {
   return steps.map((s, i) => {
     const entered = reachedBoth(people, s, s)
     const isLast = i === steps.length - 1
-    const nextCount = isLast ? null : reachedBoth(people, s, steps[i + 1])
+    const nextCount = isLast ? null : reachedAfter(people, s, steps.slice(i + 1))
     return {
       key: s.key,
       label: s.label,

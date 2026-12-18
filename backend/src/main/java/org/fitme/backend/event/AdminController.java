@@ -334,6 +334,12 @@ public class AdminController {
         return (int) people.values().stream().filter(has(from.test()).and(has(to.test()))).count();
     }
 
+    /** 이 단계에 온 사람 중 그 뒤 단계에 한 번이라도 온 사람 수. 바로 다음 단계를 건너뛴 사람을 빠진 사람으로 세지 않는다 */
+    static int reachedAfter(Map<String, List<Ev>> people, Step from, List<Step> later) {
+        Predicate<Ev> any = e -> later.stream().anyMatch(s -> s.test().test(e));
+        return (int) people.values().stream().filter(has(from.test()).and(has(any))).count();
+    }
+
     /** 처음 한 바퀴 완료율: 첫 단계에 온 사람 중 마지막 단계에도 온 사람 */
     static Map<String, Object> loop(List<Step> steps, Map<String, List<Ev>> people) {
         Step first = steps.get(0);
@@ -348,14 +354,14 @@ public class AdminController {
 
     /**
      * 단계를 건너뛰는 사람이 있어(기존 계정은 가입 완료가 기간 안에 없고, 아바타 없이도 코디 추천을 쓴다) 다음 단계 사람 수가 더 많을 수 있다.
-     * 그래서 다음 단계 비율은 두 단계의 사람 수를 나누지 않고, 이 단계에 온 사람 중 다음 단계에도 온 사람(nextCount)으로 센다(0~100%).
+     * 그래서 다음 단계 비율은 두 단계의 사람 수를 나누지 않고, 이 단계에 온 사람 중 그 뒤 단계에 온 사람(nextCount)으로 센다(0~100%).
      */
     static List<Map<String, Object>> funnel(List<Step> steps, Map<String, List<Ev>> people) {
         List<Map<String, Object>> rows = new ArrayList<>();
         for (int i = 0; i < steps.size(); i++) {
             Step step = steps.get(i);
             int entered = reachedBoth(people, step, step);
-            Integer next = i < steps.size() - 1 ? reachedBoth(people, step, steps.get(i + 1)) : null;
+            Integer next = i < steps.size() - 1 ? reachedAfter(people, step, steps.subList(i + 1, steps.size())) : null;
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("key", step.key());
             r.put("label", step.label());

@@ -5,7 +5,7 @@ import { api } from '../../../shared/api/client.js'
 //   { period, from, to, eventCount, visitCount,
 //     kpis: [{ key, label, define, target: string|null, unit: 'ratio'|'count', value: number|null, num, den,
 //             stage: 'mvp'|'next', group: null|'candidate'|'watch'|'quality' }],  // group = 접어 둔 지표를 카드로 올리는 기준(PRD 11-4)
-//     funnel: [{ key, label, entered, nextCount: number|null, nextRate: number|null }],  // nextCount = 이 단계에 온 사람 중 다음 단계에도 온 사람
+//     funnel: [{ key, label, entered, nextCount: number|null, nextRate: number|null }],  // nextCount = 이 단계에 온 사람 중 그 뒤 단계에 한 번이라도 온 사람
 //     loop: { value: number|null, num, den },  // 처음 한 바퀴 완료율
 //     lastScreens: [{ screenId, visits, total, share }] }
 export const adminApi = {

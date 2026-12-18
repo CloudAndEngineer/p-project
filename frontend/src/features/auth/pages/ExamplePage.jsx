@@ -15,7 +15,7 @@ import styles from './ExamplePage.module.css'
 
 const avoid = EXAMPLE_AVOID.map((label) => ({ label }))
 
-// 결과 예시(PRD v5 7-0 "빠른 한 바퀴 장치" 01): 가입 전에 예시 옷장으로 만든 C3를 보기만 한다.
+// 결과 예시(PRD v5 7-0 "처음 한 바퀴를 줄이는 장치" 01): 가입 전에 예시 옷장으로 만든 C3를 보기만 한다.
 // 화면 구성은 실제 C3 결과(ResultPage)와 같다: 제목 · 조건 칩 → 코디 탭 → 사진 → 입은 옷 → [왜 이 코디예요?] → 참고 사항 → 아래 버튼.
 // 저장 · 투표 · 옷 빼기는 가입 뒤라 눌러도 가입 안내만 한다. 서버를 부르지 않고, 하단 탭이 없다.
 export default function ExamplePage() {
