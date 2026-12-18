@@ -277,14 +277,99 @@ public final class Engine {
     }
 
     record Scored(List<Map<String, Object>> items, double score, double p2, int p3, ColorResult color,
-            List<Map.Entry<String, List<String>>> chipHits, Map<String, Object> fresh, String bodyHit) {}
+            List<Map.Entry<String, List<String>>> chipHits, Map<String, Object> fresh, String bodyHit, long[] key) {}
 
     record Dropped(Map<String, Object> g, String reason, int order) {}
 
     record Ctx(Map<String, Object> w, char wcase, Band band, int layers, boolean rainDay, boolean heavyRain, String situation,
             List<String> chips, List<Map<String, Object>> owned, long now, String buildLevel, String boneType) {}
 
-    record Run(List<Scored> chosen, List<Dropped> dropped, boolean noOuter, boolean rainBootsWorn, Situation sit) {}
+    /**
+     * scored: 점수 순으로 정렬한 모든 조합. rerunIds: 빼면 조합의 틀이 바뀌는 옷(후보를 줄인 자리의 옷,
+     * 하나뿐인 필수 겉옷, 하나뿐인 레인부츠). 그 밖의 옷은 scored에서 그 옷이 든 조합만 지우면 다시 계산한 것과 같다.
+     */
+    record Run(List<Scored> chosen, List<Dropped> dropped, boolean noOuter, boolean rainBootsWorn, Situation sit,
+            List<Scored> scored, Set<Long> rerunIds) {}
+
+    /** 조합이 이보다 많으면 자리마다 후보를 줄인다. 옷장이 커져도 추천 시간이 늘지 않게 한다(recommendation.md 2-3, PRD 6-4 · N-10) */
+    static final int MAX_COMBOS = 5_000;
+    /** 후보를 줄일 때 자리마다 남기는 수: 무채색 · 유채색 각각. 색 점수(P3)는 조합의 유채색 수로 정해져 두 가지를 다 남긴다 */
+    static final int KEEP_PER_COLOR = 4;
+
+    /**
+     * 옷 한 벌만 보고 매기는 점수. 후보를 줄일 때 자리 안에서 순서를 정하는 데만 쓴다(코디 점수와 같은 규칙을 옷 하나에 적용).
+     * P1 날씨는 그 자리 몫, P2 상황은 격식 차(코디 평균이라 옷 수로 나눈 근사) · 추천 · 피할 옷, P4는 그 옷 하나로 맞는 ② 칩 · 체형 규칙.
+     */
+    static double itemScore(Ctx ctx, Situation sit, String slot, Map<String, Object> g, double avg) {
+        double v = 0;
+        if (ctx.wcase() != 'C') {
+            switch (slot) {
+                case "TOP", "ONEPIECE" -> v -= 5 * Math.abs(warmth(g) - ctx.band().top());
+                case "OUTER" -> {
+                    if (ctx.band().outer() != null) v -= 4 * Math.abs(warmth(g) - ctx.band().outer());
+                    if ("LONG_PADDING".equals(s(g, "type")) && avg >= 4) v -= 6;
+                }
+                case "BOTTOM" -> { if (ctx.heavyRain() && "WIDE".equals(attr(g, "fit"))) v -= 5; }
+                case "SHOES" -> { if (ctx.heavyRain() && "RAIN_BOOTS".equals(s(g, "type"))) v += 2; }
+                default -> { }
+            }
+        }
+        v -= 5 * Math.abs(formality(g) - sit.formality()) / 4.0;
+        if (picksSituation(ctx.situation(), g)) v += 2;
+        if (skipsSituation(ctx.situation(), g)) v -= 5;
+        Fit alone = new Fit();
+        switch (slot) {
+            case "TOP" -> alone.top = g;
+            case "BOTTOM" -> alone.bottom = g;
+            case "ONEPIECE" -> alone.onepiece = g;
+            case "OUTER" -> alone.outer = g;
+            case "SHOES" -> alone.shoes = g;
+            default -> { }
+        }
+        if (!ctx.chips().isEmpty()) {
+            for (String c : ctx.chips()) {
+                ChipResult r = chipRules(c, alone, ctx.buildLevel(), ctx.boneType());
+                v += 3 * r.plus().size() - 3 * r.minus();
+            }
+        } else if ("BOTTOM".equals(slot)) v += bodyDefault(ctx.boneType(), g);
+        return v;
+    }
+
+    /** 자리 하나의 후보를 무채색 · 유채색 각각 점수가 높은 KEEP_PER_COLOR벌로 줄인다. 같은 점수면 먼저 넣은 옷(ID 작은 것) */
+    static List<Map<String, Object>> prune(List<Map<String, Object>> list, Ctx ctx, Situation sit, String slot, double avg) {
+        if (list.size() <= 2 * KEEP_PER_COLOR) return list;
+        Map<Map<String, Object>, Double> score = new HashMap<>();
+        for (Map<String, Object> g : list) score.put(g, itemScore(ctx, sit, slot, g, avg));
+        List<Map<String, Object>> sorted = new ArrayList<>(list);
+        sorted.sort(Comparator.comparingDouble((Map<String, Object> g) -> -score.get(g)).thenComparingLong(Engine::id));
+        List<Map<String, Object>> keep = new ArrayList<>();
+        int n = 0, a = 0;
+        for (Map<String, Object> g : sorted) {
+            if (neutral(g) ? n++ < KEEP_PER_COLOR : a++ < KEEP_PER_COLOR) keep.add(g);
+        }
+        // 한쪽 색이 모자라면 다른 쪽으로 채운다
+        for (Map<String, Object> g : sorted) {
+            if (keep.size() >= 2 * KEEP_PER_COLOR) break;
+            if (!keep.contains(g)) keep.add(g);
+        }
+        return keep;
+    }
+
+    /** 서로 2자리 이상 다른 것만 3개(5-4). 1~2개면 있는 만큼. scored는 점수 순 */
+    static List<Scored> pickThree(List<Scored> scored, Long without) {
+        List<Scored> chosen = new ArrayList<>();
+        for (Scored x : scored) {
+            if (chosen.size() >= 3) break;
+            if (without != null && contains(x, without)) continue;
+            if (chosen.stream().allMatch(c -> diff(c, x) >= 2)) chosen.add(x);
+        }
+        return chosen;
+    }
+
+    static boolean contains(Scored x, long gid) {
+        for (long k : x.key()) if (k == gid) return true;
+        return false;
+    }
 
     /** 빼기 → 조합 → 점수 → 2자리 이상 다른 3개(recommendation.md 2장) */
     static Run run(Ctx ctx, List<Long> excludedIds) {
@@ -327,15 +412,50 @@ public final class Engine {
         boolean noOuter = need.equals("required") && outers.isEmpty();
         if (outerOptions.isEmpty()) outerOptions.add(null);
 
+        Situation sit = SITUATION.getOrDefault(ctx.situation(), SITUATION.get("DAILY"));
+        // 빼면 조합의 틀이 바뀌는 옷: 하나뿐인 필수 겉옷(빼면 겉옷 없이), 하나뿐인 레인부츠(빼면 다른 신발)
+        Set<Long> rerunIds = new HashSet<>();
+        if (need.equals("required") && outers.size() == 1) rerunIds.add(id(outers.get(0)));
+        if (rainBoots.size() == 1) rerunIds.add(id(rainBoots.get(0)));
+        List<Map<String, Object>> tops = of.apply("TOP"), bottoms = of.apply("BOTTOM"), onepieces = of.apply("ONEPIECE");
+        List<Map<String, Object>> outerList = outerOptions.stream().filter(Objects::nonNull).toList();
+        boolean outerNull = outerOptions.contains(null);
+        long comboCount = ((long) tops.size() * bottoms.size() + onepieces.size()) * outerOptions.size() * shoes.size();
+        if (comboCount > MAX_COMBOS) {
+            // 옷장이 크면 자리마다 후보를 줄인 뒤 조합한다. 줄인 자리의 옷은 빼면 다른 옷이 후보에 들어오므로 다시 계산한다
+            List<Map<String, Object>> t = prune(tops, ctx, sit, "TOP", avg), b = prune(bottoms, ctx, sit, "BOTTOM", avg),
+                    o = prune(onepieces, ctx, sit, "ONEPIECE", avg), ou = prune(outerList, ctx, sit, "OUTER", avg),
+                    sh = prune(shoes, ctx, sit, "SHOES", avg);
+            // 한 벌을 빼면 조합 수가 기준 아래로 내려가 후보를 줄이지 않게 되는 자리도 다시 계산한다
+            long tb = (long) tops.size() * bottoms.size() + onepieces.size(), us = (long) outerOptions.size() * shoes.size();
+            if (((long) (tops.size() - 1) * bottoms.size() + onepieces.size()) * us <= MAX_COMBOS) tops.forEach(g -> rerunIds.add(id(g)));
+            if (((long) tops.size() * (bottoms.size() - 1) + onepieces.size()) * us <= MAX_COMBOS) bottoms.forEach(g -> rerunIds.add(id(g)));
+            if ((tb - 1) * us <= MAX_COMBOS) onepieces.forEach(g -> rerunIds.add(id(g)));
+            if (tb * (outerOptions.size() - 1) * shoes.size() <= MAX_COMBOS) outerList.forEach(g -> rerunIds.add(id(g)));
+            if (tb * outerOptions.size() * (shoes.size() - 1) <= MAX_COMBOS) shoes.forEach(g -> rerunIds.add(id(g)));
+            if (t.size() < tops.size()) tops.forEach(g -> rerunIds.add(id(g)));
+            if (b.size() < bottoms.size()) bottoms.forEach(g -> rerunIds.add(id(g)));
+            if (o.size() < onepieces.size()) onepieces.forEach(g -> rerunIds.add(id(g)));
+            if (ou.size() < outerList.size()) outerList.forEach(g -> rerunIds.add(id(g)));
+            if (sh.size() < shoes.size()) shoes.forEach(g -> rerunIds.add(id(g)));
+            tops = t;
+            bottoms = b;
+            onepieces = o;
+            shoes = sh;
+            outerOptions = new ArrayList<>();
+            if (outerNull) outerOptions.add(null);
+            outerOptions.addAll(ou);
+        }
+
         List<Fit> combos = new ArrayList<>();
         List<Fit> bases = new ArrayList<>();
-        for (Map<String, Object> top : of.apply("TOP")) for (Map<String, Object> bottom : of.apply("BOTTOM")) {
+        for (Map<String, Object> top : tops) for (Map<String, Object> bottom : bottoms) {
             Fit f = new Fit();
             f.top = top;
             f.bottom = bottom;
             bases.add(f);
         }
-        for (Map<String, Object> op : of.apply("ONEPIECE")) {
+        for (Map<String, Object> op : onepieces) {
             Fit f = new Fit();
             f.onepiece = op;
             bases.add(f);
@@ -350,7 +470,6 @@ public final class Engine {
             combos.add(f);
         }
 
-        Situation sit = SITUATION.getOrDefault(ctx.situation(), SITUATION.get("DAILY"));
         boolean diurnal = ctx.wcase() != 'C' && WeatherRules.numOr(ctx.w(), "maxC", 0) - WeatherRules.numOr(ctx.w(), "minC", 0) >= 10;
         List<Scored> scored = new ArrayList<>();
         for (Fit f : combos) {
@@ -394,36 +513,31 @@ public final class Engine {
             p4 = Math.max(0, Math.min(20, p4));
             // 새로 넣은 옷은 점수에 넣지 않는다(2026-12-17). 설명 줄("새로 넣은 …")에만 쓴다
             Map<String, Object> fresh = items.stream().filter(g -> isNew(g, ctx.now())).findFirst().orElse(null);
-            scored.add(new Scored(items, p1 + p2 + color.score() + p4, p2, color.score(), color, chipHits, fresh, bodyHit));
+            scored.add(new Scored(items, p1 + p2 + color.score() + p4, p2, color.score(), color, chipHits, fresh, bodyHit, idsKey(items)));
         }
         scored.sort(Comparator.comparingDouble((Scored x) -> -x.score())
                 .thenComparingDouble(x -> -x.p2())
                 .thenComparingInt(x -> -x.p3())
-                .thenComparing(Engine::idsKey, (a, b) -> {
+                .thenComparing(Scored::key, (a, b) -> {
                     for (int i = 0; i < a.length; i++) if (a[i] != b[i]) return Long.compare(a[i], b[i]);
                     return 0;
                 }));
-        // 서로 2자리 이상 다른 것만 3개(5-4). 1~2개면 있는 만큼
-        List<Scored> chosen = new ArrayList<>();
-        for (Scored x : scored) {
-            if (chosen.size() >= 3) break;
-            if (chosen.stream().allMatch(c -> diff(c, x) >= 2)) chosen.add(x);
-        }
-        return new Run(chosen, dropped, noOuter, !rainBoots.isEmpty(), sit);
+        return new Run(pickThree(scored, null), dropped, noOuter, !rainBoots.isEmpty(), sit, scored, rerunIds);
     }
 
 
-    static long[] idsKey(Scored x) {
+    /** 자리 순서(SLOT_ORDER)대로 옷 ID. 빈 자리는 0 */
+    static long[] idsKey(List<Map<String, Object>> items) {
         long[] k = new long[Catalog.SLOT_ORDER.size()];
         for (int i = 0; i < k.length; i++) {
             String slot = Catalog.SLOT_ORDER.get(i);
-            k[i] = x.items().stream().filter(g -> slot.equals(s(g, "slot"))).mapToLong(Engine::id).findFirst().orElse(0);
+            k[i] = items.stream().filter(g -> slot.equals(s(g, "slot"))).mapToLong(Engine::id).findFirst().orElse(0);
         }
         return k;
     }
 
     static int diff(Scored a, Scored b) {
-        long[] x = idsKey(a), y = idsKey(b);
+        long[] x = a.key(), y = b.key();
         int d = 0;
         for (int i = 0; i < x.length; i++) if (x[i] != y[i]) d++;
         return d;
@@ -552,9 +666,14 @@ public final class Engine {
             Set<Long> shown = new LinkedHashSet<>();
             for (Map<String, Object> f : fits) for (Map<String, Object> g : items(f)) shown.add(id(g));
             for (Long gid : shown) {
-                List<Long> more = new ArrayList<>(excludedIds);
-                more.add(gid);
-                dropOk.put(String.valueOf(gid), run(ctx, more).chosen().size() >= 3);
+                // 보통은 이미 매긴 점수 목록에서 그 옷이 든 조합만 지우고 다시 고른다. 빼면 조합의 틀이 바뀌는 옷만 처음부터 다시 계산한다
+                boolean ok;
+                if (run.rerunIds().contains(gid)) {
+                    List<Long> more = new ArrayList<>(excludedIds);
+                    more.add(gid);
+                    ok = run(ctx, more).chosen().size() >= 3;
+                } else ok = pickThree(run.scored(), gid).size() >= 3;
+                dropOk.put(String.valueOf(gid), ok);
             }
         }
         Map<Long, Map<String, Object>> byId = new HashMap<>();

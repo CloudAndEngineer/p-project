@@ -261,4 +261,54 @@ class EngineTest {
             assertThat(Catalog.attrsOfType(type).keySet()).containsExactly("fit", "rise");
         assertThat(Catalog.attrsOfType("TEE")).containsKey("length");
     }
+
+    /** 상의 · 하의 · 원피스 · 겉옷 · 신발을 벌 수만큼 만든 옷장. 색은 무채색 · 유채색을 섞는다 */
+    private static List<Map<String, Object>> bigCloset(int tops, int bottoms, int dresses, int outers, int shoes) {
+        String[] colors = {"아이보리", "흰색", "하늘색", "남색", "기본 청", "베이지", "검정", "카키", "갈색"};
+        String[] t = {"TEE", "SHIRT", "KNIT", "LONGTEE"}, b = {"SLACKS", "DENIM"}, o = {"COAT", "JACKET", "CARDIGAN"}, sh = {"SNEAKERS", "LOAFERS"};
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (int i = 0; i < tops; i++) list.add(garment(t[i % t.length], colors[i % colors.length]));
+        for (int i = 0; i < bottoms; i++) list.add(garment(b[i % b.length], colors[(i + 3) % colors.length]));
+        for (int i = 0; i < dresses; i++) list.add(garment("WINTER_DRESS", colors[(i + 5) % colors.length]));
+        for (int i = 0; i < outers; i++) list.add(garment(o[i % o.length], colors[(i + 1) % colors.length]));
+        for (int i = 0; i < shoes; i++) list.add(garment(sh[i % sh.length], colors[(i + 6) % colors.length]));
+        return list;
+    }
+
+    private static Map<String, Object> winter() {
+        return new LinkedHashMap<>(Map.of("source", "SEASON", "season", "겨울", "layers", 3));
+    }
+
+    @Test
+    void 옷이_많아도_추천은_빨리_끝나고_서로_다른_코디_3개를_준다() {
+        // 250벌: 모든 조합은 420만 개. 자리마다 후보를 줄여 조합한다(Engine.MAX_COMBOS)
+        List<Map<String, Object>> closet = bigCloset(120, 70, 15, 25, 20);
+        long t0 = System.nanoTime();
+        Map<String, Object> r = Engine.recommend("DAILY", LocalDate.of(2026, 12, 14), List.of(), closet, winter(), List.of(), null);
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        assertThat(ms).isLessThan(2_000); // PRD N-10
+        List<Map<String, Object>> fits = (List<Map<String, Object>>) (List<?>) r.get("fits");
+        assertThat(fits).hasSize(3);
+        for (int i = 0; i < 3; i++)
+            for (int j = i + 1; j < 3; j++) {
+                List<Object> a = ((List<Map<String, Object>>) fits.get(i).get("items")).stream().map(g -> g.get("garmentId")).toList();
+                List<Object> c = ((List<Map<String, Object>>) fits.get(j).get("items")).stream().map(g -> g.get("garmentId")).toList();
+                assertThat(a.stream().filter(x -> !c.contains(x)).count()).isGreaterThanOrEqualTo(2);
+            }
+    }
+
+    @Test
+    void 빼기_미리_계산은_그_옷을_빼고_다시_추천한_결과와_같다() {
+        // 후보를 줄이지 않는 옷장(38벌)과 줄이는 옷장(115벌) 모두
+        for (List<Map<String, Object>> closet : List.of(bigCloset(15, 10, 3, 5, 5), bigCloset(50, 30, 10, 15, 10), wardrobe())) {
+            Map<String, Object> r = Engine.recommend("DAILY", LocalDate.of(2026, 12, 14), List.of(), closet, winter(), List.of(), null);
+            Map<String, Object> dropOk = (Map<String, Object>) r.get("dropOk");
+            assertThat(dropOk).isNotEmpty();
+            for (Map.Entry<String, Object> e : dropOk.entrySet()) {
+                Map<String, Object> again = Engine.recommend("DAILY", LocalDate.of(2026, 12, 14), List.of(), closet, winter(),
+                        List.of(Long.parseLong(e.getKey())), null);
+                assertThat(((List<?>) again.get("fits")).size() >= 3).as("옷 " + e.getKey()).isEqualTo(e.getValue());
+            }
+        }
+    }
 }
