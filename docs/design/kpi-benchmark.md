@@ -78,7 +78,7 @@
 | 이벤트 받기 | `POST /api/events` `{ name, occurred_at, visit_key, user_id?, screen_id, props }` → 201. 로그인 전에도 받는다. 이름은 `대상_동작` snake_case(PRD 11-2) |
 | 이벤트 저장 | `event_log` 표 하나: `id · name · occurred_at · visit_key · user_id · screen_id · props(jsonb) · received_at`. 인덱스 `occurred_at` |
 | 집계 | `GET /api/admin/summary?period=today\|7d\|30d` → 운영자 역할만(PRD 7-7). 응답 모양은 지금 `mockAdmin.js`의 `adminSummary()` 그대로: `{ period, from, to, eventCount, visitCount, kpis[], funnel[], loop, lastScreens[] }`. `funnel[]`의 `nextCount`는 이 단계에 온 사람 중 그 뒤 단계에 한 번이라도 온 사람 수, `loop`는 처음 한 바퀴 완료율이다. `kpis[]` 줄마다 `stage`(`mvp` · `next`)와 `group`(1-2)이 있다 |
-| 계산 방식 | 기간 안 이벤트를 불러와 **서버 메모리에서** 센다(`mockAdmin.js`를 자바로 옮김). 파일럿 규모(수십 명 · 이벤트 수만 건)에서는 충분하다. 사용자가 늘면 SQL 집계 · 미리 계산으로 바꾼다 |
+| 계산 방식 | DB에서는 읽기만 하고 **서버 메모리에서** 센다(`AdminController`, 가짜 API `mockAdmin.js`와 같은 규칙). 읽는 것은 셋: 기간 안 `event_log`(운영자 브라우저 제외), 지금 옷장(`garment`, 상의 · 하의 · 신발 등록률), 이 기간에 마감된 투표와 표(`poll` · `vote`, 공유 참여율). 사람 묶기 · 방문 · 퍼널 · KPI는 모두 자바에서 센다. 파일럿 규모(수십 명 · 이벤트 수만 건)에서는 충분하다. 요청마다 기간 안 이벤트를 모두 읽으므로 사용자가 늘면 느려진다. DB 집계로 옮기는 것은 추후 목표(PRD 부록 B) |
 | 방문 | 같은 `visit_key`에서 30분 넘게 이벤트가 없으면 방문이 끝난다(PRD 11-2) |
 | 줄여도 되는 것 | 이벤트 재전송 · 순서 보장 · 중복 제거는 MVP에서 뺀다. 이름 · 시각 · 방문 키 · 화면만 정확하면 된다 |
 | 줄이면 안 되는 것 | 모든 화면의 `screen_viewed`, 퍼널 단계 이벤트(`signup_completed` · `avatar_completed` · `garment_saved` · `recommendation_viewed` · `outfit_saved` · `poll_opened`) |

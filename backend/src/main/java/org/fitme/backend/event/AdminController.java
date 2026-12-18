@@ -70,6 +70,7 @@ public class AdminController {
             case "30d" -> now - 30 * DAY;
             default -> Kst.today().atStartOfDay(Kst.ZONE).toInstant().toEpochMilli();
         };
+        // 기간 안 이벤트를 모두 메모리로 읽어 센다. 파일럿 규모용이고, 사용자가 늘면 DB 집계로 옮긴다(PRD 부록 B)
         List<Ev> events = jdbc.sql("SELECT name, occurred_at, visit_key, user_id, screen_id, props::text AS props FROM event_log "
                         + "WHERE occurred_at >= ? AND occurred_at <= ? AND " + NOT_ADMIN_VISIT + " ORDER BY occurred_at, event_id")
                 .params(OffsetDateTime.ofInstant(Instant.ofEpochMilli(start), Kst.ZONE), OffsetDateTime.ofInstant(Instant.ofEpochMilli(now), Kst.ZONE))
