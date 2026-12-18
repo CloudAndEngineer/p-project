@@ -1178,7 +1178,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 | — | 가입 · 메일 인증 · 로그인 · 비밀번호 재설정 | `/signup`, `/signup/verify`, `/verify`, `/login`, `/password/*` | `/api/auth/*` | F-01, F-21 |
 | H1 | 홈. [제안] 맨 아래 [옷장] · [저장한 코디] 두 칸(저장한 코디 → `/closet?tab=saved`). 저장한 코디 최근 목록은 홈에 두지 않는다 | `/home` | `GET /api/me`, `GET /api/sessions`, `GET /api/me/garments` | 7-0 |
 | H2 | 내 아바타(동의 철회 · 로그아웃 · 계정 삭제 · 처리방침 링크 · 내 모델) | `/avatar` | `GET /api/me/avatar`, `PUT /api/me/photo-consent`, `DELETE /api/me`, `/api/fitting/*`(제안) | F-12, F-18 |
-| 1-1 · 1-4 · 1-8 · 1-10 | 아바타 만들기(시작: 성별 · 얼굴 사진 / 얼굴 값: 얼굴 사진이 없을 때만 / 몸 정보 / 최종 확인) | `/start`, `/avatar/new`, `/avatar/edit`(1-1부터) | `PUT /api/me/photo-consent`, `PUT /api/me/avatar`. 사진 확인은 브라우저 | F-02, F-03, F-16 |
+| 1-1 · 1-4 · 1-8 · 1-10 | 아바타 만들기(시작: 성별 · 얼굴 사진 / 얼굴 값: 얼굴 사진이 없을 때만 / 몸 정보 / 최종 확인) | `/avatar/new`, `/avatar/edit`(1-1부터) | `PUT /api/me/photo-consent`, `PUT /api/me/avatar`. 사진 확인은 브라우저 | F-02, F-03, F-16 |
 | 1-10 · H2 내 모델 | 동의한 사진 보내기 안내 · [아바타 만들기] · 만드는 중(나가도 계속) · 완성 · 실패. 앱 전체에 완성 알림 하나 | 1-10 · H2 안. 예전 `/avatar/model`은 `/avatar/edit`로 보냄 | `POST /api/fitting/person-models`, `GET /api/fitting/status`, `GET /api/fitting/jobs/{id}` | F-18 |
 | R0 · Q1 · Q2 | 넣는 방법 · 빠르게 넣기(목록 체크 · 한 벌씩) | `/closet/new` | `POST /api/me/garments`(REGISTER, QUICK) | F-04 |
 | R1 ~ R5 | 사진으로 넣기(등록 방법 · 옷 찾기 · 색 확인 · 요약 · 겹치는 옷) | `/closet/new` | `POST /api/me/garments`(REGISTER, PHOTO / CANDIDATE), `GET /api/jobs/{id}` | F-04, F-05, F-17 |
@@ -1204,7 +1204,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 첫 사용: 첫 화면 → 가입 · 로그인 → 아바타 1-1~1-10(사진은 선택) → 옷장 최소 조건(상의 + 하의·원피스 + 신발)?
          ├ 미충족 → R0 빠르게 넣기 또는 사진으로 넣기 → 다시 확인
          └ 충족 → 2-1 → ② → C3 코디 3개 + BEST → 저장 또는 친구 투표 열기 → (방문자) 투표 · 한마디
-재방문: 로그인 → 홈 → 코디 추천 · 옷장 · [제안] 저장한 코디(홈 아래 [옷장] 옆 입구 → `/closet?tab=saved`) · 아바타 수정
+로그인: 아바타가 없어도 누구나 홈(아바타는 홈의 [아바타 만들기] 카드에서) → 코디 추천 · 옷장 · [제안] 저장한 코디(홈 아래 [옷장] 옆 입구 → `/closet?tab=saved`) · 아바타 수정
 실사 보기(제안): 1-10 · H2 → 내 모델 → C3에서 고른 코디 입혀 보기
 운영자: 이벤트 로그 → A-1 → 이탈이 큰 화면을 다음 판에서 고침
 ```
