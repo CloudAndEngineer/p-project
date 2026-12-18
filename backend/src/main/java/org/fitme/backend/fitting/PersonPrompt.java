@@ -5,14 +5,16 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * 아바타 값 → 사람 모델 설명문(영어). 얼굴 · 신원 정보는 넣지 않고 몸 · 피부 · 머리 · 안경만 쓴다.
+ * 아바타 값 → 사람 모델 설명문(영어). 사진이 보여 주는 부분은 넣지 않는다(PRD 5-1):
+ * 얼굴 사진이 있으면 피부톤 · 머리카락 · 안경을, 전신 사진이 있으면 체격 · 체형을 뺀다.
+ * 사진이 없을 때만 빈 얼굴 값과 체격을 기본값으로 채운다. 키는 쓰지 않는다.
  * 입혀 보기 입력으로 쓰기 좋게 "전신, 정면, 무지 배경, 몸에 붙는 단색 기본 옷"으로 고정한다.
  * 코드 값은 아바타(avatar 표 · 프론트 features/avatar/model/options.js)와 같다.
  */
 final class PersonPrompt {
     private PersonPrompt() {}
 
-    record Values(String gender, int heightCm, String buildLevel, String skinTone, String hairLength, String hairColor,
+    record Values(String gender, String buildLevel, String skinTone, String hairLength, String hairColor,
                   String boneType, String bangs, String glasses) {}
 
     private static final Map<String, String> GENDER = Map.of(
@@ -48,23 +50,25 @@ final class PersonPrompt {
         return key == null ? fallback : m.getOrDefault(key, fallback);
     }
 
-    static String build(Values v) {
-        String gender = GENDER.get(v.gender());
-        String defaultLength = "MALE".equals(v.gender()) ? "ABOVE_EAR" : "SHOULDER";
-        String hair = pick(HAIR_COLOR, v.hairColor(), "black") + " " + pick(HAIR_LENGTH, v.hairLength(), HAIR_LENGTH.get(defaultLength))
-                + (v.bangs() != null && BANGS.containsKey(v.bangs()) ? " " + BANGS.get(v.bangs()) : "");
+    static String build(Values v, boolean facePhoto, boolean bodyPhoto) {
         return Stream.of(
-                        "Full body shot from head to toe, realistic photo of a " + gender,
-                        "approximately " + v.heightCm() + " cm tall; use height as a scale hint, not an exact measurement",
-                        pick(BUILD, v.buildLevel(), BUILD.get("REGULAR")),
-                        pick(SKIN, v.skinTone(), SKIN.get("SHADE_21")),
-                        hair,
-                        pick(BONE, v.boneType(), ""),
-                        pick(GLASSES, v.glasses(), ""),
+                        "Full body shot from head to toe, realistic photo of a " + GENDER.get(v.gender()),
+                        bodyPhoto ? "" : pick(BUILD, v.buildLevel(), BUILD.get("REGULAR")),
+                        facePhoto ? "" : pick(SKIN, v.skinTone(), SKIN.get("SHADE_21")),
+                        facePhoto ? "" : hair(v),
+                        bodyPhoto ? "" : pick(BONE, v.boneType(), ""),
+                        facePhoto ? "" : pick(GLASSES, v.glasses(), ""),
                         "standing straight facing the camera, arms relaxed at the sides",
                         "wearing a plain fitted white t-shirt and plain fitted light gray shorts, white sneakers",
                         "plain light gray studio background with no studio equipment, soft even lighting, natural expression")
                 .filter(s -> !s.isEmpty())
                 .collect(Collectors.joining(", "));
+    }
+
+    private static String hair(Values v) {
+        String defaultLength = "MALE".equals(v.gender()) ? "ABOVE_EAR" : "SHOULDER";
+        String bangs = pick(BANGS, v.bangs(), "");
+        return pick(HAIR_COLOR, v.hairColor(), "black") + " " + pick(HAIR_LENGTH, v.hairLength(), HAIR_LENGTH.get(defaultLength))
+                + (bangs.isEmpty() ? "" : " " + bangs);
     }
 }

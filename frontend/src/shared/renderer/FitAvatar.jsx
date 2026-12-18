@@ -133,7 +133,7 @@ export function FitAvatar({ outfit, garments, look, personUrl = null, width = 12
   // 안내 카드(사진 아래 한 줄): 입히는 중 → 입혀 보기 → 예시 모델 · 불러오기 실패 · 입히지 않은 내 모델 순으로 하나만
   let guide = null
   if (canDress && dress.running) {
-    guide = <Guide icon="wait" title={tryOn ? '내 모델에 코디를 입히고 있어요' : '입히는 중'} sub={tryOn ? '20초 안팎 걸려요' : null} live />
+    guide = <Guide icon="wait" title={tryOn ? '내 모델에 코디를 입히고 있어요' : '입히는 중'} sub={tryOn ? '1분 안팎 걸려요' : null} live />
   } else if (canDress && tryOn && !dress.checking) {
     guide = (
       <Guide

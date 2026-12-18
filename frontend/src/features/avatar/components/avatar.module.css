@@ -1,6 +1,6 @@
 /* 아바타 만들기 흐름 공통 모양. 시안 "FitMe 아바타 생성 v5"의 배치를 앱 색(올리브)으로 옮겼다. */
 
-/* ── 단계 머리: ① 얼굴 / ② 몸 / ③ 다듬기 */
+/* ── 단계 머리 */
 .progress {
   display: flex;
   gap: var(--space-2);
@@ -123,24 +123,13 @@
 }
 
 .badgeDefault {
-  border: 1px dashed #b8b2a6;
-  color: #8f897f;
-  font-weight: 600;
+  background: #faeeda;
+  color: #633806;
 }
 
-.badgeAi {
+.badgePhoto {
   background: #e3f3e6;
   color: #1f7a3a;
-}
-
-.badgeEdited {
-  background: #fdebd9;
-  color: #b45a0c;
-}
-
-.badgeCheck {
-  background: #fff4c2;
-  color: #8a6d00;
 }
 
 /* ── 항목 묶음 */
@@ -374,8 +363,6 @@
 }
 
 .checkCard {
-  display: grid;
-  gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-line);
   border-radius: 14px;
@@ -386,7 +373,6 @@
   display: grid;
   gap: 6px;
   margin: 0;
-  padding: 0;
   list-style: none;
   font-size: var(--type-meta);
 }
@@ -400,21 +386,27 @@
   font-weight: 700;
 }
 
-.checkNo {
-  color: var(--color-ink-muted);
-}
-
-.checkNo span {
-  margin-right: 4px;
-}
-
-.checkNote {
+.checkHead {
   margin: 0;
-  padding-top: var(--space-3);
-  border-top: 1px dashed var(--color-line);
-  font-size: var(--type-caption);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.checkRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.checkTips {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-left: 16px;
   color: var(--color-ink-muted);
-  line-height: 1.5;
 }
 
 /* ── 시트 안 */
@@ -425,26 +417,6 @@
   padding: var(--space-1) 0;
 }
 
-.consentRows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 2px 0 6px;
-}
-
-.consentRow {
-  display: grid;
-  grid-template-columns: 56px 1fr;
-  gap: var(--space-2);
-  font-size: var(--type-meta);
-  line-height: 1.5;
-}
-
-.consentRow b {
-  color: var(--color-ink-muted);
-  font-weight: 600;
-}
-
 .sheetText {
   font-size: var(--type-meta);
   line-height: 1.6;
@@ -453,65 +425,6 @@
 
 .hidden {
   display: none;
-}
-
-.heightRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.heightInput {
-  width: 96px;
-  height: 44px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-panel);
-  font-size: var(--type-section);
-  font-weight: 700;
-  text-align: center;
-  background: var(--color-card);
-  color: var(--color-ink);
-}
-
-.heightInput[aria-invalid='true'] {
-  border-color: var(--color-error);
-}
-
-.wheel {
-  flex: 1;
-  height: 110px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-panel);
-  background: var(--color-card);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  cursor: ns-resize;
-  user-select: none;
-  touch-action: none;
-  overflow: hidden;
-}
-
-.wheel span {
-  height: 22px;
-  line-height: 22px;
-  font-size: var(--type-meta);
-  color: var(--color-ink-disabled);
-}
-
-.wheel span[data-on='true'] {
-  font-size: var(--type-control);
-  font-weight: 700;
-  color: var(--color-olive);
-  background: var(--color-olive-light);
-  border-radius: var(--radius-control);
-  padding: 0 var(--space-4);
-}
-
-.error {
-  font-size: var(--type-caption);
-  color: var(--color-error-text);
 }
 
 /* ── 완성 */
@@ -552,19 +465,7 @@
   background: var(--color-page);
 }
 
-/* ── 실사 내 모델(PRD v5 5-1). 이 브랜치의 카드(요약 카드)와 같은 모양 */
-.modelCard {
-  background: var(--color-card);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  padding: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  font-size: var(--type-meta);
-  line-height: 1.55;
-}
-
+/* ── 실사 내 모델(PRD v5 5-1) */
 .modelImage {
   align-self: center;
   width: 168px;
@@ -602,7 +503,7 @@
   accent-color: var(--color-ink);
 }
 
-/* ── 사진 분석 상태(사진을 고른 화면에 그대로 보인다) */
+/* ── 사진 확인 상태(사진을 고른 화면에 그대로 보인다) */
 .scanLine,
 .scanDone {
   display: flex;
@@ -623,30 +524,42 @@
   margin-top: var(--space-2);
 }
 
-/* 1-4: 칩과 견줘 볼 내 사진 */
-.checkPhoto {
-  align-self: center;
-  width: 120px;
-  height: 120px;
-  object-fit: cover;
-  border-radius: var(--radius-card);
-}
-
-/* 1-8: 체격 · 체형을 전신 사진으로 채우기 */
-.photoBox {
+/* 1-8: 전신 사진과 나눠 보이는 체격 · 체형 */
+.bodyChoices {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
+  gap: var(--space-4);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--color-line);
 }
 
-.photoBox .sectionTitle small {
-  display: block;
-  margin-left: 0;
+/* 1-10 최종 확인 */
+.usedPhotos {
+  display: flex;
+  gap: var(--space-3);
 }
 
-/* 1-10 최종 확인 */
+.usedPhotos button {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--type-caption);
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.usedPhotos img {
+  width: 72px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: var(--radius-panel);
+  background: var(--color-line-soft);
+}
+
 .summaryRows {
   display: flex;
   flex-direction: column;
@@ -714,52 +627,10 @@
   color: var(--color-ink-muted);
 }
 
-/* 체격 · 체형 접힌 상태의 두 버튼(사진으로 채우기 · 직접 고르기) */
 .consentLead {
   margin: 0 0 var(--space-3);
   font-size: var(--type-meta);
   color: var(--color-ink);
-}
-
-.reselect {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  font-size: var(--type-caption);
-  color: var(--color-ink-muted);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-/* 체격 · 체형 입구 두 카드(2026-12-18): 사진 입력 위에 한 화면에 나란히 */
-.choiceRow {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
-}
-
-.choiceCard {
-  display: grid;
-  gap: 4px;
-  padding: var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: #fff;
-  text-align: left;
-  cursor: pointer;
-  font: inherit;
-  color: inherit;
-}
-
-.choiceCard b {
-  font-size: var(--type-meta);
-}
-
-.choiceCard span {
-  font-size: var(--type-caption);
-  color: var(--color-ink-muted);
-  line-height: 1.45;
 }
 
 .consentChecks {

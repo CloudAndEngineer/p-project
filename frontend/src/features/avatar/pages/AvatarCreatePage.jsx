@@ -17,24 +17,24 @@ import { avatarApi } from '../api/avatarApi.js'
 import { BodyStep } from '../components/BodySteps.jsx'
 import { ConfirmStep } from '../components/ConfirmStep.jsx'
 import { FaceCheckStep } from '../components/FaceSteps.jsx'
-import { FacePhotoStep } from '../components/PhotoSteps.jsx'
-import { draftFromAvatar, draftFromSaved, draftReducer, effectiveHeight, initialDraft, toPayload } from '../model/draft.js'
+import { StartStep } from '../components/PhotoSteps.jsx'
+import { draftFromAvatar, draftFromSaved, draftReducer, initialDraft, toModelValues, toPayload } from '../model/draft.js'
 import { startPersonModel } from '../model/personModel.js'
 import { usePersonModel } from '../model/usePersonModel.js'
 import { usePhotoScan } from '../model/usePhotoScan.js'
 import { canUsePhoto } from '../model/photoScan.js'
 import partStyles from '../components/avatar.module.css'
 
-// 아바타 만들기 4단계(PRD v5 7-1, docs/design/avatar.md 1-3).
-//   facePhoto(1-1, 선택 · 같은 화면에서 분석) → faceCheck(1-4) → body(1-8, 전신 사진은 선택) → confirm(1-10)
-// 사진은 이 기기 안에서만 분석하고, 사용자가 값을 확인한 뒤 confirm의 [아바타 만들기]에서 처음 외부로 보낸다.
-// 예전 화면 번호 1-2 · 1-3 · 1-5 · 1-6 · 1-7 · 1-9는 합치거나 뺐다. 퍼널 지표가 쓰는 1-1 · 1-10은 그대로다.
-// initialAvatar가 있으면 다듬기(/avatar/edit): 저장된 값으로 얼굴 값 확인에서 시작한다.
-const ORDER = ['facePhoto', 'faceCheck', 'body', 'confirm']
-const SCREEN_ID = { facePhoto: '1-1', faceCheck: '1-4', body: '1-8', confirm: '1-10' }
-// 이어 하기(F-16). 예전 화면에서 저장한 값도 이어 갈 수 있게 옛 번호를 함께 받는다.
+// 아바타 만들기(PRD v5 5-1 · 7-1, docs/design/avatar.md 1-3).
+//   start(1-1 성별 · 얼굴 사진) → faceCheck(1-4, 얼굴 사진이 없을 때만) → body(1-8 전신 사진 · 체격 · 체형) → confirm(1-10)
+// 사진은 이 기기 안에서 쓸 수 있는지만 확인하고, confirm의 [아바타 만들기]에서 처음 외부로 보낸다.
+// initialAvatar가 있으면 다시 만들기(/avatar/edit): 저장된 값을 채운 채 1-1부터 시작한다.
+const SCREEN_ID = { start: '1-1', faceCheck: '1-4', body: '1-8', confirm: '1-10' }
+// 이어 하기(F-16). 예전 화면에서 저장한 번호도 함께 받는다.
 const STEP_OF = { '1-4': 'faceCheck', '1-5': 'faceCheck', '1-6': 'body', '1-7': 'body', '1-8': 'body', '1-9': 'confirm', '1-10': 'confirm' }
-const stepOf = (saved) => STEP_OF[saved?.step] ?? 'facePhoto'
+// 사진은 저장하지 않는다. 얼굴 사진을 올렸던 사람은 얼굴 값을 고른 적이 없어 1-1에서 이어 한다(ai: 예전 버전의 사진 분석값).
+const hadPhoto = (saved, kind) => Boolean(saved?.photos?.[kind] || (saved?.ai && (kind === 'face' ? 'skinTone' : 'buildLevel') in saved.ai))
+const stepOf = (saved) => (hadPhoto(saved, 'face') || !saved?.touched?.gender ? 'start' : (STEP_OF[saved.step] ?? 'start'))
 
 export default function AvatarCreatePage({ initialAvatar }) {
   const editing = Boolean(initialAvatar)
@@ -51,22 +51,22 @@ export default function AvatarCreatePage({ initialAvatar }) {
   const [resumedFromHome] = useState(() => Boolean(saved) && searchParams.get('resume') === '1')
   const [resumeSheet, setResumeSheet] = useState(() => Boolean(saved) && !resumedFromHome)
 
-  const [step, setStep] = useState(() => (editing ? 'faceCheck' : resumedFromHome ? stepOf(saved) : 'facePhoto'))
-  const [fixing, setFixing] = useState(false) // 최종 확인의 [수정]에서 왔으면 끝나고 바로 최종 확인으로 돌아간다
+  const [step, setStep] = useState(() => (resumedFromHome ? stepOf(saved) : 'start'))
+  const [fixing, setFixing] = useState(null) // { hadFace }: 최종 확인의 [수정]에서 왔으면 끝나고 바로 최종 확인으로 돌아간다
   useScreenView(SCREEN_ID[step])
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [step])
 
   const [draft, dispatch] = useReducer(draftReducer, null, () => (editing ? draftFromAvatar(initialAvatar) : resumedFromHome ? draftFromSaved(saved) : initialDraft))
-  const [original] = useState(() => draft) // 다듬기: 처음 값과 비교해 바뀐 게 있을 때만 시트를 띄운다
-  const { photos, scans, shape, pick, remove, retry, accept } = usePhotoScan(dispatch)
+  const [original] = useState(() => draft) // 다시 만들기: 처음 값과 비교해 바뀐 게 있을 때만 시트를 띄운다
+  const { photos, scans, pick, remove, retry, accept } = usePhotoScan()
   // 사진 이용 동의는 계정에 저장한다(/me.photoConsent, PUT /me/photo-consent). 저장에 실패해도 이번에는 진행한다.
   const [consentLocal, setConsentLocal] = useState(false)
   const consent = Boolean(me?.photoConsent) || consentLocal
   const giveConsent = () => {
     setConsentLocal(true)
-    toast('내 아바타 탭에서 분석과 외부 전송 동의를 바꿀 수 있어요')
+    toast('내 아바타 탭에서 사진 동의를 바꿀 수 있어요')
     avatarApi
       .setPhotoConsent(true)
       .then((user) => user && queryClient.setQueryData(queryKeys.me, user))
@@ -78,14 +78,16 @@ export default function AvatarCreatePage({ initialAvatar }) {
     consent,
     onConsent: giveConsent,
     onPick: (file) => pick(kind, file),
-    onRemove: () => remove(kind),
+    onRemove: () => drop(kind),
     onRetry: () => retry(kind),
     onAccept: () => accept(kind),
   })
-  // 값을 채우지 못한 사진은 남겨 두지 않는다(참고 사진으로도 쓰지 않는다)
-  const dropUnused = (kind) => {
-    if (photos[kind] && !canUsePhoto(scans[kind])) remove(kind)
-  }
+  const drop = (kind) => remove(kind)
+  // 이번 아바타에 쓰는 사진: 동의했고 품질 확인을 통과했거나 [이대로 쓰기]를 고른 것(PRD v5 5-1)
+  const usable = (kind) => (consent && photos[kind] && canUsePhoto(scans[kind]) ? photos[kind] : null)
+  const used = { face: usable('face'), body: usable('body') }
+  const hasFace = Boolean(used.face)
+  const hasBody = Boolean(used.body)
 
   const [started, setStarted] = useState(false) // 만들기 요청을 보냈는지
   const [stored, setStored] = useState(false) // 값을 계정에 저장했는지(그 뒤로는 이어 하기 값을 남기지 않는다)
@@ -98,13 +100,13 @@ export default function AvatarCreatePage({ initialAvatar }) {
     logEvent('avatar_draft_resumed', { step: saved.step, from: 'home' })
   }, [resumedFromHome, saved])
 
-  // 이어 하기 값 저장(F-16): 화면을 넘기거나 값을 바꿀 때마다. 사진은 넣지 않는다. 첫 화면은 채운 값이 있을 때만.
-  const hasInput = Object.keys(draft.touched).length > 0 || Object.keys(draft.ai).length > 0
-  const { values, touched, ai, check } = draft
+  // 이어 하기 값 저장(F-16): 화면을 넘기거나 값을 바꿀 때마다. 사진은 넣지 않고 올렸는지만 남긴다. 첫 화면은 고른 것이 있을 때만.
+  const { values, touched } = draft
+  const hasInput = Object.keys(touched).length > 0 || hasFace
   useEffect(() => {
-    if (editing || stored || (step === 'facePhoto' && !hasInput)) return
-    avatarDraft.save({ values, touched, ai, check, step: SCREEN_ID[step] })
-  }, [editing, stored, step, hasInput, values, touched, ai, check])
+    if (editing || stored || (step === 'start' && !hasInput)) return
+    avatarDraft.save({ values, touched, photos: { face: hasFace, body: hasBody }, step: SCREEN_ID[step] })
+  }, [editing, stored, step, hasInput, values, touched, hasFace, hasBody])
 
   const [resumed, setResumed] = useState(resumedFromHome)
   const resumeHere = () => {
@@ -122,7 +124,7 @@ export default function AvatarCreatePage({ initialAvatar }) {
   // [나중에 하기]: 지금까지 고른 값을 이 기기에 남기고 홈으로(PRD v5 7-0)
   const later = () => {
     if (!stored) {
-      avatarDraft.save({ values, touched, ai, check, step: SCREEN_ID[step] })
+      avatarDraft.save({ values, touched, photos: { face: hasFace, body: hasBody }, step: SCREEN_ID[step] })
       logEvent('avatar_draft_saved', { step: SCREEN_ID[step], by: 'later' })
     }
     navigate('/home')
@@ -136,61 +138,61 @@ export default function AvatarCreatePage({ initialAvatar }) {
     navigate('/home')
   }
   // 홈 아이콘(2026-12-18): 저장 뒤(결과 화면)는 바로 홈, 그 밖에는 시트로 저장할지 고른다.
-  // 다듬기(editing)는 저장된 아바타를 바꾸는 중이라 저장은 계정에 반영, 저장 없이는 바꾼 내용만 버린다.
+  // 다시 만들기(editing)는 저장된 아바타를 바꾸는 중이라 저장은 계정에 반영, 저장 없이는 바꾼 내용만 버린다.
   const leaveHome = () => {
     if (onResult) navigate('/home')
-    else if (editing && JSON.stringify(draft) === JSON.stringify(original)) navigate('/home')
+    else if (editing && !photos.face && !photos.body && JSON.stringify(draft) === JSON.stringify(original)) navigate('/home')
     else setLeaveOpen(true)
   }
 
-  const next = () => {
-    if (step === 'body') dropUnused('body')
-    // 얼굴 사진을 다시 골랐으면 값은 얼굴 값 화면에서 꼭 확인하고 간다
-    if (fixing && step !== 'facePhoto') {
-      setFixing(false)
+  // 1-10의 [수정]에서 왔으면 바로 1-10으로 돌아간다. 얼굴 사진을 지웠으면 고른 얼굴 값이 없으므로 1-4를 거친다.
+  const finishFix = (face) => {
+    if (step === 'start' && fixing.hadFace && !face) {
+      setFixing({ hadFace: false })
+      setStep('faceCheck')
+    } else {
+      setFixing(null)
       setStep('confirm')
-    } else setStep(ORDER[ORDER.indexOf(step) + 1])
+    }
   }
-  const skipFace = () => {
-    dropUnused('face')
-    setStep('faceCheck')
+  const next = (face = hasFace) => {
+    if (fixing) finishFix(face)
+    else if (step === 'start') setStep(face ? 'body' : 'faceCheck')
+    else setStep(step === 'faceCheck' ? 'body' : 'confirm')
+  }
+  const skipPhoto = (kind) => {
+    if (photos[kind]) drop(kind)
+    next(kind === 'face' ? false : hasFace)
   }
   const back = () => {
-    if (step === 'facePhoto') dropUnused('face')
-    if (step === 'body') dropUnused('body')
-    if (fixing && step !== 'facePhoto') {
-      setFixing(false)
-      setStep('confirm')
-    } else if (editing && step === 'facePhoto') setStep('faceCheck')
-    else if (editing && step === 'faceCheck') navigate('/avatar')
-    else setStep(ORDER[ORDER.indexOf(step) - 1])
+    // 확인을 마치지 못한 사진은 남겨 두지 않는다
+    const kind = step === 'start' ? 'face' : step === 'body' ? 'body' : null
+    if (kind && photos[kind] && !used[kind]) drop(kind)
+    if (fixing) finishFix(hasFace)
+    else if (step === 'start') navigate('/avatar')
+    else if (step === 'confirm') setStep('body')
+    else setStep(step === 'body' && !hasFace ? 'faceCheck' : 'start')
   }
   const edit = (to) => {
-    setFixing(true)
+    setFixing({ hadFace: hasFace })
     setStep(to)
   }
 
-  const usable = { face: canUsePhoto(scans.face) ? photos.face : null, body: canUsePhoto(scans.body) ? photos.body : null }
-
-  // 값을 계정에 저장한다. 저장하면 이 기기의 만들던 값은 지운다(F-16).
-  const store = async () => {
-    const avatar = await avatarApi.save(toPayload(draft))
+  // 값을 계정에 저장한다. 저장하면 이 기기의 만들던 값은 지운다(F-16). 값만 저장할 때(다시 만들기에서 홈 → [저장하고 나가기])는 사진을 넘기지 않는다.
+  const store = async (madeWith = null) => {
+    const avatar = await avatarApi.save(toPayload(draft, madeWith))
     queryClient.setQueryData(queryKeys.myAvatar, avatar)
     queryClient.setQueryData(queryKeys.me, (u) => (u ? { ...u, hasAvatar: true } : u))
     avatarDraft.clear()
-    // 퍼널 1-10 도달(PRD v5 11-2). 다듬기와 실패 뒤 다시 만들기는 세지 않는다.
-    if (!editing && !stored) logEvent('avatar_completed', { face_photo: 'skinTone' in draft.ai, body_photo: 'buildLevel' in draft.ai })
+    // 퍼널 1-10 도달(PRD v5 11-2). 다시 만들기와 실패 뒤 다시 만들기는 세지 않는다.
+    if (!editing && !stored) logEvent('avatar_completed', { face_photo: hasFace, body_photo: hasBody })
     setStored(true)
   }
   // [아바타 만들기]: 값 저장 → 설명문 값 + 동의한 사진만 보내기. 여기서 처음으로 외부로 나간다.
   const create = useMutation({
-    mutationFn: async (agreed) => {
-      await store()
-      return startPersonModel({
-        values: { ...draft.values, heightCm: effectiveHeight(draft.values) },
-        face: agreed.face ? usable.face?.file : null,
-        body: agreed.body ? usable.body?.file : null,
-      })
+    mutationFn: async () => {
+      await store(used)
+      return startPersonModel({ values: toModelValues(draft, used), face: used.face?.file, body: used.body?.file })
     },
     onSuccess: (job) => {
       queryClient.setQueryData(queryKeys.fitting, (s) => ({ model: null, ...s, personJob: job }))
@@ -202,16 +204,9 @@ export default function AvatarCreatePage({ initialAvatar }) {
       queryClient.invalidateQueries({ queryKey: queryKeys.fitting })
     },
   })
-  const saveOnly = useMutation({
-    mutationFn: store,
-    onSuccess: () => {
-      toast('값을 저장했어요')
-      navigate('/avatar', { replace: true })
-    },
-  })
-  // 다듬기에서 홈 시트의 [저장하고 나가기](2026-12-18 결정: 홈으로)
+  // 다시 만들기에서 홈 시트의 [저장하고 나가기]
   const saveLeave = useMutation({
-    mutationFn: store,
+    mutationFn: () => store(),
     onSuccess: () => {
       toast('값을 저장했어요')
       navigate('/home', { replace: true })
@@ -226,11 +221,11 @@ export default function AvatarCreatePage({ initialAvatar }) {
     onError: () => navigate('/home', { replace: true }),
   })
 
-  const sending = create.isPending || saveOnly.isPending || saveLeave.isPending
+  const sending = create.isPending || saveLeave.isPending
   const onResult = step === 'confirm' && started && !making.failed
-  const canGoBack = !sending && !onResult && (editing || step !== 'facePhoto')
-  const nextLabel = fixing && step !== 'facePhoto' ? '수정 완료' : '다음'
-  const requestError = create.error ?? saveOnly.error
+  const canGoBack = !sending && !onResult && (editing || fixing || step !== 'start')
+  const nextLabel = fixing ? '수정 완료' : '다음'
+  const requestError = create.error
 
   return (
     <Screen gap={14} tone="neutral">
@@ -257,25 +252,27 @@ export default function AvatarCreatePage({ initialAvatar }) {
           onClose={() => setLeaveOpen(false)}
         />
       )}
-      {step === 'facePhoto' && <FacePhotoStep picker={pickerOf('face')} onNext={next} onSkip={skipFace} nextLabel={nextLabel} />}
-      {step === 'faceCheck' && (
-        <FaceCheckStep
-          draft={draft}
-          dispatch={dispatch}
-          photo={usable.face}
-          fromPhoto={'skinTone' in draft.ai}
-          onNext={next}
-          nextLabel={nextLabel}
-          onPhoto={editing && !usable.face ? () => setStep('facePhoto') : undefined}
+      {step === 'start' && (
+        <StartStep
+          gender={values.gender}
+          onGender={(gender) => dispatch({ type: 'set', values: { gender } })}
+          picker={pickerOf('face')}
+          hasFace={hasFace}
+          fixing={Boolean(fixing)}
+          lostPhoto={resumed && hadPhoto(saved, 'face')}
+          onNext={() => next()}
+          onSkip={() => skipPhoto('face')}
         />
       )}
-      {step === 'body' && <BodyStep draft={draft} dispatch={dispatch} picker={pickerOf('body')} shapeText={shape} onNext={next} nextLabel={nextLabel} />}
+      {step === 'faceCheck' && <FaceCheckStep draft={draft} dispatch={dispatch} onNext={() => next()} nextLabel={nextLabel} onPhoto={() => setStep('start')} />}
+      {step === 'body' && (
+        <BodyStep draft={draft} dispatch={dispatch} picker={pickerOf('body')} hasFace={hasFace} hasBody={hasBody} onNext={() => next()} onSkip={() => skipPhoto('body')} nextLabel={nextLabel} />
+      )}
       {step === 'confirm' && (
         <ConfirmStep
           draft={draft}
-          photos={usable}
-          consent={consent}
-          lostPhotos={resumed && !usable.face && !usable.body && Object.keys(draft.ai).length > 0}
+          photos={used}
+          lostBody={resumed && hadPhoto(saved, 'body') && !hasBody}
           started={started}
           making={making}
           model={making.model}
@@ -283,11 +280,10 @@ export default function AvatarCreatePage({ initialAvatar }) {
           error={requestError ? requestError.message || '보내지 못했어요. 다시 시도해 주세요' : null}
           errorCode={requestError?.code ?? null}
           onEdit={edit}
-          onCreate={(agreed) => create.mutate(agreed)}
-          onSaveOnly={editing && making.model ? () => saveOnly.mutate() : undefined}
+          onCreate={() => create.mutate()}
           onRetryEdit={() => {
             setStarted(false)
-            setStep('faceCheck')
+            setStep('start')
           }}
           closet={{
             ready: closet.ready,
@@ -297,7 +293,7 @@ export default function AvatarCreatePage({ initialAvatar }) {
         />
       )}
 
-      {resumeSheet && step === 'facePhoto' && (
+      {resumeSheet && step === 'start' && (
         <Sheet
           title="만들던 아바타가 있어요"
           onClose={() => setResumeSheet(false)}
@@ -312,8 +308,8 @@ export default function AvatarCreatePage({ initialAvatar }) {
             </div>
           }
         >
-          <p className={partStyles.sheetText}>이 기기에 고르던 값이 남아 있어요. 이어서 만들면 마지막으로 보던 화면부터 시작해요.</p>
-          <p className={partStyles.noteLeft}>사진은 남기지 않아요. 참고 사진을 쓰려면 사진만 다시 골라 주세요.</p>
+          <p className={partStyles.sheetText}>이 기기에 고르던 값이 남아 있어요. 이어서 만들면 {hadPhoto(saved, 'face') ? '얼굴 사진을 다시 고르는' : '마지막으로 보던'} 화면부터 시작해요.</p>
+          <p className={partStyles.noteLeft}>사진은 저장하지 않아요. 사진을 쓰려면 다시 올려 주세요.</p>
         </Sheet>
       )}
     </Screen>

@@ -14,7 +14,7 @@ import { TryOnPreview } from '../components/TryOnPreview.jsx'
 import { fitName, outfitOfFit } from '../model/poll.js'
 import styles from '../components/result.module.css'
 
-// 실사 착장 미리보기(개발 서버 전용 /__fitme/try-on). 결과 화면 본문에서 빼고 [실사 착장 미리보기 →]로만 들어온다.
+// 실사 착장 미리보기(개발용 시험 화면, /sessions/:id/try-on). 어느 화면에도 링크가 없어 주소로만 들어온다.
 // 사진 고르기 · 필수 동의 · 만들기를 이 화면에서 한다. 코디는 결과 화면과 같은 추천 캐시에서 rank로 찾는다.
 export default function TryOnPage() {
   const { sessionId } = useParams()

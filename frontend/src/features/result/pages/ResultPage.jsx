@@ -9,6 +9,7 @@ import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { useSavedOutfits, useSaveOutfit } from '../../../shared/api/useSavedOutfits.js'
 import { leftText } from '../../../shared/model/poll.js'
 import { situationLabel } from '../../../shared/model/situations.js'
+import { hasScoredChip, styleTipsOf } from '../../../shared/model/styleTips.js'
 import { needsUmbrella, rainText, sourceValue, weatherCase } from '../../../shared/model/weather.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
@@ -239,7 +240,7 @@ export default function ResultPage() {
         </section>
       )}
 
-      {/* BEST · 코디 2 · 코디 3: 바꾸면 아바타 옷만 바뀐다(서버를 다시 부르지 않음, NFR-04) */}
+      {/* BEST · 다른 코디 1 · 2: 바꾸면 아바타 옷만 바뀐다(서버를 다시 부르지 않음, NFR-04) */}
       <div role="tablist" aria-label="추천 코디" onKeyDown={moveSelection} className={styles.fitTabs}>
         {r.fits.map((f) => (
           <button
@@ -332,16 +333,29 @@ export default function ResultPage() {
           <span className={styles.whyIcon} aria-hidden="true">?</span>
           <span className={styles.whyTexts}>
             <b>왜 이 코디예요?</b>
-            {!whyOpen && <span>{whyRows(fit.why ?? [], fit, r.weather, (s.concernChips ?? []).length > 0).map((x) => x.short).join(' · ')}</span>}
+            {!whyOpen && <span>{whyRows(fit.why ?? [], fit, r.weather, hasScoredChip(s.concernChips)).map((x) => x.short).join(' · ')}</span>}
           </span>
           <span className={styles.whyState}>{whyOpen ? '접기 ▴' : '펼치기 ▾'}</span>
         </button>
         {whyOpen && (
           <div id="why-panel" className={styles.whyBody}>
-            <WhyPanel why={fit.why ?? []} fit={fit} weather={r.weather} hasWish={(s.concernChips ?? []).length > 0} />
+            <WhyPanel why={fit.why ?? []} fit={fit} weather={r.weather} hasWish={hasScoredChip(s.concernChips)} />
           </div>
         )}
       </section>
+
+      {/* 점수에 쓰지 않는 칩(팔뚝)은 여기서 팁으로만 알린다(recommendation.md 5-3) */}
+      {styleTipsOf(s.concernChips).map((t) => (
+        <section key={t.key} className={styles.styleTip} aria-label={t.title}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0c-.6.5-1 1-1 1.8V17h-5v-.7c0-.8-.4-1.3-1-1.8z" />
+          </svg>
+          <div>
+            <span>{t.title}</span>
+            <b>{t.text}</b>
+          </div>
+        </section>
+      ))}
 
       <section className={styles.resultDetails} aria-label="코디 참고 사항">
         <CarryAvoid carry={carry} avoid={avoid} weather={r.weather} />

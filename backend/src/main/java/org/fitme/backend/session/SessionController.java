@@ -132,6 +132,7 @@ public class SessionController {
             List<Map<String, Object>> chips = new ArrayList<>();
             boolean bad = body.get("concernChips") != null && raw == null;
             if (raw != null) for (Object o : raw) {
+                if (o instanceof Map<?, ?> old && Engine.retiredChip(old.get("part"), old.get("direction"))) continue;
                 if (o instanceof Map<?, ?> m && Engine.knownChip(m.get("part"), m.get("direction")))
                     chips.add(Map.of("part", m.get("part"), "direction", m.get("direction")));
                 else bad = true;
@@ -167,19 +168,19 @@ public class SessionController {
         return w != null ? w : WeatherService.season(Kst.today().getMonthValue());
     }
 
-    /** 체형은 1-8 화면에 보인 값을 쓴다(2026-12-17): 고르거나 고친 값, 그대로 넘긴 사진 분석값 모두. "잘 모르겠어요"(UNKNOWN)와 기본값(DEFAULT)은 쓰지 않는다. */
-    private String boneType(UUID me) {
-        return jdbc.sql("SELECT body_type FROM avatar WHERE user_id = ? AND body_type IS NOT NULL AND body_type <> 'UNKNOWN' "
-                + "AND COALESCE(value_sources->>'boneType', '') <> 'DEFAULT'")
-                .param(me).query(String.class).optional().orElse(null);
+    /** 체격(build) · 체형(body_type)은 사용자가 1-8에서 고른 값만 쓴다. "잘 모르겠어요"와, 예전에 사진에서 읽거나 기본값으로 저장된 값은 쓰지 않는다. */
+    String boneType(UUID me) {
+        return chosen(me, "body_type", "boneType");
     }
 
-    private Integer heightCm(UUID me) {
-        return jdbc.sql("SELECT height_cm FROM avatar WHERE user_id = ?").param(me).query(Integer.class).optional().orElse(null);
+    String buildLevel(UUID me) {
+        return chosen(me, "build", "buildLevel");
     }
 
-    private String buildLevel(UUID me) {
-        return jdbc.sql("SELECT build FROM avatar WHERE user_id = ?").param(me).query(String.class).optional().orElse(null);
+    private String chosen(UUID me, String column, String source) {
+        return jdbc.sql("SELECT " + column + " FROM avatar WHERE user_id = ? AND " + column + " <> 'UNKNOWN' "
+                + "AND COALESCE(value_sources->>?, '') NOT IN ('DEFAULT', 'AI', 'CHECK')")
+                .params(me, source).query(String.class).optional().orElse(null);
     }
 
     /**
@@ -205,7 +206,7 @@ public class SessionController {
             List<Map<String, Object>> owned = garments.list(me.userId(), "MINE");
             Map<String, Object> w = sessionWeather(s);
             Map<String, Object> result = Engine.recommend(s.situationCode(), s.targetDate(), s.chips(), owned, w, want,
-                    boneType(me.userId()), heightCm(me.userId()), buildLevel(me.userId()));
+                    boneType(me.userId()), buildLevel(me.userId()));
             @SuppressWarnings("unchecked")
             List<Map<String, Object>> fits = (List<Map<String, Object>>) result.get("fits");
             // 빼고 나서 3개가 안 되면 빼지 않는다(2-2). 화면은 dropOk로 미리 막는다.

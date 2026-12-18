@@ -88,7 +88,7 @@ export default function SignupPage() {
   return (
     <Screen gap={18}>
       <TopBar onBack={() => navigate(origin.from === 'vote' ? `/${signupQuery(origin)}` : '/')} backLabel="첫 화면으로" />
-      <h1 className={text.title}>핏미 회원가입</h1>
+      <h1 className={text.title}>FitMe 회원가입</h1>
       <form onSubmit={onSubmit} noValidate className={text.form}>
         <TextField
           id="snick"
@@ -98,7 +98,7 @@ export default function SignupPage() {
           placeholder="예: 민지"
           value={form.nickname}
           onChange={set('nickname')}
-          hint="핏미에서 사용할 이름이에요."
+          hint="FitMe에서 사용할 이름이에요."
         />
         <TextField
           id="sem"

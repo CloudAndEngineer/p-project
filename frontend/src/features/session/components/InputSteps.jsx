@@ -10,6 +10,7 @@ import { Spacer } from '../../../shared/ui/Screen.jsx'
 import { sessionApi } from '../api/sessionApi.js'
 import { addDays, dateLabel, dotDate, isoDate, MAX_DAYS, SITUATIONS } from '../model/occasion.js'
 import { regionCode, regionShort } from '../model/regions.js'
+import { isTipOnly } from '../../../shared/model/styleTips.js'
 import { WISH_PARTS, wishLabel, wishTip } from '../model/styleWish.js'
 import { CalendarSheet, RegionSheet } from './Sheets.jsx'
 import styles from './input.module.css'
@@ -274,7 +275,7 @@ export function StyleWishStep({ look, wish, setWish, saving, saveError, onSkip, 
         </div>
         {wish[part.part] ? (
           <p className={styles.tip} aria-live="polite">
-            <b>추천에 이렇게 반영해요</b>
+            {!isTipOnly(`${part.part}:${wish[part.part]}`) && <b>추천에 이렇게 반영해요</b>}
             {wishTip(part.part, wish[part.part])}
           </p>
         ) : (

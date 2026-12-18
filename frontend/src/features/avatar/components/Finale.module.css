@@ -1,0 +1,65 @@
+/* 완성 화면 등장 효과. 제목은 .rise, 버튼 줄은 .late 로 차례로 나온다 */
+.rise {
+  animation: fade 0.5s ease-out both;
+}
+
+.late {
+  animation: fade 0.5s ease-out 0.9s both;
+}
+
+.stage {
+  position: relative;
+  align-self: center;
+  margin-top: var(--space-4);
+}
+
+.back {
+  position: absolute;
+  inset: -20px;
+  border-radius: 24px;
+  background: var(--color-olive-light);
+}
+
+.img {
+  position: relative;
+  display: block;
+  width: 230px;
+  height: auto;
+  max-height: 360px;
+  object-fit: contain;
+  border-radius: var(--radius-panel);
+  background: var(--color-line-soft);
+}
+
+.wait .img {
+  opacity: 0;
+}
+
+.play .back {
+  animation: fade 0.5s ease-out both;
+}
+
+.play .img {
+  animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+}
+
+@keyframes fade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(24px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 동작 줄이기: 효과 없이 마지막 모습만 */
+@media (prefers-reduced-motion: reduce) {
+  .rise, .late, .back, .img {
+    animation: none !important;
+  }
+
+  .wait .img {
+    opacity: 1;
+  }
+}

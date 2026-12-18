@@ -50,7 +50,7 @@ export default function VerifyLinkPage() {
       <Screen gap={16} status>
         <StatusHeader icon="done" title="이메일 인증이 완료됐어요" titleRole="status">
           <p className={text.lead}>
-            {name ? `${name}님, 핏미 가입을 마쳤어요. 이제 내 아바타를 만들어 볼까요?` : '핏미 가입을 마쳤어요. 이제 내 아바타를 만들어 볼까요?'}
+            {name ? `${name}님, FitMe 가입을 마쳤어요. 이제 내 아바타를 만들어 볼까요?` : 'FitMe 가입을 마쳤어요. 이제 내 아바타를 만들어 볼까요?'}
           </p>
         </StatusHeader>
         <Spacer />

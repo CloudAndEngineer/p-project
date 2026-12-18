@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { logEvent } from '../../../shared/api/eventLog.js'
@@ -16,12 +17,31 @@ import styles from './LandingPage.module.css'
 const FLOW = ['옷을 넣고', '날씨 · 상황을 고르면', '코디 3개가 나와요']
 const ROTATE_MS = 4200
 
-// 첫 화면(entry, PRD v5 7-0): 오른쪽 위 [로그인] · 제목 + 한 줄 설명 · 결과 예시(자동으로 넘기는 큰 사진, 눌러 보기, 01) · 3단계 · 사진 안내 · 아래 고정 [시작하기].
+// 첫 화면(entry, PRD v5 7-0): 오른쪽 위 [로그인] · 제목 + 한 줄 설명 · 결과 예시(자동으로 넘기는 큰 사진, 눌러 보기, 01) · 3단계
+// · 아래 고정 "사진 없이도 시작할 수 있어요" + [시작하기]. 사진 전송 안내는 사진 사용 동의 시트와 처리방침이 맡는다.
 // 투표에서 왔으면(?from=vote&ref=…&state=…, 7-5 가입 유도) "○○님 투표에서 왔어요"를 보이고 from · ref를 가입까지 넘긴다.
 export default function LandingPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const { data: me } = useMe()
+  const flowRef = useRef(null)
+  const [flowOn, setFlowOn] = useState(() => typeof IntersectionObserver === 'undefined')
+  // 3단계가 화면에 들어오면 한 번만 번호 1 → 2 → 3을 차례로 켜고 잇는 선을 그린다(계속 움직이지 않는다)
+  useEffect(() => {
+    const el = flowRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setFlowOn(true)
+          io.disconnect()
+        }
+      },
+      { threshold: 0.6 },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [me])
   const origin = signupFromParams(params)
   const fromVote = origin.from === 'vote' && !!origin.ref
   const owner = useQuery({
@@ -73,19 +93,18 @@ export default function LandingPage() {
       </div>
 
       <section aria-label="이렇게 시작해요" className={styles.flow}>
-        <ol className={styles.flowList}>
+        <ol ref={flowRef} className={`${styles.flowList} ${flowOn ? styles.flowOn : ''}`}>
           {FLOW.map((t, i) => (
-            <li key={t} className={`${styles.flowItem} ${styles.rise}`} style={{ animationDelay: `${360 + i * 90}ms` }}>
+            <li key={t} className={styles.flowItem} style={{ '--step': i }}>
               <span className={styles.flowNum} aria-hidden="true">{i + 1}</span>
               <b>{t}</b>
             </li>
           ))}
         </ol>
-        <p className={styles.flowNote}>사진 없이도 시작할 수 있어요</p>
       </section>
 
       <div className={styles.actions}>
-        <p className={styles.privacy}>내 사진은 아바타를 만들 때와 입혀 볼 때만 외부 AI로 보내요. 옷 사진은 내 서버에만 저장해요.</p>
+        <p className={styles.noPhoto}>사진 없이도 시작할 수 있어요</p>
         <Button onClick={start}>시작하기</Button>
       </div>
     </Screen>

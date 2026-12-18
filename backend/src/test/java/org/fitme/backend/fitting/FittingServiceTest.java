@@ -175,9 +175,8 @@ class FittingServiceTest {
 
     @Test
     void 크레딧_예상값은_요금표를_따른다() {
-        assertThat(FittingService.personCredits(false, false)).isEqualTo(1);
-        assertThat(FittingService.personCredits(false, true)).isEqualTo(3);
-        assertThat(FittingService.personCredits(true, false)).isNull(); // 전신 참조 요금은 아직 모른다
+        assertThat(FittingService.personCredits(false)).isEqualTo(1); // 사진 없음 · 전신 참조만
+        assertThat(FittingService.personCredits(true)).isEqualTo(3); // 얼굴 참조(전신과 함께여도)
         assertThat(FittingService.tryOnCredits("V16")).isEqualTo(1);
         assertThat(FittingService.tryOnCredits("MAX")).isEqualTo(2);
     }
@@ -295,13 +294,34 @@ class FittingServiceTest {
         assertThat(board).startsWith("data:image/jpeg;base64,");
     }
 
+    static final PersonPrompt.Values ALL = new PersonPrompt.Values("FEMALE", "VOLUME", "SHADE_25", "CHEST", "CHOCO", "WAVE", "FULL", "ROUND");
+    static final String[] FACE_WORDS = {"tan skin", "chocolate brown", "down to the chest", "full bangs", "round glasses"};
+    static final String[] BODY_WORDS = {"plus-size", "fuller hips"};
+
     @Test
-    void 설명문은_빈_값을_건너뛰고_체형_앞머리_안경을_넣는다() {
-        String bare = PersonPrompt.build(new PersonPrompt.Values("MALE", 176, null, null, null, null, null, null, null));
-        assertThat(bare).contains("black short hair above the ears", "average build").doesNotContain(", ,");
-        String full = PersonPrompt.build(new PersonPrompt.Values("FEMALE", 163, "REGULAR", "SHADE_21", "SHOULDER", "CHOCO", "WAVE", "FULL", "ROUND"));
-        assertThat(full).contains("fuller hips", "with full bangs", "wearing round glasses");
-        String curtain = PersonPrompt.build(new PersonPrompt.Values("FEMALE", 163, null, null, "CHEST", null, null, "CURTAIN", null));
-        assertThat(curtain).contains("curtain bangs");
+    void 설명문은_사진이_없으면_고른_값을_모두_넣고_빈_값만_기본값으로_채운다() {
+        assertThat(PersonPrompt.build(ALL, false, false)).contains(FACE_WORDS).contains(BODY_WORDS).doesNotContain("cm tall");
+        String bare = PersonPrompt.build(new PersonPrompt.Values("MALE", null, null, null, null, null, null, null), false, false);
+        assertThat(bare).contains("Korean man", "black short hair above the ears", "average build").doesNotContain(", ,");
+    }
+
+    @Test
+    void 설명문은_사진이_보여_주는_부분을_넣지_않는다() {
+        var body = new PersonPrompt.Values("FEMALE", "VOLUME", null, null, null, "WAVE", null, null);
+        assertThat(PersonPrompt.build(body, true, false)).contains(BODY_WORDS).doesNotContain("skin", "hair", "glasses");
+        assertThat(PersonPrompt.build(ALL, false, true)).contains(FACE_WORDS).doesNotContain("build", "hips");
+        assertThat(PersonPrompt.build(body, true, true)).contains("Korean woman").doesNotContain("build", "hips", "skin", "hair", "glasses", ", ,");
+    }
+
+    @Test
+    void 얼굴_사진이_있으면_머리카락과_안경을_보내도_넣지_않는다() {
+        assertThat(PersonPrompt.build(ALL, true, true)).doesNotContain(FACE_WORDS).doesNotContain("hair", "bangs", "glasses");
+    }
+
+    @Test
+    void 얼굴_사진이_있으면_저장된_얼굴_값으로_채우지_않는다() {
+        jdbc.sql("INSERT INTO avatar (user_id, gender, skin_tone, hair_color, glasses) VALUES (?, 'FEMALE', 'SHADE_25', 'CHOCO', 'ROUND')").param(me.userId()).update();
+        assertThat(service.personValues(me.userId(), Map.of(), false)).extracting("skinTone", "hairColor", "glasses").containsExactly("SHADE_25", "CHOCO", "ROUND");
+        assertThat(service.personValues(me.userId(), Map.of("hairColor", "BLACK"), true)).extracting("skinTone", "hairColor", "glasses").containsExactly(null, "BLACK", null);
     }
 }

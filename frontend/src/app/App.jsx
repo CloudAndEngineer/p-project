@@ -5,6 +5,7 @@ import { ToastProvider } from '../shared/ui/Toast.jsx'
 import { MockMailbox } from './MockMailbox.jsx'
 import { AppRoutes } from './routes.jsx'
 import { EventTracking } from './EventTracking.jsx'
+import { FakeProviderBadge } from './FakeProviderBadge.jsx'
 import { PersonModelWatcher } from './PersonModelWatcher.jsx'
 
 const queryClient = new QueryClient({
@@ -22,6 +23,7 @@ export default function App() {
           <PersonModelWatcher />
           <AppRoutes />
           {isMockApi && <MockMailbox />}
+          {import.meta.env.DEV && !isMockApi && <FakeProviderBadge />}
         </ToastProvider>
       </BrowserRouter>
     </QueryClientProvider>

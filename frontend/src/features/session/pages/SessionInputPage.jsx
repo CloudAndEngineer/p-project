@@ -7,6 +7,7 @@ import { useMyAvatar } from '../../../shared/api/useMyAvatar.js'
 import { useScreenView } from '../../../shared/api/useScreen.js'
 import { lookFromAvatar } from '../../../shared/renderer/look.js'
 import { styleWishStore } from '../../../shared/storage/drafts.js'
+import { usableWish } from '../model/styleWish.js'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { TopBar } from '../../../shared/ui/TopBar.jsx'
 import { sessionApi } from '../api/sessionApi.js'
@@ -66,7 +67,7 @@ export default function SessionInputPage() {
 
   // ② 시작 상태: 지난번 [적용하기]로 저장한 칩(첫 사용이면 빈 상태). recommendation.md 4-2
   const toWish = () => {
-    setWish(styleWishStore.get())
+    setWish(usableWish(styleWishStore.get()))
     setStep('wish')
   }
   // 처음 단계의 뒤로 가기: 시작한 화면으로. 코디 탭은 다시 코디 준비로 오므로 홈으로 간다.
