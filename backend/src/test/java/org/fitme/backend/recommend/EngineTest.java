@@ -311,4 +311,22 @@ class EngineTest {
             }
         }
     }
+
+    @Test
+    void 옷이_많아도_다리_길어_보이게_칩의_바지와_신발_색_이어짐을_놓치지_않는다() {
+        // 하의는 모두 베이지, 신발은 흰 운동화 11켤레 뒤에 베이지 운동화 1켤레(가장 늦게 넣음).
+        // 후보를 줄이면 한 벌 점수가 같은 흰 운동화가 먼저 남지만, 색이 이어지는 베이지 운동화도 남아야 한다
+        List<Map<String, Object>> closet = new ArrayList<>();
+        for (int i = 0; i < 40; i++) closet.add(garment(i % 2 == 0 ? "TEE" : "LONGTEE", "흰색"));
+        for (int i = 0; i < 20; i++) closet.add(garment("SLACKS", "베이지"));
+        for (int i = 0; i < 5; i++) closet.add(garment("COAT", "검정"));
+        for (int i = 0; i < 11; i++) closet.add(garment("SNEAKERS", "흰색"));
+        Map<String, Object> beige = garment("SNEAKERS", "베이지");
+        closet.add(beige);
+        Map<String, Object> r = Engine.recommend("DAILY", LocalDate.of(2026, 12, 14), List.of(Map.of("part", "LEGS", "direction", "LONGER")),
+                closet, winter(), List.of(), null);
+        Map<String, Object> best = fits(r).get(0);
+        assertThat(((List<Map<String, Object>>) best.get("items")).stream().map(g -> g.get("garmentId"))).contains(beige.get("garmentId"));
+        assertThat(best.get("why").toString()).contains("바지와 신발 색을 이어서");
+    }
 }

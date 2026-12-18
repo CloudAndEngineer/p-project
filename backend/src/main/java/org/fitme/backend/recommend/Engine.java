@@ -209,9 +209,7 @@ public final class Engine {
                 if ("HIGH".equals(attr(f.bottom, "rise"))) plus.add("허리선이 높은 하의");
                 if ("LOW".equals(attr(f.bottom, "rise"))) minus++;
                 Map<String, Object> lower = f.bottom != null ? f.bottom : f.onepiece;
-                if (lower != null && f.shoes != null
-                        && (Objects.equals(s(lower, "colorName"), s(f.shoes, "colorName")) || (isDark(lower) && isDark(f.shoes))))
-                    plus.add("바지와 신발 색을 이어서");
+                if (lower != null && f.shoes != null && colorContinues(lower, f.shoes)) plus.add("바지와 신발 색을 이어서");
             }
             case "WAIST:COVER_BELLY", "BUILD:SLIMMER" -> {
                 if (top != null && isDark(top)) plus.add("어두운 색 상의");
@@ -355,6 +353,29 @@ public final class Engine {
         return keep;
     }
 
+    /** 하의(또는 원피스)와 신발 색이 이어지는가: 같은 색이거나 둘 다 어두운 색(LEGS:LONGER) */
+    static boolean colorContinues(Map<String, Object> lower, Map<String, Object> shoes) {
+        return Objects.equals(s(lower, "colorName"), s(shoes, "colorName")) || (isDark(lower) && isDark(shoes));
+    }
+
+    /**
+     * partners 각각에 대해 kept 안에 색이 이어지는 짝이 없으면, full에서 짝이 되는 옷 중 한 벌 점수가 가장 높은 것을 더한다.
+     * keptIsShoes: kept가 신발이면 true(partners는 하의 · 원피스), 하의 · 원피스면 false
+     */
+    static List<Map<String, Object>> addPartners(List<Map<String, Object>> kept, List<Map<String, Object>> full,
+            List<Map<String, Object>> partners, boolean keptIsShoes, Ctx ctx, Situation sit, String slot, double avg) {
+        if (kept.size() == full.size()) return kept;
+        List<Map<String, Object>> out = new ArrayList<>(kept);
+        for (Map<String, Object> p : partners) {
+            java.util.function.Predicate<Map<String, Object>> match = g -> keptIsShoes ? colorContinues(p, g) : colorContinues(g, p);
+            if (out.stream().anyMatch(match)) continue;
+            full.stream().filter(match)
+                    .min(Comparator.comparingDouble((Map<String, Object> g) -> -itemScore(ctx, sit, slot, g, avg)).thenComparingLong(Engine::id))
+                    .ifPresent(out::add);
+        }
+        return out;
+    }
+
     /** 서로 2자리 이상 다른 것만 3개(5-4). 1~2개면 있는 만큼. scored는 점수 순 */
     static List<Scored> pickThree(List<Scored> scored, Long without) {
         List<Scored> chosen = new ArrayList<>();
@@ -426,6 +447,15 @@ public final class Engine {
             List<Map<String, Object>> t = prune(tops, ctx, sit, "TOP", avg), b = prune(bottoms, ctx, sit, "BOTTOM", avg),
                     o = prune(onepieces, ctx, sit, "ONEPIECE", avg), ou = prune(outerList, ctx, sit, "OUTER", avg),
                     sh = prune(shoes, ctx, sit, "SHOES", avg);
+            if (ctx.chips().contains("LEGS:LONGER")) {
+                // "바지와 신발 색 이어서"(+3)는 두 옷의 짝이라 한 벌 점수로는 고를 수 없다. 남긴 하의 · 원피스마다 색이 이어지는 신발을,
+                // 남긴 신발마다 색이 이어지는 하의 · 원피스를 하나씩 더 남겨 이 점수를 놓치지 않는다
+                List<Map<String, Object>> keptLower = new ArrayList<>(b), keptShoes = sh;
+                keptLower.addAll(o);
+                sh = addPartners(sh, shoes, keptLower, true, ctx, sit, "SHOES", avg);
+                b = addPartners(b, bottoms, keptShoes, false, ctx, sit, "BOTTOM", avg);
+                o = addPartners(o, onepieces, keptShoes, false, ctx, sit, "ONEPIECE", avg);
+            }
             // 한 벌을 빼면 조합 수가 기준 아래로 내려가 후보를 줄이지 않게 되는 자리도 다시 계산한다
             long tb = (long) tops.size() * bottoms.size() + onepieces.size(), us = (long) outerOptions.size() * shoes.size();
             if (((long) (tops.size() - 1) * bottoms.size() + onepieces.size()) * us <= MAX_COMBOS) tops.forEach(g -> rerunIds.add(id(g)));
