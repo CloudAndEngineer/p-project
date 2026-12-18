@@ -75,14 +75,21 @@ function KpiCard({ k }) {
 }
 
 // 관리자 A-1(PRD v5 7-7 · F-14 · 11-3 · 11-4 · 11-5): 기간 → 제품 KPI 숫자 → 퍼널 표 → 마지막으로 본 화면 Top 5.
-// /admin에 들어오면 이미 로그인한 계정과 관계없이 관리자 로그인(AdminLogin)부터 보이고, 이 화면에서 운영자로 로그인해야 집계를 연다.
-// 새로고침하거나 다시 들어오면 다시 로그인한다. 차트 라이브러리 없이 표 + CSS 가로 막대. 하단 탭 없음. 품질 KPI는 넣지 않는다(11-5).
+// 이미 운영자 계정으로 로그인해 있으면 관리자 로그인 없이 바로 집계를 연다(2026-12-18 변경, 하단 탭 [관리자 기능]으로 들어올 때).
+// 로그인하지 않았거나 일반 계정이면 관리자 로그인(AdminLogin)을 보이고, 거기서 운영자로 로그인하면 집계가 열린다. 차트 라이브러리 없이 표 + CSS 가로 막대. 하단 탭 없음. 품질 KPI는 넣지 않는다(11-5).
 // KPI는 MVP 5개만 카드로 펼치고, 나머지는 "다음 단계"로 접는다(11-4). 정의는 휴대폰에서도 보이게 글자로 쓴다.
 export default function AdminPage() {
-  const { data: me } = useMe()
-  const [signedIn, setSignedIn] = useState(false)
-  // 이 화면에서 로그인했어도, 그 뒤 다른 곳에서 로그아웃 · 계정 변경이 있으면 다시 로그인 화면으로
-  if (!signedIn || me?.role !== 'ADMIN') return <AdminLogin onSignedIn={() => setSignedIn(true)} />
+  const { data: me, isPending } = useMe()
+  // 로그인 상태를 확인하는 동안에는 로그인 화면을 잠깐 보였다 바꾸지 않도록 기다린다
+  if (isPending) {
+    return (
+      <Screen align="center">
+        <Spinner size="large" />
+      </Screen>
+    )
+  }
+  // 운영자가 아니면(로그인 안 함 · 일반 계정 · 다른 곳에서 로그아웃) 관리자 로그인. 운영자로 로그인하면 me가 바뀌어 바로 집계로 넘어간다
+  if (me?.role !== 'ADMIN') return <AdminLogin />
   return <AdminDashboard />
 }
 
