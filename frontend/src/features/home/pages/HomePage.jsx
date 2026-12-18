@@ -56,7 +56,8 @@ function SavedRow({ item, look, onOpen }) {
   )
 }
 
-// 홈(H1, PRD v5 7-0): 위에서부터 마감된 투표 결과 카드 · 큰 버튼 하나 · 저장한 코디 최근 2개 · 옷장과 구매 고민 입구.
+// 홈(H1, PRD v5 7-0): 위에서부터 마감된 투표 결과 카드 · 큰 버튼 하나 · 저장한 코디 최근 2개 · 옷장 입구.
+// 구매 고민 기능은 없앴다(2026-12-19 제안).
 // 아바타가 없으면(만들던 값도 없으면) 1-1로 보낸다. 만들던 값이 있으면 [나중에 하기]로 나온 것이라 홈에 두고 큰 버튼이 이어 하기가 된다.
 // "처음 한 바퀴" 카드는 문서 상태가 제안이라 두지 않는다. 세션 기반 "최근 코디" 목록은 Post-MVP(부록 B)라 뺐다.
 export default function HomePage() {
@@ -74,11 +75,6 @@ export default function HomePage() {
     mutationFn: () => homeApi.createSession('RECOMMEND'),
     onSuccess: (s) => navigate(`/sessions/${s.sessionId}/input`, { state: { from: '/home' } }),
     onError: () => toast('코디 추천을 시작하지 못했어요. 다시 눌러 주세요'),
-  })
-  const startPurchase = useMutation({
-    mutationFn: () => homeApi.createSession('PURCHASE'),
-    onSuccess: (s) => navigate(`/sessions/${s.sessionId}/purchase`, { state: { from: '/home' } }),
-    onError: () => toast('구매 고민을 시작하지 못했어요. 다시 눌러 주세요'),
   })
 
   if (avatar.isSuccess && !avatar.data && drafts.ready && !drafts.avatar) return <Navigate to="/avatar/new" replace />
@@ -187,15 +183,11 @@ export default function HomePage() {
       </section>
       )}
 
-      {/* 옷장과 구매 고민 입구 */}
+      {/* 옷장 입구 */}
       <div className={styles.entries}>
         <button type="button" className={styles.entry} onClick={() => navigate('/closet')}>
           <span className={styles.entryIcon} aria-hidden="true"><TabIcon name="closet" size={22} /></span>
           <span className={styles.entryText}><b className={styles.entryLabel}>옷장</b><span className={styles.entryDesc}>가진 옷 보기 · 넣기</span></span>
-        </button>
-        <button type="button" className={styles.entry} onClick={() => startPurchase.mutate()} disabled={startPurchase.isPending} aria-busy={startPurchase.isPending}>
-          <span className={styles.entryIcon} aria-hidden="true"><TabIcon name="coordi" size={22} /></span>
-          <span className={styles.entryText}><b className={styles.entryLabel}>구매 고민</b><span className={styles.entryDesc}>살지 고민되는 옷 봐 주기</span></span>
         </button>
       </div>
     </Screen>

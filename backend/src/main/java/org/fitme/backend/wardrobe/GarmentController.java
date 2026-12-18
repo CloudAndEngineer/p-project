@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 옷장(F-04 · F-05)과 구매 후보(F-11). 사진 분석은 브라우저에서 끝나고 서버는 잘라 낸 PNG와 속성만 받는다(N-07).
- * kind=REGISTER: 옷장 등록(바로 저장) · kind=CANDIDATE: 구매 고민 후보(태깅 작업을 만든다)
+ * kind=REGISTER: 옷장 등록(바로 저장) · kind=CANDIDATE: 갖고 싶은 옷 후보, 예전 구매 고민 화면이 쓰던 등록(태깅 작업을 만든다)
  */
 @RestController
 @RequestMapping("/api/me/garments")

@@ -154,7 +154,7 @@
   color: var(--color-ink-muted);
 }
 
-/* ── 옷장 · 구매 고민 입구 ── */
+/* ── 옷장 입구 ── */
 .entries {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -175,10 +175,6 @@
   text-align: left;
   color: var(--color-ink);
   cursor: pointer;
-}
-
-.entry:disabled {
-  cursor: progress;
 }
 
 .entryIcon {

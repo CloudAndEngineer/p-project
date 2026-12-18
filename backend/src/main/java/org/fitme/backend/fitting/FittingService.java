@@ -226,7 +226,7 @@ public class FittingService {
 
     /**
      * 이 코디를 지금 내 모델에 입힌 결과(또는 입히는 중인 작업). 없으면 job은 null. 크레딧을 쓰지 않는다.
-     * 화면(코디 결과 · 투표 결과 · 옷장 · 구매 고민)이 같은 코디를 다시 입히지 않고 이 사진을 보인다.
+     * 화면(코디 결과 · 투표 결과 · 옷장)이 같은 코디를 다시 입히지 않고 이 사진을 보인다.
      * 내 모델이 없으면 job은 null(화면은 예시 모델을 보인다).
      */
     public Map<String, Object> findOutfitTryOn(AuthUser me, List<Long> garmentIds) {
