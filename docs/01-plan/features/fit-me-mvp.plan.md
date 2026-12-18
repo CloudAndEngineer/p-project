@@ -225,7 +225,7 @@ PRD 부록 B와 같다. 본문(1~12장)에는 만들 것만 쓴다.
 | N-09 | 테스트 | 추천 규칙 FIXTURE 100% 통과, 백엔드 커버리지 70% 이상 | CI에서 매 PR | 제안 |
 | N-10 | 서버 응답 | 추천 API 2초 이내(요청의 95%) | 서버 로그 | 제안 |
 | N-11 | 동시 사용자 | 동시 접속 30명에서 N-02 · N-10 유지 | 부하 테스트 | 제안 |
-| N-12 | 배포 | main 머지 뒤 10분 안에 자동 배포 | GitHub Actions 기록 | 제안 |
+| N-12 | 배포 | main 머지 뒤 10분 안에 자동 배포(프론트는 Vercel이 자동, 백엔드는 아직 손으로) | Vercel 배포 기록 · 백엔드 배포 기록 | 제안 |
 | N-13 | 비용 · 라이선스 | 유료 API는 FASHN 하나(크레딧 선불), 서버 1대. 하루 횟수 제한(입혀 보기 20회 · 아바타 만들기 3회). API 키는 용도(개발 · 데모 · 운영) · 사람마다 나누고 서버 환경 변수에만 | 의존성 라이선스 목록 · 쓴 크레딧 기록 | MVP |
 | N-14 | 로그 보관 | 이벤트 로그에 이름 · 이메일 · 사진 · 글 내용 없음. 90일 뒤 원본 지우고 집계만 | 점검표 | 제안 |
 
@@ -369,7 +369,7 @@ PRD 8-1이 기준이다. 비교와 이유는 Design 2장 · `docs/design/archite
 | Weather | Open-Meteo 예보(D+0~14) + 평년값(D+15~1년, Open-Meteo 과거 자료 직전 10년 일평균) | 확정 |
 | 외부 이미지 AI | FASHN(`model-create` · `tryon-v1.6` · `tryon-max`), fitting 모듈 포트 뒤. 키가 없으면 가짜 제공자 | 쓰는 곳 확정 · 엔진 제안 |
 | Auth | 세션 쿠키(HttpOnly) + CSRF, SPA와 API 같은 도메인. 구현은 이메일 로그인 | 제안 |
-| Deployment | 프론트 Vercel · 백엔드 AWS EC2(Nginx → jar, systemd) · DB AWS RDS. 자동 배포는 아직 없음(설계 문서 2.2-3) | 구현 (PR #60) |
+| Deployment | 프론트 Vercel(자동 배포) · 백엔드 AWS EC2(Nginx → jar, systemd, 손으로 배포) · DB AWS RDS. Vercel → 백엔드 HTTPS는 Cloudflare로(설계 문서 2.2-3) | 구현 (PR #60 · #84) |
 | 이벤트 로그 | 같은 PostgreSQL(`event_log`), 외부 분석 도구로 안 보냄 | 확정 |
 | Testing | JUnit · Testcontainers, Vitest, Playwright, 날씨 · 추천 FIXTURE | 제안 |
 

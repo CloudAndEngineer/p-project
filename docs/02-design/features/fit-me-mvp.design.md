@@ -107,12 +107,12 @@ PRD 8-1을 따르고, 구현에서 정해진 버전을 적었다.
 | 이미지 저장 | 지금(배포 포함): 서버 로컬 디스크(`FITME_STORAGE_DIR`, 배포 EC2는 `/opt/fitme/data/images`), 권한 확인 뒤 `/api/images/{owner}/{file}`로 내려 준다. EC2 t3는 인스턴스 스토어(임시 디스크)를 쓸 수 없어 루트 볼륨이 자동으로 EBS이므로 서버를 껐다 켜도 이미지가 남는다. **S3 호환 버킷은 쓰지 않는다**(EC2 루트 볼륨(EBS) 용량으로 충분하고, S3 권한 관리 부담을 덜기 위해) | 확정 | 저장하는 이미지는 잘라 낸 옷 PNG, 상품 사진, 내 모델 1장, 입혀 본 사진(PRD 8-1). 만료 주소가 아닌 것은 구현과 다름(N-04, 이슈로 고침) |
 | 비동기 작업 | **DB 작업 표(`ai_job`) + 화면 폴링(1.5초)** | 확정 (구현) | 큐 서버 없이 재시도 · 상태 조회. 가상 피팅은 스케줄러 없이 화면이 물어볼 때 제공자에게 확인한다(2.3-4) |
 | 날씨 | **Open-Meteo** 예보(D+0~14, 강수 확률 · 강수량 · 적설) + 평년값(D+15~1년) | 확정 | ADR-001(예보 · 평년 경계 하나). 평년값은 Open-Meteo 과거 자료 직전 10년 일 최고 · 최저의 같은 날짜 평균(PRD 9장). 지역을 처음 쓸 때 한 번 받아 `climate_normal`에 둔다 |
-| 인증 | **이메일 · 비밀번호 + 메일 인증**, 세션 쿠키(HttpOnly · SameSite=Lax, 14일) + CSRF 쿠키 | 확정 (구현) · 방식은 PRD 제안 | SPA와 API를 같은 도메인으로 두면 쿠키 세션이 JWT보다 단순하다. 소셜 로그인은 없다(V2, 카카오 로그인은 PRD 부록 B) |
+| 인증 | **이메일 · 비밀번호 + 메일 인증**, 세션 쿠키(HttpOnly · SameSite=Lax, 14일) + CSRF 쿠키. 배포에서는 둘 다 `Secure`(`FITME_COOKIE_SECURE=true`, PR #84) | 확정 (구현) · 방식은 PRD 제안 | SPA와 API를 같은 도메인으로 두면 쿠키 세션이 JWT보다 단순하다. 소셜 로그인은 없다(V2, 카카오 로그인은 PRD 부록 B) |
 | 메일 발송 | **Gmail SMTP**(`smtp.gmail.com:587`, STARTTLS). 발송 전용 Gmail 계정 + 앱 비밀번호, 보내는 주소(`FITME_MAIL_FROM`)는 그 계정 주소. 지금은 팀원 학교 Google Workspace 계정을 임시로 쓰고, 출시 전에 발송 전용 계정으로 바꾼다. 메일은 HTML(버튼)과 글자 버전을 함께 보내고(`MailTemplates`), 링크는 `FITME_FRONTEND_URL` 끝의 `/`를 잘라 만든다. 가입 · 재설정 요청 안에서 바로 보내고, 연결 · 읽기 · 쓰기 대기는 5초로 끊는다. 실패해도 요청은 성공으로 두고 [다시 보내기]로 복구한다 | [제안] (PRD F-21 · N-15) | 소규모 프로젝트라 무료 Gmail 발송 한도(하루 약 500명)로 충분하고 설정이 가장 쉽다. 팀원 개인 계정은 쓰지 않는다(키 노출 · 인수인계). 도메인을 갖게 되거나 한도를 넘으면 AWS SES 등으로 바꾼다. EC2는 25번 포트를 막으므로 587을 쓴다 |
 | LLM | **없음** | 확정 (MVP) | PRD 5장 원칙. 상황은 칩 6개, 보완은 칩만 |
 | 외부 이미지 AI | **FASHN API**(`model-create` · `tryon-v1.6` · `tryon-max`), 크레딧 선불. `fitting` 모듈의 `FittingProvider` 포트 뒤, 키가 없으면 가짜 제공자 | 쓰는 곳 확정 · 엔진 제안 | 실사 내 모델 · 입혀 보기(PRD 5-1)에만 쓴다 |
 | 테스트 | 백엔드: JUnit 5, Spring Boot Test, **Testcontainers**(PostgreSQL), Spring Modulith 테스트. 프론트: Vitest + React Testing Library(계획). E2E · 성능: **Playwright**(계획) | 제안 | 외부 API 없이 FIXTURE · 가짜 제공자로 전체 흐름을 돌린다 |
-| 배포 | 프론트 **Vercel**(`frontend/vercel.json`: `/api/*` → EC2, 그 밖은 `index.html`) · 백엔드 **AWS EC2 1대**(Nginx → Spring Boot jar, systemd `fitme`) · DB **AWS RDS PostgreSQL**(`sslmode=require`). 백엔드는 jar를 만들어 `scp`로 올리고 `systemctl restart fitme` | 구현 (PR #60 · #63) | 브라우저는 Vercel 주소 하나만 보므로 CORS 없이 세션 쿠키 · CSRF가 동작한다. 자동 배포(N-12)와 Vercel → EC2 구간 HTTPS는 아직 없다(12.2) |
+| 배포 | 프론트 **Vercel**(`frontend/vercel.json`: `/api/*` → `https://fitme-backend.shop`(Cloudflare → EC2), 그 밖은 `index.html`) · 백엔드 **AWS EC2 1대**(Nginx → Spring Boot jar, systemd `fitme`) · DB **AWS RDS PostgreSQL**(`sslmode=require`). 프론트는 Vercel이 GitHub와 연결돼 자동 배포(PR마다 미리보기). 백엔드는 jar를 만들어 `scp`로 올리고 `systemctl restart fitme`. Vercel → 백엔드 구간은 Cloudflare(`fitme-backend.shop`, Full strict)를 거치는 HTTPS(2.2-3) | 구현 (PR #60 · #63 · #84) | 브라우저는 Vercel 주소 하나만 보므로 CORS 없이 세션 쿠키 · CSRF가 동작한다. AWS 공용 계정이라 Route 53 · ACM을 쓸 수 없어 도메인 · 인증서는 Cloudflare로 한다. 백엔드 자동 배포(N-12)는 아직 없다(12.2) |
 
 #### 2.1-2. 외부 이미지 AI: FASHN (PRD 5-1)
 
@@ -253,18 +253,18 @@ flowchart TB
 | `fitting` | 설명문·동의 참조 기반 내 모델 생성 · 지우기, 입혀 보기, 작업 조회, 하루 횟수, `FittingProvider` 포트(가짜 · FASHN) | F-18, F-19, N-13 |
 | `common` · `config` | 오류 응답, KST 시간, 보안 설정, 시드 | 전체 |
 
-#### 2.2-3. 배포 구성도 (구현, PR #60 · #63)
+#### 2.2-3. 배포 구성도 (구현, PR #60 · #63 · #84)
 
 ```mermaid
 flowchart LR
     U[사용자 브라우저] -->|HTTPS| VC
 
     subgraph Vercel[Vercel]
-        VC[React 빌드 정적 파일<br/>Root Directory: frontend<br/>/api/* → EC2 rewrite<br/>그 밖의 주소 → index.html]
+        VC[React 빌드 정적 파일<br/>Root Directory: frontend<br/>/api/* → fitme-backend.shop rewrite<br/>그 밖의 주소 → index.html]
     end
 
     subgraph EC2[AWS EC2 1대 · 탄력적 IP]
-        NGINX[Nginx :80<br/>location /api/ → 127.0.0.1:8080<br/>client_max_body_size 40m]
+        NGINX[Nginx :443<br/>location /api/ → 127.0.0.1:8080<br/>client_max_body_size 40m]
         APP[Spring Boot jar<br/>systemd 서비스 fitme<br/>/etc/fitme/fitme.env 또는 실행 폴더 .env]
         DISK[(이미지 로컬 디스크<br/>/opt/fitme/data/images)]
     end
@@ -277,7 +277,8 @@ flowchart LR
         MAIL[Gmail SMTP<br/>587 STARTTLS · 대기 5초]
     end
 
-    VC -->|/api · HTTP, HTTPS는 후속| NGINX
+    VC -->|/api · HTTPS| CF[Cloudflare 프록시<br/>fitme-backend.shop<br/>SSL Full strict]
+    CF -->|HTTPS :443 · Origin Certificate| NGINX
     NGINX --> APP
     APP --> DISK
     APP -->|SSL| RDS
@@ -290,14 +291,33 @@ flowchart LR
 
 - 브라우저는 Vercel 주소 하나만 본다. `/api`도 Vercel이 EC2로 넘기므로 CORS가 없고, 세션 쿠키(`SameSite=Lax`) · CSRF 쿠키 · `/api/images` 사진이 코드 수정 없이 동작한다. 앱은 `forward-headers-strategy: framework`로 프록시 뒤의 원래 주소를 쓴다.
 - 브라우저가 EC2를 직접 부르는 방식(`VITE_API_BASE_URL`)은 CORS, `SameSite=None; Secure` 쿠키, 백엔드 HTTPS가 모두 필요해서 택하지 않았다(PR #60).
-- `vercel.json`의 rewrite는 `/api/`, `/__fitme/`(개발 서버 전용), `/assets/`를 빼고 모두 `index.html`로 보내 새로고침 · 주소 직접 접속 때 404가 나지 않게 한다. 목적지는 EC2 탄력적 IP다.
+- `vercel.json`의 rewrite는 `/api/`, `/__fitme/`(개발 서버 전용), `/assets/`를 빼고 모두 `index.html`로 보내 새로고침 · 주소 직접 접속 때 404가 나지 않게 한다. 목적지는 `https://fitme-backend.shop`(Cloudflare → EC2)이다.
 - Nginx 기본 업로드 크기(1MB)로는 사진 업로드가 413으로 막혀 `client_max_body_size 40m`으로 둔다.
 - 배포 jar에는 `spring-boot-docker-compose`가 없으므로 DB 접속은 `SPRING_DATASOURCE_*`로 준다. 앱은 `backend/.env`와 jar를 실행한 폴더(systemd `WorkingDirectory`)의 `.env`를 읽고, OS 환경 변수가 우선한다.
-- 운영 값: `FITME_SEED_DEMO=false`, `FITME_STORAGE_DIR=/opt/fitme/data/images`(절대 경로), `FITME_FRONTEND_URL=https://<Vercel 주소>`(메일 링크).
+- 운영 값: `FITME_COOKIE_SECURE=true`(아래), `FITME_SEED_DEMO=false`, `FITME_STORAGE_DIR=/opt/fitme/data/images`(절대 경로), `FITME_FRONTEND_URL=https://<Vercel 주소>`(메일 링크).
 - 정적 에셋(예시 모델 사진 · 견본 옷 아틀라스)은 프런트 빌드에 포함한다.
 - 로컬 개발은 그대로: 백엔드는 `./mvnw spring-boot:run`(PostgreSQL 자동 기동), 프론트는 Vite 개발 서버가 `/api`를 백엔드로 넘긴다. 백엔드 없이 볼 때는 `VITE_API_MOCK`.
 - 비밀 값(DB 비밀번호, `FASHN_API_KEY`, 메일, 운영자 계정)은 서버 환경 변수나 Git에 넣지 않는 `.env`에만 둔다(7장).
-- 아직 없는 것(12.2): main 머지 뒤 10분 안에 자동 배포(N-12, 제안), 도메인 · HTTPS(certbot)로 Vercel → EC2 구간 암호화. 이미지는 EC2 로컬 디스크(루트 볼륨 EBS)에 두고 S3는 쓰지 않는다.
+- 프론트는 Vercel이 GitHub 저장소와 연결돼 PR마다 미리보기 주소를 만들고, main에 머지되면 운영에 배포한다. 백엔드는 손으로 올린다.
+- 아직 없는 것(12.2): 백엔드 자동 배포(N-12, 제안). 이미지는 EC2 로컬 디스크(루트 볼륨 EBS)에 두고 S3는 쓰지 않는다.
+
+**Vercel → 백엔드 구간 HTTPS (구현, PR #84)**
+
+예전에는 `vercel.json` 목적지가 EC2 IP(`http://`)라 로그인 쿠키와 요청 내용이 암호화되지 않고 오갔다. AWS 공용 계정에서는 Route 53 · ACM을 쓸 수 없어, 외부 도메인 `fitme-backend.shop`을 Cloudflare에 올려 HTTPS로 잇는다.
+
+```
+브라우저 ─HTTPS→ Vercel ─HTTPS→ Cloudflare(fitme-backend.shop) ─HTTPS(Full strict)→ EC2 Nginx :443 → Spring 127.0.0.1:8080
+```
+
+- Vercel → Cloudflare는 Cloudflare 인증서, Cloudflare → EC2는 SSL 모드 **Full (strict)**: Nginx 443에 설치한 Cloudflare Origin Certificate를 Cloudflare가 검사한다. Nginx → Spring은 같은 서버 안이라 HTTP.
+- 세션 쿠키(`JSESSIONID`)와 CSRF 쿠키(`XSRF-TOKEN`)는 `FITME_COOKIE_SECURE=true`면 `Secure`가 붙는다(기본 `false`: 로컬 http 개발에서 켜면 로그인이 유지되지 않는다).
+- 서버를 다시 설정할 때의 순서(배포 담당):
+  1. Cloudflare DNS: `fitme-backend.shop` A 레코드 → EC2 탄력적 IP, 프록시(주황 구름) 켜기
+  2. SSL/TLS 모드 Full (strict), Nginx 443에 Cloudflare Origin Certificate 설치. 기존 `/api` 설정(`client_max_body_size 40m`, `proxy_read_timeout 200s`)은 그대로
+  3. 보안 그룹: 8080은 외부에 열지 않는다. 443은 가능하면 Cloudflare IP 대역만 허용
+  4. 확인: `curl -i https://fitme-backend.shop/api/me`가 401
+  5. `vercel.json` 목적지는 `https://fitme-backend.shop/api/:path*`다. 4가 안 되는 상태에서 프론트를 배포하면 `/api` 요청이 모두 실패한다
+  6. `/etc/fitme/fitme.env`에 `FITME_COOKIE_SECURE=true` → `sudo systemctl restart fitme`(브라우저 → Vercel은 이미 HTTPS라 순서와 상관없음). 로그인 뒤 개발자 도구에서 두 쿠키의 `Secure` 표시를 확인
 
 ### 2.3 모듈 간 통신 방법
 
@@ -1323,7 +1343,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 - [ ] **비용 막기**: 가상 피팅은 로그인 필수, 입혀 보기 하루 20회(`FITTING_DAILY_LIMIT`) · 아바타 만들기 하루 3회(`FITTING_MODEL_DAILY_LIMIT`), 제공자에게 묻는 간격 1.5초, 작업 시간 제한 180초.
 - [ ] **방문자 입력**: 투표 선택 · 이유 칩을 서버 목록과 대조, 한마디 80자 · 3번(N-07). 요청 수 제한은 계획.
 - [ ] **이벤트 로그**: 이름 · 이메일 · 사진 · 글 내용을 넣지 않는다. 90일 뒤 지운다(N-14).
-- [ ] **HTTPS**: 브라우저 → Vercel은 HTTPS. Vercel → EC2(Nginx)는 아직 HTTP라 암호화되지 않는다. 도메인을 붙이고 Nginx에서 TLS를 종료(certbot)한 뒤 `vercel.json` 목적지를 `https://`로 바꾼다(12.2).
+- [x] **HTTPS**: 브라우저 → Vercel → Cloudflare(`fitme-backend.shop`) → EC2 Nginx 모든 구간이 HTTPS다(SSL Full strict). 운영 쿠키에는 `Secure`가 붙는다(PR #84, 설정 순서는 2.2-3).
 
 ---
 
@@ -1560,7 +1580,7 @@ p-project/
 | 입혀 본 사진 보관 | 9장 보관 제안 | 저장소 · `ai_job.result_key` | 계정 · 내 모델을 지울 때 함께 지운다. 기간 보관은 정하지 않음 |
 | 여러 옷 입히기(이어 입히기) | 7-4 제안 | `POST /api/fitting/try-ons` `personImage` | 앞 결과를 다음 사람 이미지로. 내 결과만 받게 좁힌다 |
 | 저장소 | 8-1 확정 | `ImageStore` | EC2 로컬 디스크(루트 볼륨 EBS). S3 호환 버킷은 쓰지 않음 |
-| 인증 · 배포 | 8-1 제안 · 배포 구현 | 2.2-3 | 세션 쿠키 + CSRF. 배포는 Vercel + EC2(Nginx · jar) + RDS |
+| 인증 · 배포 | 8-1 제안 · 배포 구현 | 2.2-3 | 세션 쿠키 + CSRF(배포는 `Secure`). 배포는 Vercel + EC2(Nginx · jar) + RDS, Vercel → 백엔드는 Cloudflare HTTPS(PR #84 구현) |
 | 추천 가중치 | 5장 제안 | `recommend` | 날씨 25 · 상황 25 · 색 17 · 몸 보완 20 (87점) |
 | 옷 속성 분류 모델 | 5장 확인 필요 | 태깅 작업 | 지금은 픽셀 규칙 + "확인 필요" |
 | 구매 고민 | 부록 B [제안] 없앰(2026-12-19) | — | 화면 · 세션 · 비교를 지웠다. DB 칸(`purpose`, `candidate_garment_id`)은 예전 기록 때문에 남긴다 |
@@ -1581,5 +1601,4 @@ p-project/
 | 10 | ERD 코드 값 `OUTFIT` · `H1 H3 MIDNIGHT CUSTOM` · `NONE` | `RECOMMEND` · `AT MANUAL` · `NEITHER` |
 | 11 | 지역 목록 API(2-1) | 보안 설정에만 `/api/regions`가 열려 있고 컨트롤러가 없다(화면 상수 사용) |
 | 12 | V1의 `[구현 추가]` 컬럼(3.2) | ERD에 없다. ERD에 올릴지, 지울지 정한다 |
-| 13 | main 머지 뒤 10분 안에 자동 배포(N-12) | 백엔드는 손으로 jar를 올리고 서비스를 다시 시작한다. GitHub Actions 작업이 없다 |
-| 14 | 모든 구간 HTTPS(7장) | Vercel → EC2 구간이 HTTP다(도메인 · certbot은 후속, PR #60) |
+| 13 | main 머지 뒤 10분 안에 자동 배포(N-12) | 프론트는 Vercel이 자동으로 배포한다. 백엔드는 손으로 jar를 올리고 서비스를 다시 시작한다 |

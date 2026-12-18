@@ -31,9 +31,9 @@
 | 비동기 작업 | DB 작업 표(`ai_job`) + 같은 프로세스 스케줄러 + 폴링. 종류는 `TAGGING` · `PERSON_MODEL` · `TRY_ON`(`V3__fitting.sql`). 하루 횟수는 `ai_job`의 사용자 · 생성 시각으로 센다 | 제안 · 백엔드 초안(PR #42) | 내 모델 만들기(15~45초) · 입혀 보기(1분 안팎)는 FASHN에 작업을 등록하고 결과를 폴링한다(PRD 5장 표). 요청을 묶어 두지 않는다 |
 | 이미지 저장소 | EC2 로컬 디스크(`FITME_STORAGE_DIR`, 루트 볼륨 EBS)에 비공개로 두고 권한 확인 뒤 내려 준다. t3 인스턴스는 인스턴스 스토어(임시 디스크)를 쓸 수 없어 루트 볼륨이 자동으로 EBS에 연결된다. 그래서 서버를 껐다 켜도 이미지가 남는다. 저장하는 것은 잘라 낸 옷 PNG, 내 모델 1장(만든 모델), 입혀 본 사진(PRD 8-1). 분석용 원본 사진은 저장하지 않는다. FASHN 결과 주소는 3일 뒤 지워져 우리 저장소로 복사한다. 만료 주소 · 다운로드 차단은 Post-MVP(이슈 65), 접근은 서버 API로만 | 확정 팀 결정 (D-09, PRD 8-1). 이전 제안: S3 API 객체 저장소, 비공개 버킷 + 만료 주소 | EC2 루트 볼륨(EBS) 용량으로 충분하고, S3 권한 관리 부담을 덜기 위해 S3를 쓰지 않는다. 저장소는 `ImageStore` 뒤에 있어 나중에 바꿀 수 있다 |
 | 공유 식별자 | 세션 ID와 따로 `share_token`. MVP에는 공유 중단(링크 끄기)이 없고 [지금 마감]만 있다(PRD 부록 B Post-MVP). 공유 중단을 넣게 되면 NULL로 지우고 다시 공유할 때 새로 발급한다 | 제안 | 소유자 API 경로 값이 노출되지 않는다(NFR-03, NFR-06, PRD v5 N-03) |
-| 로그인 상태 유지 | Spring Security 세션 쿠키(HttpOnly) + CSRF 토큰(`XSRF-TOKEN` 쿠키 → `X-XSRF-TOKEN` 헤더) | 제안 (D-06) | SPA와 API를 같은 도메인으로 배포하면 JWT보다 단순하고 탈취 위험이 작다 |
+| 로그인 상태 유지 | Spring Security 세션 쿠키(HttpOnly) + CSRF 토큰(`XSRF-TOKEN` 쿠키 → `X-XSRF-TOKEN` 헤더). 배포에서는 두 쿠키에 `Secure`(PR #84) | 제안 (D-06) | SPA와 API를 같은 도메인으로 배포하면 JWT보다 단순하고 탈취 위험이 작다 |
 | 사용 분석 · 관리자 화면 | 화면 열기와 핵심 동작을 **`event_log` 테이블**(같은 PostgreSQL)에 쌓고, 서버가 집계해(파일럿 규모는 기간 안 이벤트를 불러와 서버에서 세고, 사용자가 늘면 SQL 집계, PRD 11-5 제안) **관리자 화면 한 장**(`/admin`, 운영자 역할만)에 KPI · 퍼널 · 화면별 이탈을 보여 준다. 로그인 전 방문은 브라우저 무작위 키로 묶는다 | 확정 (PRD v5 F-13 · F-14) · 테이블 모양 제안 | 교수님 KPI 피드백: 기계로 센 숫자를 관리자 화면에서 보고 서비스를 고친다. 서버를 늘리지 않고 이용 기록을 외부로 보내지 않는다 |
-| 배포 | 프론트 Vercel(`/api/*`는 EC2로 넘김) · 백엔드 AWS EC2 1대(Nginx → Spring Boot jar, systemd) · DB AWS RDS PostgreSQL. 이미지는 EC2 로컬 디스크 | 구현 (PR #60 · #63). | 브라우저는 Vercel 주소 하나만 보므로 CORS · 쿠키 문제가 없다. 자동 배포 · Vercel → EC2 HTTPS는 아직 없다(설계 문서 2.2-3 · 12.2) |
+| 배포 | 프론트 Vercel(`/api/*`는 백엔드로 넘김, GitHub 연결로 자동 배포) · 백엔드 AWS EC2 1대(Nginx → Spring Boot jar, systemd, 손으로 배포) · DB AWS RDS PostgreSQL. 이미지는 EC2 로컬 디스크. Vercel → 백엔드는 Cloudflare(`fitme-backend.shop`, SSL Full strict)를 거치는 HTTPS | 구현 (PR #60 · #63 · #84) | 브라우저는 Vercel 주소 하나만 보므로 CORS · 쿠키 문제가 없다. AWS 공용 계정이라 Route 53 · ACM을 쓸 수 없어 도메인 · 인증서는 Cloudflare로 한다. 백엔드 자동 배포는 아직 없다(설계 문서 2.2-3 · 12.2) |
 
 ### 1-1. 3D · VTON 구현 검토 시 확인할 점
 
