@@ -44,7 +44,7 @@ export default function LandingPage() {
     <Screen gap={22}>
       <div className={styles.top}>
         <Logo size={28} />
-        {/* 관리자 기능: /admin(관리자 로그인 → A-1)으로 가는 바로 가기(2026-12-18 제안). 로그인 뒤에는 하단 탭에 같은 탭이 있다 */}
+        {/* 관리자 기능: /admin(관리자 로그인 → A-1)으로 가는 바로 가기(2026-12-18 확정, PRD 7-0). 로그인 뒤에는 하단 탭에 같은 탭이 있다 */}
         <div className={styles.topActions}>
           <button type="button" className={styles.admin} onClick={() => navigate('/admin')}>
             관리자 기능
