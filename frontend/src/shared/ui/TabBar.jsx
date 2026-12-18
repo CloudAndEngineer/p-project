@@ -1,7 +1,8 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useMe } from '../api/useMe.js'
 import styles from './TabBar.module.css'
 
-// 로그인 뒤 화면의 하단 탭(홈 · 코디 · 옷장 · 내 아바타 · 관리자 기능). 지금 화면이 속한 탭을 주소로 정한다(홈 카드로 들어와도, 주소를 직접 쳐도, 새로고침해도 같다).
+// 로그인 뒤 화면의 하단 탭(홈 · 코디 · 옷장 · 내 아바타, 운영자 계정이면 관리자 기능까지 5칸). 지금 화면이 속한 탭을 주소로 정한다(홈 카드로 들어와도, 주소를 직접 쳐도, 새로고침해도 같다).
 //  - 코디: 코디 탭 · 추천 단계 · 결과 · 내 투표 상세   - 옷장: 옷장 · 옷 등록 · 구매 후보 비교
 //  - 내 아바타: 아바타 보기 · 수정                       - 친구가 여는 투표 링크(/s/…)와 로그인 · 온보딩에는 두지 않는다.
 const ICON = {
@@ -65,8 +66,8 @@ const TABS = [
   { to: '/coordi', label: '코디', icon: 'coordi' },
   { to: '/closet', label: '옷장', icon: 'closet' },
   { to: '/avatar', label: '내 아바타', icon: 'avatar' },
-  // 관리자 화면 바로 가기. /admin은 지금 계정과 관계없이 관리자 로그인부터 보인다(일반 사용자도 탭은 보이지만 집계는 못 연다)
-  { to: '/admin', label: '관리자 기능', icon: 'admin' },
+  // 관리자 화면 바로 가기. 운영자(role ADMIN)로 로그인했을 때만 보인다(2026-12-18 변경, PRD 7-0). 일반 사용자는 4칸
+  { to: '/admin', label: '관리자 기능', icon: 'admin', adminOnly: true },
 ]
 
 // 탭과 같은 선 아이콘(홈 카드 · 옷 등록 카드에서 재사용). name: home · closet · coordi · avatar · camera · gallery · bolt
@@ -91,10 +92,12 @@ function tabOf(pathname) {
 export function TabBar() {
   const { pathname } = useLocation()
   const active = tabOf(pathname)
+  const { data: me } = useMe()
+  const tabs = TABS.filter((t) => !t.adminOnly || me?.role === 'ADMIN')
   return (
     <nav className={styles.bar} aria-label="주요 메뉴">
       <div className={styles.inner}>
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <Link key={t.to} to={t.to} aria-current={active === t.to ? 'page' : undefined} className={`${styles.tab} ${active === t.to ? styles.on : ''}`}>
             <TabIcon name={t.icon} selected={active === t.to} className={styles.navIcon} />
             <span className={styles.label}>{t.label}</span>

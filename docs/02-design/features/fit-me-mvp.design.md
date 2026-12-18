@@ -1189,7 +1189,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 | 투표 만들기 · 진행 중 | 후보 2~3개 · 질문 · 마감 / 링크 복사 · 참여 수 · [지금 마감] · 마감 결과 | `/sessions/:id/poll/new`, `/sessions/:id/poll` | `POST …/polls`, `GET …/poll`, `PATCH …/polls/{pollId}` | F-10 |
 | 투표(방문자) | 로그인 없이 투표 · 한마디 · [나도 코디 추천받기] | `/s/:shareToken` | `/api/share/*` | F-10, N-03 |
 | 구매 고민 | 후보 1벌 → 함께 입을 코디 → 비슷한 옷 → 판단 | `/sessions/:id/purchase` | `POST /api/sessions`(PURCHASE), `POST …/recommendations`, `PATCH …/purchase` | F-11 |
-| A-1 | 관리자(운영자만). [확정] 지금 로그인한 계정과 관계없이 관리자 로그인(`AdminLogin`)부터 보이고, 운영자로 로그인해야 집계가 열린다. 일반 계정은 "운영자 계정이 아니에요". 하단 탭 [관리자 기능] · 첫 화면(entry) 오른쪽 위 [관리자 기능]으로 들어온다 | `/admin` | `POST /api/auth/login` → `GET /api/me`(역할 확인) → `GET /api/admin/summary` | F-14 |
+| A-1 | 관리자(운영자만). [제안] 운영자 계정으로 로그인했을 때만 하단 탭에 [관리자 기능]이 보이고, 누르면 관리자 로그인 없이 바로 집계가 열린다(`useMe().role === 'ADMIN'`). 로그인하지 않았거나 일반 계정이면 관리자 로그인(`AdminLogin`)을 보이고, 운영자로 로그인해야 집계가 열린다. 일반 계정은 "운영자 계정이 아니에요". 첫 화면(entry)의 [관리자 기능] 버튼은 두지 않는다. | `/admin` | `POST /api/auth/login` → `GET /api/me`(역할 확인) → `GET /api/admin/summary` | F-14 |
 
 F2 친구 꾸미기는 미정이라 화면 · API를 두지 않는다(PRD 7-5).
 
@@ -1215,7 +1215,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | 아바타 자리 | `src/shared/renderer/` (`FitAvatar.jsx`, `usePersonImage.js`) | 실사 내 모델 사진, 없으면 예시 모델 사진(`src/assets/avatar/sample-model.jpg` 여성 · `sample-model-male.jpg` 남성 중 고른 것, 불러오기 실패 때도). 기본 옷차림이 아니면 견본 옷 사진을 옆에 보인다. |
 | 사진 확인 · 옷 찾기 | `src/shared/vision/mediapipe.js` | MediaPipe 모델 불러오기 · 실행 |
 | 이어 하기 저장 | `src/shared/storage/` (`drafts.js`) | F-16 · F-17 기기 저장, 로그아웃 때 지움 |
-| 화면 틀 · 공용 UI | `src/shared/ui/` (`Screen`, `TabBar`, `TopBar`, `Sheet`, `Toast` …) | 하단 탭(홈 · 코디 · 옷장 · 내 아바타 · 관리자 기능 5칸, [확정]) · 단계 화면 틀 · 시트 · 토스트 |
+| 화면 틀 · 공용 UI | `src/shared/ui/` (`Screen`, `TabBar`, `TopBar`, `Sheet`, `Toast` …) | 하단 탭(홈 · 코디 · 옷장 · 내 아바타 4칸, 운영자 계정이면 관리자 기능까지 5칸. [제안], `TabBar`가 `useMe().role`로 거름) · 단계 화면 틀 · 시트 · 토스트 |
 | 기준 값 | `src/shared/model/` | 상황 6개, 옷 종류 · 색, 투표 이유 칩, 날씨 출처 |
 
 ### 5.4 Page UI Checklist

@@ -21,30 +21,6 @@
   cursor: pointer;
 }
 
-.topActions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* 관리자 기능: 로그인보다 한 단계 옅게(테두리 없음) */
-.admin {
-  min-height: 40px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  font: inherit;
-  font-size: var(--type-body);
-  font-weight: 600;
-  color: var(--color-ink-muted);
-  cursor: pointer;
-}
-
-.admin:hover {
-  color: var(--color-ink);
-}
-
 .fromVote {
   margin: 0;
   padding: 10px 14px;

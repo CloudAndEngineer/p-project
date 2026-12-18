@@ -20,9 +20,9 @@ const MESSAGES = {
   notAdmin: '운영자 계정이 아니에요. 운영자 계정으로 로그인해 주세요.',
 }
 
-// 관리자 로그인(A-1 앞). /admin에 들어오면 이미 로그인한 계정과 관계없이 항상 이 화면부터 보인다.
+// 관리자 로그인(A-1 앞). /admin에 들어왔는데 운영자 계정으로 로그인해 있지 않을 때 보인다(운영자면 바로 집계, 2026-12-18 변경).
 // 로그인하면 지금 브라우저의 로그인 계정이 이 계정으로 바뀐다. 역할이 ADMIN이 아니면 집계를 열지 않는다.
-export function AdminLogin({ onSignedIn }) {
+export function AdminLogin() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [email, setEmail] = useState('')
@@ -40,8 +40,8 @@ export function AdminLogin({ onSignedIn }) {
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
       queryClient.setQueryData(queryKeys.me, user)
       setPassword('')
-      if (user?.role === 'ADMIN') onSignedIn()
-      else setError('notAdmin')
+      // 운영자면 me가 바뀌어 AdminPage가 바로 집계를 연다
+      if (user?.role !== 'ADMIN') setError('notAdmin')
     },
     onError: (e) => {
       setPassword('')
