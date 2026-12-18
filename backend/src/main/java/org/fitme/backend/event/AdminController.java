@@ -262,10 +262,12 @@ public class AdminController {
             }
         }).count();
 
+        // 공유 참여율: 이 기간에 마감된 투표 중 방문자 투표가 1건 이상(docs/design/kpi-benchmark 3장). 아직 열려 있는 투표는 표를 받을 시간이
+        // 남아 있어 세지 않는다. 마감 시각이 지났는데 아직 OPEN인 투표(마감 작업 전)는 closes_at으로 본다
         record PollCount(long total, long voted) {}
         PollCount pc = jdbc.sql("SELECT count(*), count(*) FILTER (WHERE EXISTS (SELECT 1 FROM vote v WHERE v.poll_id = p.poll_id)) "
                         + "FROM poll p JOIN style_session s ON s.session_id = p.session_id JOIN app_user u ON u.user_id = s.owner_user_id "
-                        + "WHERE p.created_at >= ? AND p.created_at <= ? AND u.role <> 'ADMIN'")
+                        + "WHERE COALESCE(CASE WHEN p.status = 'CLOSED' THEN p.closed_at END, p.closes_at) BETWEEN ? AND ? AND u.role <> 'ADMIN'")
                 .params(OffsetDateTime.ofInstant(Instant.ofEpochMilli(start), Kst.ZONE), OffsetDateTime.ofInstant(Instant.ofEpochMilli(now), Kst.ZONE))
                 .query((rs, i) -> new PollCount(rs.getLong(1), rs.getLong(2))).single();
 
@@ -292,7 +294,7 @@ public class AdminController {
         rows.add(row("three_results", "추천 3개 충족률", "코디 세션 중 코디가 3개 나온 비율", "90% 이상", ratio(three, recos.size()), (int) three, recos.size()));
         rows.add(personRow("drop_used", "이번엔 빼기 사용 비율", "코디 결과를 본 사람 중 이번엔 빼기를 한 번 이상 쓴 비율", "30% 이하", people,
                 has(COORDI_SHOWN), has(named("outfit_item_dropped"))));
-        rows.add(row("poll_joined", "공유 참여율", "열린 투표 중 방문자 투표가 1건 이상인 비율", "50% 이상", ratio(pc.voted(), pc.total()), (int) pc.voted(), (int) pc.total()));
+        rows.add(row("poll_joined", "공유 참여율", "마감된 투표 중 방문자 투표가 1건 이상인 비율", "50% 이상", ratio(pc.voted(), pc.total()), (int) pc.voted(), (int) pc.total()));
         rows.add(personRow("saved_reopened", "저장한 코디 다시 보기 비율", "코디를 저장한 사람 중 7일 안에 저장한 코디를 연 비율", "30% 이상", people,
                 has(named("outfit_saved")), savedReopened));
         rows.add(personRow("avatar_resume", "아바타 이어 하기 비율", "이어 하기 시트에 답한 사람 중 [이어서 만들기] 뒤 입력을 마친 비율", "50% 이상", people,

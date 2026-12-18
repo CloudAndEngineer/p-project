@@ -184,11 +184,12 @@ function productKpis(db, events, visits, start, now) {
   const resultCount = (e) => Number(e.props?.count ?? e.props?.result_count ?? e.props?.results)
   const three = recos.filter((e) => resultCount(e) === 3)
 
-  // 공유 참여율: 이 기간에 연 투표 중 방문자 투표가 1건 이상(운영자가 연 투표는 뺀다)
+  // 공유 참여율: 이 기간에 마감된 투표 중 방문자 투표가 1건 이상(운영자가 연 투표는 뺀다, docs/design/kpi-benchmark 3장).
+  // 아직 열려 있는 투표는 세지 않는다. 마감 시각이 지났는데 아직 OPEN인 투표는 closesAt으로 본다
   const admins = adminEmails(db)
   const ownerOf = (p) => p.owner ?? (db.sessions ?? []).find((s) => s.sessionId === p.sessionId)?.owner
   const polls = Object.values(db.polls ?? {}).filter((p) => {
-    const t = Date.parse(p.createdAt)
+    const t = Date.parse((p.status === 'CLOSED' && p.closedAt) || p.closesAt)
     return t >= start && t <= now && !admins.has(ownerOf(p))
   })
   const votedPolls = polls.filter((p) => Object.keys(p.votes ?? {}).length > 0)
@@ -221,7 +222,7 @@ function productKpis(db, events, visits, start, now) {
     { key: 'color_yes', label: '색 확인 [맞아요] 비율', define: '색 확인에서 [맞아요]를 누른 비율', target: '70% 이상', value: ratio(yes.length, answers.length), num: yes.length, den: answers.length },
     { key: 'three_results', label: '추천 3개 충족률', define: '코디 세션 중 코디가 3개 나온 비율', target: '90% 이상', value: ratio(three.length, recos.length), num: three.length, den: recos.length },
     { key: 'drop_used', label: '이번엔 빼기 사용 비율', define: '코디 결과를 본 사람 중 이번엔 빼기를 한 번 이상 쓴 비율', target: '30% 이하', ...personRatio(people, has(coordiShown), has((e) => e.name === 'outfit_item_dropped')) },
-    { key: 'poll_joined', label: '공유 참여율', define: '열린 투표 중 방문자 투표가 1건 이상인 비율', target: '50% 이상', value: ratio(votedPolls.length, polls.length), num: votedPolls.length, den: polls.length },
+    { key: 'poll_joined', label: '공유 참여율', define: '마감된 투표 중 방문자 투표가 1건 이상인 비율', target: '50% 이상', value: ratio(votedPolls.length, polls.length), num: votedPolls.length, den: polls.length },
     { key: 'saved_reopened', label: '저장한 코디 다시 보기 비율', define: '코디를 저장한 사람 중 7일 안에 저장한 코디를 연 비율', target: '30% 이상', ...personRatio(people, has((e) => e.name === 'outfit_saved'), within7((e) => e.name === 'outfit_saved', (e) => e.name === 'saved_outfit_opened')) },
     { key: 'avatar_resume', label: '아바타 이어 하기 비율', define: '이어 하기 시트에 답한 사람 중 [이어서 만들기] 뒤 입력을 마친 비율', target: '50% 이상', ...personRatio(people, has(avatarResumeAnswered), resumedThenDone) },
     { key: 'reuse_7d', label: '7일 재사용률', define: '코디 결과를 처음 본 뒤 24시간 ~ 7일 사이에 새 코디를 받은 비율', target: '30% 이상', ...personRatio(people, has(coordiShown), reused) },

@@ -121,6 +121,34 @@ class AdminSummaryTest {
         assertThat(after.get("target")).as("목표 미정").isNull();
     }
 
+    /** 투표 하나를 연다. closedHoursAgo가 null이면 아직 열려 있다 */
+    void poll(UUID owner, Integer closedHoursAgo, int closesInHours, int votes) {
+        UUID session = UUID.randomUUID();
+        jdbc.sql("INSERT INTO style_session (session_id, owner_user_id, purpose) VALUES (?, ?, 'RECOMMEND')").params(session, owner).update();
+        OffsetDateTime now = OffsetDateTime.now();
+        long id = jdbc.sql("INSERT INTO poll (session_id, question, closes_at, status, closed_at, created_at) VALUES (?, '뭐 입을까', ?, ?, ?, ?) RETURNING poll_id")
+                .params(session, now.plusHours(closesInHours), closedHoursAgo == null ? "OPEN" : "CLOSED",
+                        closedHoursAgo == null ? null : now.minusHours(closedHoursAgo), now.minusDays(2))
+                .query(Long.class).single();
+        for (int i = 0; i < votes; i++)
+            jdbc.sql("INSERT INTO vote (poll_id, voter_token_hash, choice) VALUES (?, ?, 'A')").params(id, "v" + i).update();
+    }
+
+    @Test
+    void 공유_참여율은_이_기간에_마감된_투표만_센다() {
+        Map<String, Object> before = kpi(controller.summary("7d"), "poll_joined");
+        UUID owner = newUser(false);
+        poll(owner, 1, -1, 2);        // 마감, 표 있음
+        poll(owner, 2, 10, 0);        // [마감하기]로 일찍 마감, 표 없음
+        poll(owner, null, -1, 1);     // 마감 시각이 지났지만 마감 작업 전, 표 있음
+        poll(owner, null, 24, 0);     // 아직 열려 있음: 세지 않는다
+        poll(owner, 10 * 24, -240, 1); // 기간 전에 마감: 세지 않는다
+        Map<String, Object> after = kpi(controller.summary("7d"), "poll_joined");
+
+        assertThat((int) after.get("den")).isEqualTo((int) before.get("den") + 3);
+        assertThat((int) after.get("num")).isEqualTo((int) before.get("num") + 2);
+    }
+
     static AdminController.Ev at(int minute, String visitKey, UUID userId, String screenId) {
         return new AdminController.Ev("screen_viewed", minute * 60_000L, visitKey, userId, screenId, Map.of());
     }
