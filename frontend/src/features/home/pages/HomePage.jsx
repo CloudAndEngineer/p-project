@@ -27,8 +27,8 @@ const SAVED_MAX = 2
 
 // 큰 버튼 하나(PRD v5 7-0 H1, 채택 UI 08). 이어 하기 값이 있으면 이어 하기가 먼저(아바타 → 옷),
 // 다음은 옷장 최소 조건 미달이면 [옷 넣기], 채웠으면 [코디 추천 받기].
-function bigAction({ drafts, closet }) {
-  if (drafts.avatar) return { key: 'avatar', title: '아바타 이어 만들기', desc: '만들던 아바타를 멈춘 곳부터 이어서 만들어요', to: '/avatar/new?resume=1' }
+function bigAction({ drafts, closet, hasAvatar }) {
+  if (drafts.avatar) return { key: 'avatar', title: '아바타 이어 만들기', desc: '만들던 아바타를 멈춘 곳부터 이어서 만들어요', to: `/avatar/${hasAvatar ? 'edit' : 'new'}?resume=1` }
   if (drafts.garment) return { key: 'garment', title: '넣던 옷 이어서 넣기', desc: '넣던 옷을 멈춘 곳부터 이어서 넣어요', to: '/closet/new?resume=1' }
   if (!closet.ready) {
     return { key: 'closet', title: '옷 넣기', desc: `코디 추천에 필요한 옷: 상의 · 하의(또는 원피스) · 신발${closet.missing.length ? ` · 남은 것 ${closet.missing.join(' · ')}` : ''}`, to: '/closet/new' }
@@ -57,7 +57,7 @@ function SavedRow({ item, look, onOpen }) {
 }
 
 // 홈(H1, PRD v5 7-0): 위에서부터 마감된 투표 결과 카드 · 큰 버튼 하나 · 저장한 코디 최근 2개 · 옷장과 구매 고민 입구.
-// 아바타가 없으면(만들던 값도 없으면) 1-1로 보낸다. 만들던 값이 있으면 [나중에 하기]로 나온 것이라 홈에 두고 큰 버튼이 이어 하기가 된다.
+// 아바타가 없으면(만들던 값도 없으면) 1-1로 보낸다. 만들던 값이 있으면 [저장하고 나가기]로 나온 것이라 홈에 두고 큰 버튼이 이어 하기가 된다.
 // "처음 한 바퀴" 카드는 문서 상태가 제안이라 두지 않는다. 세션 기반 "최근 코디" 목록은 Post-MVP(부록 B)라 뺐다.
 export default function HomePage() {
   const navigate = useNavigate()
@@ -85,8 +85,8 @@ export default function HomePage() {
 
   const nickname = me?.nickname?.trim()
   const look = lookFromAvatar(avatar.data)
-  const loading = !drafts.ready || closet.isPending
-  const action = loading ? null : bigAction({ drafts, closet })
+  const loading = !drafts.ready || closet.isPending || avatar.isPending
+  const action = loading ? null : bigAction({ drafts, closet, hasAvatar: Boolean(avatar.data) })
 
   const onBig = () => {
     if (!action) return
