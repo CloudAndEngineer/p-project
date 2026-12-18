@@ -26,7 +26,7 @@ MVP는 LLM을 쓰지 않는다(PRD v5 5장). 아래는 구현 검토(PRD 부록 
 
 | 라이브러리 | 용도 | 공식 문서 | 메모 |
 |---|---|---|---|
-| MediaPipe Tasks Vision (Face Landmarker, Pose Landmarker, Image Segmenter) | 얼굴·전신 사진을 브라우저에서 분석(FR-32, FR-33) | https://ai.google.dev/edge/mediapipe/solutions/guide | Apache 2.0(모델 카드 확인, PRD v5 9장). 모델 파일 크기·휴대폰 속도 확인 필요(PRD v5 10-2 M0) |
+| MediaPipe Tasks Vision (Face Landmarker, Pose Landmarker, Image Segmenter) | 얼굴·전신 사진이 쓸 수 있는지 브라우저에서 확인(값은 고르지 않음, 2026-12-18), 옷 사진에서 옷 찾기 | https://ai.google.dev/edge/mediapipe/solutions/guide | Apache 2.0(모델 카드 확인, PRD v5 9장). 모델 파일 크기·휴대폰 속도 확인 필요(PRD v5 10-2 M0) |
 | PixiJS v8 (`MeshPlane`) | 부품 조립 아바타와 의상 템플릿 2D 메시 변형(FR-45, FR-53). 메시 렌더러 후보(PRD v5 8-1) | https://pixijs.com | 라이선스(MIT로 알려짐)와 메시 API 확인 필요(PRD v5 10-2 M0) |
 
 ## 2. 응답 시간 기준 (result-sharing.md)
