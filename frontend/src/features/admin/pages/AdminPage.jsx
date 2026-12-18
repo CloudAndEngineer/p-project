@@ -129,7 +129,7 @@ function KpiNotes({ rows }) {
   )
 }
 
-// 관리자 A-1(PRD v5 7-7 · F-14 · 11-3 · 11-4 · 11-5): 기간 → 요약(처음 한 바퀴 완료율 · 방문 · 가장 많이 빠지는 단계) → 제품 KPI 숫자 → 퍼널 표 → 마지막으로 본 화면(많은 순, 최대 5개. 화면 종류가 적으면 5개보다 적다).
+// 관리자 A-1(PRD v5 7-7 · F-14 · 11-3 · 11-4 · 11-5): 기간 → 요약(처음 한 바퀴 완료율 · 방문 · 가입 뒤 가장 많이 빠지는 단계) → 제품 KPI 숫자 → 퍼널 표 → 마지막으로 본 화면(많은 순, 최대 5개. 화면 종류가 적으면 5개보다 적다).
 // 이미 운영자 계정으로 로그인해 있으면 관리자 로그인 없이 바로 집계를 연다(2026-12-18 변경, 하단 탭 [관리자 기능]으로 들어올 때).
 // 로그인하지 않았거나 일반 계정이면 관리자 로그인(AdminLogin)을 보이고, 거기서 운영자로 로그인하면 집계가 열린다. 차트 라이브러리 없이 표 + CSS 가로 막대. 하단 탭 없음. 품질 KPI는 넣지 않는다(11-5).
 // KPI는 MVP 5개만 카드로 펼치고, 나머지는 "지표 더 보기"로 접어 후보 · 지켜보는 지표 · 기능 품질로 나눈다(11-4).
@@ -169,9 +169,10 @@ function AdminDashboard() {
   // 처음 한 바퀴 완료율: 첫 단계에 온 사람 중 마지막 단계에도 온 사람(docs/design/kpi-benchmark 1-1 · 4장). 맨 위 요약에 둔다 [제안]
   const loop = data?.loop
   const lastScreens = data?.lastScreens ?? []
-  // 가장 많이 빠지는 단계: 표의 "다음 단계로 간 비율"이 가장 낮은 단계(같으면 사람이 많은 쪽). 사람 수로 고르면 모두가 지나는 첫 화면이 늘 뽑힌다.
+  // 가입 뒤 가장 많이 빠지는 단계: 표의 "다음 단계로 간 비율"이 가장 낮은 단계(같으면 사람이 많은 쪽).
+  // 첫 화면은 뺀다. 구경만 하는 사람이 많아 자주 뽑히고, "첫 화면 이탈률" 카드가 같은 내용을 보인다.
   // 표본이 적어도 고르고 "참고만"을 붙인다. 파일럿에서는 뒤쪽 단계가 30명을 넘기 어렵다 [제안]
-  const lowest = funnelRows.filter((s) => s.nextRate != null).sort((a, b) => a.nextRate - b.nextRate || b.entered - a.entered)[0]
+  const lowest = funnelRows.filter((s) => s.key !== 'entry' && s.nextRate != null).sort((a, b) => a.nextRate - b.nextRate || b.entered - a.entered)[0]
   const worst = lowest?.nextRate < 1 ? lowest : null
   const hasSmall = [loop?.den, ...mvpKpis.map((k) => k.den), ...funnelRows.map((s) => s.entered), lastScreens[0]?.total].some(isSmall)
 
@@ -245,7 +246,7 @@ function AdminDashboard() {
                 </dd>
               </div>
               <div className={styles.fact}>
-                <dt>가장 많이 빠지는 단계</dt>
+                <dt>가입 뒤 가장 많이 빠지는 단계</dt>
                 <dd>
                   {worst ? (
                     <>
@@ -325,7 +326,7 @@ function AdminDashboard() {
                       <tr key={s.key}>
                         <th scope="row">
                           {s.label}
-                          {s === worst && <span className={`${styles.mostEnded} ${isSmall(s.entered) ? styles.mostEndedSmall : ''}`}>가장 많이 빠짐{isSmall(s.entered) && ' · 참고만'}</span>}
+                          {s === worst && <span className={`${styles.mostEnded} ${isSmall(s.entered) ? styles.mostEndedSmall : ''}`}>가입 뒤 가장 많이 빠짐{isSmall(s.entered) && ' · 참고만'}</span>}
                         </th>
                         <td>{s.entered}</td>
                         <td className={styles.rateCell}>
@@ -349,7 +350,7 @@ function AdminDashboard() {
                 <li>단계를 건너뛰는 사람이 있어 아래 단계의 사람이 더 많을 수 있어요. 다음 단계로 간 비율은 이 단계에 온 사람 중 그 뒤 단계에 한 번이라도 온 사람의 비율이에요.</li>
                 <li>아바타 입력 완료는 [아바타 만들기]를 누른 사람이에요. 사진이 잘 만들어졌는지는 세지 않아요.</li>
                 <li>상의 · 하의 · 신발 등록은 코디 추천에 필요한 옷을 모두 갖춘 사람이에요. 원피스는 상의와 하의를 대신해요. 이 기간에 옷을 넣은 사람만 세요.</li>
-                <li>가장 많이 빠지는 단계는 다음 단계로 간 비율이 가장 낮은 단계예요. 그 단계에 온 사람이 {SMALL_SAMPLE}명보다 적으면 우연일 수 있어 "참고만"을 붙여요.</li>
+                <li>가입 뒤 가장 많이 빠지는 단계는 첫 화면을 빼고, 다음 단계로 간 비율이 가장 낮은 단계예요. 첫 화면에서 나간 사람은 "첫 화면 이탈률"에서 봐요. 그 단계에 온 사람이 {SMALL_SAMPLE}명보다 적으면 우연일 수 있어 "참고만"을 붙여요.</li>
               </ul>
             </details>
           </section>
