@@ -78,10 +78,18 @@ public final class Engine {
     static final Map<String, String> CHIP_LABEL = Map.ofEntries(
             Map.entry("HEAD:SMALLER", "머리 크기 작아 보이게"), Map.entry("SHOULDER:WIDER", "어깨 넓어 보이게"),
             Map.entry("SHOULDER:NARROWER", "어깨 좁아 보이게"), Map.entry("ARM:SLIMMER", "팔뚝 가늘어 보이게"),
-            Map.entry("WAIST:COVER_BELLY", "배 주변이 덜 부각되게"), Map.entry("WAIST:WAISTLINE", "허리선이 드러나게"),
+            Map.entry("WAIST:COVER_BELLY", "배 주변이 덜 부각되게"),
             Map.entry("LOWER:SLIMMER", "하체 가늘어 보이게"), Map.entry("LOWER:VOLUME", "하체 볼륨 있어 보이게"),
             Map.entry("CALF:SLIMMER", "종아리 가늘어 보이게"), Map.entry("LEGS:LONGER", "키·다리 길어 보이게"),
             Map.entry("BUILD:BIGGER", "체격 있어 보이게"), Map.entry("BUILD:SLIMMER", "체격 슬림해 보이게"));
+
+    /** 점수에 쓰지 않는 칩. 팔뚝은 소매 길이 · 폭을 몰라 화면의 스타일 팁으로만 알린다(5-3) */
+    static final Set<String> TIP_ONLY = Set.of("ARM:SLIMMER");
+
+    /** 없앤 칩. 예전에 저장한 선택이 와도 오류를 내지 않고 무시한다(허리끈을 몰라 뺌, 5-3) */
+    public static boolean retiredChip(Object part, Object direction) {
+        return "WAIST:WAISTLINE".equals(part + ":" + direction);
+    }
 
     public static boolean knownChip(Object part, Object direction) {
         return CHIP_LABEL.containsKey(part + ":" + direction);
@@ -230,13 +238,11 @@ public final class Engine {
             }
             case "LOWER:VOLUME" -> {
                 if (SKIRTS.contains(s(f.bottom, "type")) || "WIDE".equals(attr(f.bottom, "fit"))) plus.add("볼륨 있는 하의");
+                if ("SLIM".equals(attr(f.bottom, "fit"))) minus++;
                 if ("BOOTS".equals(s(f.shoes, "type"))) plus.add("부츠 레이어드");
             }
             case "CALF:SLIMMER" -> {
                 if ("BOOTS".equals(s(f.shoes, "type"))) plus.add("부츠");
-            }
-            case "WAIST:WAISTLINE" -> {
-                if ("COAT".equals(s(f.outer, "type"))) plus.add("코트(허리끈 여부는 확인 전)");
             }
             case "BUILD:BIGGER" -> {
                 if (f.outer != null && f.top != null) plus.add("레이어드로 부피를 더해");
@@ -245,6 +251,7 @@ public final class Engine {
                 if ("WAVE".equals(boneType) && "SLIM".equals(lowerFit)) plus.add("슬림 실루엣");
                 if ("NATURAL".equals(boneType) && "WIDE".equals(lowerFit)) plus.add("여유 있는 실루엣");
                 if ("SLIM".equals(buildLevel) && "WIDE".equals(lowerFit)) plus.add("하의에 볼륨을 더해");
+                if (bodyDefault(boneType, f.bottom) < 0) minus++; // 체형에 안 맞는 핏
             }
             default -> {
             }
@@ -375,7 +382,7 @@ public final class Engine {
                     if (!r.plus().isEmpty()) chipHits.add(Map.entry(c, r.plus()));
                 }
             }
-            // 체형 기본 규칙(B안, 내부 결정 2026-12-17): 확인된 체형이면 하의 핏에 ±2. 보완 칩을 하나라도 고르면 칩이 이기고 이 규칙은 건너뛴다
+            // 체형 기본 규칙(B안, 내부 결정 2026-12-17): 확인된 체형이면 하의 핏에 ±2. 점수에 쓰는 보완 칩을 하나라도 고르면 칩이 이기고 이 규칙은 건너뛴다
             String bodyHit = null;
             if (ctx.chips().isEmpty()) {
                 int d = bodyDefault(ctx.boneType(), f.bottom);
@@ -451,7 +458,7 @@ public final class Engine {
         List<String> chips = new ArrayList<>();
         if (concernChips != null) for (Map<String, Object> c : concernChips) {
             String key = c.get("part") + ":" + c.get("direction");
-            if (CHIP_LABEL.containsKey(key)) chips.add(key);
+            if (CHIP_LABEL.containsKey(key) && !TIP_ONLY.contains(key)) chips.add(key);
         }
         Ctx ctx = new Ctx(w, wcase, band, layers, WeatherRules.isRainDay(w), WeatherRules.isHeavyRain(w), situation, chips, owned, now, heightCm, buildLevel, boneType);
         Run run = run(ctx, excludedIds);

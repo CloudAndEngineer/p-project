@@ -2,6 +2,7 @@
 // 자동 태깅은 흉내만 낸다: 색은 사진 픽셀로 실제로 읽고, 종류는 사진 비율로 짐작해 "확인 필요"로 돌려준다.
 // Design Ref: recommendation.md 9-4 (구매 고민 규칙 · 제안), result-sharing.md 4-4, 시안 "FitMe 옷장 등록 설계 규칙" 5 · 11번
 import { CANDIDATE_COLORS, GARMENT_TYPES, cellByName, isAttrValue, templateOf as pieceOf } from '../../model/garments.js'
+import { isTipOnly } from '../../model/styleTips.js'
 // 코디 추천 가짜 엔진(아래 "코디 추천")이 쓰는 이름 · 날씨 판단
 import { typeLabel } from '../../model/garments.js'
 import { dayAverage, isHeavyRain, isRainDay, needsUmbrella, rainText, weatherCase } from '../../model/weather.js'
@@ -339,7 +340,7 @@ const seasonOfMonth = (m) => (m <= 2 || m === 12 ? ['겨울', 3] : m <= 5 ? ['�
 // ② 보완 칩 이름(recommendation.md 4-2). 결과 근거에는 고른 칩 이름만 인용한다.
 const CHIP_LABEL = {
   'HEAD:SMALLER': '머리 크기 작아 보이게', 'SHOULDER:WIDER': '어깨 넓어 보이게', 'SHOULDER:NARROWER': '어깨 좁아 보이게',
-  'ARM:SLIMMER': '팔뚝 가늘어 보이게', 'WAIST:COVER_BELLY': '배 주변이 덜 부각되게', 'WAIST:WAISTLINE': '허리선이 드러나게',
+  'ARM:SLIMMER': '팔뚝 가늘어 보이게', 'WAIST:COVER_BELLY': '배 주변이 덜 부각되게',
   'LOWER:SLIMMER': '하체 가늘어 보이게', 'LOWER:VOLUME': '하체 볼륨 있어 보이게', 'CALF:SLIMMER': '종아리 가늘어 보이게',
   'LEGS:LONGER': '키·다리 길어 보이게', 'BUILD:BIGGER': '체격 있어 보이게', 'BUILD:SLIMMER': '체격 슬림해 보이게',
 }
@@ -392,11 +393,10 @@ function chipRules(chip, f, buildLevel, boneType) {
     if (top?.attrs?.length === 'LONG' && f.bottom?.attrs?.fit === 'WIDE') minus += 1
   } else if (chip === 'LOWER:VOLUME') {
     if (['LONG_SKIRT', 'SHORT_SKIRT'].includes(f.bottom?.type) || f.bottom?.attrs?.fit === 'WIDE') plus.push('볼륨 있는 하의')
+    if (f.bottom?.attrs?.fit === 'SLIM') minus += 1
     if (f.shoes?.type === 'BOOTS') plus.push('부츠 레이어드')
   } else if (chip === 'CALF:SLIMMER') {
     if (f.shoes?.type === 'BOOTS') plus.push('부츠')
-  } else if (chip === 'WAIST:WAISTLINE') {
-    if (f.outer?.type === 'COAT') plus.push('코트(허리끈 여부는 확인 전)')
   } else if (chip === 'BUILD:BIGGER') {
     if (f.outer && f.top) plus.push('레이어드로 부피를 더해')
     const lowerFit = f.bottom?.attrs?.fit
@@ -404,6 +404,7 @@ function chipRules(chip, f, buildLevel, boneType) {
     if (boneType === 'WAVE' && lowerFit === 'SLIM') plus.push('슬림 실루엣')
     if (boneType === 'NATURAL' && lowerFit === 'WIDE') plus.push('여유 있는 실루엣')
     if (buildLevel === 'SLIM' && lowerFit === 'WIDE') plus.push('하의에 볼륨을 더해')
+    if (bodyDefault(boneType, f.bottom).delta < 0) minus += 1 // 체형에 안 맞는 핏
   }
   return { plus, minus }
 }
@@ -482,7 +483,7 @@ function runEngine(ctx, excludedIds) {
         if (r.plus.length) chipHits.push({ chip: c, plus: r.plus })
       }
     }
-    // 체형 기본 규칙: 보완 칩을 하나라도 고르면 칩이 이기고 건너뛴다(2026-12-17)
+    // 체형 기본 규칙: 점수에 쓰는 보완 칩을 하나라도 고르면 칩이 이기고 건너뛴다(2026-12-17)
     let bodyHit = null
     if (!chips.length) {
       const b = bodyDefault(ctx.boneType, f.bottom)
@@ -543,7 +544,7 @@ export function recommendForSession(session, owned, { weather = null, excludedId
   const avg = dayAverage(w)
   const band = wcase === 'C' ? null : bandOf(avg)
   const situation = SITUATION_RULE[session.situationCode] ? session.situationCode : 'DAILY'
-  const chips = (session.concernChips ?? []).map((c) => `${c.part}:${c.direction}`).filter((c) => CHIP_LABEL[c])
+  const chips = (session.concernChips ?? []).map((c) => `${c.part}:${c.direction}`).filter((c) => CHIP_LABEL[c] && !isTipOnly(c))
   const body = avatar?.body ?? {}
   const ctx = { w, case: wcase, band, layers, rainDay: isRainDay(w), heavyRain: isHeavyRain(w), situation, chips, owned, now,
     heightCm: body.heightCm, buildLevel: body.buildLevel, boneType: confirmedBone(avatar) }

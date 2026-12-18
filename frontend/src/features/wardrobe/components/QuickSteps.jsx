@@ -255,7 +255,7 @@ export function MakeStep({ onSave, saving, error }) {
 
       {cell && optional.length > 0 && (
         <div className={styles.makeStep}>
-          <span className={styles.sectionTitle}>5. 기장 · 핏 <span className={styles.note}>(선택 · 안 고르면 기본 모양)</span></span>
+          <span className={styles.sectionTitle}>5. {optional.map((s) => s.label).join(' · ')} <span className={styles.note}>(선택 · 안 고르면 기본 모양)</span></span>
           {optional.map((spec) => (
             <div key={spec.key} className={styles.attrRow}>
               <span className={styles.attrLabel}>{spec.label}</span>
@@ -279,7 +279,7 @@ export function MakeStep({ onSave, saving, error }) {
           <GarmentIcon type={type} slot={slot} color={cell.hex} size={64} />
           <span className={styles.quickLabel}>
             <b>{cell.name} {typeObj?.label}</b>
-            <span className={styles.quickMark}>⚡ 빠르게 넣음 · 템플릿 그림</span>
+            <span className={styles.quickMark}>⚡ 빠르게 넣음 · 견본 옷 사진</span>
           </span>
         </div>
       )}

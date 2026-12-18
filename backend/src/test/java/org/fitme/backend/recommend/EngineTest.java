@@ -210,4 +210,66 @@ class EngineTest {
         assertThat(Engine.skipsSituation("CEREMONY", styled("LONG_PADDING", 5))).isTrue();
         assertThat(Engine.skipsSituation("DATE", styled("SHIRT", 4))).isFalse();
     }
+
+    // ── ② 보완 칩(recommendation.md 5-3) ──
+
+    private static Map<String, Object> bottom(String fit) {
+        Map<String, Object> g = garment("SLACKS", "검정");
+        g.put("attrs", Map.of("fit", fit));
+        return g;
+    }
+
+    private static Engine.ChipResult chip(String chip, Map<String, Object> bottom, String boneType) {
+        Engine.Fit f = new Engine.Fit();
+        f.top = garment("TEE", "흰색");
+        f.bottom = bottom;
+        f.shoes = garment("SNEAKERS", "흰색");
+        return Engine.chipRules(chip, f, null, boneType);
+    }
+
+    private static Map<String, Object> bestWith(List<Map<String, Object>> chips, String boneType) {
+        List<Map<String, Object>> owned = new ArrayList<>(List.of(garment("TEE", "흰색"), bottom("REGULAR"), garment("SNEAKERS", "검정"), garment("COAT", "남색")));
+        return fits(Engine.recommend("DAILY", LocalDate.of(2026, 12, 14), chips, owned, forecast(2, 8, 10, 0), List.of(), boneType)).get(0);
+    }
+
+    @Test
+    void 하체_볼륨_칩은_슬림핏_하의를_뒤로_미룬다() {
+        assertThat(chip("LOWER:VOLUME", bottom("SLIM"), null).minus()).isEqualTo(1);
+        assertThat(chip("LOWER:VOLUME", bottom("WIDE"), null).minus()).isZero();
+        assertThat(chip("LOWER:VOLUME", bottom("WIDE"), null).plus()).hasSize(1);
+    }
+
+    @Test
+    void 체격_있어_보이게는_체형에_안_맞는_핏을_뒤로_미룬다() {
+        assertThat(chip("BUILD:BIGGER", bottom("WIDE"), "STRAIGHT").minus()).isEqualTo(1);
+        assertThat(chip("BUILD:BIGGER", bottom("WIDE"), "WAVE").minus()).isEqualTo(1);
+        assertThat(chip("BUILD:BIGGER", bottom("SLIM"), "NATURAL").minus()).isEqualTo(1);
+        assertThat(chip("BUILD:BIGGER", bottom("REGULAR"), "STRAIGHT").minus()).isZero();
+        // 체형을 고르지 않았으면 빼지 않는다
+        assertThat(chip("BUILD:BIGGER", bottom("WIDE"), null).minus()).isZero();
+    }
+
+    @Test
+    void 팔뚝_칩과_없앤_허리선_칩은_점수를_바꾸지_않는다() {
+        Object none = bestWith(List.of(), "STRAIGHT").get("score");
+        assertThat(bestWith(List.of(Map.of("part", "ARM", "direction", "SLIMMER")), "STRAIGHT").get("score")).isEqualTo(none);
+        assertThat(bestWith(List.of(Map.of("part", "WAIST", "direction", "WAISTLINE")), "STRAIGHT").get("score")).isEqualTo(none);
+        // 점수에 쓰는 칩은 바꾼다
+        assertThat(bestWith(List.of(Map.of("part", "LEGS", "direction", "LONGER")), "STRAIGHT").get("score")).isNotEqualTo(none);
+    }
+
+    @Test
+    void 허리선_칩은_새로_받지_않고_팔뚝_칩은_받는다() {
+        assertThat(Engine.knownChip("WAIST", "WAISTLINE")).isFalse();
+        assertThat(Engine.retiredChip("WAIST", "WAISTLINE")).isTrue();
+        assertThat(Engine.knownChip("ARM", "SLIMMER")).isTrue();
+        assertThat(Engine.retiredChip("ARM", "SLIMMER")).isFalse();
+    }
+
+    @Test
+    void 바지는_기장을_묻지_않고_핏과_허리_높이만_받는다() {
+        for (String type : List.of("DENIM", "SLACKS", "COTTON", "TRAINING"))
+            assertThat(Catalog.attrsOfType(type).keySet()).containsExactly("fit", "rise");
+        assertThat(Catalog.attrsOfType("TEE")).containsKey("length");
+    }
 }

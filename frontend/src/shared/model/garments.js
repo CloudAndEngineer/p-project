@@ -116,7 +116,7 @@ export function nearestCell(hex) {
 
 // ── 속성. 첫 값이 기본 모양이다. ─────────────────────────────────────────
 // 추천 엔진(recommendation.md 5-2 · 5-3, backend recommend/Engine.java)이 점수에 쓰는 속성만 둔다(2026-12-16).
-//   상의 · 원피스: 넥라인 · 기장(② 보완 칩) / 하의: 기장 · 핏 · 허리 높이(② 보완 칩, 와이드 핏은 큰비 날씨 감점)
+//   상의 · 원피스: 넥라인 · 기장(② 보완 칩) / 하의: 핏 · 허리 높이(② 보완 칩, 와이드 핏은 큰비 날씨 감점). 바지 기장은 점수에 쓰지 않아 묻지 않는다
 //   아우터 · 신발: 엔진이 종류만 보므로 속성 없음
 // 소매 · 카라 · 여밈 · 무늬 · 프린트 · 소재는 점수에 쓰지 않아 없앴다. 소매는 종류(반팔 티 · 긴팔 티)로 나뉜다.
 export const ATTRS = {
@@ -129,7 +129,7 @@ export const ATTRS = {
 // 종류마다 쓰는 속성과 고를 수 있는 값. 값 목록이 없으면 ATTRS 전체. 여기 없는 종류는 속성이 없다.
 // 슬림 팬츠는 종류가 아니라 DENIM · SLACKS의 핏 SLIM이다. 스커트 · 원피스 길이는 종류가 정하므로 속성에서 뺐다.
 const TOP_BASE = { neck: null, length: ['REGULAR', 'CROP', 'LONG'] }
-const PANTS = { length: null, fit: ['REGULAR', 'SLIM', 'WIDE'], rise: null }
+const PANTS = { fit: ['REGULAR', 'SLIM', 'WIDE'], rise: null }
 const ATTRS_BY_TYPE = {
   TEE: TOP_BASE,
   LONGTEE: TOP_BASE,

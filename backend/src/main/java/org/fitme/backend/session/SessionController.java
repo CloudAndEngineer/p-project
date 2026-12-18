@@ -132,6 +132,7 @@ public class SessionController {
             List<Map<String, Object>> chips = new ArrayList<>();
             boolean bad = body.get("concernChips") != null && raw == null;
             if (raw != null) for (Object o : raw) {
+                if (o instanceof Map<?, ?> old && Engine.retiredChip(old.get("part"), old.get("direction"))) continue;
                 if (o instanceof Map<?, ?> m && Engine.knownChip(m.get("part"), m.get("direction")))
                     chips.add(Map.of("part", m.get("part"), "direction", m.get("direction")));
                 else bad = true;
