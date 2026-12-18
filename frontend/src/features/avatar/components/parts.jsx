@@ -29,11 +29,11 @@ export function StepHead({ title, sub }) {
 
 const BADGES = {
   PHOTO: ['사진 참고', styles.badgePhoto],
-  EDITED: ['직접 고름', styles.badgeEdited],
-  DEFAULT: ['기본값', styles.badgeDefault],
+  DEFAULT: ['기본', styles.badgeDefault],
 }
 
-// 값 출처 배지. 고르지 않은 값(NONE)은 값 자리에 "고르지 않음"이라고 쓰므로 배지를 달지 않는다.
+// 값 출처 배지. 직접 고른 값은 당연한 경우라 배지를 달지 않고, 확인할 값(기본값 · 사진 참고)에만 단다(avatar.md 1-3).
+// 고르지 않은 값(NONE)은 값 자리에 "고르지 않음"이라고 쓰므로 배지를 달지 않는다.
 export function ValueBadge({ draft, k, photos }) {
   const badge = BADGES[sourceOf(draft, k, photos)]
   return badge ? <span className={`${styles.badge} ${badge[1]}`}>{badge[0]}</span> : null

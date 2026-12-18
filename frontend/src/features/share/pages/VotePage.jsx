@@ -103,7 +103,7 @@ export default function VotePage() {
       <Screen align="center" gap={14}>
         <b className={styles.missingTitle}>공유가 끝났거나 없는 링크예요</b>
         <Button variant="neutral" size="small" onClick={() => navigate('/')} style={{ maxWidth: 220 }}>
-          핏미 둘러보기
+          FitMe 둘러보기
         </Button>
       </Screen>
     )

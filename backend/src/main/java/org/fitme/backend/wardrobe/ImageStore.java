@@ -12,8 +12,8 @@ import org.fitme.backend.config.FitmeProperties;
 import org.springframework.stereotype.Component;
 
 /**
- * 잘라 낸 옷 사진 · 구매 후보 사진 저장소. 지금은 로컬 디스크다.
- * 배포 때 S3 호환 저장소(D-09)로 바꾸려면 이 클래스만 바꾼다. 원본 사진은 받지 않는다(N-07).
+ * 잘라 낸 옷 사진 · 구매 후보 사진 · 내 모델 · 입혀 본 사진 저장소. EC2 로컬 디스크다(S3는 쓰지 않기로 함).
+ * 받은 그대로 저장한다. 메타데이터는 브라우저가 캔버스로 다시 그릴 때 빠진다(N-07). 원본 사진은 받지 않는다.
  */
 @Component
 public class ImageStore {

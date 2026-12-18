@@ -1,0 +1,17 @@
+.badge {
+  position: fixed;
+  top: 4px;
+  left: 50%;
+  z-index: 50;
+  margin: 0;
+  padding: 2px 10px;
+  transform: translateX(-50%);
+  border: 1.5px dashed #b4441f;
+  border-radius: var(--radius-pill);
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}

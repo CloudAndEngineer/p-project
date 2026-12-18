@@ -5,7 +5,7 @@ import styles from '../pages/LandingPage.module.css'
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-// 첫 화면의 결과 예시(PRD v5 7-0, 채택 UI 01). 예시 옷장으로 만든 BEST · 코디 2 · 코디 3을 큰 사진으로 돌려 보이고,
+// 첫 화면의 결과 예시(PRD v5 7-0, 채택 UI 01). 예시 옷장으로 만든 BEST · 다른 코디 1 · 2를 큰 사진으로 돌려 보이고,
 // 사진 위에 그 코디의 "입은 옷"을 얹어 내 옷장의 옷으로 고른다는 점을 보인다. 사진을 누르면 그 코디의 결과 예시(/example)로 간다.
 // 자동으로 넘기다가, 사용자가 탭을 고르거나 마우스 · 키보드로 머물면 멈춘다. 움직임 줄이기 설정이면 자동으로 넘기지 않는다.
 export function ExampleShowcase({ rotateMs, onOpen }) {

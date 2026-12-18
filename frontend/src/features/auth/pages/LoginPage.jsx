@@ -73,7 +73,7 @@ export default function LoginPage() {
   return (
     <Screen gap={20}>
       <TopBar onBack={() => navigate('/')} backLabel="첫 화면으로" />
-      <h1 className={text.title}>핏미에 로그인</h1>
+      <h1 className={text.title}>FitMe에 로그인</h1>
       {shownNotice && <Alert>{shownNotice}</Alert>}
 
       <form onSubmit={onSubmit} noValidate className={text.form}>

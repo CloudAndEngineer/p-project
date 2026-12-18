@@ -30,7 +30,7 @@ export default function AvatarCheckPage() {
   return (
     <Screen align="center" gap={14}>
       <Spinner size="large" />
-      <b className={styles.greeting}>{me?.nickname || '핏미 회원'}님, 반가워요</b>
+      <b className={styles.greeting}>{me?.nickname?.trim() ? `${me.nickname.trim()}님, 반가워요` : '반가워요'}</b>
       <span role="status" className={styles.status}>
         {avatar.isError ? '아바타를 확인하지 못했어요. 새로고침해 주세요.' : '내 아바타를 확인하고 있어요…'}
       </span>

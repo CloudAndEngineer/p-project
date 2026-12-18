@@ -5,27 +5,27 @@ import { BANGS, GLASSES, HAIR_COLORS, HAIR_LENGTHS, MORE_HAIR_COLORS, SKIN_TONES
 import { Chips, Progress, Section, StepHead, Swatches, ValueBadge } from './parts.jsx'
 import styles from './avatar.module.css'
 
-// 머리 길이 · 머리색 · 앞머리 · 안경 칩. 1-4와, 얼굴 사진이 있을 때 1-10의 [머리카락 · 안경 직접 고치기]가 함께 쓴다.
-// optional: 고른 칩을 다시 누르면 풀린다(사진대로). badge(key): 묶음 오른쪽 배지
-export function HairGlassesFields({ values: v, onChange, optional = false, badge = () => null }) {
+// 머리 길이 · 머리색 · 앞머리 · 안경 칩(1-4).
+// badge(key): 묶음 오른쪽 배지
+export function HairGlassesFields({ values: v, onChange, badge = () => null }) {
   const [moreColors, setMoreColors] = useState(() => MORE_HAIR_COLORS.some((c) => c.code === v.hairColor))
   return (
     <>
       <Section title="머리 길이" badge={badge('hairLength')}>
-        <Chips label="머리 길이" options={HAIR_LENGTHS} value={v.hairLength} onChange={(c) => onChange({ hairLength: c })} layout="grid3" tall allowClear={optional} />
-        {!optional && !v.hairLength && <p className={styles.noteLeft}>고르지 않으면 성별에 맞춘 기본 길이로 만들어요</p>}
+        <Chips label="머리 길이" options={HAIR_LENGTHS} value={v.hairLength} onChange={(c) => onChange({ hairLength: c })} layout="grid3" tall />
+        {!v.hairLength && <p className={styles.noteLeft}>고르지 않으면 성별에 맞춘 기본 길이로 만들어요</p>}
       </Section>
       <Section title="머리색" badge={badge('hairColor')}>
-        <Swatches label="머리색" options={moreColors ? [...HAIR_COLORS, ...MORE_HAIR_COLORS] : HAIR_COLORS} value={v.hairColor} onChange={(c) => onChange({ hairColor: c })} allowClear={optional} />
+        <Swatches label="머리색" options={moreColors ? [...HAIR_COLORS, ...MORE_HAIR_COLORS] : HAIR_COLORS} value={v.hairColor} onChange={(c) => onChange({ hairColor: c })} />
         <button type="button" className={styles.linkSmall} onClick={() => setMoreColors((m) => !m)} aria-expanded={moreColors}>
           {moreColors ? '접기' : '+ 더 보기'}
         </button>
       </Section>
       <Section title="앞머리" badge={badge('bangs')}>
-        <Chips label="앞머리" options={BANGS} value={v.bangs} onChange={(c) => onChange({ bangs: c })} layout="grid2" tall allowClear={optional} />
+        <Chips label="앞머리" options={BANGS} value={v.bangs} onChange={(c) => onChange({ bangs: c })} layout="grid2" tall />
       </Section>
       <Section title="안경" badge={badge('glasses')}>
-        <Chips label="안경" options={GLASSES} value={v.glasses} onChange={(c) => onChange({ glasses: c })} allowClear={optional} />
+        <Chips label="안경" options={GLASSES} value={v.glasses} onChange={(c) => onChange({ glasses: c })} />
       </Section>
     </>
   )

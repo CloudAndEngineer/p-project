@@ -129,7 +129,7 @@ public class FittingService {
         String sent = sentPhotos(body, face != null, image != null);
         String version = sent == null ? null : Body.str(Body.obj(body, "photoConsent"), "version");
         var spec = new FittingProvider.PersonSpec(PersonPrompt.build(values, face != null, image != null), image, face);
-        Map<String, Object> job = start(me.userId(), "PERSON_MODEL", null, null, null, personCredits(image != null, face != null), () -> provider.submitPersonModel(spec));
+        Map<String, Object> job = start(me.userId(), "PERSON_MODEL", null, null, null, personCredits(face != null), () -> provider.submitPersonModel(spec));
         jdbc.sql("UPDATE ai_job SET sent_photos = ?, consent_version = ? WHERE job_id = ?::uuid")
                 .params(sent, version, job.get("jobId")).update();
         return job;
@@ -486,11 +486,10 @@ public class FittingService {
 
     /**
      * 쓴 크레딧 예상값(FASHN 요금표, virtual-fitting.md 2장). 결과 응답에 실제 값이 없어서 제출할 때 적는다.
-     * 내 모델: 기본 1 + 얼굴 참조 2. 전신 참조 요금은 아직 몰라서 null.
+     * 내 모델: 기본 1, 얼굴 참조가 있으면 3. 전신 참조는 더 들지 않는다(2026-12-18 실측, 설계 문서 2.1-2).
      */
-    static Integer personCredits(boolean bodyReference, boolean faceReference) {
-        if (bodyReference) return null;
-        return 1 + (faceReference ? 2 : 0);
+    static Integer personCredits(boolean faceReference) {
+        return faceReference ? 3 : 1;
     }
 
     /** 입혀 보기: v1.6은 1, Max는 2(실측: 신발 · 아우터 1벌 2크레딧). 코디 한 장(Max)도 2로 적고 실측으로 맞춘다 */
@@ -523,7 +522,7 @@ public class FittingService {
 
     // ── 입력 ─────────────────────────────────────────────
 
-    /** facePhoto면 얼굴 값은 요청에 담긴 것(직접 고친 값)만 쓴다. 저장된 값으로 채우면 사진과 다른 값이 들어간다. */
+    /** facePhoto면 저장된 얼굴 값으로 채우지 않는다(사진과 다른 값이 들어간다). 설명문도 얼굴 값을 넣지 않는다(PersonPrompt). */
     PersonPrompt.Values personValues(UUID userId, Map<String, Object> body, boolean facePhoto) {
         Map<String, Object> saved = jdbc.sql("""
                 SELECT gender, build, skin_tone, hair_length, hair_color, body_type, bangs, glasses

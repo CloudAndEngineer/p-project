@@ -165,7 +165,7 @@ function weatherLine(w, fit) {
   const band = bandOf(avg)
   const outer = slotItem(fit, ['OUTER'])
   const outerText = outer && band.required ? ` · 겉옷 ${garmentText(outer)}` : ''
-  const rainNote = isRainDay(w) ? ` · ${rainText(w)} 소식이라 흰 신발·스웨이드 뺌` : ''
+  const rainNote = isRainDay(w) ? ` · ${rainText(w)} 소식이라 흰 신발 뺌` : ''
   return { short: band.text, text: `하루 평균 ${Math.round(avg)}°, ${band.text}${outerText}${rainNote}` }
 }
 

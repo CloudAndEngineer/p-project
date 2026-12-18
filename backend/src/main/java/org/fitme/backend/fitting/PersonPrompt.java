@@ -6,7 +6,7 @@ import java.util.stream.Stream;
 
 /**
  * 아바타 값 → 사람 모델 설명문(영어). 사진이 보여 주는 부분은 넣지 않는다(PRD 5-1):
- * 얼굴 사진이 있으면 피부톤 · 머리카락 · 안경을 빼고 사용자가 직접 고친 값만, 전신 사진이 있으면 체격 · 체형을 뺀다.
+ * 얼굴 사진이 있으면 피부톤 · 머리카락 · 안경을, 전신 사진이 있으면 체격 · 체형을 뺀다.
  * 사진이 없을 때만 빈 얼굴 값과 체격을 기본값으로 채운다. 키는 쓰지 않는다.
  * 입혀 보기 입력으로 쓰기 좋게 "전신, 정면, 무지 배경, 몸에 붙는 단색 기본 옷"으로 고정한다.
  * 코드 값은 아바타(avatar 표 · 프론트 features/avatar/model/options.js)와 같다.
@@ -55,10 +55,9 @@ final class PersonPrompt {
                         "Full body shot from head to toe, realistic photo of a " + GENDER.get(v.gender()),
                         bodyPhoto ? "" : pick(BUILD, v.buildLevel(), BUILD.get("REGULAR")),
                         facePhoto ? "" : pick(SKIN, v.skinTone(), SKIN.get("SHADE_21")),
-                        facePhoto ? fixedHair(v) : hair(v),
+                        facePhoto ? "" : hair(v),
                         bodyPhoto ? "" : pick(BONE, v.boneType(), ""),
-                        // 얼굴 사진에는 안경이 있을 수 있어, 직접 "안 씀"을 고르면 그대로 적는다
-                        facePhoto && "NONE".equals(v.glasses()) ? "not wearing glasses" : pick(GLASSES, v.glasses(), ""),
+                        facePhoto ? "" : pick(GLASSES, v.glasses(), ""),
                         "standing straight facing the camera, arms relaxed at the sides",
                         "wearing a plain fitted white t-shirt and plain fitted light gray shorts, white sneakers",
                         "plain light gray studio background with no studio equipment, soft even lighting, natural expression")
@@ -71,14 +70,5 @@ final class PersonPrompt {
         String bangs = pick(BANGS, v.bangs(), "");
         return pick(HAIR_COLOR, v.hairColor(), "black") + " " + pick(HAIR_LENGTH, v.hairLength(), HAIR_LENGTH.get(defaultLength))
                 + (bangs.isEmpty() ? "" : " " + bangs);
-    }
-
-    /** 얼굴 사진이 있을 때: 직접 고친 머리카락 값만 */
-    private static String fixedHair(Values v) {
-        String color = pick(HAIR_COLOR, v.hairColor(), "");
-        String length = pick(HAIR_LENGTH, v.hairLength(), "");
-        String bangs = "NONE".equals(v.bangs()) ? "with no bangs, forehead visible" : pick(BANGS, v.bangs(), "");
-        if (color.isEmpty() && length.isEmpty() && bangs.isEmpty()) return "";
-        return Stream.of(color, length.isEmpty() ? "hair" : length, bangs).filter(s -> !s.isEmpty()).collect(Collectors.joining(" "));
     }
 }

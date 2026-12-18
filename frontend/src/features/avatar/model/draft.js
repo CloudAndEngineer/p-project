@@ -15,12 +15,12 @@ export const DEFAULT_VALUES = {
   boneType: null,
 }
 
-// 얼굴 사진이 보여 주는 값. 얼굴 사진을 쓰면 묻지 않고, 1-10에서 직접 고친 머리카락 · 안경만 쓴다.
+// 얼굴 사진이 보여 주는 값. 얼굴 사진을 쓰면 묻지도 보내지도 않는다.
 const FACE_KEYS = ['skinTone', 'hairLength', 'hairColor', 'bangs', 'glasses']
 const BODY_KEYS = ['buildLevel', 'boneType']
 
-// touched: 사용자가 고른 값 · fixed: 얼굴 사진이 있는데 1-10에서 직접 고친 값 · saved: 저장된 아바타의 값 출처
-export const initialDraft = { values: DEFAULT_VALUES, touched: {}, fixed: {}, saved: {} }
+// touched: 사용자가 고른 값 · saved: 저장된 아바타의 값 출처
+export const initialDraft = { values: DEFAULT_VALUES, touched: {}, saved: {} }
 
 const isChosen = (source) => source === 'EDITED' || source === 'USER'
 
@@ -64,21 +64,6 @@ export function draftReducer(draft, action) {
       for (const k of Object.keys(action.values)) touched[k] = true
       return { ...draft, values: { ...draft.values, ...action.values }, touched }
     }
-    case 'fix': {
-      // 얼굴 사진이 있는데 직접 고친 값. 같은 칩을 다시 눌러 풀면(null) 사진대로 만든다.
-      const fixed = { ...draft.fixed }, values = { ...draft.values }, touched = { ...draft.touched }
-      for (const [k, v] of Object.entries(action.values)) {
-        if (v == null) delete fixed[k]
-        else {
-          fixed[k] = true
-          values[k] = v
-          touched[k] = true
-        }
-      }
-      return { ...draft, fixed, values, touched }
-    }
-    case 'clearFixed':
-      return { ...draft, fixed: {} }
     case 'load':
       return action.draft
     default:
@@ -89,7 +74,7 @@ export function draftReducer(draft, action) {
 // 값 출처. photos: 이번에 쓰는 사진 { face, body }
 // PHOTO: 사진 참고 · EDITED: 직접 고름 · DEFAULT: 기본값 · NONE: 고르지 않음
 export function sourceOf(draft, key, photos) {
-  if (photos?.face && FACE_KEYS.includes(key)) return draft.fixed[key] ? 'EDITED' : 'PHOTO'
+  if (photos?.face && FACE_KEYS.includes(key)) return 'PHOTO'
   if (key === 'gender' || BODY_KEYS.includes(key)) return draft.values[key] ? 'EDITED' : 'NONE'
   if (draft.touched[key] || isChosen(draft.saved[key])) return 'EDITED'
   // 얼굴 사진으로 만들 때 함께 저장해 둔, 전에 고른 값
@@ -101,7 +86,7 @@ export function sourceOf(draft, key, photos) {
 export function toModelValues(draft, photos) {
   const v = draft.values
   const out = { gender: v.gender }
-  for (const k of FACE_KEYS) if (!photos.face || draft.fixed[k]) out[k] = k === 'hairLength' ? (v.hairLength ?? defaultHairLength(v.gender)) : v[k]
+  if (!photos.face) for (const k of FACE_KEYS) out[k] = k === 'hairLength' ? (v.hairLength ?? defaultHairLength(v.gender)) : v[k]
   if (!photos.body) for (const k of BODY_KEYS) if (v[k]) out[k] = v[k]
   return out
 }

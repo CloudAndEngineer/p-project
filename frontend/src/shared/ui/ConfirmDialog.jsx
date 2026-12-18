@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Button } from './Button.jsx'
 import styles from './ConfirmDialog.module.css'
 
-// 핏미 공통 확인 모달: 어두운 반투명 배경 위 아이보리 패널.
+// FitMe 공통 확인 모달: 어두운 반투명 배경 위 아이보리 패널.
 // cancel = 머무르는 쪽(Esc · 처음 초점), confirm = 진행하는 쪽.
 //  - 되돌릴 수 없는 동작(투표 마감): cancel "취소"(보조) · confirm "마감하기"(기본)
 //  - 등록 그만두기: cancel "계속 등록하기"(기본) · confirm "저장 없이 나가기"(보조), stacked로 위아래 배치

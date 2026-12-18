@@ -470,7 +470,7 @@ public final class Engine {
             double gap = WeatherRules.numOr(w, "maxC", 0) - WeatherRules.numOr(w, "minC", 0);
             lines.add((wcase == 'B' ? "평년 " : "") + "하루 평균 " + Math.round(avg) + "° → " + band.label()
                     + (gap >= 10 ? " · 일교차가 커서 벗기 쉬운 겉옷" : ""));
-            if (ctx.rainDay()) lines.add(WeatherRules.rainText(w) + " → 흰 신발 · 스웨이드는 빼고 골랐어요");
+            if (ctx.rainDay()) lines.add(WeatherRules.rainText(w) + " → 흰 신발은 빼고 골랐어요");
             if (run.rainBootsWorn()) lines.add("큰비라 내 레인부츠를 신겼어요");
             weatherLine = String.join(" · ", lines);
         }

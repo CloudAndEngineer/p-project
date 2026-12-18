@@ -5,7 +5,7 @@ import { FACE_MODEL, POSE_MODEL, fileToCanvas, fileset, loader, runTask } from '
 
 const faceLandmarker = loader('face', (m) => m.FaceLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: FACE_MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 2 }))
 const poseLandmarker = loader('pose', (m) =>
-  m.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: POSE_MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', numPoses: 1 }),
+  m.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: POSE_MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', numPoses: 2 }),
 )
 
 const median = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] || 0
@@ -45,15 +45,27 @@ export async function checkFace(file, { onRetry } = {}) {
   return issues
 }
 
-// 발끝 잘림(FEET_CUT)
+// 몸통 높이(어깨 가운데 ~ 골반 가운데)
+const torso = (L) => Math.abs((L[11].y + L[12].y) / 2 - (L[23].y + L[24].y) / 2)
+
+// 머리 잘림(HEAD_CUT) · 발끝 잘림(FEET_CUT) · 여러 명(MULTI)
 export async function checkBody(file, { onRetry } = {}) {
   const c = await fileToCanvas(file)
   const result = await runTask(poseLandmarker, onRetry, (t) => t.detect(c))
   if (!result.landmarks?.length) throw new Error('BODY_NOT_FOUND')
-  const L = result.landmarks[0]
+  // 가장 크게 찍힌 사람을 본다
+  const L = result.landmarks.reduce((a, b) => (torso(b) > torso(a) ? b : a))
   // 몸통 가운데가 사진 밖이면 몸이 찍힌 사진이 아니다(얼굴만 찍은 사진 등)
   const mid = (axis) => (L[11][axis] + L[12][axis] + L[23][axis] + L[24][axis]) / 4
   if ([mid('x'), mid('y')].some((v) => v < 0 || v > 1)) throw new Error('BODY_NOT_FOUND')
+  const issues = []
+  // 정수리는 눈에서 위로 (눈~입 거리 × 1.5) 정도로 어림한다
+  const eyeY = Math.min(L[2].y, L[5].y)
+  const mouthY = (L[9].y + L[10].y) / 2
+  if (eyeY - (mouthY - eyeY) * 1.5 < 0 || (L[0].visibility ?? 1) < 0.5) issues.push('HEAD_CUT')
   const bottom = Math.max(L[29].y, L[30].y, L[31].y, L[32].y)
-  return bottom > 0.985 || Math.min(L[31].visibility ?? 1, L[32].visibility ?? 1) < 0.5 ? ['FEET_CUT'] : []
+  if (bottom > 0.985 || Math.min(L[31].visibility ?? 1, L[32].visibility ?? 1) < 0.5) issues.push('FEET_CUT')
+  // 크게 찍힌 사람(몸통이 가장 큰 사람의 절반 이상)이 2명 이상. 뒤에 작게 지나가는 사람은 세지 않는다
+  if (result.landmarks.filter((p) => torso(p) >= torso(L) / 2).length > 1) issues.push('MULTI')
+  return issues
 }

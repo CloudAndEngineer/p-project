@@ -12,6 +12,7 @@ import { clearDeviceDrafts } from '../../../shared/storage/drafts.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog.jsx'
+import { LegalSheet } from '../../auth/components/LegalSheet.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useToast } from '../../../shared/ui/toastContext.js'
@@ -26,13 +27,12 @@ const updatedText = (iso) => {
 }
 
 // 값 출처(PRD v5 7-0 H2). AI · CHECK는 예전 버전이 사진에서 읽어 저장한 값이다.
+// 직접 고른 값(EDITED · USER)과 고르지 않은 값(NONE)은 배지를 달지 않는다(avatar.md 1-3).
 const SOURCE = {
   PHOTO: ['사진 참고', styles.badgePhoto],
   AI: ['사진 참고', styles.badgePhoto],
   CHECK: ['사진 참고', styles.badgePhoto],
-  EDITED: ['직접 고름', styles.badgeUser],
-  USER: ['직접 고름', styles.badgeUser],
-  DEFAULT: ['기본값', ''],
+  DEFAULT: ['기본', styles.badgeDefault],
 }
 
 // H2에 보여 줄 값(1-4 · 1-8에서 고른 것)
@@ -51,9 +51,9 @@ const BODY_ROWS = [
 function ValueList({ avatar }) {
   const { values } = draftFromAvatar(avatar)
   const sources = avatar.valueSources ?? {}
-  const row = (r) => ({ label: r.label, text: r.text(values), source: SOURCE[sources[r.key]] ?? SOURCE.DEFAULT })
+  const row = (r) => ({ label: r.label, text: r.text(values), source: SOURCE[sources[r.key] ?? 'DEFAULT'] })
   const rows = [
-    // 얼굴 사진으로 만든 부분은 한 줄로 묶고, 직접 고친 값만 따로 보인다
+    // 얼굴 사진으로 만든 부분은 한 줄로 묶는다
     ...(sources.skinTone === 'PHOTO' ? [{ label: '얼굴', text: '얼굴 사진', source: SOURCE.PHOTO }] : []),
     ...FACE_ROWS.filter((r) => sources[r.key] !== 'PHOTO').map(row),
     ...(sources.bodyPhoto ? [{ label: '몸 비율', text: '전신 사진', source: SOURCE.PHOTO }] : []),
@@ -76,6 +76,7 @@ function ValueList({ avatar }) {
 
 // 내 아바타(H2, PRD v5 7-0 · 채택 UI 08): 저장한 아바타와 값마다 출처 · [아바타 다시 만들기](→ 1-1, 저장된 값에서 시작 · 사진도 다시 넣을 수 있음).
 // 아래에 사진 동의(철회 · 다시 동의, N-01. 첫 사진을 올릴 때 받고 서버에 기록) · 로그아웃 · 계정 삭제(F-12). 설정 화면은 따로 두지 않는다(MVP).
+// 맨 아래에 작은 [개인정보 처리방침] 링크. 가입한 뒤에도 언제든 다시 볼 수 있게 한다.
 export default function MyAvatarPage() {
   const navigate = useNavigate()
   const toast = useToast()
@@ -86,6 +87,7 @@ export default function MyAvatarPage() {
   // 실사 내 모델(PRD v5 5-1). 불러오지 못해도 아바타 화면은 그대로 보인다.
   const making = usePersonModel({ enabled: Boolean(avatar.data) })
   const [ask, setAsk] = useState(null) // 'consent' | 'delete'
+  const [privacyOpen, setPrivacyOpen] = useState(false)
   const leaveTo = (message) => {
     toast(message)
     navigate('/', { replace: true })
@@ -199,6 +201,11 @@ export default function MyAvatarPage() {
           계정 삭제
         </button>
       </section>
+
+      <button type="button" className={styles.legalLink} onClick={() => setPrivacyOpen(true)}>
+        개인정보 처리방침
+      </button>
+      {privacyOpen && <LegalSheet doc="privacy" onClose={() => setPrivacyOpen(false)} />}
 
       {ask === 'consent' && (
         <ConfirmDialog

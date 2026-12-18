@@ -240,7 +240,7 @@ export default function ResultPage() {
         </section>
       )}
 
-      {/* BEST · 코디 2 · 코디 3: 바꾸면 아바타 옷만 바뀐다(서버를 다시 부르지 않음, NFR-04) */}
+      {/* BEST · 다른 코디 1 · 2: 바꾸면 아바타 옷만 바뀐다(서버를 다시 부르지 않음, NFR-04) */}
       <div role="tablist" aria-label="추천 코디" onKeyDown={moveSelection} className={styles.fitTabs}>
         {r.fits.map((f) => (
           <button

@@ -553,7 +553,7 @@ export function recommendForSession(session, owned, { weather = null, excludedId
   const weatherLine = () => {
     if (wcase === 'C') return `${month}월 ${season} → ${layers}단 겹쳐 입기`
     const lines = [`${wcase === 'B' ? '평년 ' : ''}하루 평균 ${Math.round(avg)}° → ${band.label}${diurnalText(w)}`]
-    if (ctx.rainDay) lines.push(`${rainText(w)} → 흰 신발 · 스웨이드는 빼고 골랐어요`)
+    if (ctx.rainDay) lines.push(`${rainText(w)} → 흰 신발은 빼고 골랐어요`)
     if (rainBootsWorn) lines.push('큰비라 내 레인부츠를 신겼어요')
     return lines.join(' · ')
   }

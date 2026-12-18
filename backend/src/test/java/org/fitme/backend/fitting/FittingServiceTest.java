@@ -175,9 +175,8 @@ class FittingServiceTest {
 
     @Test
     void 크레딧_예상값은_요금표를_따른다() {
-        assertThat(FittingService.personCredits(false, false)).isEqualTo(1);
-        assertThat(FittingService.personCredits(false, true)).isEqualTo(3);
-        assertThat(FittingService.personCredits(true, false)).isNull(); // 전신 참조 요금은 아직 모른다
+        assertThat(FittingService.personCredits(false)).isEqualTo(1); // 사진 없음 · 전신 참조만
+        assertThat(FittingService.personCredits(true)).isEqualTo(3); // 얼굴 참조(전신과 함께여도)
         assertThat(FittingService.tryOnCredits("V16")).isEqualTo(1);
         assertThat(FittingService.tryOnCredits("MAX")).isEqualTo(2);
     }
@@ -315,11 +314,8 @@ class FittingServiceTest {
     }
 
     @Test
-    void 얼굴_사진이_있으면_직접_고친_머리카락과_안경만_넣는다() {
-        String color = PersonPrompt.build(new PersonPrompt.Values("FEMALE", null, null, null, "CHOCO", null, null, null), true, true);
-        assertThat(color).contains("chocolate brown hair,").doesNotContain("shoulder", "glasses");
-        String none = PersonPrompt.build(new PersonPrompt.Values("FEMALE", null, null, null, null, null, "NONE", "NONE"), true, true);
-        assertThat(none).contains("with no bangs", "not wearing glasses");
+    void 얼굴_사진이_있으면_머리카락과_안경을_보내도_넣지_않는다() {
+        assertThat(PersonPrompt.build(ALL, true, true)).doesNotContain(FACE_WORDS).doesNotContain("hair", "bangs", "glasses");
     }
 
     @Test

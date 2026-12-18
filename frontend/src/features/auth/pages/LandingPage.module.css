@@ -311,42 +311,53 @@
 }
 
 .flowList {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* 단계마다 알약 모양 카드. 처음 나타날 때 한 칸씩 올라온다(.rise의 지연) */
+/* 세 단계를 같은 너비로 나란히: 번호 동그라미를 가는 선으로 잇고, 글은 아래에. 처음 나타날 때 한 칸씩 올라온다(.rise의 지연) */
 .flowItem {
-  display: inline-flex;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 7px 14px 7px 7px;
-  border: 1px solid var(--color-line);
-  border-radius: 999px;
-  background: var(--color-card);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 16px -10px rgb(60 70 40 / 0.35);
-  font-size: var(--type-control);
+  padding: 0 4px;
+  text-align: center;
+  word-break: keep-all;
+  font-size: var(--type-meta);
+  line-height: 1.4;
+}
+
+.flowItem + .flowItem::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: calc(-50% + 20px);
+  right: calc(50% + 20px);
+  height: 1px;
+  background: var(--color-line);
 }
 
 .flowItem b {
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--color-ink);
 }
 
 .flowNum {
-  display: inline-grid;
+  display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--color-olive);
   color: var(--color-card);
-  font-size: var(--type-meta);
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .flowNote {

@@ -13,12 +13,21 @@
 text, letters, logo, brand name, watermark, signature, pattern print on clothes, extra fingers, distorted hands, deformed face, cropped head
 ```
 
-## 1. 첫 화면 예시 사진 3장 (만듦, 2026-12-17)
+## 1. 첫 화면 예시 사진 3장 (BEST 2026-12-17 · 다른 코디 2026-12-18)
 
-다른 AI로 만들지 않고, 여성 예시 모델(`frontend/src/assets/avatar/sample-model.jpg`)에 FASHN `tryon-max`(balanced · 1k)로 기존 예시 코디 사진의 옷을 모두 입혔다. 배경은 예시 모델의 연회색 배경을 그대로 쓴다. 결과 848×1264를 1024×1536으로 키워 webp로 바꿨다.
+코디는 예시 옷장 7벌로 실제 추천 계산(데이트·소개팅, 12° 맑음)을 돌린 결과다(`frontend/src/features/auth/model/example.js` 맨 위 설명).
+
+- **BEST(트위드):** 여성 예시 모델(`frontend/src/assets/avatar/sample-model.jpg`)에 FASHN `tryon-max`(balanced · 1k)로 트위드 코디 사진의 옷을 모두 입혔다. 결과 848×1264를 1024×1536으로 키워 webp로 바꿨다.
 
 ```
 Use every distinct garment in the product image to replace the matching item on the person: top, outerwear, bottom and shoes. Match the exact fabric color, texture, collar, sleeves, length and cut. Preserve the face, hair, full-body pose, framing and the light gray studio background of the person image.
+```
+
+- **다른 코디 1 · 2:** BEST 사진을 사람 사진으로 두고, 바뀌는 옷만 앱과 같은 방식(빠른 옷장 견본 사진에 색을 입혀 옷 판 한 장으로)으로 `tryon-max`(balanced · 1k)에 넣었다. 설명문은 앱의 입혀 보기 설명문(`FittingService.outfitPrompt`)에 그대로 둘 옷을 적은 한 문장을 더했다. 결과를 1024×1536 webp로 바꿨다.
+
+```
+(다른 코디 1: 베이지 면바지 · 흰 스니커즈) … Replace the tweed mini skirt with the straight beige cotton trousers (full length, to the ankle) and the long boots with the sneakers; keep the original cropped tweed jacket and the ivory inner top.
+(다른 코디 2: 연회색 카디건 · 흰 스니커즈) … Replace the cropped tweed jacket with the light gray cardigan and the long boots with the sneakers; keep the original ivory inner top and the tweed mini skirt.
 ```
 
 ## 2. 테스트용 옷 사진 (`qa/photos/`)

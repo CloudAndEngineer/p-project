@@ -77,18 +77,12 @@ export default function AvatarCreatePage({ initialAvatar }) {
     scan: scans[kind],
     consent,
     onConsent: giveConsent,
-    onPick: (file) => {
-      if (kind === 'face') dispatch({ type: 'clearFixed' })
-      pick(kind, file)
-    },
+    onPick: (file) => pick(kind, file),
     onRemove: () => drop(kind),
     onRetry: () => retry(kind),
     onAccept: () => accept(kind),
   })
-  const drop = (kind) => {
-    if (kind === 'face') dispatch({ type: 'clearFixed' })
-    remove(kind)
-  }
+  const drop = (kind) => remove(kind)
   // 이번 아바타에 쓰는 사진: 동의했고 품질 확인을 통과했거나 [이대로 쓰기]를 고른 것(PRD v5 5-1)
   const usable = (kind) => (consent && photos[kind] && canUsePhoto(scans[kind]) ? photos[kind] : null)
   const used = { face: usable('face'), body: usable('body') }
@@ -184,7 +178,7 @@ export default function AvatarCreatePage({ initialAvatar }) {
     setStep(to)
   }
 
-  // 값을 계정에 저장한다. 저장하면 이 기기의 만들던 값은 지운다(F-16). 값만 저장할 때는 사진을 넘기지 않는다.
+  // 값을 계정에 저장한다. 저장하면 이 기기의 만들던 값은 지운다(F-16). 값만 저장할 때(다시 만들기에서 홈 → [저장하고 나가기])는 사진을 넘기지 않는다.
   const store = async (madeWith = null) => {
     const avatar = await avatarApi.save(toPayload(draft, madeWith))
     queryClient.setQueryData(queryKeys.myAvatar, avatar)
@@ -210,13 +204,6 @@ export default function AvatarCreatePage({ initialAvatar }) {
       queryClient.invalidateQueries({ queryKey: queryKeys.fitting })
     },
   })
-  const saveOnly = useMutation({
-    mutationFn: () => store(),
-    onSuccess: () => {
-      toast('값을 저장했어요')
-      navigate('/avatar', { replace: true })
-    },
-  })
   // 다시 만들기에서 홈 시트의 [저장하고 나가기]
   const saveLeave = useMutation({
     mutationFn: () => store(),
@@ -234,11 +221,11 @@ export default function AvatarCreatePage({ initialAvatar }) {
     onError: () => navigate('/home', { replace: true }),
   })
 
-  const sending = create.isPending || saveOnly.isPending || saveLeave.isPending
+  const sending = create.isPending || saveLeave.isPending
   const onResult = step === 'confirm' && started && !making.failed
   const canGoBack = !sending && !onResult && (editing || fixing || step !== 'start')
   const nextLabel = fixing ? '수정 완료' : '다음'
-  const requestError = create.error ?? saveOnly.error
+  const requestError = create.error
 
   return (
     <Screen gap={14} tone="neutral">
@@ -284,7 +271,6 @@ export default function AvatarCreatePage({ initialAvatar }) {
       {step === 'confirm' && (
         <ConfirmStep
           draft={draft}
-          dispatch={dispatch}
           photos={used}
           lostBody={resumed && hadPhoto(saved, 'body') && !hasBody}
           started={started}
@@ -295,7 +281,6 @@ export default function AvatarCreatePage({ initialAvatar }) {
           errorCode={requestError?.code ?? null}
           onEdit={edit}
           onCreate={() => create.mutate()}
-          onSaveOnly={editing && making.model ? () => saveOnly.mutate() : undefined}
           onRetryEdit={() => {
             setStarted(false)
             setStep('start')

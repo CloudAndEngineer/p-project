@@ -14,8 +14,8 @@ const PRIVACY = '사진 확인은 이 기기에서만 해요. 만들 때 동의�
 const KIND = {
   face: {
     slot: 220,
-    tips: ['정면', '밝은 곳', '이마 보이게'],
-    bad: '모자 · 마스크 · 필터 · 여러 명',
+    must: ['정면', '밝은 곳', '혼자'], // 앱이 확인하는 것(checkPhotos.js)
+    tips: ['이마 보이게', '모자 · 마스크 · 필터 없이'], // 확인하지 않는 것
     sheet: '얼굴 사진 올리기',
     capture: 'user',
     declined: '다음 화면에서 피부톤 · 머리카락 · 안경을 직접 고르면 돼요.',
@@ -24,8 +24,8 @@ const KIND = {
   body: {
     slot: 150,
     compact: 64, // 체격 · 체형이 첫 화면에 보이게 빈 칸은 한 줄로 줄이고, 촬영 안내는 사진을 고르는 시트에 둔다
-    tips: ['머리~발끝', '정면 · 팔 살짝 떼기', '몸 선 보이는 옷', '거울 셀카 OK'],
-    bad: '두꺼운 외투 · 앉은 자세 · 여러 명',
+    must: ['머리~발끝', '혼자'],
+    tips: ['서서 정면 · 팔 살짝 떼기', '몸 선 보이는 옷 (두꺼운 외투 말고)', '거울 셀카도 괜찮아요'],
     sheet: '전신 사진 올리기',
     capture: 'environment',
     declined: '이 화면에서 체격 · 체형을 고르면 아바타에 반영해요.',
@@ -38,6 +38,7 @@ const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif'
 const ISSUES = {
   SIDE: '옆을 보고 있어요',
   MULTI: '여러 명이에요',
+  HEAD_CUT: '머리가 잘렸어요',
   DARK: '너무 어두워요',
   FEET_CUT: '발끝이 잘렸어요',
 }
@@ -94,20 +95,26 @@ function ScanStatus({ kind, scan, onRetry, onAccept }) {
   return null
 }
 
-// 촬영 안내
+// 촬영 안내: 앱이 확인하는 것(꼭)과 확인하지 않는 팁을 나눈다
 function PhotoTips({ kind }) {
-  const { tips, bad } = KIND[kind]
+  const { must, tips } = KIND[kind]
   return (
-    <ul className={`${styles.checkCard} ${styles.checkList}`}>
-      {tips.map((t) => (
-        <li key={t} className={styles.checkOk}>
-          <span aria-hidden="true">✓</span> {t}
-        </li>
-      ))}
-      <li className={styles.checkNo}>
-        <span aria-hidden="true">✕</span> {bad}
-      </li>
-    </ul>
+    <div className={`${styles.checkCard} ${styles.checkList}`}>
+      <p className={styles.checkHead}>꼭 지켜 주세요</p>
+      <ul className={styles.checkRow}>
+        {must.map((t) => (
+          <li key={t} className={styles.checkOk}>
+            <span aria-hidden="true">✓</span> {t}
+          </li>
+        ))}
+      </ul>
+      <p className={styles.checkHead}>더 잘 나오는 팁</p>
+      <ul className={styles.checkTips}>
+        {tips.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -230,7 +237,7 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
               <li>받는 나라: 미국 · 영국 · 싱가포르 · 말레이시아 · 인도네시아 등 (처리 업체에 따라 다름)</li>
               <li>보내는 것: 얼굴 · 전신 사진</li>
               <li>보내는 때: 아바타를 만들 때마다, 암호화된 연결로</li>
-              <li>보관: 아바타를 만든 뒤 FASHN에 삭제를 요청하고, 늦어도 동의를 철회하거나 탈퇴할 때 삭제를 요청해요</li>
+              <li>보관: FASHN의 보관 정책을 따라요. 저희가 따로 삭제를 요청하지는 않아요</li>
               <li>거부하면: 사진 없이 값을 직접 골라 만들어요</li>
             </ul>
           </div>

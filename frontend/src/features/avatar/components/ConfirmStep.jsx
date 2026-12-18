@@ -1,11 +1,11 @@
-import { useState } from 'react'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Spacer } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useSampleModel } from '../../../shared/renderer/usePersonImage.js'
 import { SampleModelPicker } from '../../../shared/ui/SampleModelPicker.jsx'
 import { BANGS, BONE_TYPES, BUILD_LEVELS, GENDERS, GLASSES, HAIR_COLORS, HAIR_LENGTHS, MORE_HAIR_COLORS, SKIN_TONES, labelOf } from '../model/options.js'
-import { HairGlassesFields } from './FaceSteps.jsx'
+import { Finale } from './Finale.jsx'
+import finale from './Finale.module.css'
 import { Progress, StepHead, ValueBadge } from './parts.jsx'
 import styles from './avatar.module.css'
 
@@ -28,7 +28,7 @@ const BLOCKED = {
 }
 
 // photoText: 사진이 보여 주는 부분(값 대신 어떤 사진을 참고하는지)
-function Summary({ title, sub, rows = [], draft, photos, photoText, note, onEdit, children }) {
+function Summary({ title, sub, rows = [], draft, note, onEdit }) {
   return (
     <section className={styles.summaryCard} aria-label={title}>
       <div className={styles.sectionHead}>
@@ -40,55 +40,26 @@ function Summary({ title, sub, rows = [], draft, photos, photoText, note, onEdit
           수정
         </Button>
       </div>
-      {(photoText || rows.length > 0) && <dl className={styles.summaryRows}>
-        {photoText && (
-          <div>
-            <dt>{photoText[0]}</dt>
-            <dd>
-              {photoText[1]}
-              <span className={`${styles.badge} ${styles.badgePhoto}`}>사진 참고</span>
-            </dd>
-          </div>
-        )}
+      {rows.length > 0 && <dl className={styles.summaryRows}>
         {rows.map(([key, label, text]) => (
           <div key={key}>
             <dt>{label}</dt>
             <dd>
               {text(draft.values)}
-              <ValueBadge draft={draft} k={key} photos={photos} />
+              <ValueBadge draft={draft} k={key} />
             </dd>
           </div>
         ))}
       </dl>}
       {note && <p className={styles.noteLeft}>{note}</p>}
-      {children}
     </section>
-  )
-}
-
-// 얼굴 사진이 있을 때: 직접 고친 값만 사진 대신 설명문에 넣는다
-function FixHair({ draft, dispatch }) {
-  const [open, setOpen] = useState(() => Object.keys(draft.fixed).length > 0)
-  const shown = Object.fromEntries(HAIR_ROWS.map(([k]) => [k, draft.fixed[k] ? draft.values[k] : null]))
-  return (
-    <>
-      <button type="button" className={styles.linkSmall} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        머리카락 · 안경 직접 고치기
-      </button>
-      {open && (
-        <div className={styles.fixFields}>
-          <p className={styles.noteLeft}>고른 것만 사진 대신 써요. 다시 누르면 사진대로 만들어요</p>
-          <HairGlassesFields values={shown} onChange={(values) => dispatch({ type: 'fix', values })} optional />
-        </div>
-      )}
-    </>
   )
 }
 
 // 1-10 최종 확인 → 만드는 중 · 완성 · 실패.
 // [아바타 만들기]를 눌러야 처음으로 외부(FASHN)에 보낸다(PRD v5 5-1 · F-18 · F-20).
 // photos: 동의했고 쓸 수 있는 사진 { face, body }. lostBody: 이어 하기로 전신 사진이 사라진 경우
-export function ConfirmStep({ draft, dispatch, photos, lostBody, started, making, model, sending, error, errorCode, onEdit, onCreate, onSaveOnly, onRetryEdit, closet }) {
+export function ConfirmStep({ draft, photos, lostBody, started, making, model, sending, error, errorCode, onEdit, onCreate, onRetryEdit, closet }) {
   const sampleModel = useSampleModel()
   const kinds = ['face', 'body'].filter((k) => photos[k])
   const hasFace = Boolean(photos.face)
@@ -99,9 +70,11 @@ export function ConfirmStep({ draft, dispatch, photos, lostBody, started, making
     return (
       <>
         <Progress step="confirm" hasFace={hasFace} done={Boolean(done)} />
-        <StepHead title={done ? '아바타가 완성됐어요' : '아바타를 만들고 있어요'} sub={done ? '옷을 입혀 볼 때 이 모습을 써요' : '사진을 참고하면 1분쯤, 값으로만 만들면 15초쯤 걸려요'} />
+        <div className={done ? finale.rise : undefined}>
+          <StepHead title={done ? '아바타가 완성됐어요' : '아바타를 만들고 있어요'} sub={done ? '옷을 입혀 볼 때 이 모습을 써요' : '얼굴 사진을 넣으면 1분 안쪽, 아니면 15초쯤 걸려요'} />
+        </div>
         {done ? (
-          <img className={styles.modelImage} src={model.imageUrl} alt="완성한 내 아바타" />
+          <Finale src={model.imageUrl} />
         ) : (
           <div className={styles.modelBusy} role="status">
             <Spinner />
@@ -109,7 +82,7 @@ export function ConfirmStep({ draft, dispatch, photos, lostBody, started, making
           </div>
         )}
         <Spacer />
-        <div className={`${styles.footer} ${styles.buttons}`}>
+        <div className={`${styles.footer} ${styles.buttons} ${done ? finale.late : ''}`}>
           <Button loading={closet.pending} onClick={closet.onGo}>
             {closet.ready ? '코디 준비하기' : done ? '옷 넣기' : '기다리는 동안 옷 넣기'}
           </Button>
@@ -173,16 +146,10 @@ export function ConfirmStep({ draft, dispatch, photos, lostBody, started, making
         </p>
       )}
       <Summary title="성별" sub={labelOf(GENDERS, draft.values.gender) || '고르지 않음'} onEdit={() => onEdit('start')} />
-      {hasFace ? (
-        <Summary title="얼굴" photoText={['얼굴 · 머리카락 · 안경', '얼굴 사진']} rows={HAIR_ROWS.filter(([k]) => draft.fixed[k])} draft={draft} photos={photos} onEdit={() => onEdit('start')}>
-          <FixHair draft={draft} dispatch={dispatch} />
-        </Summary>
-      ) : (
-        <Summary title="얼굴" rows={[SKIN_ROW, ...HAIR_ROWS]} draft={draft} onEdit={() => onEdit('faceCheck')} />
-      )}
+      {/* 얼굴 사진이 있으면 얼굴 · 머리카락 · 안경은 사진이 정한다. 위 사진으로 충분해 얼굴 칸을 두지 않는다 */}
+      {!hasFace && <Summary title="얼굴" rows={[SKIN_ROW, ...HAIR_ROWS]} draft={draft} onEdit={() => onEdit('faceCheck')} />}
       <Summary
         title="몸"
-        photoText={photos.body && ['몸 비율', '전신 사진']}
         rows={BODY_ROWS}
         draft={draft}
         note={photos.body && '체격 · 체형은 코디 추천에만 써요'}
@@ -210,12 +177,7 @@ export function ConfirmStep({ draft, dispatch, photos, lostBody, started, making
         <Button loading={sending} inactive={making.running || !draft.values.gender} onClick={onCreate}>
           {sending ? '보내는 중' : message ? '다시 만들기' : '아바타 만들기'}
         </Button>
-        {onSaveOnly && (
-          <button type="button" className={styles.link} disabled={sending || !draft.values.gender} onClick={onSaveOnly}>
-            지금 아바타는 그대로 두고 값만 저장
-          </button>
-        )}
-        {message && !onSaveOnly && (
+        {message && (
           <button type="button" className={styles.link} onClick={closet.onGo}>
             나중에 만들고 {closet.ready ? '코디 준비하기' : '옷 넣기'}
           </button>
