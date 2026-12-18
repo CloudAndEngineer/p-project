@@ -1480,6 +1480,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | `FITME_MAIL_FROM`, `SPRING_MAIL_HOST` / `PORT` / `USERNAME` / `PASSWORD` | 메일. 비우면 링크를 서버 로그에 찍는다(개발용. 운영에서 비우면 인증 메일이 가지 않아 새 사용자가 로그인할 수 없다). Gmail SMTP 값: `smtp.gmail.com` / `587` / 발송 전용 Gmail 주소 / 앱 비밀번호(16자리), `FITME_MAIL_FROM=FitMe <그 Gmail 주소>` | Server |
 | `FITME_STORAGE_DIR` | 이미지 저장 폴더. 배포에서는 반드시 절대 경로(EC2: `/opt/fitme/data/images`). 기본값은 빌드한 PC의 경로다(S3는 쓰지 않음, 2026-12-18) | Server |
 | `FITME_ADMIN_EMAIL` / `FITME_ADMIN_PASSWORD` | 운영자 계정 | Server |
+| `FITME_COOKIE_SECURE` | 세션 · CSRF 쿠키에 `Secure`를 붙임(기본 `false`). 배포(HTTPS)에서는 `true`, 로컬 http 개발은 `false` | Server |
 | `FITME_SEED_DEMO` | 개발용 예시 계정(운영에서는 `false`) | Server |
 | `FITTING_PROVIDER` | `auto` · `fake` · `fashn` | Server |
 | `FASHN_API_KEY` | FASHN 키(용도 · 사람마다 따로) | Server |
