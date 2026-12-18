@@ -8,6 +8,7 @@ import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { adminApi } from '../api/adminApi.js'
 import { AdminLogin } from '../components/AdminLogin.jsx'
+import { goalStatus, isSmall, rateRange, SEVEN_DAY_KPIS, SMALL_SAMPLE } from '../model/goal.js'
 import styles from './AdminPage.module.css'
 
 const PERIODS = [
@@ -55,24 +56,6 @@ const screenName = (id) => SCREEN_NAMES[id] ?? (/^1-\d+$/.test(id) ? `아바타 
 const DASH = '–'
 const pct = (v) => (v == null ? DASH : `${Math.round(v * 100)}%`)
 const kpiValue = (k) => (k.value == null ? DASH : k.unit === 'count' ? `${Math.round(k.value * 10) / 10}벌` : pct(k.value))
-// 7일 창으로 세는 지표: 기간 끝 7일 안에 들어온 사람은 아직 7일이 안 돼 덜 센다(MVP 단순 규칙, docs/design/kpi-benchmark 2-1)
-const SEVEN_DAY_KPIS = new Set(['first_week', 'saved_reopened', 'reuse_7d'])
-
-// [제안] 표본 기준 30: 분모가 30이면 비율의 95% 오차가 최대 약 ±18%p다. 그보다 작으면 흐리게 보이고 목표 달성을 판단하지 않는다(docs/design/kpi-benchmark 2-1)
-const SMALL_SAMPLE = 30
-const isSmall = (den) => den > 0 && den < SMALL_SAMPLE
-
-// [제안] 임시 목표("50% 이하" · "10벌 이상")와 견줘 달성 · 미달을 글자로 알린다. 화면에 보이는 반올림 값으로 견줘 숫자와 글자가 어긋나지 않게 한다.
-// 값이 없거나, 목표를 아직 정하지 않았거나, 표본이 적으면 판단하지 않고 그 이유를 적는다.
-function goalStatus(k) {
-  const goal = /^([\d.]+)(?:%|벌) (이상|이하)$/.exec(k.target ?? '')
-  if (k.value == null) return '아직 판단 못 함'
-  if (!goal) return '목표 미정'
-  if (isSmall(k.den)) return '기록이 적어 판단 보류'
-  const shown = Number.parseFloat(kpiValue(k))
-  const met = goal[2] === '이상' ? shown >= Number(goal[1]) : shown <= Number(goal[1])
-  return met ? '목표 달성' : '목표 미달'
-}
 
 // 비율 칸: 가로 막대 + %. 값이 없으면(–) 막대는 숨기고 자리만 남겨 "–"가 % 자리에 오게 한다. 0%는 빈 막대로 보인다
 function Rate({ value, small = false, children }) {
@@ -96,7 +79,7 @@ const NEXT_GROUPS = [
   ['watch', '지켜보는 지표', '다른 지표와 겹치거나, 한 기능만 보거나, 높고 낮음의 뜻이 분명하지 않아요.'],
   ['quality', '기능 품질', '기능이 잘 도는지 보는 숫자라 카드로 올리지 않아요.'],
 ]
-// 후보의 기록이 기준을 채웠는지. 30개를 채우면 회의에서 볼 수 있다
+// 후보의 기록이 기준을 채웠는지. 30일 보기로 정한 기준이라 30일 보기에서만 보인다(다른 기간의 기록 수와 섞이지 않게)
 const candidateStatus = (k) => (k.den >= SMALL_SAMPLE ? '회의에서 볼 수 있음' : `기록 ${k.den ?? 0}/${SMALL_SAMPLE}`)
 
 function SmallNotice() {
@@ -104,20 +87,22 @@ function SmallNotice() {
 }
 
 // 카드에는 숫자 · 분수 · 목표만 두고, 정의는 [설명]을 누르면 펼친다(휴대폰에서도 볼 수 있게 hover가 아니라 펼치기) [제안]
-function KpiCard({ k }) {
+function KpiCard({ k, period }) {
+  const range = k.unit === 'count' ? null : rateRange(k.num, k.den)
   return (
     <li className={styles.kpi}>
       <span className={styles.kpiLabel}>{k.label}</span>
       <b className={`${styles.kpiValue} ${isSmall(k.den) ? styles.kpiValueSmall : ''}`}>{kpiValue(k)}</b>
-      <span className={styles.kpiMeta}>{!k.den ? '기록 없음' : k.num != null ? `${k.num}/${k.den}` : `${k.den}명`}</span>
+      <span className={styles.kpiMeta}>{!k.den ? DASH : k.num != null ? `${k.num}/${k.den}` : `${k.den}명`}</span>
       <span className={styles.status}>{goalStatus(k)}</span>
       <span className={styles.kpiMeta}>{k.target ? `임시 목표 ${k.target}` : '파일럿 뒤에 정해요'}</span>
-      {k.group === 'candidate' && <span className={styles.candidate}>{candidateStatus(k)}</span>}
+      {k.group === 'candidate' && period === '30d' && <span className={styles.candidate}>{candidateStatus(k)}</span>}
       <details className={styles.more}>
         <summary aria-label={`${k.label} 설명`}>설명</summary>
         <p>
           {k.define}
           {SEVEN_DAY_KPIS.has(k.key) && '. 기간 끝 7일은 덜 셈'}
+          {range && `. 우연을 감안하면 ${pct(range.low)}~${pct(range.high)}`}
         </p>
       </details>
     </li>
@@ -155,6 +140,8 @@ function AdminDashboard() {
   })
 
   const data = summary.data
+  // 기간을 바꾸는 동안에는 이전 기간의 숫자가 보이므로, 고른 기간이 아니라 보이는 숫자의 기간을 쓴다
+  const shownPeriod = data?.period
   const kpis = data?.kpis ?? []
   const mvpKpis = kpis.filter((k) => (k.stage ?? 'mvp') === 'mvp')
   const nextKpis = kpis.filter((k) => k.stage === 'next')
@@ -264,7 +251,7 @@ function AdminDashboard() {
             </h2>
             <ul className={styles.kpis}>
               {mvpKpis.map((k) => (
-                <KpiCard key={k.key} k={k} />
+                <KpiCard key={k.key} k={k} period={shownPeriod} />
               ))}
             </ul>
             {nextKpis.length > 0 && (
@@ -281,7 +268,7 @@ function AdminDashboard() {
                         <p>{help}</p>
                         <ul className={styles.kpis}>
                           {rows.map((k) => (
-                            <KpiCard key={k.key} k={k} />
+                            <KpiCard key={k.key} k={k} period={shownPeriod} />
                           ))}
                         </ul>
                       </section>
