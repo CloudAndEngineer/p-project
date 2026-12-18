@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import styles from './TabBar.module.css'
 
-// 로그인 뒤 화면의 하단 탭. 지금 화면이 속한 탭을 주소로 정한다(홈 카드로 들어와도, 주소를 직접 쳐도, 새로고침해도 같다).
+// 로그인 뒤 화면의 하단 탭(홈 · 코디 · 옷장 · 내 아바타 · 관리자 기능). 지금 화면이 속한 탭을 주소로 정한다(홈 카드로 들어와도, 주소를 직접 쳐도, 새로고침해도 같다).
 //  - 코디: 코디 탭 · 추천 단계 · 결과 · 내 투표 상세   - 옷장: 옷장 · 옷 등록 · 구매 후보 비교
 //  - 내 아바타: 아바타 보기 · 수정                       - 친구가 여는 투표 링크(/s/…)와 로그인 · 온보딩에는 두지 않는다.
 const ICON = {
@@ -23,6 +23,15 @@ const ICON = {
       <circle cx="12" cy="12" r="8.8" />
       <circle cx="12" cy="9.2" r="2.6" />
       <path d="M6.9 17.7c.8-2.2 2.8-3.5 5.1-3.5s4.3 1.3 5.1 3.5" />
+    </>
+  ),
+  // 관리자 기능(A-1): 막대 그래프
+  admin: (
+    <>
+      <path d="M4 20.2h16" />
+      <rect x="5.6" y="12.4" width="3.2" height="5.4" rx=".6" />
+      <rect x="10.4" y="8.2" width="3.2" height="9.6" rx=".6" />
+      <rect x="15.2" y="4.4" width="3.2" height="13.4" rx=".6" />
     </>
   ),
   // 옷 등록 방법 카드(촬영 · 갤러리 · 빠르게 넣기)
@@ -56,13 +65,15 @@ const TABS = [
   { to: '/coordi', label: '코디', icon: 'coordi' },
   { to: '/closet', label: '옷장', icon: 'closet' },
   { to: '/avatar', label: '내 아바타', icon: 'avatar' },
+  // 관리자 화면 바로 가기. /admin은 지금 계정과 관계없이 관리자 로그인부터 보인다(일반 사용자도 탭은 보이지만 집계는 못 연다)
+  { to: '/admin', label: '관리자 기능', icon: 'admin' },
 ]
 
 // 탭과 같은 선 아이콘(홈 카드 · 옷 등록 카드에서 재사용). name: home · closet · coordi · avatar · camera · gallery · bolt
 export function TabIcon({ name, size = 24, className = '', selected = false }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" className={`${selected ? styles.solidIcon : styles.icon} ${className}`}>
-      {selected ? SELECTED_ICON[name] : ICON[name]}
+      {selected ? (SELECTED_ICON[name] ?? ICON[name]) : ICON[name]}
     </svg>
   )
 }
@@ -72,6 +83,7 @@ function tabOf(pathname) {
   if (pathname.startsWith('/closet') || /^\/sessions\/[^/]+\/purchase/.test(pathname)) return '/closet'
   if (pathname.startsWith('/coordi') || pathname.startsWith('/sessions')) return '/coordi'
   if (pathname.startsWith('/avatar')) return '/avatar'
+  if (pathname.startsWith('/admin')) return '/admin'
   return null
 }
 

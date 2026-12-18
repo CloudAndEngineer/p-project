@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useMe } from '../../../shared/api/useMe.js'
+import { useLogout, useMe } from '../../../shared/api/useMe.js'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Logo } from '../../../shared/ui/Logo.jsx'
 import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { adminApi } from '../api/adminApi.js'
+import { AdminLogin } from '../components/AdminLogin.jsx'
 import styles from './AdminPage.module.css'
 
 const PERIODS = [
@@ -74,20 +75,27 @@ function KpiCard({ k }) {
 }
 
 // 관리자 A-1(PRD v5 7-7 · F-14 · 11-3 · 11-4 · 11-5): 기간 → 제품 KPI 숫자 → 퍼널 표 → 마지막으로 본 화면 Top 5.
-// 운영자(/me.role === 'ADMIN')만. 차트 라이브러리 없이 표 + CSS 가로 막대. 하단 탭 없음. 품질 KPI는 넣지 않는다(11-5).
+// /admin에 들어오면 이미 로그인한 계정과 관계없이 관리자 로그인(AdminLogin)부터 보이고, 이 화면에서 운영자로 로그인해야 집계를 연다.
+// 새로고침하거나 다시 들어오면 다시 로그인한다. 차트 라이브러리 없이 표 + CSS 가로 막대. 하단 탭 없음. 품질 KPI는 넣지 않는다(11-5).
 // KPI는 MVP 5개만 카드로 펼치고, 나머지는 "다음 단계"로 접는다(11-4). 정의는 휴대폰에서도 보이게 글자로 쓴다.
 export default function AdminPage() {
   const { data: me } = useMe()
+  const [signedIn, setSignedIn] = useState(false)
+  // 이 화면에서 로그인했어도, 그 뒤 다른 곳에서 로그아웃 · 계정 변경이 있으면 다시 로그인 화면으로
+  if (!signedIn || me?.role !== 'ADMIN') return <AdminLogin onSignedIn={() => setSignedIn(true)} />
+  return <AdminDashboard />
+}
+
+function AdminDashboard() {
+  const navigate = useNavigate()
+  const logout = useLogout({ onSuccess: () => navigate('/', { replace: true }) })
   // 기본 기간은 7일: 파일럿은 사람이 적어 "오늘"은 대부분 비고, 다음 판 우선순위는 주 단위로 본다(이슈 #68 팀 결정)
   const [period, setPeriod] = useState('7d')
-  const isAdmin = me?.role === 'ADMIN'
   const summary = useQuery({
     queryKey: ['admin', 'summary', period],
     queryFn: () => adminApi.summary(period),
-    enabled: isAdmin,
     placeholderData: keepPreviousData,
   })
-  if (!isAdmin) return <Navigate to="/home" replace />
 
   const data = summary.data
   const kpis = data?.kpis ?? []
@@ -104,6 +112,9 @@ export default function AdminPage() {
       <div className={styles.head}>
         <Logo size={24} />
         <h1 className={styles.title}>관리자</h1>
+        <Button variant="outline" size="small" className={styles.logout} loading={logout.isPending} onClick={() => logout.mutate()}>
+          로그아웃
+        </Button>
       </div>
 
       <div className={styles.periods} role="radiogroup" aria-label="기간">

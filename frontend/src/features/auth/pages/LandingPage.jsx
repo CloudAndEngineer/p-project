@@ -16,7 +16,7 @@ import styles from './LandingPage.module.css'
 const FLOW = ['옷을 넣고', '날씨 · 상황을 고르면', '코디 3개가 나와요']
 const ROTATE_MS = 4200
 
-// 첫 화면(entry, PRD v5 7-0): 오른쪽 위 [로그인] · 제목 + 한 줄 설명 · 결과 예시(자동으로 넘기는 큰 사진, 눌러 보기, 01) · 3단계 · 사진 안내 · 아래 고정 [시작하기].
+// 첫 화면(entry, PRD v5 7-0): 오른쪽 위 [관리자 기능] · [로그인] · 제목 + 한 줄 설명 · 결과 예시(자동으로 넘기는 큰 사진, 눌러 보기, 01) · 3단계 · 사진 안내 · 아래 고정 [시작하기].
 // 투표에서 왔으면(?from=vote&ref=…&state=…, 7-5 가입 유도) "○○님 투표에서 왔어요"를 보이고 from · ref를 가입까지 넘긴다.
 export default function LandingPage() {
   const navigate = useNavigate()
@@ -44,9 +44,15 @@ export default function LandingPage() {
     <Screen gap={22}>
       <div className={styles.top}>
         <Logo size={28} />
-        <button type="button" className={styles.login} onClick={() => navigate('/login')}>
-          로그인
-        </button>
+        {/* 관리자 기능: /admin(관리자 로그인 → A-1)으로 가는 바로 가기(2026-12-18 제안). 로그인 뒤에는 하단 탭에 같은 탭이 있다 */}
+        <div className={styles.topActions}>
+          <button type="button" className={styles.admin} onClick={() => navigate('/admin')}>
+            관리자 기능
+          </button>
+          <button type="button" className={styles.login} onClick={() => navigate('/login')}>
+            로그인
+          </button>
+        </div>
       </div>
 
       {fromVote && (

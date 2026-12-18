@@ -299,3 +299,9 @@
   font-size: 13px;
   color: var(--color-ink-muted);
 }
+
+.logout {
+  width: auto;
+  margin-left: auto;
+  padding-inline: 14px;
+}

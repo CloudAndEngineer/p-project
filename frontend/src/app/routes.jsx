@@ -82,8 +82,8 @@ export function AppRoutes() {
       <Route path="/sessions/:sessionId/poll" element={<RequireAuth><PollPage /></RequireAuth>} />
       <Route path="/polls" element={<RequireAuth><PollListPage /></RequireAuth>} />
 
-      {/* 관리자 A-1(PRD v5 7-7): 운영자만. 아니면 화면이 홈으로 보낸다. 하단 탭 없음 */}
-      <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
+      {/* 관리자 A-1(PRD v5 7-7): 로그인 여부와 관계없이 관리자 로그인부터 보이고, 운영자로 로그인하면 집계를 연다. 하단 탭 없음 */}
+      <Route path="/admin" element={<AdminPage />} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
