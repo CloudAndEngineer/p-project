@@ -675,12 +675,16 @@ const routes = [
     const poll = pollOfShare(db, token)
     if (!poll) return fail(404, 'NOT_FOUND', '공유가 끝났거나 없는 링크예요')
     if (refreshPoll(poll)) save(db)
-    return ok(visitorPollView(poll, headers['X-Voter-Token']))
+    // 주인이 자기 링크를 열면 투표 대신 내 투표 화면으로 안내한다(로그아웃한 채 열면 알 수 없어 방문자로 본다)
+    const mine = db.sessionEmail != null && poll.owner === db.sessionEmail
+    return ok({ ...visitorPollView(poll, headers['X-Voter-Token']), ...(mine && { mine: true, sessionId: poll.sessionId }) })
   }],
 
   ['PUT', /^\/share\/([^/]+)\/polls\/([^/]+)\/vote$/, (db, body, [token, pollId], headers) => {
     const poll = pollOfShare(db, token)
     if (!poll || poll.pollId !== pollId) return fail(404, 'NOT_FOUND', '투표를 찾을 수 없어요')
+    // 주인의 표는 방문자 의견이 아니라 공유 참여율(관리자 KPI)도 부풀린다
+    if (db.sessionEmail != null && poll.owner === db.sessionEmail) return fail(403, 'OWN_POLL', '내가 연 투표에는 표를 낼 수 없어요')
     const voter = headers['X-Voter-Token']
     if (!voter) return fail(400, 'VALIDATION_ERROR', '투표자 토큰이 없어요')
     if (refreshPoll(poll) || poll.status !== 'OPEN') {
