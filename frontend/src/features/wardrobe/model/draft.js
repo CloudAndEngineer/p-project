@@ -9,7 +9,7 @@ export const SURE = 0.6
 export const UNSURE = 0.4
 export const MAX_ASKS = 2
 
-// 계절 · 격식(R4 [수정]). 구매 고민 화면과 같은 이름이지만 기능끼리 import하지 않으려고 따로 둔다.
+// 계절 · 격식(R4 [수정]).
 export const SEASONS = [
   { code: 'SPRING', label: '봄' },
   { code: 'SUMMER', label: '여름' },

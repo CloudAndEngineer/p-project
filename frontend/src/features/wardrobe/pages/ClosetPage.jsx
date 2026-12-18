@@ -49,7 +49,7 @@ function patched(g, body) {
 // 옷장에 있는 옷 → 아바타 미리보기용 초안 모양
 
 // 탭: mine(내 옷) · wish(갖고 싶은 옷) · saved(저장한 코디). ?tab= 으로 바로 연다(홈이 ?tab=saved를 쓴다).
-// 예전 state.tab(OWNED · CANDIDATE)도 받는다(구매 고민 화면이 쓴다).
+// 예전 state.tab(OWNED · CANDIDATE)도 받는다.
 const TABS = ['mine', 'wish', 'saved']
 const LEGACY_TAB = { OWNED: 'mine', CANDIDATE: 'wish' }
 const tabOf = (params, state) => {

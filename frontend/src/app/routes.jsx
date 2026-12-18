@@ -20,7 +20,6 @@ import TryOnPage from '../features/result/pages/TryOnPage.jsx'
 import MyAvatarPage from '../features/avatar/pages/MyAvatarPage.jsx'
 import CoordiPage from '../features/coordi/pages/CoordiPage.jsx'
 import HomePage from '../features/home/pages/HomePage.jsx'
-import PurchasePage from '../features/purchase/pages/PurchasePage.jsx'
 import PollPage from '../features/result/pages/PollPage.jsx'
 import PollSetupPage from '../features/result/pages/PollSetupPage.jsx'
 import ResultPage from '../features/result/pages/ResultPage.jsx'
@@ -75,7 +74,6 @@ export function AppRoutes() {
       {/* 예전 홈 주소(PRD 7-6 · 용어집 /sessions/new): 지금 홈은 /home(PRD v5 7-0 H1) */}
       <Route path="/sessions/new" element={<Navigate to="/home" replace />} />
       <Route path="/sessions/:sessionId/input" element={<RequireAuth><SessionInputPage /></RequireAuth>} />
-      <Route path="/sessions/:sessionId/purchase" element={<RequireAuth><PurchasePage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/result" element={<RequireAuth><ResultPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/try-on" element={<RequireAuth><TryOnPage /></RequireAuth>} />
       <Route path="/sessions/:sessionId/poll/new" element={<RequireAuth><PollSetupPage /></RequireAuth>} />

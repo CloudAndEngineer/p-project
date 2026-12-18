@@ -1,6 +1,6 @@
-// 가짜 API의 옷장 · 구매 후보 · 구매 고민 추천. 실제로는 서버의 wardrobe · recommendation 모듈이 맡는다.
+// 가짜 API의 옷장 · 갖고 싶은 옷 · 코디 추천. 실제로는 서버의 wardrobe · recommendation 모듈이 맡는다.
 // 자동 태깅은 흉내만 낸다: 색은 사진 픽셀로 실제로 읽고, 종류는 사진 비율로 짐작해 "확인 필요"로 돌려준다.
-// Design Ref: recommendation.md 9-4 (구매 고민 규칙 · 제안), result-sharing.md 4-4, 시안 "FitMe 옷장 등록 설계 규칙" 5 · 11번
+// Design Ref: result-sharing.md 4-4, 시안 "FitMe 옷장 등록 설계 규칙" 5 · 11번
 import { CANDIDATE_COLORS, GARMENT_TYPES, cellByName, isAttrValue, templateOf as pieceOf } from '../../model/garments.js'
 import { isTipOnly } from '../../model/styleTips.js'
 // 코디 추천 가짜 엔진(아래 "코디 추천")이 쓰는 이름 · 날씨 판단
@@ -217,68 +217,7 @@ export function newRegistered(id, owner, it) {
   }
 }
 
-// ── 구매 고민 추천 (recommendation.md 9-4 제안) ────────────────────
-
 const SLOT_ORDER = ['OUTER', 'TOP', 'ONEPIECE', 'BOTTOM', 'SHOES']
-const SEASON_LABEL = { SPRING: '봄', SUMMER: '여름', FALL: '가을', WINTER: '겨울' }
-
-// 후보를 슬롯에 고정하고 나머지는 내 옷만으로 조합한다. 후보에는 계절 거르기를 하지 않고,
-// 나머지 옷은 후보의 계절 · 격식(±1)으로 거른다. 기본 제공 의상은 쓰지 않는다(recommendation.md 8 기각 · 9-1):
-// 맞는 내 옷이 없는 슬롯은 조합에서 빼고 missingSlots로 알린다("가진 옷과 맞추기 어려워요").
-export function recommendForCandidate(cand, owned) {
-  const slots = cand.slot === 'OUTER' ? ['OUTER', 'TOP', 'BOTTOM', 'SHOES'] : cand.slot === 'ONEPIECE' ? ['ONEPIECE', 'SHOES'] : ['TOP', 'BOTTOM', 'SHOES']
-  const fits = (g) => g.seasons.some((s) => cand.seasons.includes(s)) && Math.abs(g.formality - cand.formality) <= 1
-  const pools = {}
-  const missingSlots = []
-  for (const slot of slots) {
-    if (slot === cand.slot) continue
-    const mine = owned.filter((g) => g.slot === slot && fits(g))
-    if (mine.length) pools[slot] = mine
-    else missingSlots.push(slot)
-  }
-  let combos = [[cand]]
-  for (const slot of Object.keys(pools)) combos = combos.flatMap((c) => pools[slot].map((g) => [...c, g]))
-  const score = (items) => {
-    const accents = items.filter((g) => !isNeutral(g)).map((g) => g.colorName)
-    const accentScore = accents.length <= 1 ? 20 : new Set(accents).size < accents.length ? 2 : 8
-    const formalScore = 20 - 6 * (items.reduce((s, g) => s + Math.abs(g.formality - cand.formality), 0) / items.length)
-    return accentScore + formalScore
-  }
-  const ranked = combos.map((items) => ({ items, score: score(items) })).sort((a, b) => b.score - a.score)
-  const others = (c) => c.items.filter((g) => g !== cand).map((g) => g.garmentId)
-  const diff = (a, b) => others(a).filter((id, i) => id !== others(b)[i]).length
-  const chosen = []
-  for (const need of [2, 1]) {
-    for (const c of ranked) {
-      if (chosen.length >= 3) break
-      if (!chosen.includes(c) && chosen.every((x) => diff(x, c) >= need)) chosen.push(c)
-    }
-  }
-
-  return {
-    ownedComboCount: missingSlots.length ? 0 : combos.length,
-    missingSlots,
-    fits: chosen.map((c, i) => ({
-      fitId: `F${i + 1}`,
-      items: [...c.items].sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot)).map(garmentView),
-      reasons: reasonsOf(c.items, cand),
-    })),
-    // 같은 종류 + 같은 색 이름이면 "비슷한 옷"(9-4). 색 거리 기준은 D-03에서 정한다.
-    similar: owned.filter((g) => g.type === cand.type && g.colorName === cand.colorName).map(garmentView),
-  }
-}
-
-function reasonsOf(items, cand) {
-  const rest = items.filter((g) => g !== cand)
-  const reasons = []
-  if (rest.every((g) => isNeutral(g))) reasons.push(`무채색 옷과 맞춰 ${cand.colorName} 색이 돋보여요`)
-  else reasons.push('색이 서로 부딪히지 않게 골랐어요')
-  if (rest.every((g) => Math.abs(g.formality - cand.formality) === 0)) reasons.push('후보와 격식이 같은 옷이에요')
-  else reasons.push('후보와 격식이 비슷한 옷이에요')
-  const common = cand.seasons.filter((s) => rest.every((g) => g.seasons.includes(s)))
-  if (common.length) reasons.push(`${common.map((s) => SEASON_LABEL[s]).join('·')}에 함께 입기 좋아요`)
-  return reasons
-}
 
 // ── 코디 추천 (가짜 엔진) ──────────────────────────────────────────
 // 실제 엔진은 서버의 recommendation 모듈이 맡는다(recommendation.md 1장 "가짜 엔진"). 여기서는 문서 규칙을 근사한다:

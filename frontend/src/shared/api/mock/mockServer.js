@@ -5,7 +5,7 @@
 import { clearMockImages, mockImagesReady, packImages, unpackImages } from './mockImages.js'
 import { isAttrValue } from '../../model/garments.js'
 import { ADMIN_PERIODS, adminSummary } from './mockAdmin.js'
-import { applyTagEdit, garmentView, isCropImage, isMockColor, isMockType, newCandidate, newRegistered, recommendForCandidate, recommendForSession, runMockTagging, seedGarments, validateRegistered } from './mockGarments.js'
+import { applyTagEdit, garmentView, isCropImage, isMockColor, isMockType, newCandidate, newRegistered, recommendForSession, runMockTagging, seedGarments, validateRegistered } from './mockGarments.js'
 import { NOTE_MAX, NOTES_PER_VOTER, outfitOfFit, ownerPollView, pollInputErrors, refreshPoll, seedPolls, visitorPollView, voteInputError } from './mockPolls.js'
 import { seedDemoSessions } from './mockSessions.js'
 import SAMPLE_MODEL from '../../../assets/avatar/sample-model.jpg'
@@ -374,7 +374,7 @@ const routes = [
 
   ['POST', /^\/sessions$/, (db, body) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
-    if (!['RECOMMEND', 'PURCHASE'].includes(body.purpose)) return fail(400, 'VALIDATION_ERROR', '세션 목적을 골라 주세요')
+    if (body.purpose !== 'RECOMMEND') return fail(400, 'VALIDATION_ERROR', '세션 목적을 골라 주세요')
     const session = { sessionId: newToken(), purpose: body.purpose, createdAt: new Date().toISOString() }
     db.sessions.push({ ...session, owner: db.sessionEmail })
     save(db)
@@ -422,8 +422,6 @@ const routes = [
       if (off == null || off < 0 || off > 365) fieldErrors.targetDate = '오늘부터 1년 뒤까지 고를 수 있어요'
     }
     if (body.situationCode != null && !MOCK_SITUATIONS.includes(body.situationCode)) fieldErrors.situationCode = '모르는 상황이에요'
-    // 구매 고민 세션의 대상 후보는 내 구매 후보여야 한다(style_session.candidate_garment_id)
-    if (body.candidateGarmentId != null && !myGarment(db, body.candidateGarmentId, 'CANDIDATE')) fieldErrors.candidateGarmentId = '구매 후보를 찾을 수 없어요'
     if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
     // 입력이 바뀌면 추천을 다시 만든다. 투표를 연 세션은 투표 후보가 핏을 가리키므로 그대로 둔다.
     const inputs = ['situationCode', 'targetDate', 'regionCode', 'concernChips']
@@ -437,7 +435,6 @@ const routes = [
     return ok(session)
   }],
 
-  // 구매 고민 추천(9-4). 코디 추천 엔진은 아직 없다.
   // 코디 추천(가짜 엔진, recommendation.md). body.excludedIds = 이번엔 뺀 옷(F-09, 최대 2벌).
   // excludedIds를 보내면 그 조건으로 다시 고르고, 안 보내면 저장된 결과를 준다. 결과 화면은 처음 열 때 []를 보내 원래대로 돌린다("이번 추천에만").
   ['POST', /^\/sessions\/([^/?]+)\/recommendations$/, (db, body, [id]) => {
@@ -458,15 +455,13 @@ const routes = [
       }
       return ok({ fits: s.fits, ...s.reco, excludedIds: s.excludedIds })
     }
-    const cand = myGarment(db, s.candidateGarmentId, 'CANDIDATE') ?? myGarment(db, s.candidateGarmentId, 'OWNED')
-    if (!cand || cand.tagStatus !== 'DONE') return fail(409, 'CONFLICT', '구매 후보를 먼저 확인해 주세요')
-    const owned = db.garments.filter((g) => g.owner === db.sessionEmail && g.source === 'OWNED' && g !== cand && !g.deletedAt)
-    return ok({ candidate: garmentView(cand), ...recommendForCandidate(cand, owned) })
+    // 예전 구매 고민 세션(구매 고민은 2026-12-19에 없앴다)
+    return fail(409, 'PURCHASE_REMOVED', '구매 고민은 더 이상 쓰지 않아요')
   }],
 
   // 옷 등록(설계 문서 4.2). 실제 API는 multipart 사진이고, 가짜 API는 줄인 사진(data URL)을 받는다.
   // kind=REGISTER: 옷장 등록. 사진 분석은 브라우저 안에서 끝났으므로 잘라 낸 사진 + 속성을 받아 바로 저장한다(작업 없음).
-  // kind=CANDIDATE: 구매 고민 후보. 태깅 작업을 만든다.
+  // kind=CANDIDATE: 갖고 싶은 옷 후보(예전 구매 고민 화면이 쓰던 등록). 태깅 작업을 만든다.
   ['POST', /^\/me\/garments$/, (db, body) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
     if (body.kind === 'REGISTER') {

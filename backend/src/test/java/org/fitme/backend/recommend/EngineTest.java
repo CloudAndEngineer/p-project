@@ -106,17 +106,6 @@ class EngineTest {
         for (Map<String, Object> f : fits(r)) assertThat(items(f)).noneMatch(g -> g.get("garmentId").equals(dropped));
     }
 
-    @Test
-    void 구매_후보는_고정하고_내_옷으로만_조합한다() {
-        List<Map<String, Object>> owned = wardrobe();
-        Map<String, Object> cand = garment("KNIT", "버건디");
-        Map<String, Object> r = Engine.forCandidate(cand, owned);
-        List<Map<String, Object>> fits = fits(r);
-        assertThat(fits).isNotEmpty().hasSizeLessThanOrEqualTo(3);
-        for (Map<String, Object> f : fits) assertThat(items(f)).contains(cand);
-        assertThat((List<?>) r.get("similar")).isEmpty();
-    }
-
     /** 같은 날 · 같은 자리에서 상의만 바꿨을 때 최고 코디 점수 */
     private static double topScore(String topType, String situation) {
         List<Map<String, Object>> owned = new ArrayList<>();
