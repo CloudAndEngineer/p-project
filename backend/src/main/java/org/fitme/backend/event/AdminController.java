@@ -89,7 +89,7 @@ public class AdminController {
         out.put("visitCount", visits.size());
         out.put("kpis", kpis(events, visits, people, closetReady, start, now));
         List<Step> steps = funnelSteps(closetReady);
-        out.put("funnel", funnel(steps, visits, people));
+        out.put("funnel", funnel(steps, people));
         out.put("loop", loop(steps, people));
         out.put("lastScreens", lastScreens(visits));
         return out;
@@ -169,6 +169,9 @@ public class AdminController {
         return e -> name.equals(e.name());
     }
 
+    /** 로그인하지 않고 첫 화면을 봄. 로그인한 사람이 주소를 열면 바로 홈으로 가므로 첫 화면을 본 것으로 세지 않는다 */
+    static final Predicate<Ev> ENTRY_SEEN = screen("entry").and(e -> e.userId() == null);
+
     /** 아바타 처음 만들기를 시작함. 다시 만들기(mode = edit)는 완성 이벤트를 남기지 않아, 세면 완성률이 낮게 나온다 */
     static final Predicate<Ev> AVATAR_STARTED = screen("1-1").and(e -> !"edit".equals(e.prop("mode")));
 
@@ -216,7 +219,7 @@ public class AdminController {
 
     private List<Map<String, Object>> kpis(List<Ev> events, List<Visit> visits, Map<String, List<Ev>> people, Predicate<Ev> closetReady,
             long start, long now) {
-        List<Visit> entryVisits = visits.stream().filter(v -> v.events().stream().anyMatch(screen("entry"))).toList();
+        List<Visit> entryVisits = visits.stream().filter(v -> v.events().stream().anyMatch(ENTRY_SEEN)).toList();
         long bounced = entryVisits.stream().filter(v -> v.events().stream().filter(named("screen_viewed"))
                 .allMatch(e -> "entry".equals(e.screenId()))).count();
 
@@ -276,8 +279,8 @@ public class AdminController {
 
         List<Map<String, Object>> rows = new ArrayList<>();
         rows.add(row("entry_bounce", "첫 화면 이탈률", "첫 화면만 보고 나간 방문 비율", "50% 이하", ratio(bounced, entryVisits.size()), (int) bounced, entryVisits.size()));
-        rows.add(personRow("avatar_done", "아바타 만들기 완료율", "아바타 만들기를 시작한 사람 중 마지막 [아바타 만들기]까지 누른 비율", "70% 이상", people, has(AVATAR_STARTED), has(named("avatar_completed"))));
-        rows.add(personRow("closet_ready", "옷장 최소 조건 달성률", "옷 넣기를 연 사람 중 상의 · 하의(또는 원피스) · 신발을 채운 비율", "70% 이상", people,
+        rows.add(personRow("avatar_done", "아바타 입력 완료율", "아바타 만들기를 시작한 사람 중 마지막 [아바타 만들기]까지 누른 비율", "70% 이상", people, has(AVATAR_STARTED), has(named("avatar_completed"))));
+        rows.add(personRow("closet_ready", "상의 · 하의 · 신발 등록률", "옷 넣기를 연 사람 중 상의 · 하의(또는 원피스) · 신발을 채운 비율", "70% 이상", people,
                 has(screen("R0")), has(closetReady)));
         Map<String, Object> fw = row("first_week", "첫 주 옷장 수", "가입 7일 안에 넣은 내 옷 수 중앙값", "10벌 이상", median, null, firstWeek.size());
         fw.put("unit", "count");
@@ -292,7 +295,7 @@ public class AdminController {
         rows.add(row("poll_joined", "공유 참여율", "열린 투표 중 방문자 투표가 1건 이상인 비율", "50% 이상", ratio(pc.voted(), pc.total()), (int) pc.voted(), (int) pc.total()));
         rows.add(personRow("saved_reopened", "저장한 코디 다시 보기 비율", "코디를 저장한 사람 중 7일 안에 저장한 코디를 연 비율", "30% 이상", people,
                 has(named("outfit_saved")), savedReopened));
-        rows.add(personRow("avatar_resume", "아바타 이어 하기 비율", "이어 하기 시트에 답한 사람 중 [이어서 만들기] 뒤 완성까지 간 비율", "50% 이상", people,
+        rows.add(personRow("avatar_resume", "아바타 이어 하기 비율", "이어 하기 시트에 답한 사람 중 [이어서 만들기] 뒤 입력을 마친 비율", "50% 이상", people,
                 has(AVATAR_RESUME_ANSWERED), resumedThenDone));
         rows.add(personRow("reuse_7d", "7일 재사용률", "코디 결과를 처음 본 뒤 24시간 ~ 7일 사이에 다시 본 비율", "30% 이상", people,
                 has(COORDI_SHOWN), reused));
@@ -316,14 +319,14 @@ public class AdminController {
 
     static List<Step> funnelSteps(Predicate<Ev> closetReady) {
         return List.of(
-                new Step("entry", "첫 화면", screen("entry")),
+                new Step("entry", "첫 화면", ENTRY_SEEN),
                 new Step("signup", "가입 완료", named("signup_completed")),
-                new Step("1-1", "아바타 시작", AVATAR_STARTED),
-                new Step("1-10", "아바타 만들기 누름", named("avatar_completed")),
-                new Step("closet", "옷장 최소 조건", closetReady),
-                new Step("2-1", "코디 준비", screen("2-1")),
-                new Step("C3", "코디 결과", COORDI_SHOWN),
-                new Step("done", "저장 · 투표 열기", named("outfit_saved").or(named("poll_opened"))));
+                new Step("1-1", "아바타 만들기 시작", AVATAR_STARTED),
+                new Step("1-10", "아바타 입력 완료", named("avatar_completed")),
+                new Step("closet", "상의 · 하의 · 신발 등록", closetReady),
+                new Step("2-1", "코디 추천 시작", screen("2-1")),
+                new Step("C3", "코디 결과 보기", COORDI_SHOWN),
+                new Step("done", "코디 저장 · 투표 열기", named("outfit_saved").or(named("poll_opened"))));
     }
 
     /** from 단계에 온 사람 중 to 단계에도 온 사람 수 */
@@ -347,13 +350,7 @@ public class AdminController {
      * 단계를 건너뛰는 사람이 있어(기존 계정은 가입 완료가 기간 안에 없고, 아바타 없이도 코디 추천을 쓴다) 다음 단계 사람 수가 더 많을 수 있다.
      * 그래서 다음 단계 비율은 두 단계의 사람 수를 나누지 않고, 이 단계에 온 사람 중 다음 단계에도 온 사람(nextCount)으로 센다(0~100%).
      */
-    static List<Map<String, Object>> funnel(List<Step> steps, List<Visit> visits, Map<String, List<Ev>> people) {
-        int[] ended = new int[steps.size()];
-        for (Visit v : visits) {
-            int last = -1;
-            for (int i = 0; i < steps.size(); i++) if (v.events().stream().anyMatch(steps.get(i).test())) last = i;
-            if (last >= 0) ended[last]++;
-        }
+    static List<Map<String, Object>> funnel(List<Step> steps, Map<String, List<Ev>> people) {
         List<Map<String, Object>> rows = new ArrayList<>();
         for (int i = 0; i < steps.size(); i++) {
             Step step = steps.get(i);
@@ -365,7 +362,6 @@ public class AdminController {
             r.put("entered", entered);
             r.put("nextCount", next);
             r.put("nextRate", next == null ? null : ratio(next, entered));
-            r.put("endedVisits", i < steps.size() - 1 ? ended[i] : null);
             rows.add(r);
         }
         return rows;

@@ -215,7 +215,7 @@
   outline-offset: 2px;
 }
 
-/* ── 요약: 완료율을 크게, 그 아래 방문 · 가장 많이 나간 곳을 나란히 ── */
+/* ── 요약: 완료율을 크게, 그 아래 방문 · 가장 많이 빠지는 단계를 나란히 ── */
 .summary {
   display: grid;
   grid-template-columns: 2fr 3fr;

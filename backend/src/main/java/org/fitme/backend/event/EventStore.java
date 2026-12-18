@@ -25,6 +25,11 @@ public class EventStore {
                 .params(name, at, visitKey, userId, screenId, propsJson).update();
     }
 
+    /** 탈퇴한 사람의 이용 기록에서 계정 번호를 지운다. 남은 기록은 누구 것인지 알 수 없고 90일 뒤 삭제된다. */
+    public void forgetUser(UUID userId) {
+        jdbc.sql("UPDATE event_log SET user_id = NULL WHERE user_id = ?").param(userId).update();
+    }
+
     /**
      * 가입 신청(signup_requested): 가입을 시작한 브라우저와 계정을 잇는다. 인증 메일을 다른 기기에서 열어도
      * 관리자 집계가 한 사람으로 센다(PRD v5 11-2). 기록하지 못해도 가입은 계속한다.

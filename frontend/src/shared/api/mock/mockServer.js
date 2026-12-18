@@ -118,7 +118,8 @@ const routes = [
   // 이벤트 로그(F-13 · 11-2). 로그인 전에도 받는다. 최근 5000개만 둔다. 개인 정보는 받지 않는다(화면이 넣지 않음).
   ['POST', /^\/events$/, (db, body) => {
     if (typeof body?.name !== 'string' || !/^[a-z]+(_[a-z]+)+$/.test(body.name)) return fail(400, 'VALIDATION_ERROR', '이벤트 이름은 대상_동작 snake_case예요')
-    db.events = [...(db.events ?? []), { name: body.name, occurred_at: body.occurred_at, visit_key: body.visit_key, user_id: body.user_id ?? null, screen_id: body.screen_id ?? null, props: body.props ?? {} }].slice(-5000)
+    // user_id는 화면이 보낸 값이 아니라 로그인한 계정으로 남긴다(백엔드 EventController와 같다)
+    db.events = [...(db.events ?? []), { name: body.name, occurred_at: body.occurred_at, visit_key: body.visit_key, user_id: db.accounts[db.sessionEmail]?.userId ?? null, screen_id: body.screen_id ?? null, props: body.props ?? {} }].slice(-5000)
     save(db)
     return ok({ ok: true }, 201)
   }],
@@ -157,6 +158,9 @@ const routes = [
     db.mails = db.mails.filter((m) => m.to !== email)
     delete db.fails[email]
     delete db.locks[email]
+    // 이용 기록은 계정 번호만 지운다(백엔드 EventStore.forgetUser와 같다)
+    const goneId = db.accounts[email].userId
+    db.events = (db.events ?? []).map((e) => (e.user_id === goneId ? { ...e, user_id: null } : e))
     delete db.accounts[email]
     db.sessionEmail = null
     save(db)

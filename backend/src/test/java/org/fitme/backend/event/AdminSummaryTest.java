@@ -191,7 +191,7 @@ class AdminSummaryTest {
     static final List<AdminController.Step> STEPS = AdminController.funnelSteps(e -> "garment_saved".equals(e.name()));
 
     static List<Map<String, Object>> funnelOf(List<AdminController.Ev> events) {
-        return AdminController.funnel(STEPS, AdminController.visitsOf(events), AdminController.peopleOf(events));
+        return AdminController.funnel(STEPS, AdminController.peopleOf(events));
     }
 
     static Map<String, Object> stepOf(List<Map<String, Object>> funnel, String key) {
@@ -241,6 +241,12 @@ class AdminSummaryTest {
 
     static AdminController.Ev evWith(String name, String screenId, String key, Object value) {
         return new AdminController.Ev(name, 1_000 * DAY, "k", null, screenId, Map.of(key, value));
+    }
+
+    @Test
+    void 로그인한_채_첫_화면_주소를_열면_첫_화면에_온_것으로_세지_않는다() {
+        assertThat(AdminController.ENTRY_SEEN.test(at(1, "pc", null, "entry"))).isTrue();
+        assertThat(AdminController.ENTRY_SEEN.test(at(1, "pc", UUID.randomUUID(), "entry"))).as("바로 홈으로 감").isFalse();
     }
 
     /** 화면이 실제로 보내는 값(RegisterPage · AvatarCreatePage · ResultPage)으로 센다 */
