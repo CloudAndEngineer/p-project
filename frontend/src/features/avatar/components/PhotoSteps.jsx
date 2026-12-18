@@ -4,30 +4,32 @@ import { Spacer } from '../../../shared/ui/Screen.jsx'
 import { Sheet } from '../../../shared/ui/Sheet.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { MAX_ATTEMPTS, canUsePhoto, isScanning } from '../model/photoScan.js'
-import { Progress, StepHead } from './parts.jsx'
+import { GENDERS } from '../model/options.js'
+import { Chips, Progress, Section, StepHead } from './parts.jsx'
 import styles from './avatar.module.css'
 
-// 사진은 MediaPipe로 이 기기의 브라우저 안에서만 분석한다(analyzePhotos.js). 내려받는 것은 분석 모델 파일뿐이다.
-const PRIVACY = '분석은 이 기기에서만 해요. 만들 때 동의한 사진만 외부 AI에 보내요'
+// 쓸 수 있는 사진인지는 MediaPipe로 이 기기의 브라우저 안에서만 확인한다(checkPhotos.js). 내려받는 것은 모델 파일뿐이다.
+const PRIVACY = '사진 확인은 이 기기에서만 해요. 만들 때 동의한 사진만 외부 AI에 보내요'
 
 const KIND = {
   face: {
     slot: 220,
     tips: ['정면', '밝은 곳', '이마 보이게'],
     bad: '모자 · 마스크 · 필터 · 여러 명',
-    note: '이 사진으로 피부톤 · 머리 · 안경을 미리 골라 둬요',
     sheet: '얼굴 사진 올리기',
     capture: 'user',
-    declined: '다음 화면에서 피부톤 · 머리 · 안경을 직접 고르면 돼요.',
+    declined: '다음 화면에서 피부톤 · 머리카락 · 안경을 직접 고르면 돼요.',
+    notFound: '이 사진에서 얼굴을 찾지 못했어요. 다시 확인하거나 다른 사진을 골라 주세요.',
   },
   body: {
-    slot: 210,
+    slot: 150,
+    compact: 64, // 체격 · 체형이 첫 화면에 보이게 빈 칸은 한 줄로 줄이고, 촬영 안내는 사진을 고르는 시트에 둔다
     tips: ['머리~발끝', '정면 · 팔 살짝 떼기', '몸 선 보이는 옷', '거울 셀카 OK'],
     bad: '두꺼운 외투 · 앉은 자세 · 여러 명',
-    note: '이 사진으로 체격 · 체형을 미리 골라 둬요',
     sheet: '전신 사진 올리기',
     capture: 'environment',
-    declined: '이 화면에서 체격 · 체형을 직접 고르면 돼요.',
+    declined: '이 화면에서 체격 · 체형을 고르면 아바타에 반영해요.',
+    notFound: '이 사진에서 몸을 찾지 못했어요. 다시 확인하거나 다른 사진을 골라 주세요.',
   },
 }
 
@@ -38,36 +40,34 @@ const ISSUES = {
   MULTI: '여러 명이에요',
   DARK: '너무 어두워요',
   FEET_CUT: '발끝이 잘렸어요',
-  LOOSE: '옷이 헐렁해서 정확하지 않을 수 있어요',
 }
 const STOPPED = {
-  model: '분석 도구를 내려받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.',
-  timeout: '분석이 오래 걸려서 멈췄어요. 다시 시도하거나 다른 사진을 골라 주세요.',
-  fail: '이 사진에서 값을 찾지 못했어요. 다시 시도하거나 다른 사진을 골라 주세요.',
+  model: '사진 확인 도구를 내려받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.',
+  timeout: '사진 확인이 오래 걸려서 멈췄어요. 다시 확인하거나 다른 사진을 골라 주세요.',
 }
 
-// 분석 상태 한 줄. 사진을 고른 화면에 그대로 보인다(따로 "분석 중" 화면으로 넘기지 않는다).
+// 사진 확인 상태 한 줄. 사진을 고른 화면에 그대로 보인다.
 function ScanStatus({ kind, scan, onRetry, onAccept }) {
   const { status } = scan
   if (isScanning(scan)) {
     return (
       <p className={styles.scanLine} role="status">
         <Spinner />
-        {status === 'retry' ? '분석 도구를 한 번 더 받고 있어요' : scan.slow ? '조금만 더 기다려 주세요. 이 기기 안에서 분석하고 있어요' : '사진을 살펴보고 있어요'}
+        {status === 'retry' ? '사진 확인 도구를 한 번 더 받고 있어요' : scan.slow ? '조금만 기다려 주세요. 이 기기 안에서 확인하고 있어요' : '쓸 수 있는 사진인지 확인하고 있어요'}
       </p>
     )
   }
   if (canUsePhoto(scan)) {
     return (
       <p className={styles.scanDone} role="status">
-        ✓ {kind === 'face' ? '사진에서 값을 골라 뒀어요. 다음 화면에서 확인해 주세요' : '체격 · 체형을 골라 뒀어요. 아래에서 확인해 주세요'}
+        ✓ 아바타를 만들 때 이 사진을 참고해요
       </p>
     )
   }
   if (status === 'exhausted') {
     return (
       <p className={styles.warnBox} role="alert">
-        {MAX_ATTEMPTS}번 시도했지만 사진을 쓰지 못했어요. 값을 직접 골라 주세요.
+        {MAX_ATTEMPTS}번 시도했지만 사진을 쓰지 못했어요. 사진 없이 만들 수 있어요.
       </p>
     )
   }
@@ -81,12 +81,12 @@ function ScanStatus({ kind, scan, onRetry, onAccept }) {
       </div>
     )
   }
-  if (STOPPED[status]) {
+  if (status === 'fail' || STOPPED[status]) {
     return (
       <div className={styles.warnBox} role="alert">
-        {STOPPED[status]} ({scan.fails}/{MAX_ATTEMPTS})
+        {STOPPED[status] ?? KIND[kind].notFound} ({scan.fails}/{MAX_ATTEMPTS})
         <Button variant="outline" size="small" onClick={onRetry}>
-          다시 분석하기
+          다시 확인하기
         </Button>
       </div>
     )
@@ -94,12 +94,29 @@ function ScanStatus({ kind, scan, onRetry, onAccept }) {
   return null
 }
 
-// 사진 칸 + 안내 + 분석 상태. 고르면 바로 분석한다. 처음 고를 때 한 번만 브라우저 분석 동의를 받는다(얼굴 · 전신 공통).
+// 촬영 안내
+function PhotoTips({ kind }) {
+  const { tips, bad } = KIND[kind]
+  return (
+    <ul className={`${styles.checkCard} ${styles.checkList}`}>
+      {tips.map((t) => (
+        <li key={t} className={styles.checkOk}>
+          <span aria-hidden="true">✓</span> {t}
+        </li>
+      ))}
+      <li className={styles.checkNo}>
+        <span aria-hidden="true">✕</span> {bad}
+      </li>
+    </ul>
+  )
+}
+
+// 사진 칸 + 안내 + 확인 상태. 고르면 바로 확인한다. 처음 고를 때 한 번만 사진 동의를 받는다(얼굴 · 전신 공통).
 // withoutPhoto: 동의하지 않거나 카메라를 쓸 수 없을 때 [사진 없이 계속]
 export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onRemove, onRetry, onAccept, withoutPhoto }) {
   const k = KIND[kind]
   const [sheet, setSheet] = useState(null) // source · consent · declined · camera
-  const [agree, setAgree] = useState({ analysis: false, send: false }) // 동의 시트: 두 항목 모두 필수
+  const [agree, setAgree] = useState({ check: false, send: false }) // 동의 시트: 두 항목 모두 필수
   const cameraRef = useRef(null)
   const albumRef = useRef(null)
 
@@ -119,6 +136,10 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
     setSheet(null)
     albumRef.current?.click()
   }
+  const goWithout = () => {
+    setSheet(null)
+    withoutPhoto()
+  }
   const onFile = (e) => {
     const file = e.target.files?.[0]
     e.target.value = ''
@@ -128,7 +149,7 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
   return (
     <>
       {scan.status !== 'exhausted' && (
-        <div className={styles.slot} style={{ height: k.slot }}>
+        <div className={styles.slot} style={{ height: photo ? k.slot : (k.compact ?? k.slot) }}>
           <button type="button" className={styles.slotPick} onClick={openSlot} aria-label={photo ? '사진 바꾸기' : '사진 올리기'}>
             {photo ? (
               <>
@@ -145,23 +166,7 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
       <input ref={cameraRef} type="file" accept={ACCEPT} capture={k.capture} className={styles.hidden} onChange={onFile} data-testid={`${kind}-camera`} />
       <input ref={albumRef} type="file" accept={ACCEPT} className={styles.hidden} onChange={onFile} data-testid={`${kind}-album`} />
       <ScanStatus kind={kind} scan={scan} onRetry={onRetry} onAccept={onAccept} />
-      {!photo && scan.status !== 'exhausted' && (
-        <div className={styles.section}>
-          <div className={styles.checkCard}>
-            <ul className={styles.checkList}>
-              {k.tips.map((t) => (
-                <li key={t} className={styles.checkOk}>
-                  <span aria-hidden="true">✓</span> {t}
-                </li>
-              ))}
-              <li className={styles.checkNo}>
-                <span aria-hidden="true">✕</span> {k.bad}
-              </li>
-            </ul>
-            <p className={styles.checkNote}>{k.note}</p>
-          </div>
-        </div>
-      )}
+      {!photo && !k.compact && scan.status !== 'exhausted' && <PhotoTips kind={kind} />}
 
       {sheet === 'source' && (
         <Sheet
@@ -173,6 +178,7 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
             </Button>
           }
         >
+          {k.compact && <PhotoTips kind={kind} />}
           <div className={styles.sheetButtons}>
             <Button variant="outline" size="medium" onClick={takePhoto}>
               사진 찍기
@@ -194,9 +200,9 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
               </Button>
               <Button
                 size="medium"
-                inactive={!(agree.analysis && agree.send)}
+                inactive={!(agree.check && agree.send)}
                 onClick={() => {
-                  if (!(agree.analysis && agree.send)) return
+                  if (!(agree.check && agree.send)) return
                   onConsent()
                   setSheet('source')
                 }}
@@ -208,15 +214,15 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
         >
           <div className={styles.consentChecks}>
             <label className={styles.modelConsent}>
-              <input type="checkbox" checked={agree.analysis} onChange={(e) => setAgree((a) => ({ ...a, analysis: e.target.checked }))} />
+              <input type="checkbox" checked={agree.check} onChange={(e) => setAgree((a) => ({ ...a, check: e.target.checked }))} />
               <span>
-                <b>[필수] 사진 분석</b> 이 기기 안에서만 분석해요. 사진은 저장하지 않아요
+                <b>[필수] 사진 확인</b> 쓸 수 있는 사진인지 이 기기 안에서만 확인해요. 사진은 저장하지 않아요
               </span>
             </label>
             <label className={styles.modelConsent}>
               <input type="checkbox" checked={agree.send} onChange={(e) => setAgree((a) => ({ ...a, send: e.target.checked }))} />
               <span>
-                <b>[필수] 해외 전송</b> 아바타를 만들 때 사진을 해외 서비스(FASHN)로 보내요
+                <b>[필수] 아바타 만들기 · 해외 전송</b> 아바타를 만들 때 참고하도록 사진을 해외 서비스(FASHN)로 보내요
               </span>
             </label>
             <ul className={styles.consentDetail}>
@@ -237,7 +243,7 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
           onClose={() => setSheet(null)}
           footer={
             <div className={styles.buttons}>
-              <Button size="medium" onClick={withoutPhoto}>
+              <Button size="medium" onClick={goWithout}>
                 사진 없이 계속
               </Button>
               <button type="button" className={styles.link} onClick={() => setSheet(null)}>
@@ -247,7 +253,7 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
           }
         >
           <p className={styles.sheetText}>{k.declined}</p>
-          <p className={styles.noteLeft}>사진은 나중에 아바타 다듬기에서도 올릴 수 있어요.</p>
+          <p className={styles.noteLeft}>사진은 나중에 내 아바타 탭의 [아바타 다시 만들기]에서도 올릴 수 있어요.</p>
         </Sheet>
       )}
       {sheet === 'camera' && (
@@ -259,7 +265,7 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
               <Button size="medium" onClick={fromAlbum}>
                 앨범에서 고르기
               </Button>
-              <button type="button" className={styles.link} onClick={withoutPhoto}>
+              <button type="button" className={styles.link} onClick={goWithout}>
                 사진 없이 계속
               </button>
             </div>
@@ -273,29 +279,53 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
   )
 }
 
-// 1-1 얼굴 사진(선택). 아바타 만들기의 첫 화면이다.
-export function FacePhotoStep({ picker, onNext, onSkip, nextLabel }) {
-  const ready = canUsePhoto(picker.scan)
+// [다음] 줄. 사진이 있으면 확인을 마쳐야 넘어가고, 그 전에는 [사진 없이 계속]으로 사진을 빼고 넘어갈 수 있다.
+export function PhotoFooter({ picker, blocked = false, hint, nextLabel, noPhotoLabel = nextLabel, onNext, onSkip }) {
+  const { photo, scan } = picker
+  const ready = !photo || canUsePhoto(scan)
+  return (
+    <div className={`${styles.footer} ${styles.buttons}`}>
+      {blocked && <p className={styles.noteLeft}>{hint}</p>}
+      <Button inactive={blocked || !ready} onClick={onNext}>
+        {photo ? nextLabel : noPhotoLabel}
+      </Button>
+      {!ready && !blocked && (
+        <button type="button" className={styles.link} onClick={onSkip}>
+          사진 없이 계속
+        </button>
+      )}
+    </div>
+  )
+}
+
+// 1-1 시작: 성별(필수) · 얼굴 사진(선택)
+export function StartStep({ gender, onGender, picker, hasFace, fixing, lostPhoto, onNext, onSkip }) {
   return (
     <>
-      <Progress step="facePhoto" />
-      <StepHead title="얼굴 사진으로 시작할까요?" sub="선택이에요. 사진 없이 값을 직접 골라도 만들 수 있어요" />
-      <PhotoPicker kind="face" {...picker} withoutPhoto={onSkip} />
+      <Progress step="start" hasFace={hasFace} />
+      <StepHead title="아바타를 만들어 볼까요?" sub="성별만 고르면 시작할 수 있어요" />
+      <Section title="성별" sub="필수">
+        <Chips label="성별" options={GENDERS} value={gender} layout="even" onChange={onGender} />
+        <p className={styles.noteLeft}>아바타를 만드는 데만 써요. 사진으로 추정하지 않아요</p>
+      </Section>
+      <Section title="얼굴 사진" sub="선택 · 올리면 더 닮게 만들어요">
+        {lostPhoto && !picker.photo && <p className={styles.noteBox}>전에 올린 얼굴 사진은 저장하지 않았어요. 다시 올리거나 사진 없이 계속할 수 있어요.</p>}
+        <PhotoPicker kind="face" {...picker} withoutPhoto={gender ? onSkip : picker.onRemove} />
+      </Section>
       <p className={styles.privacyLine}>
         <svg aria-hidden="true" className={styles.lockIcon} viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5" /><rect x="2" y="5.5" width="8" height="5.5" rx="1.2" /></svg>
         {PRIVACY}
       </p>
       <Spacer />
-      <div className={`${styles.footer} ${styles.buttons}`}>
-        <Button inactive={!ready} onClick={onNext}>
-          {nextLabel}
-        </Button>
-        {!ready && (
-          <button type="button" className={styles.link} onClick={onSkip}>
-            사진 없이 직접 고를게요
-          </button>
-        )}
-      </div>
+      <PhotoFooter
+        picker={picker}
+        blocked={!gender}
+        hint="성별을 고르면 다음으로 넘어가요"
+        nextLabel={fixing ? '수정 완료' : '다음'}
+        noPhotoLabel={fixing ? '수정 완료' : '사진 없이 계속'}
+        onNext={onNext}
+        onSkip={onSkip}
+      />
     </>
   )
 }

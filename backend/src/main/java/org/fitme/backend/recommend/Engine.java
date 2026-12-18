@@ -282,7 +282,7 @@ public final class Engine {
     record Dropped(Map<String, Object> g, String reason, int order) {}
 
     record Ctx(Map<String, Object> w, char wcase, Band band, int layers, boolean rainDay, boolean heavyRain, String situation,
-            List<String> chips, List<Map<String, Object>> owned, long now, Integer heightCm, String buildLevel, String boneType) {}
+            List<String> chips, List<Map<String, Object>> owned, long now, String buildLevel, String boneType) {}
 
     record Run(List<Scored> chosen, List<Dropped> dropped, boolean noOuter, boolean rainBootsWorn, Situation sit) {}
 
@@ -439,12 +439,7 @@ public final class Engine {
     }
 
     public static Map<String, Object> recommend(String situationCode, LocalDate targetDate, List<Map<String, Object>> concernChips,
-            List<Map<String, Object>> owned, Map<String, Object> w, List<Long> excludedIds, String boneType, Integer heightCm) {
-        return recommend(situationCode, targetDate, concernChips, owned, w, excludedIds, boneType, heightCm, null);
-    }
-
-    public static Map<String, Object> recommend(String situationCode, LocalDate targetDate, List<Map<String, Object>> concernChips,
-            List<Map<String, Object>> owned, Map<String, Object> w, List<Long> excludedIds, String boneType, Integer heightCm, String buildLevel) {
+            List<Map<String, Object>> owned, Map<String, Object> w, List<Long> excludedIds, String boneType, String buildLevel) {
         long now = System.currentTimeMillis();
         char wcase = WeatherRules.weatherCase(w);
         int month = targetDate != null ? targetDate.getMonthValue() : Kst.today().getMonthValue();
@@ -460,7 +455,7 @@ public final class Engine {
             String key = c.get("part") + ":" + c.get("direction");
             if (CHIP_LABEL.containsKey(key) && !TIP_ONLY.contains(key)) chips.add(key);
         }
-        Ctx ctx = new Ctx(w, wcase, band, layers, WeatherRules.isRainDay(w), WeatherRules.isHeavyRain(w), situation, chips, owned, now, heightCm, buildLevel, boneType);
+        Ctx ctx = new Ctx(w, wcase, band, layers, WeatherRules.isRainDay(w), WeatherRules.isHeavyRain(w), situation, chips, owned, now, buildLevel, boneType);
         Run run = run(ctx, excludedIds);
         Situation sit = run.sit();
 

@@ -278,11 +278,8 @@ const routes = [
 
   ['PUT', /^\/me\/avatar$/, (db, body) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
-    // avatar.md 1-7(v5): 키 140~200. 얼굴형 · 부위 보정 등 지운 칸은 받지 않는다(DB V5)
-    const fieldErrors = {}
-    const h = body?.body?.heightCm
-    if (h != null && !(Number.isInteger(h) && h >= 140 && h <= 200)) fieldErrors['body.heightCm'] = '키는 140~200cm로 입력해 주세요'
-    if (Object.keys(fieldErrors).length) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors })
+    // 성별만 필수다(avatar.md 1-8). 키는 받지 않는다
+    if (!['FEMALE', 'MALE'].includes(body?.gender)) return fail(400, 'VALIDATION_ERROR', '입력값을 확인해 주세요', { fieldErrors: { gender: '성별을 골라 주세요' } })
     const acc = db.accounts[db.sessionEmail]
     acc.hasAvatar = true
     acc.avatar = { ...body, status: 'READY', updatedAt: new Date().toISOString() }

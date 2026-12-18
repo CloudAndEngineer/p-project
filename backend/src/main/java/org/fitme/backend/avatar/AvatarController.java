@@ -44,25 +44,19 @@ public class AvatarController {
         Map<String, Object> colors = orEmpty(Body.obj(body, "colors"));
         Map<String, Object> b = orEmpty(Body.obj(body, "body"));
 
-        // avatar.md 1-7(v5): 키 140~200. 얼굴형 · 눈 · 눈썹 · 입 · 컷 · 펌 · 묶음 · 테 색 · 부위 보정은 2026-12-16에 지웠다(V5).
-        // 예전 화면이 그 값을 보내도 무시한다.
-        Map<String, String> fieldErrors = new LinkedHashMap<>();
-        Integer height = Body.integer(b, "heightCm");
-        if (b.get("heightCm") != null && (height == null || height < 140 || height > 200))
-            fieldErrors.put("body.heightCm", "키는 140~200cm로 입력해 주세요");
+        // 키는 받지 않는다. 예전에 저장한 값(height_cm)은 지우지 않고 쓰지 않는다(avatar.md 1-2-2).
         // MVP 성별은 여성 · 남성 둘 중 하나(2026-12-17). "입력하지 않음"은 post-MVP라 새로 저장하지 않는다(예전 값은 그대로 읽는다).
         String gender = Body.str(body, "gender");
-        if (!"FEMALE".equals(gender) && !"MALE".equals(gender)) fieldErrors.put("gender", "성별을 골라 주세요");
-        if (!fieldErrors.isEmpty()) throw ApiException.fields(fieldErrors);
+        if (!"FEMALE".equals(gender) && !"MALE".equals(gender)) throw ApiException.fields(Map.of("gender", "성별을 골라 주세요"));
 
         jdbc.sql("""
                 INSERT INTO avatar (user_id, gender, skin_tone, personal_color, glasses, hair_length, bangs, hair_color,
-                    height_cm, build, body_type, value_sources, asset_version, updated_at)
-                VALUES (:id, :gender, :skin, :pc, :glasses, :hlen, :bangs, :hcolor, :height, :build, :bone,
+                    build, body_type, value_sources, asset_version, updated_at)
+                VALUES (:id, :gender, :skin, :pc, :glasses, :hlen, :bangs, :hcolor, :build, :bone,
                     CAST(:vs AS jsonb), :asset, now())
                 ON CONFLICT (user_id) DO UPDATE SET gender = EXCLUDED.gender, skin_tone = EXCLUDED.skin_tone,
                     personal_color = EXCLUDED.personal_color, glasses = EXCLUDED.glasses, hair_length = EXCLUDED.hair_length,
-                    bangs = EXCLUDED.bangs, hair_color = EXCLUDED.hair_color, height_cm = EXCLUDED.height_cm,
+                    bangs = EXCLUDED.bangs, hair_color = EXCLUDED.hair_color,
                     build = EXCLUDED.build, body_type = EXCLUDED.body_type,
                     value_sources = EXCLUDED.value_sources, asset_version = EXCLUDED.asset_version, updated_at = now()
                 """)
@@ -74,7 +68,6 @@ public class AvatarController {
                 .param("hlen", Body.str(hair, "length"))
                 .param("bangs", Body.str(hair, "bangs"))
                 .param("hcolor", Body.str(colors, "hairColor"))
-                .param("height", height)
                 .param("build", Body.str(b, "buildLevel"))
                 .param("bone", Body.str(b, "boneType"))
                 .param("vs", Json.write(orEmpty(Body.obj(body, "valueSources"))))
@@ -100,8 +93,6 @@ public class AvatarController {
             colors.put("skinTone", rs.getString("skin_tone"));
             colors.put("hairColor", rs.getString("hair_color"));
             Map<String, Object> body = new LinkedHashMap<>();
-            Object h = rs.getObject("height_cm");
-            body.put("heightCm", h == null ? null : ((Number) h).intValue());
             body.put("buildLevel", rs.getString("build"));
             body.put("boneType", rs.getString("body_type"));
             Map<String, Object> view = new LinkedHashMap<>();

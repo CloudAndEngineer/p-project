@@ -1,71 +1,104 @@
+import { useState } from 'react'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Spacer } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { useSampleModel } from '../../../shared/renderer/usePersonImage.js'
 import { SampleModelPicker } from '../../../shared/ui/SampleModelPicker.jsx'
-import { heightText } from '../model/draft.js'
 import { BANGS, BONE_TYPES, BUILD_LEVELS, GENDERS, GLASSES, HAIR_COLORS, HAIR_LENGTHS, MORE_HAIR_COLORS, SKIN_TONES, labelOf } from '../model/options.js'
+import { HairGlassesFields } from './FaceSteps.jsx'
 import { Progress, StepHead, ValueBadge } from './parts.jsx'
 import styles from './avatar.module.css'
 
-const FACE_ROWS = [
-  ['skinTone', '피부톤', (v) => labelOf(SKIN_TONES, v.skinTone)],
+const SKIN_ROW = ['skinTone', '피부톤', (v) => labelOf(SKIN_TONES, v.skinTone)]
+const HAIR_ROWS = [
   ['hairLength', '머리 길이', (v) => labelOf(HAIR_LENGTHS, v.hairLength) || '성별 기본'],
   ['hairColor', '머리색', (v) => labelOf([...HAIR_COLORS, ...MORE_HAIR_COLORS], v.hairColor)],
   ['bangs', '앞머리', (v) => labelOf(BANGS, v.bangs)],
   ['glasses', '안경', (v) => labelOf(GLASSES, v.glasses)],
 ]
 const BODY_ROWS = [
-  ['gender', '성별', (v) => labelOf(GENDERS, v.gender)],
-  ['heightCm', '키', heightText],
-  ['buildLevel', '체격', (v) => labelOf(BUILD_LEVELS, v.buildLevel)],
-  ['boneType', '체형', (v) => labelOf(BONE_TYPES, v.boneType)],
+  ['buildLevel', '체격', (v) => labelOf(BUILD_LEVELS, v.buildLevel) || '고르지 않음'],
+  ['boneType', '체형', (v) => labelOf(BONE_TYPES, v.boneType) || '고르지 않음'],
 ]
+const PHOTO_LABEL = { face: '얼굴 사진', body: '전신 사진' }
 // 다시 눌러도 오늘은 만들 수 없는 실패: 하루 횟수를 다 씀 · 서비스를 쓸 수 없음(키 · 크레딧). 이때는 예시 모델로 이어 간다(avatar.md 1-11).
 const BLOCKED = {
   DAILY_LIMIT: '오늘 아바타를 만들 수 있는 횟수를 다 썼어요. 내일 다시 만들 수 있어요.',
   AI_UNAVAILABLE: '지금은 아바타를 만들 수 없어요. 잠시 뒤에 다시 만들어 주세요.',
 }
 
-function Summary({ title, rows, draft, onEdit }) {
+// photoText: 사진이 보여 주는 부분(값 대신 어떤 사진을 참고하는지)
+function Summary({ title, sub, rows = [], draft, photos, photoText, note, onEdit, children }) {
   return (
     <section className={styles.summaryCard} aria-label={title}>
       <div className={styles.sectionHead}>
-        <b className={styles.sectionTitle}>{title}</b>
+        <b className={styles.sectionTitle}>
+          {title}
+          {sub && <small>{sub}</small>}
+        </b>
         <Button variant="outline" size="small" onClick={onEdit} aria-label={`${title} 수정`}>
           수정
         </Button>
       </div>
-      <dl className={styles.summaryRows}>
+      {(photoText || rows.length > 0) && <dl className={styles.summaryRows}>
+        {photoText && (
+          <div>
+            <dt>{photoText[0]}</dt>
+            <dd>
+              {photoText[1]}
+              <span className={`${styles.badge} ${styles.badgePhoto}`}>사진 참고</span>
+            </dd>
+          </div>
+        )}
         {rows.map(([key, label, text]) => (
           <div key={key}>
             <dt>{label}</dt>
             <dd>
               {text(draft.values)}
-              <ValueBadge draft={draft} k={key} />
+              <ValueBadge draft={draft} k={key} photos={photos} />
             </dd>
           </div>
         ))}
-      </dl>
+      </dl>}
+      {note && <p className={styles.noteLeft}>{note}</p>}
+      {children}
     </section>
   )
 }
 
+// 얼굴 사진이 있을 때: 직접 고친 값만 사진 대신 설명문에 넣는다
+function FixHair({ draft, dispatch }) {
+  const [open, setOpen] = useState(() => Object.keys(draft.fixed).length > 0)
+  const shown = Object.fromEntries(HAIR_ROWS.map(([k]) => [k, draft.fixed[k] ? draft.values[k] : null]))
+  return (
+    <>
+      <button type="button" className={styles.linkSmall} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        머리카락 · 안경 직접 고치기
+      </button>
+      {open && (
+        <div className={styles.fixFields}>
+          <p className={styles.noteLeft}>고른 것만 사진 대신 써요. 다시 누르면 사진대로 만들어요</p>
+          <HairGlassesFields values={shown} onChange={(values) => dispatch({ type: 'fix', values })} optional />
+        </div>
+      )}
+    </>
+  )
+}
+
 // 1-10 최종 확인 → 만드는 중 · 완성 · 실패.
-// [아바타 만들기]를 눌러야 처음으로 외부(FASHN)에 보낸다. 사진은 종류마다 동의한 것만 보낸다(PRD v5 5-1 · F-18 · F-20).
-// photos: 분석을 마쳐 참고로 쓸 수 있는 사진 { face, body }. lostPhotos: 이어 하기로 사진이 사라진 경우
-export function ConfirmStep({ draft, photos, consent, lostPhotos, started, making, model, sending, error, errorCode, onEdit, onCreate, onSaveOnly, onRetryEdit, closet }) {
+// [아바타 만들기]를 눌러야 처음으로 외부(FASHN)에 보낸다(PRD v5 5-1 · F-18 · F-20).
+// photos: 동의했고 쓸 수 있는 사진 { face, body }. lostBody: 이어 하기로 전신 사진이 사라진 경우
+export function ConfirmStep({ draft, dispatch, photos, lostBody, started, making, model, sending, error, errorCode, onEdit, onCreate, onSaveOnly, onRetryEdit, closet }) {
   const sampleModel = useSampleModel()
   const kinds = ['face', 'body'].filter((k) => photos[k])
-  // 분석과 밖으로 보내기는 하나로 묶였다(2026-12-18). 동의했을 때만 사진을 보낸다
-  const create = () => onCreate({ face: Boolean(consent && photos.face), body: Boolean(consent && photos.body) })
+  const hasFace = Boolean(photos.face)
   const failed = started && !making.running && making.failed
 
   if (started && !failed) {
     const done = !making.running && model
     return (
       <>
-        <Progress step="confirm" done={Boolean(done)} />
+        <Progress step="confirm" hasFace={hasFace} done={Boolean(done)} />
         <StepHead title={done ? '아바타가 완성됐어요' : '아바타를 만들고 있어요'} sub={done ? '옷을 입혀 볼 때 이 모습을 써요' : '사진을 참고하면 1분쯤, 값으로만 만들면 15초쯤 걸려요'} />
         {done ? (
           <img className={styles.modelImage} src={model.imageUrl} alt="완성한 내 아바타" />
@@ -96,7 +129,7 @@ export function ConfirmStep({ draft, photos, consent, lostPhotos, started, makin
     // 값은 이미 저장됐다. 내 모델이 있으면 그대로, 없으면 예시 모델로 옷 넣기 · 코디를 이어 간다.
     return (
       <>
-        <Progress step="confirm" />
+        <Progress step="confirm" hasFace={hasFace} />
         <StepHead title="지금은 아바타를 만들 수 없어요" sub={blocked} />
         {model ? (
           <img className={styles.modelImage} src={model.imageUrl} alt="지금 내 아바타" />
@@ -119,29 +152,42 @@ export function ConfirmStep({ draft, photos, consent, lostPhotos, started, makin
   }
   return (
     <>
-      <Progress step="confirm" />
-      <StepHead title="이대로 만들까요?" sub="아래 값으로 설명문을 만들어 아바타를 그려요" />
-      <Summary title="얼굴" rows={FACE_ROWS} draft={draft} onEdit={() => onEdit('faceCheck')} />
-      <Summary title="몸" rows={BODY_ROWS} draft={draft} onEdit={() => onEdit('body')} />
-
-      <section className={styles.modelCard} aria-label="사진 보내기">
-        <b className={styles.sectionTitle}>사진 보내기</b>
-        {kinds.length > 0 && consent ? (
-          <p className={styles.noteLeft}>동의한 사진을 해외 서비스(FASHN)로 보내 아바타를 만들어요. 바꾸려면 내 아바타 탭에서 동의를 바꿔요.</p>
-        ) : kinds.length > 0 ? (
-          <p className={styles.noteLeft}>동의하지 않아서 사진은 보내지 않고 위 값으로만 만들어요.</p>
-        ) : (
-          <p className={styles.noteLeft}>사진은 보내지 않고 위 값으로만 만들어요.</p>
-        )}
-        {lostPhotos && (
-          <p className={styles.noteLeft}>
-            이어서 만드는 중이라 사진은 남아 있지 않아요.{' '}
-            <button type="button" className={styles.inlineLink} onClick={() => onEdit('facePhoto')}>
-              얼굴 사진 다시 고르기
+      <Progress step="confirm" hasFace={hasFace} />
+      <StepHead title="이대로 만들까요?" sub={kinds.length ? '이 사진과 아래 값으로 만들어요' : '아래 값으로 만들어요'} />
+      {kinds.length > 0 && (
+        <div className={styles.usedPhotos}>
+          {kinds.map((k) => (
+            <button key={k} type="button" onClick={() => onEdit(k === 'face' ? 'start' : 'body')} aria-label={`${PHOTO_LABEL[k]} 바꾸기`}>
+              <img src={photos[k].url} alt="" />
+              {PHOTO_LABEL[k]}
             </button>
-          </p>
-        )}
-      </section>
+          ))}
+        </div>
+      )}
+      {lostBody && (
+        <p className={styles.noteBox}>
+          전에 올린 전신 사진은 저장하지 않았어요.{' '}
+          <button type="button" className={styles.inlineLink} onClick={() => onEdit('body')}>
+            전신 사진 다시 올리기
+          </button>
+        </p>
+      )}
+      <Summary title="성별" sub={labelOf(GENDERS, draft.values.gender) || '고르지 않음'} onEdit={() => onEdit('start')} />
+      {hasFace ? (
+        <Summary title="얼굴" photoText={['얼굴 · 머리카락 · 안경', '얼굴 사진']} rows={HAIR_ROWS.filter(([k]) => draft.fixed[k])} draft={draft} photos={photos} onEdit={() => onEdit('start')}>
+          <FixHair draft={draft} dispatch={dispatch} />
+        </Summary>
+      ) : (
+        <Summary title="얼굴" rows={[SKIN_ROW, ...HAIR_ROWS]} draft={draft} onEdit={() => onEdit('faceCheck')} />
+      )}
+      <Summary
+        title="몸"
+        photoText={photos.body && ['몸 비율', '전신 사진']}
+        rows={BODY_ROWS}
+        draft={draft}
+        note={photos.body && '체격 · 체형은 코디 추천에만 써요'}
+        onEdit={() => onEdit('body')}
+      />
 
       {making.running && !started && <p className={styles.noteBox}>아바타를 이미 만들고 있어요. 끝나면 다시 만들 수 있어요.</p>}
       {message && (
@@ -153,14 +199,15 @@ export function ConfirmStep({ draft, photos, consent, lostPhotos, started, makin
       {!draft.values.gender && (
         <p className={styles.warnBox} role="alert">
           성별을 골라야 만들 수 있어요.{' '}
-          <button type="button" className={styles.inlineLink} onClick={() => onEdit('body')}>
+          <button type="button" className={styles.inlineLink} onClick={() => onEdit('start')}>
             성별 고르기
           </button>
         </p>
       )}
       <Spacer />
       <div className={`${styles.footer} ${styles.buttons}`}>
-        <Button loading={sending} inactive={making.running || !draft.values.gender} onClick={create}>
+        <p className={styles.privacyLine}>FASHN(해외)에서 만들어요</p>
+        <Button loading={sending} inactive={making.running || !draft.values.gender} onClick={onCreate}>
           {sending ? '보내는 중' : message ? '다시 만들기' : '아바타 만들기'}
         </Button>
         {onSaveOnly && (

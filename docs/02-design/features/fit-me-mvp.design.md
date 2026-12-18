@@ -116,7 +116,7 @@ PRD 8-1을 따르고, 구현에서 정해진 버전을 적었다.
 
 #### 2.1-2. 외부 이미지 AI: FASHN (PRD 5-1)
 
-사진 동의(분석 · 해외 전송 둘 다 필수)가 있고 쓸 수 있는 사진이 있으면 그 사진을 `model-create` 요청에 참조로 넣는다. 사진이 보여 주는 값은 `PersonPrompt` 설명문에서 뺀다(채택 · 구현 전). 경우별 정본은 [avatar.md](../../design/avatar.md) 1-2-2.
+사진 동의(사진 확인 · 해외 전송 둘 다 필수)가 있고 쓸 수 있는 사진이 있으면 그 사진을 `model-create` 요청에 참조로 넣는다. 사진이 보여 주는 값은 `PersonPrompt` 설명문에서 뺀다(채택). 경우별 정본은 [avatar.md](../../design/avatar.md) 1-2-2.
 
 | 생성 상황 | 참조 이미지 | 설명문에 넣는 값 |
 |---|---|---|
@@ -125,7 +125,7 @@ PRD 8-1을 따르고, 구현에서 정해진 버전을 적었다.
 | 전신 사진만 | `image_reference` | 성별 · 피부톤 · 머리카락 · 안경 |
 | 얼굴 + 전신 | 둘 다 | 성별 |
 
-- 지금 코드는 모든 경우에 성별 · 키 · 얼굴 값 · 체격 · 체형을 넣고, 빈 값은 기본값(보통 체격 · 21호 · 흑발)으로 채운다. 바꿀 때 사진이 있는 부분은 기본값도 넣지 않는다. 키는 어느 경우에도 넣지 않는다.
+- 사진이 없는 부분의 빈 값만 기본값(보통 체격 · 21호 · 흑발)으로 채운다. 얼굴 사진이 있으면 요청에 담긴 얼굴 값(1-10에서 직접 고친 머리카락 · 안경)만 넣고, 저장된 값으로 채우지 않는다. 키는 넣지 않는다.
 - 품질 문제 · 확인 실패는 최대 5회 다시 고른다. 다섯 번째 실패는 사진 없는 경로로 간다.
 - 사진만 보내도 얼굴 · 머리카락 · 안경 · 몸이 반영되는 것을 확인했다(2026-12-18, AI 가상 인물). 전신 참조는 추가 크레딧 없이 1, 얼굴 참조가 있으면 전신과 함께 보내도 3크레딧이다. 시험 표와 한계는 [avatar.md](../../design/avatar.md) 1-2-3.
 - 얼굴 참조는 정체성 참고, 전신 참조는 자세·구도와 프롬프트의 실루엣 참고다. 외부 참조는 브라우저 캔버스로 EXIF 제거 후 data URI로 보낸다. 서버는 원본 참조 사진을 저장하지 않는다.
@@ -365,8 +365,6 @@ stateDiagram-v2
 ### 2.4 Data Flow
 
 #### 2.4-1. 아바타 만들기 (1-1 · 1-4 · 1-8 · 1-10)
-
-채택 · 구현 전. 지금 코드는 사진에서 값을 미리 고르고 1-8에서 성별 · 키를 묻는다.
 
 ```mermaid
 sequenceDiagram
@@ -870,7 +868,7 @@ erDiagram
 | 테이블 | 설명 | 주요 제약 | 관련 |
 |---|---|---|---|
 | `app_user` | 소유자 계정. 방문자는 저장하지 않는다 | `email` UNIQUE. 로그인은 이메일 · 비밀번호만이라 `auth_provider` CHECK는 `EMAIL` 하나다(V2). `provider_subject`는 비워 둔다. 사진 외부 전송 동의(PRD 5-1, 제안)를 서버에 둘지는 12장. `role`은 관리자 화면(`/admin`) 접근에만 쓴다. `photo_consent_at`은 사진 동의를 계정에 둘 때만(확인 필요, avatar.md 3장) | F-01, F-12, F-14 |
-| `avatar` | 계정당 하나. **이미지가 아니라 선택값**이다. 실사 내 모델 설명문(PRD 5-1)과 추천 계산에 쓴다. 모델 이미지는 `person_model`에 따로 둔다 | PK = `user_id`(1:1). 묻지 않은 값은 NULL. `height_cm` CHECK 140~200(묻지 않음 · 구현 전, 예전 값만 남는다). 몸무게는 받지 않는다. 얼굴형 · 눈 · 쌍꺼풀 · 눈썹 · 입 · 테 색 · 컷 · 펌 · 묶음 · 부위 보정 칸은 2D 부품 그림에만 쓰여 V5에서 지웠다 | F-02, F-03, avatar.md 1-3~1-8 |
+| `avatar` | 계정당 하나. **이미지가 아니라 선택값**이다. 실사 내 모델 설명문(PRD 5-1)과 추천 계산에 쓴다. 모델 이미지는 `person_model`에 따로 둔다 | PK = `user_id`(1:1). 묻지 않은 값은 NULL. `height_cm` CHECK 140~200(묻지 않음, 예전 값만 남는다). 몸무게는 받지 않는다. 얼굴형 · 눈 · 쌍꺼풀 · 눈썹 · 입 · 테 색 · 컷 · 펌 · 묶음 · 부위 보정 칸은 2D 부품 그림에만 쓰여 V5에서 지웠다 | F-02, F-03, avatar.md 1-3~1-8 |
 | `garment` | **내 옷과 갖고 싶은 옷을 한 표에** 둔다. 기본 제공 의상은 없다(추천은 내 옷만) | `owner_user_id` NOT NULL. `formality` CHECK 1~5, `warmth` CHECK 0~3, `color_step` CHECK −2~+2. `source = 'QUICK'`이면 `image_key` NULL. `slot = 'SHOES'`일 때만 `shoe_type`. 삭제는 `deleted_at` 표시 | F-04, F-05, wardrobe.md 1-5 · 1-9 · 1-16 |
 | `garment_template` | 의상 템플릿 정의. 몸판 에셋 · 메시 정의 위치, 고를 수 있는 핏 · 기장 · 부품 | 시드. 에셋 파일과 같은 판(`version`)으로 관리 | asset-spec.md |
 | `purchase_candidate` | 구매 후보만의 값 | 구매 후보로 넣은 `garment`에만(앱 검증). 구매 후보의 `owner` 값은 확인 필요(result-sharing.md 4-4). "샀어요"면 `decision = BOUGHT`이고 `owner`를 `MINE`으로 바꾼다 | F-11 |
@@ -1034,14 +1032,14 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
   "personalColor": "SUMMER_COOL",
   "parts": { "glasses": "NONE", "hair": { "length": "SHOULDER", "bangs": "NONE" } },
   "colors": { "skinTone": "SHADE_21", "hairColor": "BLACK" },
-  "body": { "heightCm": 163, "buildLevel": "REGULAR", "boneType": "UNKNOWN" },
-  "valueSources": { "skinTone": "EDITED", "buildLevel": "CHECK", "heightCm": "DEFAULT" },
+  "body": { "buildLevel": "REGULAR", "boneType": null },
+  "valueSources": { "skinTone": "EDITED", "buildLevel": "EDITED", "boneType": "NONE", "bodyPhoto": "PHOTO" },
   "assetVersion": "v1"
 }
 ```
 
-- **Response (200)**: 저장된 아바타. **Errors**: `400 VALIDATION_ERROR`(키 140~200 밖). 지운 값(`faceShape` · `eyes` · `lid` · `eyebrows` · `mouth` · `glassesColor` · `hair.cut` · `hair.perm` · `hair.tie` · `body.adjustments`)은 예전 화면이 보내도 무시한다(V5).
-- 사진 관련 필드는 없다. 구현 전: `heightCm`은 보내지 않고, 사진이 있어 묻지 않은 값은 비워 보낸다. `valueSources`의 `AI` · `CHECK`는 더 쓰지 않는다. 값 이름의 정본은 [avatar.md](../../design/avatar.md) 1-3~1-8이다.
+- **Response (200)**: 저장된 아바타. **Errors**: `400 VALIDATION_ERROR`(성별이 여성 · 남성이 아님). 지운 값(`body.heightCm` · `faceShape` · `eyes` · `lid` · `eyebrows` · `mouth` · `glassesColor` · `hair.cut` · `hair.perm` · `hair.tie` · `body.adjustments`)은 예전 화면이 보내도 무시한다.
+- 사진은 보내지 않는다. 사진이 있어 묻지 않은 값은 비워 보낸다. 값 출처 코드는 [avatar.md](../../design/avatar.md) 1-2-3, 값 이름은 1-3~1-8이 정본이다.
 
 #### `POST /api/me/garments`
 
@@ -1112,7 +1110,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 
 #### `POST /api/fitting/person-models` (F-18)
 
-**Request**: 저장된 값과 동의한 사진 참조를 전송한다. 사진이 보여 주는 값과 `heightCm`은 설명문에 넣지 않는다(2.1-2 · 구현 전). `{ "gender":"FEMALE", "heightCm":161, "buildLevel":"REGULAR", "imageReference":"data:image/jpeg;base64,…", "faceReference":"data:image/jpeg;base64,…" }`. 참조는 각각 선택이다.
+**Request**: 저장된 값과 동의한 사진 참조를 전송한다. 사진이 보여 주는 값은 설명문에 넣지 않는다(2.1-2). `{ "gender":"FEMALE", "imageReference":"data:image/jpeg;base64,…", "faceReference":"data:image/jpeg;base64,…" }`. 참조는 각각 선택이다.
 
 ```json
 { "jobId": "8f0c…", "kind": "PERSON_MODEL", "status": "RUNNING", "provider": "fashn",
@@ -1180,7 +1178,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 | — | 가입 · 메일 인증 · 로그인 · 비밀번호 재설정 | `/signup`, `/signup/verify`, `/verify`, `/login`, `/password/*` | `/api/auth/*` | F-01, F-21 |
 | H1 | 홈 | `/home` | `GET /api/me`, `GET /api/sessions`, `GET /api/me/saved-outfits`, `GET /api/me/garments` | 7-0 |
 | H2 | 내 아바타(동의 철회 · 로그아웃 · 계정 삭제 · 내 모델) | `/avatar` | `GET /api/me/avatar`, `PUT /api/me/photo-consent`, `DELETE /api/me`, `/api/fitting/*`(제안) | F-12, F-18 |
-| 1-1 · 1-4 · 1-8 · 1-10 | 아바타 만들기(시작: 성별 · 얼굴 사진 / 얼굴 값: 얼굴 사진이 없을 때만 / 몸 정보 / 최종 확인) | `/start`, `/avatar/new`, `/avatar/edit`(1-1부터, 구현 전: 지금은 1-4부터) | `PUT /api/me/photo-consent`, `PUT /api/me/avatar`. 사진 확인은 브라우저 | F-02, F-03, F-16 |
+| 1-1 · 1-4 · 1-8 · 1-10 | 아바타 만들기(시작: 성별 · 얼굴 사진 / 얼굴 값: 얼굴 사진이 없을 때만 / 몸 정보 / 최종 확인) | `/start`, `/avatar/new`, `/avatar/edit`(1-1부터) | `PUT /api/me/photo-consent`, `PUT /api/me/avatar`. 사진 확인은 브라우저 | F-02, F-03, F-16 |
 | 1-10 · H2 내 모델 | 동의한 사진 보내기 안내 · [아바타 만들기] · 만드는 중(나가도 계속) · 완성 · 실패. 앱 전체에 완성 알림 하나 | 1-10 · H2 안. 예전 `/avatar/model`은 `/avatar/edit`로 보냄 | `POST /api/fitting/person-models`, `GET /api/fitting/status`, `GET /api/fitting/jobs/{id}` | F-18 |
 | R0 · Q1 · Q2 | 넣는 방법 · 빠르게 넣기(목록 체크 · 한 벌씩) | `/closet/new` | `POST /api/me/garments`(REGISTER, QUICK) | F-04 |
 | R1 ~ R5 | 사진으로 넣기(등록 방법 · 옷 찾기 · 색 확인 · 요약 · 겹치는 옷) | `/closet/new` | `POST /api/me/garments`(REGISTER, PHOTO / CANDIDATE), `GET /api/jobs/{id}` | F-04, F-05, F-17 |
@@ -1297,8 +1295,8 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 {
   "error": {
     "code": "VALIDATION_ERROR",
-    "message": "키는 140~200cm로 입력해 주세요",
-    "details": { "fieldErrors": { "body.heightCm": "키는 140~200cm로 입력해 주세요" } }
+    "message": "성별을 골라 주세요",
+    "details": { "fieldErrors": { "gender": "성별을 골라 주세요" } }
   }
 }
 ```
@@ -1575,7 +1573,7 @@ p-project/
 | 3 | 입혀 보기의 사람 이미지는 내 모델 | 아무 `personImage` data URI나 받는다 |
 | 4 | 이미지는 만료 주소로만(N-04) | 로컬 디스크 + 소유자 확인 경로(캐시 30일) |
 | 5 | 이벤트 이름은 서버 허용 목록(PRD 11-2) | 형식만 검사 |
-| 6 | 사진 분석 동의도 시각 · 문구 판을 서버에 남긴다(F-20) | 분석 동의는 시각(`app_user.photo_consent_at`)만 남기고 문구 판은 남기지 않는다. 보내기 동의는 작업마다 사진 종류 · 문구 판을 남긴다(V7) |
+| 6 | 사진 확인 동의도 시각 · 문구 판을 서버에 남긴다(F-20) | 사진 확인 동의는 시각(`app_user.photo_consent_at`)만 남기고 문구 판은 남기지 않는다. 보내기 동의는 작업마다 사진 종류 · 문구 판을 남긴다(V7) |
 | 10 | ERD 코드 값 `OUTFIT` · `H1 H3 MIDNIGHT CUSTOM` · `NONE` | `RECOMMEND` · `AT MANUAL` · `NEITHER` |
 | 11 | 지역 목록 API(2-1) | 보안 설정에만 `/api/regions`가 열려 있고 컨트롤러가 없다(화면 상수 사용) |
 | 12 | V1의 `[구현 추가]` 컬럼(3.2) | ERD에 없다. ERD에 올릴지, 지울지 정한다 |

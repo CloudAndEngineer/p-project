@@ -50,7 +50,6 @@ export const DEFAULT_LOOK = {
   hair: { length: null, bangs: 'NONE' },
   hairColor: 'BLACK',
   glasses: 'NONE',
-  heightCm: null,
   buildLevel: 'REGULAR',
   boneType: 'UNKNOWN',
 }
@@ -71,7 +70,6 @@ export function lookFromAvatar(avatar) {
     hair: { ...DEFAULT_LOOK.hair, ...(typeof p.hair === 'object' && p.hair ? p.hair : {}) },
     hairColor: HAIR_HEX[avatar.colors?.hairColor] ? avatar.colors.hairColor : 'BLACK',
     glasses: p.glasses ?? 'NONE',
-    heightCm: b.heightCm ?? null,
     buildLevel: b.buildLevel ?? DEFAULT_LOOK.buildLevel,
     boneType: b.boneType ?? DEFAULT_LOOK.boneType,
   }

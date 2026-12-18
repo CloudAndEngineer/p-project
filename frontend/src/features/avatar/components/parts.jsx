@@ -1,21 +1,17 @@
-import { isConfirmed, sourceOf } from '../model/draft.js'
+import { sourceOf } from '../model/draft.js'
 import styles from './avatar.module.css'
 
-// 아바타 만들기 4단계(PRD v5 7-1). 화면 ID는 AvatarCreatePage의 SCREEN_ID
-const STAGES = [
-  ['facePhoto', '얼굴 사진'],
-  ['faceCheck', '얼굴 값'],
-  ['body', '몸 정보'],
-  ['confirm', '확인'],
-]
+// 아바타 만들기 단계(PRD v5 7-1). 얼굴 사진이 있으면 얼굴 값 단계가 없다. 화면 ID는 AvatarCreatePage의 SCREEN_ID
+const STAGES = { start: '시작', faceCheck: '얼굴 값', body: '몸 정보', confirm: '확인' }
 
-export function Progress({ step, done = false }) {
-  const at = STAGES.findIndex(([key]) => key === step)
+export function Progress({ step, hasFace = false, done = false }) {
+  const keys = Object.keys(STAGES).filter((key) => !(hasFace && key === 'faceCheck'))
+  const at = keys.indexOf(step)
   return (
-    <ol className={styles.progress} aria-label={`4단계 중 ${at + 1}단계 · ${STAGES[at][1]}`}>
-      {STAGES.map(([key, label], i) => (
+    <ol className={styles.progress} aria-label={`${keys.length}단계 중 ${at + 1}단계 · ${STAGES[step]}`}>
+      {keys.map((key, i) => (
         <li key={key} data-state={i < at || done ? 'done' : i === at ? 'now' : 'todo'} aria-current={i === at ? 'step' : undefined}>
-          {label}
+          {STAGES[key]}
         </li>
       ))}
     </ol>
@@ -32,23 +28,15 @@ export function StepHead({ title, sub }) {
 }
 
 const BADGES = {
-  DEFAULT: ['기본값', styles.badgeDefault],
-  AI: ['사진 분석', styles.badgeAi],
+  PHOTO: ['사진 참고', styles.badgePhoto],
   EDITED: ['직접 고름', styles.badgeEdited],
-  CONFIRMED: ['확인함', styles.badgeAi],
-  CHECK: ['확인 필요', styles.badgeCheck],
+  DEFAULT: ['기본값', styles.badgeDefault],
 }
 
-// 값 출처 배지. text를 주면 문구만 바꾼다(예: "기본값 · 20대 초반 평균").
-export function SourceBadge({ source, text }) {
-  const [label, cls] = BADGES[source] ?? BADGES.DEFAULT
-  return <span className={`${styles.badge} ${cls}`}>{text ?? label}</span>
-}
-
-// 칩 묶음 오른쪽의 값 출처 배지. 사진 값을 그대로 다시 고르면 "확인함"으로 바뀐다.
-export function ValueBadge({ draft, k, defaultText }) {
-  const source = isConfirmed(draft, k) ? 'CONFIRMED' : sourceOf(draft, k)
-  return <SourceBadge source={source} text={source === 'DEFAULT' ? defaultText : undefined} />
+// 값 출처 배지. 고르지 않은 값(NONE)은 값 자리에 "고르지 않음"이라고 쓰므로 배지를 달지 않는다.
+export function ValueBadge({ draft, k, photos }) {
+  const badge = BADGES[sourceOf(draft, k, photos)]
+  return badge ? <span className={`${styles.badge} ${badge[1]}`}>{badge[0]}</span> : null
 }
 
 export function Section({ title, sub, badge, children, className = '' }) {
@@ -96,11 +84,11 @@ export function Chips({ label, options, value, onChange, layout = 'chips', tall 
 }
 
 // 색 동그라미. hex가 없으면 "?" 동그라미(잘 모르겠어요).
-export function Swatches({ label, options, value, onChange }) {
+export function Swatches({ label, options, value, onChange, allowClear = false }) {
   return (
     <div role="radiogroup" aria-label={label} className={styles.swatches}>
       {options.map((o) => (
-        <button key={o.code} type="button" role="radio" aria-checked={value === o.code} className={styles.swatch} onClick={() => onChange(o.code)}>
+        <button key={o.code} type="button" role="radio" aria-checked={value === o.code} className={styles.swatch} onClick={() => onChange(allowClear && value === o.code ? null : o.code)}>
           <i style={o.hex ? { background: o.hex } : undefined}>{o.hex ? '' : '?'}</i>
           {o.label}
         </button>

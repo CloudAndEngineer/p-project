@@ -1,7 +1,7 @@
 import { fileToCanvas } from '../../../shared/vision/mediapipe.js'
 import { fittingApi } from '../api/fittingApi.js'
 
-// 사진 참조는 종류별 동의가 있는 경우만 전송한다. 확인한 값은 언제나 설명문에 담는다.
+// 동의한 사진만 참조로 보낸다. values는 설명문에 넣을 값만 담는다(draft.js toModelValues).
 // 보낼 때 동의 표시(문구 판 · 사진 종류)를 함께 보내고, 서버가 확인 · 기록한다(PRD F-20, 이슈 #56 A3).
 // 1-10 동의 문구를 바꾸면 판을 올린다.
 export const PHOTO_SEND_VERSION = 'send-2026-12-16'

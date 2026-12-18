@@ -1,5 +1,5 @@
 // 이 기기에 저장하는 값들(PRD v5 F-16 · F-17, recommendation.md 4-2). 로그아웃 · 계정 삭제하면 clearDeviceDrafts로 모두 지운다.
-//  - 아바타 이어 하기(F-16): localStorage. { values, touched, ai, check, step, savedAt }
+//  - 아바타 이어 하기(F-16): localStorage. { values, touched, photos(올렸는지만), step, savedAt }
 //  - 넣던 옷 이어 하기(F-17): IndexedDB(잘라 낸 이미지가 커서). 7일 지나면 지운다. 원본 사진은 넣지 않는다.
 //  - ② 보완 칩: [적용하기] 때만 저장, 0개로 적용하면 비운다.
 

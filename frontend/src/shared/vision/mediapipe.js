@@ -1,4 +1,4 @@
-// MediaPipe(브라우저 안 분석) 공용 로더. 아바타 사진 분석과 옷장 등록이 함께 쓴다.
+// MediaPipe(브라우저 안 분석) 공용 로더. 아바타 사진 확인과 옷장 등록이 함께 쓴다.
 // 사진은 서버로 보내지 않는다(NFR-01). 내려받는 것은 모델 파일뿐이다(Google 저장소). WASM은 앱과 함께 배포한다.
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'

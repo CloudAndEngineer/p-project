@@ -45,7 +45,6 @@ public class FittingService {
     static final int MAX_INPUT_BYTES = 10 * 1024 * 1024;
     private static final Set<String> GENDERS = Set.of("FEMALE", "MALE");
     private static final Set<String> BUILDS = Set.of("SLIM", "REGULAR", "VOLUME", "MUSCULAR");
-    private static final Map<String, Integer> AVERAGE_HEIGHT = Map.of("FEMALE", 161, "MALE", 175);
     /** 옷 종류(garment.slot과 같은 코드) */
     private static final Set<String> CATEGORIES = Set.of("TOP", "BOTTOM", "ONEPIECE", "OUTER", "SHOES");
     /** v1.6이 입힐 수 있는 종류. 나머지(신발 · 아우터)는 Max */
@@ -111,7 +110,8 @@ public class FittingService {
     // ── 작업 만들기 ──────────────────────────────────────────
 
     /**
-     * 확인한 값 설명문 + 동의한 얼굴 · 전신 참조로 사람 모델 만들기(fast 1k). 본문 값이 없으면 저장된 아바타 값을 쓴다.
+     * 설명문 + 동의한 얼굴 · 전신 참조로 사람 모델 만들기(fast 1k). 본문 값이 없으면 저장된 아바타 값을 쓴다.
+     * 사진이 보여 주는 값은 설명문에 넣지 않는다(PRD 5-1, PersonPrompt).
      * 만드는 중이면 새로 시작하지 않는다(크레딧이 두 번 나가고, 먼저 시작한 결과가 나중 결과를 덮을 수 있다).
      * 아바타가 없으면 기본값으로 만들지 않는다(크레딧을 쓰고 나와 닮지 않은 사람이 나온다, virtual-fitting.md 4-3).
      * 사진은 화면에서 동의한 것만 받는다: photoConsent {version, photos: ["FACE", "BODY"]}에 없는 사진이 오면 거절하고,
@@ -121,14 +121,14 @@ public class FittingService {
         if (latestPersonJob(me.userId()).filter(j -> "RUNNING".equals(j.get("status"))).isPresent())
             throw ApiException.conflict("MODEL_IN_PROGRESS", "아바타를 이미 만들고 있어요. 끝나면 다시 만들 수 있어요");
         checkDailyLimit(me, "PERSON_MODEL");
-        PersonPrompt.Values values = personValues(me.userId(), body);
         String image = Body.str(body, "imageReference");
         String face = Body.str(body, "faceReference");
+        PersonPrompt.Values values = personValues(me.userId(), body, face != null);
         if (image != null) input("imageReference", image);
         if (face != null) input("faceReference", face);
         String sent = sentPhotos(body, face != null, image != null);
         String version = sent == null ? null : Body.str(Body.obj(body, "photoConsent"), "version");
-        var spec = new FittingProvider.PersonSpec(PersonPrompt.build(values), image, face);
+        var spec = new FittingProvider.PersonSpec(PersonPrompt.build(values, face != null, image != null), image, face);
         Map<String, Object> job = start(me.userId(), "PERSON_MODEL", null, null, null, personCredits(image != null, face != null), () -> provider.submitPersonModel(spec));
         jdbc.sql("UPDATE ai_job SET sent_photos = ?, consent_version = ? WHERE job_id = ?::uuid")
                 .params(sent, version, job.get("jobId")).update();
@@ -523,14 +523,14 @@ public class FittingService {
 
     // ── 입력 ─────────────────────────────────────────────
 
-    private PersonPrompt.Values personValues(UUID userId, Map<String, Object> body) {
+    /** facePhoto면 얼굴 값은 요청에 담긴 것(직접 고친 값)만 쓴다. 저장된 값으로 채우면 사진과 다른 값이 들어간다. */
+    PersonPrompt.Values personValues(UUID userId, Map<String, Object> body, boolean facePhoto) {
         Map<String, Object> saved = jdbc.sql("""
-                SELECT gender, height_cm, build, skin_tone, hair_length, hair_color, body_type, bangs, glasses
+                SELECT gender, build, skin_tone, hair_length, hair_color, body_type, bangs, glasses
                 FROM avatar WHERE user_id = ?
                 """).param(userId).query((rs, i) -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("gender", rs.getString("gender"));
-            m.put("heightCm", rs.getObject("height_cm") == null ? null : rs.getInt("height_cm"));
             m.put("buildLevel", rs.getString("build"));
             m.put("skinTone", rs.getString("skin_tone"));
             m.put("hairLength", rs.getString("hair_length"));
@@ -542,14 +542,11 @@ public class FittingService {
         }).optional().orElseThrow(() -> ApiException.conflict("AVATAR_REQUIRED", "먼저 아바타를 만들어 주세요"));
         String gender = pickStr(body, saved, "gender");
         if (gender == null || !GENDERS.contains(gender)) throw ApiException.fields(Map.of("gender", "REQUIRED"));
-        Integer height = Body.integer(body, "heightCm");
-        if (height == null && saved.get("heightCm") instanceof Integer h) height = h;
-        if (height == null) height = AVERAGE_HEIGHT.get(gender);
-        if (height < 140 || height > 200) throw ApiException.fields(Map.of("heightCm", "OUT_OF_RANGE"));
         String build = pickStr(body, saved, "buildLevel");
         if (build != null && !BUILDS.contains(build)) throw ApiException.fields(Map.of("buildLevel", "INVALID"));
-        return new PersonPrompt.Values(gender, height, build, pickStr(body, saved, "skinTone"), pickStr(body, saved, "hairLength"),
-                pickStr(body, saved, "hairColor"), pickStr(body, saved, "boneType"), pickStr(body, saved, "bangs"), pickStr(body, saved, "glasses"));
+        Map<String, Object> face = facePhoto ? Map.of() : saved;
+        return new PersonPrompt.Values(gender, build, pickStr(body, face, "skinTone"), pickStr(body, face, "hairLength"),
+                pickStr(body, face, "hairColor"), pickStr(body, saved, "boneType"), pickStr(body, face, "bangs"), pickStr(body, face, "glasses"));
     }
 
     private static String pickStr(Map<String, Object> body, Map<String, Object> saved, String key) {

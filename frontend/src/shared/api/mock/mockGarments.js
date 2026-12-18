@@ -528,11 +528,10 @@ function bodyDefault(boneType, bottom) {
   return { delta, text: delta ? BODY_RULE[boneType][delta > 0 ? 0 : 1] : null }
 }
 
-// 체형은 1-8 화면에 보인 값을 쓴다(2026-12-17): 고르거나 고친 값, 그대로 넘긴 사진 분석값 모두. UNKNOWN · DEFAULT는 쓰지 않는다. 백엔드 SessionController.boneType과 같은 기준.
-function confirmedBone(avatar) {
-  const bone = avatar?.body?.boneType ?? avatar?.boneType ?? null
-  if (!bone || bone === 'UNKNOWN' || avatar?.valueSources?.boneType === 'DEFAULT') return null
-  return bone
+// 체격 · 체형은 사용자가 1-8에서 고른 값만 쓴다. 예전에 사진에서 읽거나 기본값으로 저장된 값은 쓰지 않는다. 백엔드 SessionController.chosen과 같은 기준.
+function chosenBody(avatar, key) {
+  const v = avatar?.body?.[key]
+  return v && v !== 'UNKNOWN' && !['DEFAULT', 'AI', 'CHECK'].includes(avatar.valueSources?.[key]) ? v : null
 }
 
 export function recommendForSession(session, owned, { weather = null, excludedIds = [], avatar = null } = {}) {
@@ -545,9 +544,8 @@ export function recommendForSession(session, owned, { weather = null, excludedId
   const band = wcase === 'C' ? null : bandOf(avg)
   const situation = SITUATION_RULE[session.situationCode] ? session.situationCode : 'DAILY'
   const chips = (session.concernChips ?? []).map((c) => `${c.part}:${c.direction}`).filter((c) => CHIP_LABEL[c] && !isTipOnly(c))
-  const body = avatar?.body ?? {}
   const ctx = { w, case: wcase, band, layers, rainDay: isRainDay(w), heavyRain: isHeavyRain(w), situation, chips, owned, now,
-    heightCm: body.heightCm, buildLevel: body.buildLevel, boneType: confirmedBone(avatar) }
+    buildLevel: chosenBody(avatar, 'buildLevel'), boneType: chosenBody(avatar, 'boneType') }
   const { chosen, dropped, noOuter, rainBootsWorn, sit } = runEngine(ctx, excludedIds)
 
   // 근거 칩 3개(날씨 · 상황 · 보완 또는 색)와 [왜 이 코디예요?] 줄(날씨 · 상황 · 보완 · 색 · 옷장 순). 숫자 점수는 넣지 않는다.
@@ -581,7 +579,7 @@ export function recommendForSession(session, owned, { weather = null, excludedId
   // 모자란 정보는 숨기지 않는다(result-sharing.md 2장)
   const notes = []
   if (wcase === 'C') notes.push('지역이 없어 계절 기준으로 골랐어요')
-  const bone = confirmedBone(avatar)
+  const bone = chosenBody(avatar, 'boneType')
   if (chips.length && (!bone || bone === 'UNKNOWN')) notes.push('체형을 몰라 공통 규칙으로 골랐어요')
   if (noOuter) notes.push('옷장에 겉옷이 없어 겉옷 없이 골랐어요')
 
