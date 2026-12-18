@@ -19,12 +19,12 @@ export const DEFAULT_VALUES = {
 const FACE_KEYS = ['skinTone', 'hairLength', 'hairColor', 'bangs', 'glasses']
 const BODY_KEYS = ['buildLevel', 'boneType']
 
-// touched: 사용자가 고른 값 · saved: 저장된 아바타의 값 출처
-export const initialDraft = { values: DEFAULT_VALUES, touched: {}, saved: {} }
+// touched: 사용자가 고른 값
+export const initialDraft = { values: DEFAULT_VALUES, touched: {} }
 
 const isChosen = (source) => source === 'EDITED' || source === 'USER'
 
-// 저장된 아바타(/avatar/edit · 내 아바타)의 값. 예전에 사진 분석이나 기본값으로 저장된 체격 · 체형은 고르지 않은 것으로 본다.
+// 저장된 아바타(내 아바타)의 값. 예전에 사진 분석이나 기본값으로 저장된 체격 · 체형은 고르지 않은 것으로 본다.
 export function draftFromAvatar(avatar) {
   if (!avatar?.parts) return initialDraft
   const p = avatar.parts, c = avatar.colors ?? {}, b = avatar.body ?? {}, saved = avatar.valueSources ?? {}
@@ -42,7 +42,7 @@ export function draftFromAvatar(avatar) {
     buildLevel: isChosen(saved.buildLevel) ? (b.buildLevel ?? null) : null,
     boneType: isChosen(saved.boneType) ? (b.boneType ?? null) : null,
   }
-  return { ...initialDraft, values, saved }
+  return { ...initialDraft, values }
 }
 
 // 이어 하기(F-16): 이 기기에 남긴 값 중 사용자가 고른 것만 되살린다. 예전 버전이 사진에서 읽어 채운 값은 버린다.
@@ -76,10 +76,7 @@ export function draftReducer(draft, action) {
 export function sourceOf(draft, key, photos) {
   if (photos?.face && FACE_KEYS.includes(key)) return 'PHOTO'
   if (key === 'gender' || BODY_KEYS.includes(key)) return draft.values[key] ? 'EDITED' : 'NONE'
-  if (draft.touched[key] || isChosen(draft.saved[key])) return 'EDITED'
-  // 얼굴 사진으로 만들 때 함께 저장해 둔, 전에 고른 값
-  if (draft.saved[key] === 'PHOTO' && draft.values[key] !== DEFAULT_VALUES[key]) return 'EDITED'
-  return 'DEFAULT'
+  return draft.touched[key] ? 'EDITED' : 'DEFAULT'
 }
 
 // FASHN 설명문에 넣을 값(PRD 5-1 표). 사진이 보여 주는 값과 고르지 않은 값은 넣지 않는다.
@@ -91,20 +88,19 @@ export function toModelValues(draft, photos) {
   return out
 }
 
-// 계정에 저장할 값. photos: 이번 아바타에 쓰는 사진. null이면 값만 저장하고 지금 아바타의 사진 기록은 그대로 둔다.
+// 계정에 저장할 값. photos: 이번 아바타에 쓰는 사진.
 export function toPayload(draft, photos) {
   const v = draft.values
   const sources = {}, face = {}
   for (const k of FACE_KEYS) {
     const own = sourceOf(draft, k)
-    const keep = !photos && draft.saved[k] === 'PHOTO' && !draft.touched[k]
-    sources[k] = keep ? 'PHOTO' : sourceOf(draft, k, photos)
-    // 사진으로 만든 부분은 값을 비운다. 전에 직접 고른 값이 있으면 다시 만들 때 쓰게 남긴다.
+    sources[k] = sourceOf(draft, k, photos)
+    // 사진으로 만든 부분은 값을 비운다. 직접 고른 값은 남긴다.
     face[k] = sources[k] === 'PHOTO' && own !== 'EDITED' ? null : v[k]
   }
   if (!face.hairLength && sources.hairLength !== 'PHOTO') face.hairLength = defaultHairLength(v.gender)
   for (const k of ['gender', ...BODY_KEYS, 'personalColor']) sources[k] = sourceOf(draft, k)
-  if (photos ? photos.body : draft.saved.bodyPhoto) sources.bodyPhoto = 'PHOTO'
+  if (photos.body) sources.bodyPhoto = 'PHOTO'
   return {
     parts: { glasses: face.glasses, hair: { length: face.hairLength, bangs: face.bangs } },
     colors: { skinTone: face.skinTone, hairColor: face.hairColor },
