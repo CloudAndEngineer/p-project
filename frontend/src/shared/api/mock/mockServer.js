@@ -219,6 +219,8 @@ const routes = [
     if (db.accounts[email]?.verified) return fail(409, 'EMAIL_TAKEN', '이미 가입된 이메일이에요')
     db.accounts[email] = { userId: db.accounts[email]?.userId ?? nextUserId(db), password: body.password, nickname: String(body.nickname ?? '').trim(), verified: false, hasAvatar: false, garmentCount: 0, photoConsent: false }
     sendMail(db, 'verify', email)
+    // 가입 신청: 가입을 시작한 브라우저와 계정을 잇는다(백엔드 EventStore.signupRequested와 같다)
+    if (body.visitKey) db.events = [...(db.events ?? []), { name: 'signup_requested', occurred_at: new Date().toISOString(), visit_key: body.visitKey, user_id: db.accounts[email].userId, screen_id: 'signup', props: {} }]
     save(db)
     return ok({ email }, 201)
   }],

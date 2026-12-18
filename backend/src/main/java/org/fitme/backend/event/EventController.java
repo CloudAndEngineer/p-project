@@ -27,10 +27,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class EventController {
 
     private final JdbcClient jdbc;
+    private final EventStore events;
     private final FitmeProperties props;
 
-    public EventController(JdbcClient jdbc, FitmeProperties props) {
+    public EventController(JdbcClient jdbc, EventStore events, FitmeProperties props) {
         this.jdbc = jdbc;
+        this.events = events;
         this.props = props;
     }
 
@@ -40,7 +42,7 @@ public class EventController {
         if (name == null || name.length() > 60 || !name.matches("^[a-z]+(_[a-z]+)+$"))
             throw ApiException.badRequest("이벤트 이름은 대상_동작 snake_case예요");
         String visitKey = Body.str(body, "visit_key");
-        if (visitKey == null || visitKey.isBlank() || visitKey.length() > 80) throw ApiException.badRequest("visit_key가 없어요");
+        if (visitKey == null || visitKey.isBlank() || visitKey.length() > EventStore.VISIT_KEY_MAX) throw ApiException.badRequest("visit_key가 없어요");
         OffsetDateTime at;
         try {
             at = Instant.parse(String.valueOf(body.get("occurred_at"))).atOffset(ZoneOffset.UTC);
@@ -51,8 +53,7 @@ public class EventController {
         Map<String, Object> p = Body.obj(body, "props");
         String json = Json.write(p == null ? Map.of() : p);
         if (json.length() > 4000) throw ApiException.badRequest("props가 너무 커요");
-        jdbc.sql("INSERT INTO event_log (name, occurred_at, visit_key, user_id, screen_id, props) VALUES (?, ?, ?, ?, ?, CAST(? AS jsonb))")
-                .params(name, at, visitKey, me == null ? null : me.userId(), screen == null || screen.length() > 40 ? null : screen, json).update();
+        events.save(name, at, visitKey, me == null ? null : me.userId(), screen == null || screen.length() > 40 ? null : screen, json);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("ok", true));
     }
 

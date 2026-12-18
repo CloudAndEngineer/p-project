@@ -1,10 +1,12 @@
 // 로그인은 이메일 · 비밀번호만(PRD v5). 경로는 백엔드 auth 모듈(AuthController)과 같다.
 import { api } from '../../../shared/api/client.js'
+import { visitKey } from '../../../shared/api/eventLog.js'
 
 export const authApi = {
   login: (email, password) => api.post('/auth/login', { email, password }),
   logout: () => api.post('/auth/logout'),
-  signup: (form) => api.post('/auth/signup', form),
+  // visitKey: 인증 메일을 다른 기기에서 열어도 관리자 집계가 한 사람으로 세게 한다(PRD v5 11-2 signup_requested)
+  signup: (form) => api.post('/auth/signup', { ...form, visitKey: visitKey() }),
   verifyEmail: (token) => api.post('/auth/email/verify', { token }),
   resendVerifyEmail: (email) => api.post('/auth/email/verify/resend', { email }),
   requestPasswordReset: (email) => api.post('/auth/password/forgot', { email }),

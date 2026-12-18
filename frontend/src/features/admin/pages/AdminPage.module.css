@@ -39,8 +39,7 @@
   outline-offset: 2px;
 }
 
-.meta,
-.note {
+.notice {
   margin: 0;
   font-size: 12px;
   color: var(--color-ink-muted);
@@ -102,27 +101,54 @@
   font-weight: 800;
 }
 
+/* 표본이 적으면 숫자를 크게 보이지 않는다 */
+.kpiValueSmall {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-ink-muted);
+}
+
+/* 목표 달성 · 미달 · 판단 보류. 임시 목표라 색으로 강조하지 않고 글자로만 구분한다 */
+.status {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .kpiMeta {
   font-size: 11px;
   color: var(--color-ink-muted);
 }
 
-.kpiFoot {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: auto;
-  padding-top: 6px;
+/* ── 눌러서 펼치는 설명 ── */
+.more {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
 }
 
-.kpiDefine {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--color-ink);
+.more summary {
+  width: fit-content;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.more summary:focus-visible {
+  outline: 2px solid var(--color-olive);
+  outline-offset: 2px;
+}
+
+.more p,
+.more ul {
+  margin: 0;
   word-break: keep-all;
 }
 
-/* ── 다음 단계 지표(접힘) ── */
+.more ul {
+  padding-left: 18px;
+}
+
+/* ── 지표 더 보기(접힘) ── */
 .next {
   border: 1px solid var(--color-line);
   border-radius: 12px;
@@ -133,8 +159,48 @@
   padding-bottom: 10px;
 }
 
+.next .notice {
+  padding: 0 12px 8px;
+}
+
 .next .kpis {
   padding: 0 10px;
+}
+
+/* 접은 지표 묶음: 올릴 후보 · 지켜보는 지표 · 기능 품질 */
+.group {
+  padding-top: 6px;
+}
+
+.group + .group {
+  margin-top: 14px;
+}
+
+.group h3 {
+  margin: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.group p {
+  margin: 2px 12px 8px;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+  word-break: keep-all;
+}
+
+.group .more p {
+  margin: 0;
+}
+
+.candidate {
+  width: fit-content;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-line-soft);
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .nextSummary {
@@ -149,11 +215,105 @@
   outline-offset: 2px;
 }
 
-.loopMeta {
+/* ── 요약: 완료율을 크게, 그 아래 방문 · 가장 많이 나간 곳을 나란히 ── */
+.summary {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  margin: 0;
+  padding-bottom: 12px;
+}
+
+.summary dt {
+  font-size: 13px;
+  color: var(--color-ink-muted);
+  word-break: keep-all;
+}
+
+.summary dd {
+  margin: 0;
+  word-break: keep-all;
+}
+
+.summary dd span {
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.summary .faint {
+  color: var(--color-ink-muted);
+}
+
+.loop {
+  grid-column: 1 / -1;
+  padding: 10px 0 18px;
+}
+
+.loop dd:not(.loopBar) {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.loop b {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.loop dd:not(.loopBar) span {
+  font-size: 14px;
+}
+
+.loopBar {
+  padding-top: 8px;
+}
+
+.loopBar .track {
+  display: block;
+}
+
+.trackSmall .fill {
+  background: var(--color-ink-disabled);
+}
+
+.loopEnds {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.fact {
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--color-line);
+}
+
+.fact + .fact {
+  position: relative;
+  padding-left: 16px;
+}
+
+/* 두 칸 사이 세로선. 가로선과 닿지 않게 위아래를 띄운다 */
+.fact + .fact::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  bottom: 6px;
+  left: 0;
+  width: 1px;
+  background: var(--color-line);
+}
+
+.fact b {
+  display: block;
+  margin-top: 2px;
+  font-size: 18px;
   font-weight: 800;
 }
 
-/* ── 퍼널 · Top 5 공통 패널 ── */
+/* ── 요약 · 퍼널 · 마지막으로 본 화면 공통 패널 ── */
 .panel {
   margin: 0;
   padding: 4px 16px 6px;
@@ -167,6 +327,13 @@
   margin: 12px 0 4px;
   font-size: 16px;
   font-weight: 800;
+}
+
+.titleMeta {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink-muted);
 }
 
 .tableWrap {
@@ -204,6 +371,8 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--color-ink-muted);
+  white-space: normal;
+  word-break: keep-all;
 }
 
 .table tbody th {
@@ -253,14 +422,32 @@
   text-align: right;
 }
 
-.table tfoot th,
-.table tfoot td {
-  border-bottom: none;
-  font-weight: 800;
+.rateMeta {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  white-space: normal;
+  word-break: keep-all;
+  text-align: right;
+  color: var(--color-ink-muted);
 }
 
-.table tfoot td {
-  white-space: normal;
+.rateSmall {
+  color: var(--color-ink-muted);
+}
+
+.rateSmall .fill {
+  background: var(--color-ink-disabled);
+}
+
+/* 다음에 고칠 곳을 바로 알 수 있게 이름 아래에 적는다 */
+.mostEnded {
+  display: block;
+  white-space: nowrap;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-error-text);
 }
 
 /* 휴대폰: 옆으로 넘치지 않게 칸 사이를 줄이고 단계 이름은 줄바꿈 */
@@ -274,8 +461,7 @@
     padding: 10px 4px;
   }
 
-  .table tbody th,
-  .table thead th {
+  .table tbody th {
     white-space: normal;
     word-break: keep-all;
   }
@@ -300,8 +486,12 @@
   color: var(--color-ink-muted);
 }
 
+.toHome,
 .logout {
   width: auto;
-  margin-left: auto;
   padding-inline: 14px;
+}
+
+.toHome {
+  margin-left: auto;
 }

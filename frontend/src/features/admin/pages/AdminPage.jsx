@@ -25,7 +25,7 @@ const SCREEN_NAMES = {
   password: '비밀번호 재설정',
   H1: '홈',
   H2: '내 아바타',
-  '1-1': '아바타 얼굴 사진',
+  '1-1': '아바타 시작',
   '1-4': '아바타 얼굴 값 확인',
   '1-8': '아바타 몸 정보',
   '1-10': '아바타 최종 확인',
@@ -43,11 +43,13 @@ const SCREEN_NAMES = {
   C3: '코디 결과',
   'poll-new': '투표 만들기',
   poll: '투표 진행 · 결과',
+  'poll-list': '투표 결과 목록',
   vote: '친구 투표(방문자)',
   purchase: '구매 고민', // 화면은 없앴지만(2026-12-19) 예전 이벤트 기록을 이름으로 보이려고 둔다
   'A-1': '관리자',
 }
-const screenName = (id) => SCREEN_NAMES[id] ?? (/^1-\d+$/.test(id) ? `아바타 ${id}` : /^R\d$/.test(id) ? `옷 등록 ${id}` : id)
+// 이름만 보인다. 표에 없는 단계 화면은 이름이 겹치지 않게 화면 코드를 붙인다
+const screenName = (id) => SCREEN_NAMES[id] ?? (/^1-\d+$/.test(id) ? `아바타 만들기 (${id})` : /^R\d$/.test(id) ? `옷 등록 (${id})` : id)
 
 // 분모가 0이거나 값이 없으면 숫자 대신 "–"(docs/design/kpi-benchmark 2-1)
 const DASH = '–'
@@ -56,28 +58,74 @@ const kpiValue = (k) => (k.value == null ? DASH : k.unit === 'count' ? `${Math.r
 // 7일 창으로 세는 지표: 기간 끝 7일 안에 들어온 사람은 아직 7일이 안 돼 덜 센다(MVP 단순 규칙, docs/design/kpi-benchmark 2-1)
 const SEVEN_DAY_KPIS = new Set(['first_week', 'saved_reopened', 'reuse_7d'])
 
+// [제안] 표본 기준 30: 분모가 30이면 비율의 95% 오차가 최대 약 ±18%p다. 그보다 작으면 흐리게 보이고 목표 달성을 판단하지 않는다(docs/design/kpi-benchmark 2-1)
+const SMALL_SAMPLE = 30
+const isSmall = (den) => den > 0 && den < SMALL_SAMPLE
+
+// [제안] 임시 목표("50% 이하" · "10벌 이상")와 견줘 달성 · 미달을 글자로 알린다. 화면에 보이는 반올림 값으로 견줘 숫자와 글자가 어긋나지 않게 한다.
+// 표본이 적거나, 값이 없거나, 목표를 아직 정하지 않았으면 판단을 미룬다.
+function goalStatus(k) {
+  const goal = /^([\d.]+)(?:%|벌) (이상|이하)$/.exec(k.target ?? '')
+  if (k.value == null || !goal || isSmall(k.den)) return '판단 보류'
+  const shown = Number.parseFloat(kpiValue(k))
+  const met = goal[2] === '이상' ? shown >= Number(goal[1]) : shown <= Number(goal[1])
+  return met ? '목표 달성' : '목표 미달'
+}
+
+// 비율 칸: 가로 막대 + %. 값이 없으면(–) 막대는 숨기고 자리만 남겨 "–"가 % 자리에 오게 한다. 0%는 빈 막대로 보인다
+function Rate({ value, small = false, children }) {
+  return (
+    <>
+      <span className={`${styles.rate} ${small ? styles.rateSmall : ''}`}>
+        <span className={`${styles.track} ${value == null ? styles.trackHidden : ''}`} aria-hidden="true">
+          {value != null && <span className={styles.fill} style={{ width: pct(value) }} />}
+        </span>
+        <span className={styles.rateNum}>{pct(value)}</span>
+      </span>
+      {children && <span className={styles.rateMeta}>{children}</span>}
+    </>
+  )
+}
+
+// [제안] 접어 둔 지표를 올리는 기준으로 나눈다(PRD v5 11-4). 나누는 값(group)은 서버가 준다.
+// 올리고 내리는 것은 팀 회의에서 정하고 서버의 MVP_KPIS를 바꾼다. 화면이 저절로 바꾸지 않는다(기간을 바꿀 때마다 카드가 달라지면 비교할 수 없다)
+const NEXT_GROUPS = [
+  ['candidate', '카드로 올릴 후보', `30일 보기에서 기록이 ${SMALL_SAMPLE}개 모이면 팀 회의에서 정해요. 하나를 올리면 하나를 내려요.`],
+  ['watch', '지켜보는 지표', '다른 지표와 겹치거나, 한 기능만 보거나, 높고 낮음의 뜻이 분명하지 않아요.'],
+  ['quality', '기능 품질', '기능이 잘 도는지 보는 숫자라 카드로 올리지 않아요.'],
+]
+// 후보의 기록이 기준을 채웠는지. 30개를 채우면 회의에서 볼 수 있다
+const candidateStatus = (k) => (k.den >= SMALL_SAMPLE ? '회의에서 볼 수 있음' : `기록 ${k.den ?? 0}/${SMALL_SAMPLE}`)
+
+function SmallNotice() {
+  return <p className={styles.notice}>흐린 숫자는 {SMALL_SAMPLE}명(번)보다 적은 기록으로 계산했어요. 참고만 해 주세요.</p>
+}
+
+// 카드에는 숫자 · 분수 · 목표만 두고, 정의는 [설명]을 누르면 펼친다(휴대폰에서도 볼 수 있게 hover가 아니라 펼치기) [제안]
 function KpiCard({ k }) {
   return (
     <li className={styles.kpi}>
       <span className={styles.kpiLabel}>{k.label}</span>
-      <b className={styles.kpiValue}>{kpiValue(k)}</b>
-      <span className={styles.kpiDefine}>
-        {k.num != null && k.den ? `${k.num}/${k.den} · ` : k.unit === 'count' && k.den ? `${k.den}명 · ` : ''}
-        {k.define}
-      </span>
-      {/* 목표 · 7일 안내는 카드 끝에 붙여, 정의 길이가 달라도 옆 카드와 같은 높이에 온다 */}
-      <span className={styles.kpiFoot}>
-        <span className={styles.kpiMeta}>임시 목표 {k.target}</span>
-        {SEVEN_DAY_KPIS.has(k.key) && <span className={styles.kpiMeta}>기간 끝 7일은 덜 셈</span>}
-      </span>
+      <b className={`${styles.kpiValue} ${isSmall(k.den) ? styles.kpiValueSmall : ''}`}>{kpiValue(k)}</b>
+      <span className={styles.kpiMeta}>{!k.den ? '기록 없음' : k.num != null ? `${k.num}/${k.den}` : `${k.den}명`}</span>
+      <span className={styles.status}>{goalStatus(k)}</span>
+      <span className={styles.kpiMeta}>{k.target ? `임시 목표 ${k.target}` : '목표 미정'}</span>
+      {k.group === 'candidate' && <span className={styles.candidate}>{candidateStatus(k)}</span>}
+      <details className={styles.more}>
+        <summary aria-label={`${k.label} 설명`}>설명</summary>
+        <p>
+          {k.define}
+          {SEVEN_DAY_KPIS.has(k.key) && '. 기간 끝 7일은 덜 셈'}
+        </p>
+      </details>
     </li>
   )
 }
 
-// 관리자 A-1(PRD v5 7-7 · F-14 · 11-3 · 11-4 · 11-5): 기간 → 제품 KPI 숫자 → 퍼널 표 → 마지막으로 본 화면 Top 5.
+// 관리자 A-1(PRD v5 7-7 · F-14 · 11-3 · 11-4 · 11-5): 기간 → 요약(처음 한 바퀴 완료율 · 방문 · 가장 많이 나간 곳) → 제품 KPI 숫자 → 퍼널 표 → 마지막으로 본 화면(많은 순, 최대 5개. 화면 종류가 적으면 5개보다 적다).
 // 이미 운영자 계정으로 로그인해 있으면 관리자 로그인 없이 바로 집계를 연다(2026-12-18 변경, 하단 탭 [관리자 기능]으로 들어올 때).
 // 로그인하지 않았거나 일반 계정이면 관리자 로그인(AdminLogin)을 보이고, 거기서 운영자로 로그인하면 집계가 열린다. 차트 라이브러리 없이 표 + CSS 가로 막대. 하단 탭 없음. 품질 KPI는 넣지 않는다(11-5).
-// KPI는 MVP 5개만 카드로 펼치고, 나머지는 "다음 단계"로 접는다(11-4). 정의는 휴대폰에서도 보이게 글자로 쓴다.
+// KPI는 MVP 5개만 카드로 펼치고, 나머지는 "지표 더 보기"로 접어 후보 · 지켜보는 지표 · 기능 품질로 나눈다(11-4).
 export default function AdminPage() {
   const { data: me, isPending } = useMe()
   // 로그인 상태를 확인하는 동안에는 로그인 화면을 잠깐 보였다 바꾸지 않도록 기다린다
@@ -108,17 +156,25 @@ function AdminDashboard() {
   const kpis = data?.kpis ?? []
   const mvpKpis = kpis.filter((k) => (k.stage ?? 'mvp') === 'mvp')
   const nextKpis = kpis.filter((k) => k.stage === 'next')
-  // 처음 한 바퀴 완료율: 퍼널 첫 단계 → 마지막 단계(docs/design/kpi-benchmark 1-1 · 4장). 카드 대신 퍼널 표 맨 아래 줄
   const funnelRows = data?.funnel ?? []
-  const loopFirst = funnelRows[0]?.entered ?? 0
-  const loopLast = funnelRows.at(-1)?.entered ?? 0
-  const loopRate = loopFirst > 0 ? loopLast / loopFirst : null
+  // 처음 한 바퀴 완료율: 첫 단계에 온 사람 중 마지막 단계에도 온 사람(docs/design/kpi-benchmark 1-1 · 4장). 맨 위 요약에 둔다 [제안]
+  const loop = data?.loop
+  const lastScreens = data?.lastScreens ?? []
+  // 가장 많이 나간 곳: 그 단계에서 끝난 방문(endedVisits)이 가장 많은 단계. 단계를 건너뛴 사람에게 흔들리지 않는다. 끝난 방문이 적으면 고르지 않는다 [제안]
+  const ended = funnelRows.map((s) => s.endedVisits ?? 0)
+  const mostEnded = ended.reduce((a, b) => a + b, 0) >= SMALL_SAMPLE ? Math.max(...ended) : null
+  const mostEndedLabels = funnelRows.filter((s) => mostEnded > 0 && s.endedVisits === mostEnded).map((s) => s.label)
+  const hasSmall = [loop?.den, ...mvpKpis.map((k) => k.den), ...funnelRows.map((s) => s.entered), lastScreens[0]?.total].some(isSmall)
 
   return (
     <Screen gap={18}>
       <div className={styles.head}>
         <Logo size={24} />
         <h1 className={styles.title}>관리자</h1>
+        {/* 하단 탭이 없는 화면이라 홈으로 가는 길을 여기 둔다 [제안] */}
+        <Button variant="outline" size="small" className={styles.toHome} onClick={() => navigate('/home')}>
+          홈으로
+        </Button>
         <Button variant="outline" size="small" className={styles.logout} loading={logout.isPending} onClick={() => logout.mutate()}>
           로그아웃
         </Button>
@@ -145,9 +201,58 @@ function AdminDashboard() {
         </div>
       ) : (
         <>
-          <p className={styles.meta} aria-busy={summary.isFetching}>
-            이벤트 {data.eventCount}개 · 방문 {data.visitCount}번 · 운영자 계정 제외
-          </p>
+          {hasSmall && <SmallNotice />}
+
+          {/* 요약: 끝까지 갔나 · 몇 번 들어왔나 · 어디서 많이 나갔나(docs/design/kpi-benchmark 1-1) [제안] */}
+          <section className={styles.panel} aria-labelledby="admin-summary" aria-busy={summary.isFetching}>
+            <h2 id="admin-summary" className={styles.panelTitle}>
+              요약
+              <span className={styles.titleMeta}>운영자 계정 제외</span>
+            </h2>
+            <dl className={styles.summary}>
+              <div className={styles.loop}>
+                <dt>처음 한 바퀴 완료율</dt>
+                <dd>
+                  <b className={isSmall(loop?.den) ? styles.faint : undefined}>{pct(loop?.value)}</b>
+                  <span>{loop?.den > 0 ? `${loop.den}명 중 ${loop.num}명` : '기록 없음'}</span>
+                </dd>
+                {/* 막대의 양 끝이 시작 단계와 끝 단계다 */}
+                {funnelRows.length > 1 && (
+                  <dd className={styles.loopBar}>
+                    <span className={`${styles.track} ${isSmall(loop?.den) ? styles.trackSmall : ''}`} aria-hidden="true">
+                      {loop?.value != null && <span className={styles.fill} style={{ width: pct(loop.value) }} />}
+                    </span>
+                    <span className={styles.loopEnds}>
+                      <span>{funnelRows[0].label}</span>
+                      <span>{funnelRows.at(-1).label}</span>
+                    </span>
+                  </dd>
+                )}
+              </div>
+              <div className={styles.fact}>
+                <dt>방문</dt>
+                <dd>
+                  <b>{data.visitCount}번</b>
+                </dd>
+              </div>
+              <div className={styles.fact}>
+                <dt>가장 많이 나간 곳</dt>
+                <dd>
+                  {mostEnded > 0 ? (
+                    <>
+                      <b>{mostEndedLabels.join(' · ')}</b>
+                      <span>방문 {mostEnded}번이 여기서 끝남</span>
+                    </>
+                  ) : (
+                    <>
+                      <b className={styles.faint}>{DASH}</b>
+                      <span>끝난 방문이 {SMALL_SAMPLE}번이 되면 보여요</span>
+                    </>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </section>
 
           <section className={styles.section} aria-labelledby="admin-kpi">
             <h2 id="admin-kpi" className={styles.h2}>
@@ -160,12 +265,25 @@ function AdminDashboard() {
             </ul>
             {nextKpis.length > 0 && (
               <details className={styles.next}>
-                <summary className={styles.nextSummary}>다음 단계 지표 {nextKpis.length}개</summary>
-                <ul className={styles.kpis}>
-                  {nextKpis.map((k) => (
-                    <KpiCard key={k.key} k={k} />
-                  ))}
-                </ul>
+                <summary className={styles.nextSummary}>지표 더 보기 {nextKpis.length}개</summary>
+                {/* 흐린 숫자가 접힌 지표에만 있으면 위쪽 대신 여기서 알린다 */}
+                {!hasSmall && nextKpis.some((k) => isSmall(k.den)) && <SmallNotice />}
+                {NEXT_GROUPS.map(([group, title, help]) => {
+                  const rows = nextKpis.filter((k) => (k.group ?? 'watch') === group)
+                  return (
+                    rows.length > 0 && (
+                      <section key={group} className={styles.group} aria-labelledby={`admin-${group}`}>
+                        <h3 id={`admin-${group}`}>{title}</h3>
+                        <p>{help}</p>
+                        <ul className={styles.kpis}>
+                          {rows.map((k) => (
+                            <KpiCard key={k.key} k={k} />
+                          ))}
+                        </ul>
+                      </section>
+                    )
+                  )
+                })}
               </details>
             )}
           </section>
@@ -180,83 +298,68 @@ function AdminDashboard() {
                   <thead>
                     <tr>
                       <th scope="col">단계</th>
-                      <th scope="col">들어온 수</th>
+                      <th scope="col">들어온 수(명)</th>
                       <th scope="col" className={styles.rateHead}>
                         다음 단계 비율
                       </th>
-                      <th scope="col">여기서 끝난 방문</th>
                     </tr>
                   </thead>
                   <tbody>
                     {funnelRows.map((s) => (
                       <tr key={s.key}>
-                        <th scope="row">{s.label}</th>
+                        <th scope="row">
+                          {s.label}
+                          {mostEnded > 0 && s.endedVisits === mostEnded && <span className={styles.mostEnded}>가장 많이 나간 곳</span>}
+                        </th>
                         <td>{s.entered}</td>
                         <td className={styles.rateCell}>
-                          {/* 값이 없으면(–) 막대는 숨기고 자리만 남겨 "–"가 % 자리에 오게 한다. 0%는 빈 막대로 보인다 */}
-                          <span className={styles.rate}>
-                            <span className={`${styles.track} ${s.nextRate == null ? styles.trackHidden : ''}`} aria-hidden="true">
-                              {s.nextRate != null && <span className={styles.fill} style={{ width: pct(s.nextRate) }} />}
-                            </span>
-                            <span className={styles.rateNum}>{pct(s.nextRate)}</span>
-                          </span>
+                          <Rate value={s.nextRate} small={isSmall(s.entered)}>
+                            {s.nextRate != null && `${s.entered}명 중 ${s.nextCount}명`}
+                          </Rate>
                         </td>
-                        <td>{s.endedVisits == null ? DASH : s.endedVisits}</td>
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot>
-                    <tr>
-                      <th scope="row">처음 한 바퀴 완료율</th>
-                      <td colSpan={3}>
-                        {loopFirst > 0 ? `${loopLast} / ${loopFirst} = ${pct(loopRate)}` : DASH}
-                        {funnelRows.length > 1 && (
-                          <span className={styles.loopMeta}>
-                            {' '}
-                            ({funnelRows[0].label} → {funnelRows.at(-1).label})
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  </tfoot>
                 </table>
               </div>
             </div>
-            <p className={styles.note}>사람은 브라우저 기준으로 세요(같은 사람이 기기를 바꾸면 두 명). 30분 동안 아무 동작이 없으면 방문 하나가 끝난 것으로 봐요.</p>
+            <details className={styles.more}>
+              <summary>어떻게 세나요?</summary>
+              <ul>
+                <li>사람은 브라우저 기준으로 세요. 같은 사람이 기기를 바꾸면 두 명이에요.</li>
+                <li>30분 동안 아무 동작이 없으면 방문 하나가 끝난 것으로 봐요.</li>
+                <li>단계를 건너뛰는 사람이 있어 아래 단계의 사람이 더 많을 수 있어요.</li>
+                <li>옷장 최소 조건은 이 기간에 옷을 저장한 사람만 세요. 예전에 옷장을 채운 사람은 빠져요.</li>
+                <li>가장 많이 나간 곳은 저장 · 투표까지 간 방문을 빼고 세서, 아래 "마지막으로 본 화면" 순서와 다를 수 있어요.</li>
+              </ul>
+            </details>
           </section>
 
           <section className={styles.section} aria-labelledby="admin-last">
             <div className={styles.panel}>
               <h2 id="admin-last" className={styles.panelTitle}>
-                마지막으로 본 화면 Top 5
+                마지막으로 본 화면
+                {lastScreens.length > 0 && <span className={styles.titleMeta}>많은 순, 최대 5개</span>}
               </h2>
-              {data.lastScreens.length ? (
+              {lastScreens.length ? (
                 <div className={styles.tableWrap}>
                   <table className={styles.table}>
                     <thead>
                       <tr>
                         <th scope="col">화면</th>
-                        <th scope="col">끝난 방문</th>
+                        <th scope="col">끝난 방문(번)</th>
                         <th scope="col" className={styles.rateHead}>
                           비율
                         </th>
                       </tr>
                     </thead>
                     <tbody>
-                      {data.lastScreens.map((s) => (
+                      {lastScreens.map((s) => (
                         <tr key={s.screenId}>
-                          <th scope="row">
-                            {/^[A-Z0-9]/.test(s.screenId) ? `${s.screenId} ` : ''}
-                            {screenName(s.screenId)}
-                          </th>
+                          <th scope="row">{screenName(s.screenId)}</th>
                           <td>{s.visits}</td>
                           <td className={styles.rateCell}>
-                            <span className={styles.rate}>
-                              <span className={styles.track} aria-hidden="true">
-                                <span className={styles.fill} style={{ width: pct(s.share) }} />
-                              </span>
-                              <span className={styles.rateNum}>{pct(s.share)}</span>
-                            </span>
+                            <Rate value={s.share} small={isSmall(s.total)} />
                           </td>
                         </tr>
                       ))}

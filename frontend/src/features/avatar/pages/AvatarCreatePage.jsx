@@ -52,7 +52,9 @@ export default function AvatarCreatePage({ editing = false }) {
 
   const [step, setStep] = useState(() => (resumedFromHome ? stepOf(saved) : 'start'))
   const [fixing, setFixing] = useState(null) // { hadFace }: 최종 확인의 [수정]에서 왔으면 끝나고 바로 최종 확인으로 돌아간다
-  useScreenView(SCREEN_ID[step])
+  // 다시 만들기는 처음 만들기 퍼널 · 완성률에서 빼도록 표시한다(완성 로그도 남기지 않는다, PRD v5 11-2)
+  const mode = editing ? { mode: 'edit' } : {}
+  useScreenView(SCREEN_ID[step], mode.mode)
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [step])
@@ -95,8 +97,8 @@ export default function AvatarCreatePage({ editing = false }) {
   useEffect(() => {
     if (!resumedFromHome || resumeLogged.current) return
     resumeLogged.current = true
-    logEvent('avatar_draft_resumed', { step: saved.step, from: 'home' })
-  }, [resumedFromHome, saved])
+    logEvent('avatar_draft_resumed', { step: saved.step, from: 'home', ...(editing ? { mode: 'edit' } : {}) })
+  }, [resumedFromHome, saved, editing])
 
   const { values, touched } = draft
   const [resumed, setResumed] = useState(resumedFromHome)
@@ -105,12 +107,12 @@ export default function AvatarCreatePage({ editing = false }) {
     setStep(stepOf(saved))
     setResumed(true)
     setResumeSheet(false)
-    logEvent('avatar_draft_resumed', { step: saved.step, from: 'avatar' })
+    logEvent('avatar_draft_resumed', { step: saved.step, from: 'avatar', ...mode })
   }
   const discardSaved = () => {
     avatarDraft.clear()
     setResumeSheet(false)
-    logEvent('avatar_draft_discarded', { step: saved.step, from: 'avatar' })
+    logEvent('avatar_draft_discarded', { step: saved.step, from: 'avatar', ...mode })
   }
   // [저장하고 나가기]: 이어 하기 값(F-16)은 여기서만 남긴다. 사진은 넣지 않고 올렸는지만 남긴다(PRD v5 7-0)
   const later = () => {

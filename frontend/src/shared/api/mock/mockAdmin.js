@@ -1,6 +1,6 @@
 // 관리자 A-1 집계(PRD v5 7-7 · F-14 · 11-3 퍼널 · 11-4 제품 KPI · 11-5). 가짜 API의 GET /admin/summary가 쓴다.
 // 실제 서버는 event_log를 SQL로 집계한다. 여기서는 가짜 DB의 events(POST /events로 쌓인 것)를 브라우저에서 센다.
-// 사람 단위는 visit_key(브라우저 키, 로그인 전후 같음)로 센다. 방문 = 같은 visit_key에서 30분 넘게 이벤트가 없으면 끝(11-2).
+// 사람 단위는 계정(로그인 전은 visit_key, peopleOf)으로 센다. 방문 = 같은 visit_key에서 30분 넘게 이벤트가 없으면 끝(11-2).
 // 운영자 계정은 숫자에서 뺀다(11-4 · docs/design/kpi-benchmark 2-1): 운영자 user_id가 찍힌 visit_key의 이벤트(로그인 전 포함) · 운영자의 옷장 · 투표.
 // KPI는 12개를 모두 세고 stage(mvp 5개 · next 7개)로 나눈다. 화면은 next를 접어 둔다. 백엔드 AdminController와 같은 규칙.
 import { isClosetReady } from '../../model/closet.js'
@@ -12,7 +12,9 @@ const VISIT_GAP_MS = 30 * MIN
 export const ADMIN_PERIODS = ['today', '7d', '30d']
 
 // 관리자 화면에 숫자 카드로 펼치는 MVP KPI 5개(PRD 11-4)
-export const MVP_KPIS = ['entry_bounce', 'avatar_done', 'closet_ready', 'coordi_entry', 'reuse_7d']
+export const MVP_KPIS = ['entry_bounce', 'avatar_done', 'closet_ready', 'first_coordi', 'reuse_7d']
+// [제안] 접어 둔 지표를 카드로 올리는 기준(PRD 11-4). candidate 올릴 후보 · quality 기능 품질이라 올리지 않음 · 나머지는 watch 지켜보는 지표
+const NEXT_GROUPS = { poll_joined: 'candidate', color_yes: 'quality', three_results: 'quality' }
 
 const adminEmails = (db) => new Set(Object.entries(db.accounts ?? {}).filter(([, a]) => a.role === 'ADMIN').map(([email]) => email))
 const adminUserIds = (db) => new Set(Object.values(db.accounts ?? {}).filter((a) => a.role === 'ADMIN').map((a) => a.userId))
@@ -32,14 +34,8 @@ const isScreen = (e, id) => e.name === 'screen_viewed' && e.screen_id === id
 
 // 같은 visit_key의 이벤트를 시간순으로 모아 30분 공백마다 방문을 나눈다
 function visitsOf(events) {
-  const byKey = new Map()
-  for (const e of events) {
-    if (!byKey.has(e.visit_key)) byKey.set(e.visit_key, [])
-    byKey.get(e.visit_key).push(e)
-  }
   const visits = []
-  for (const [key, list] of byKey) {
-    list.sort((a, b) => timeOf(a) - timeOf(b))
+  for (const [key, list] of groupBy(events, (e) => e.visit_key)) {
     let cur = null
     for (const e of list) {
       if (!cur || timeOf(e) - cur.end > VISIT_GAP_MS) {
@@ -53,14 +49,35 @@ function visitsOf(events) {
   return visits
 }
 
-// 사람(visit_key)별 이벤트 목록, 시간순
-function peopleOf(events) {
+const byTime = (a, b) => timeOf(a) - timeOf(b)
+function groupBy(events, keyOf) {
   const map = new Map()
-  for (const e of [...events].sort((a, b) => timeOf(a) - timeOf(b))) {
-    if (!map.has(e.visit_key)) map.set(e.visit_key, [])
-    map.get(e.visit_key).push(e)
+  for (const e of [...events].sort(byTime)) {
+    const key = keyOf(e)
+    if (!map.has(key)) map.set(key, [])
+    map.get(key).push(e)
   }
   return map
+}
+
+// 사람별 이벤트 목록, 시간순. 로그인한 이벤트는 계정으로 묶는다(기기가 달라도 한 사람).
+// 로그인 전 이벤트는 그 브라우저에서 다음에 로그인한(또는 가입을 신청한) 계정, 뒤에 없으면 바로 앞 계정의 것으로 본다.
+// 계정이 한 번도 없던 브라우저는 visit_key 하나가 한 사람이다. 백엔드 AdminController.peopleOf와 같다
+export function peopleOf(events) {
+  const owner = new Map()
+  for (const list of groupBy(events, (e) => e.visit_key).values()) {
+    let account = null
+    for (const e of [...list].reverse()) {
+      account = e.user_id ?? account
+      if (account != null) owner.set(e, `user:${account}`)
+    }
+    let last = null
+    for (const e of list) {
+      last = e.user_id ?? last
+      if (!owner.has(e)) owner.set(e, last != null ? `user:${last}` : `visit:${e.visit_key}`)
+    }
+  }
+  return groupBy(events, (e) => owner.get(e))
 }
 
 // 옷장 최소 조건: garment_saved를 남긴 사용자의 지금 옷장이 조건을 채웠는지(가짜 API 판정, SHELL 브리프 13).
@@ -75,17 +92,25 @@ function closetReadyOf(db) {
   return (e) => e.name === 'garment_saved' && e.user_id != null && readyIds.has(e.user_id)
 }
 
+// 집계에 쓰는 이벤트 조건. 백엔드 AdminController와 같다
+// 아바타 처음 만들기 시작: 다시 만들기(mode = edit)는 완성 이벤트를 남기지 않아 뺀다
+const avatarStarted = (e) => isScreen(e, '1-1') && e.props?.mode !== 'edit'
+// 코디를 1개 이상 봄: 옷이 모자라 0개가 나온 화면은 코디 결과로 세지 않는다
+const coordiShown = (e) => e.name === 'recommendation_viewed' && e.props?.count !== 0
+// 이어 하기 시트에 답함: 만드는 중의 [저장 없이 나가기](by = quit)와 다시 만들기는 뺀다
+const avatarResumeAnswered = (e) => (e.name === 'avatar_draft_resumed' || (e.name === 'avatar_draft_discarded' && e.props?.by !== 'quit')) && e.props?.mode !== 'edit'
+
 // 퍼널 단계(11-3)
 function funnelSteps(db) {
   const closetReady = closetReadyOf(db)
   return [
     { key: 'entry', label: '첫 화면', test: (e) => isScreen(e, 'entry') },
     { key: 'signup', label: '가입 완료', test: (e) => e.name === 'signup_completed' },
-    { key: '1-1', label: '1-1 아바타 시작', test: (e) => isScreen(e, '1-1') },
-    { key: '1-10', label: '1-10 아바타 완성', test: (e) => e.name === 'avatar_completed' },
+    { key: '1-1', label: '아바타 시작', test: avatarStarted },
+    { key: '1-10', label: '아바타 만들기 누름', test: (e) => e.name === 'avatar_completed' },
     { key: 'closet', label: '옷장 최소 조건', test: closetReady },
-    { key: '2-1', label: '2-1 코디 준비', test: (e) => isScreen(e, '2-1') },
-    { key: 'C3', label: 'C3 코디 결과', test: (e) => e.name === 'recommendation_viewed' },
+    { key: '2-1', label: '코디 준비', test: (e) => isScreen(e, '2-1') },
+    { key: 'C3', label: '코디 결과', test: coordiShown },
     { key: 'done', label: '저장 · 투표 열기', test: (e) => e.name === 'outfit_saved' || e.name === 'poll_opened' },
   ]
 }
@@ -137,7 +162,7 @@ function productKpis(db, events, visits, start, now) {
 
   // 색 확인 [맞아요]: R3 ① 응답 중 맞아요(나머지도 모두 맞아요 포함)
   const answers = events.filter((e) => e.name === 'color_check_answered')
-  const yes = answers.filter((e) => ['yes', 'correct', 'match', 'all_same', '맞아요'].includes(lower(e.props?.answer)))
+  const yes = answers.filter((e) => ['ok', 'all_same'].includes(e.props?.answer))
 
   // 추천 3개 충족률
   const recos = events.filter((e) => e.name === 'recommendation_viewed')
@@ -160,36 +185,48 @@ function productKpis(db, events, visits, start, now) {
   }
   // 7일 재사용률: 첫 C3 뒤 24시간 ~ 7일 사이에 다시 C3를 본 사람(docs/design/kpi-benchmark 3장, 같은 날 다시 보기는 세지 않는다)
   const reused = (list) => {
-    const first = firstTime(list, (e) => e.name === 'recommendation_viewed')
-    return first != null && list.some((e) => e.name === 'recommendation_viewed' && timeOf(e) >= first + DAY && timeOf(e) <= first + 7 * DAY)
+    const first = firstTime(list, coordiShown)
+    return first != null && list.some((e) => coordiShown(e) && timeOf(e) >= first + DAY && timeOf(e) <= first + 7 * DAY)
   }
   // 아바타 이어 하기: 이어 하기 시트에 답한 사람 중 [이어서 만들기] 뒤 1-10까지 간 사람
   const resumedThenDone = (list) => {
-    const t = firstTime(list, (e) => e.name === 'avatar_draft_resumed')
+    const t = firstTime(list, (e) => e.name === 'avatar_draft_resumed' && avatarResumeAnswered(e))
     return t != null && list.some((e) => e.name === 'avatar_completed' && timeOf(e) > t)
   }
 
   const rows = [
-    { key: 'entry_bounce', label: '첫 화면 이탈률', define: '첫 화면(entry)만 보고 나간 방문 비율', target: '50% 이하', ...{ value: ratio(bounced.length, entryVisits.length), num: bounced.length, den: entryVisits.length } },
-    { key: 'avatar_done', label: '아바타 완성률', define: '아바타 만들기(1-1)를 시작한 사람 중 완성(1-10)까지 간 비율', target: '70% 이상', ...personRatio(people, has(views('1-1')), has((e) => e.name === 'avatar_completed')) },
-    { key: 'closet_ready', label: '옷장 최소 조건 달성률', define: '옷 넣기(R0)를 연 사람 중 상의 · 하의(또는 원피스) · 신발을 채운 비율', target: '70% 이상', ...personRatio(people, has(views('R0')), has(closetReady)) },
+    { key: 'entry_bounce', label: '첫 화면 이탈률', define: '첫 화면만 보고 나간 방문 비율', target: '50% 이하', ...{ value: ratio(bounced.length, entryVisits.length), num: bounced.length, den: entryVisits.length } },
+    { key: 'avatar_done', label: '아바타 만들기 완료율', define: '아바타 만들기를 시작한 사람 중 마지막 [아바타 만들기]까지 누른 비율', target: '70% 이상', ...personRatio(people, has(avatarStarted), has((e) => e.name === 'avatar_completed')) },
+    { key: 'closet_ready', label: '옷장 최소 조건 달성률', define: '옷 넣기를 연 사람 중 상의 · 하의(또는 원피스) · 신발을 채운 비율', target: '70% 이상', ...personRatio(people, has(views('R0')), has(closetReady)) },
     { key: 'first_week', label: '첫 주 옷장 수', define: '가입 7일 안에 넣은 내 옷 수 중앙값', target: '10벌 이상', unit: 'count', value: median(firstWeek), num: null, den: firstWeek.length },
-    { key: 'coordi_entry', label: '코디 준비 진입률', define: '아바타를 완성(1-10)한 사람 중 코디 결과(C3)까지 간 비율', target: '60% 이상', ...personRatio(people, has((e) => e.name === 'avatar_completed'), has((e) => e.name === 'recommendation_viewed')) },
-    { key: 'color_yes', label: '색 확인 [맞아요] 비율', define: '색 확인(R3)에서 [맞아요]를 누른 비율', target: '70% 이상', value: ratio(yes.length, answers.length), num: yes.length, den: answers.length },
-    { key: 'three_results', label: '추천 3개 충족률', define: '코디 결과(C3) 중 코디가 3개 나온 비율', target: '90% 이상', value: ratio(three.length, recos.length), num: three.length, den: recos.length },
-    { key: 'drop_used', label: '이번엔 빼기 사용 비율', define: '코디 결과(C3)를 본 사람 중 이번엔 빼기를 한 번 이상 쓴 비율(낮을수록 좋음)', target: '30% 이하', ...personRatio(people, has((e) => e.name === 'recommendation_viewed'), has((e) => e.name === 'outfit_item_dropped')) },
+    { key: 'first_coordi', label: '첫 코디 도달률', define: '가입한 사람 중 코디 결과를 본 비율', target: null, ...personRatio(people, has((e) => e.name === 'signup_completed'), has(coordiShown)) },
+    { key: 'color_yes', label: '색 확인 [맞아요] 비율', define: '색 확인에서 [맞아요]를 누른 비율', target: '70% 이상', value: ratio(yes.length, answers.length), num: yes.length, den: answers.length },
+    { key: 'three_results', label: '추천 3개 충족률', define: '코디 결과 중 코디가 3개 나온 비율', target: '90% 이상', value: ratio(three.length, recos.length), num: three.length, den: recos.length },
+    { key: 'drop_used', label: '이번엔 빼기 사용 비율', define: '코디 결과를 본 사람 중 이번엔 빼기를 한 번 이상 쓴 비율', target: '30% 이하', ...personRatio(people, has(coordiShown), has((e) => e.name === 'outfit_item_dropped')) },
     { key: 'poll_joined', label: '공유 참여율', define: '열린 투표 중 방문자 투표가 1건 이상인 비율', target: '50% 이상', value: ratio(votedPolls.length, polls.length), num: votedPolls.length, den: polls.length },
     { key: 'saved_reopened', label: '저장한 코디 다시 보기 비율', define: '코디를 저장한 사람 중 7일 안에 저장한 코디를 연 비율', target: '30% 이상', ...personRatio(people, has((e) => e.name === 'outfit_saved'), within7((e) => e.name === 'outfit_saved', (e) => e.name === 'saved_outfit_opened')) },
-    { key: 'avatar_resume', label: '아바타 이어 하기 비율', define: '이어 하기 시트에 답한 사람 중 [이어서 만들기] 뒤 완성(1-10)까지 간 비율', target: '50% 이상', ...personRatio(people, has((e) => e.name === 'avatar_draft_resumed' || e.name === 'avatar_draft_discarded'), resumedThenDone) },
-    { key: 'reuse_7d', label: '7일 재사용률', define: '코디 결과(C3)를 처음 본 뒤 24시간 ~ 7일 사이에 다시 본 비율', target: '30% 이상', ...personRatio(people, has((e) => e.name === 'recommendation_viewed'), reused) },
+    { key: 'avatar_resume', label: '아바타 이어 하기 비율', define: '이어 하기 시트에 답한 사람 중 [이어서 만들기] 뒤 완성까지 간 비율', target: '50% 이상', ...personRatio(people, has(avatarResumeAnswered), resumedThenDone) },
+    { key: 'reuse_7d', label: '7일 재사용률', define: '코디 결과를 처음 본 뒤 24시간 ~ 7일 사이에 다시 본 비율', target: '30% 이상', ...personRatio(people, has(coordiShown), reused) },
   ]
-  return rows.map((r) => ({ unit: 'ratio', ...r, stage: MVP_KPIS.includes(r.key) ? 'mvp' : 'next' }))
+  return rows.map((r) => {
+    const mvp = MVP_KPIS.includes(r.key)
+    return { unit: 'ratio', ...r, stage: mvp ? 'mvp' : 'next', group: mvp ? null : (NEXT_GROUPS[r.key] ?? 'watch') }
+  })
 }
 
-function funnel(db, events, visits) {
-  const steps = funnelSteps(db)
-  const people = peopleOf(events)
-  const entered = steps.map((s) => [...people.values()].filter((list) => list.some(s.test)).length)
+// from 단계에 온 사람 중 to 단계에도 온 사람 수
+const reachedBoth = (people, from, to) => [...people.values()].filter((list) => list.some(from.test) && list.some(to.test)).length
+
+// 처음 한 바퀴 완료율: 첫 단계에 온 사람 중 마지막 단계에도 온 사람
+function loop(steps, people) {
+  const den = reachedBoth(people, steps[0], steps[0])
+  const num = reachedBoth(people, steps[0], steps.at(-1))
+  return { value: ratio(num, den), num, den }
+}
+
+// 단계를 건너뛰는 사람이 있어 다음 단계 사람 수가 더 많을 수 있다.
+// 그래서 다음 단계 비율은 이 단계에 온 사람 중 다음 단계에도 온 사람(nextCount)으로 센다(0~100%).
+function funnel(steps, people, visits) {
   // 여기서 끝난 방문: 방문 안에서 가장 멀리 간 단계가 이 단계인 방문
   const endedAt = steps.map(() => 0)
   for (const v of visits) {
@@ -199,16 +236,21 @@ function funnel(db, events, visits) {
     })
     if (last >= 0) endedAt[last] += 1
   }
-  return steps.map((s, i) => ({
-    key: s.key,
-    label: s.label,
-    entered: entered[i],
-    nextRate: i < steps.length - 1 ? ratio(entered[i + 1], entered[i]) : null,
-    endedVisits: i < steps.length - 1 ? endedAt[i] : null,
-  }))
+  return steps.map((s, i) => {
+    const entered = reachedBoth(people, s, s)
+    const isLast = i === steps.length - 1
+    const nextCount = isLast ? null : reachedBoth(people, s, steps[i + 1])
+    return {
+      key: s.key,
+      label: s.label,
+      entered,
+      nextCount,
+      nextRate: isLast ? null : ratio(nextCount, entered),
+      endedVisits: isLast ? null : endedAt[i],
+    }
+  })
 }
 
-// 마지막으로 본 화면 Top 5: 방문마다 마지막 screen_viewed
 function lastScreens(visits) {
   const counts = new Map()
   let total = 0
@@ -221,7 +263,7 @@ function lastScreens(visits) {
   return [...counts]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
-    .map(([screenId, visitsEnded]) => ({ screenId, visits: visitsEnded, share: ratio(visitsEnded, total) }))
+    .map(([screenId, visitsEnded]) => ({ screenId, visits: visitsEnded, total, share: ratio(visitsEnded, total) }))
 }
 
 export function adminSummary(db, period, now = Date.now()) {
@@ -234,6 +276,8 @@ export function adminSummary(db, period, now = Date.now()) {
     return t >= start && t <= now && e.visit_key && !adminKeys.has(e.visit_key)
   })
   const visits = visitsOf(events)
+  const steps = funnelSteps(db)
+  const people = peopleOf(events)
   return {
     period,
     from: new Date(start).toISOString(),
@@ -241,7 +285,8 @@ export function adminSummary(db, period, now = Date.now()) {
     eventCount: events.length,
     visitCount: visits.length,
     kpis: productKpis(db, events, visits, start, now),
-    funnel: funnel(db, events, visits),
+    funnel: funnel(steps, people, visits),
+    loop: loop(steps, people),
     lastScreens: lastScreens(visits),
   }
 }

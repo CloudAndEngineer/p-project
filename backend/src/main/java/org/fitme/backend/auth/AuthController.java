@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
 import org.fitme.backend.common.Body;
+import org.fitme.backend.event.EventStore;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,11 +21,13 @@ public class AuthController {
     private final AuthService auth;
     private final SessionLogin session;
     private final UserStore users;
+    private final EventStore events;
 
-    public AuthController(AuthService auth, SessionLogin session, UserStore users) {
+    public AuthController(AuthService auth, SessionLogin session, UserStore users, EventStore events) {
         this.auth = auth;
         this.session = session;
         this.users = users;
+        this.events = events;
     }
 
     @PostMapping("/login")
@@ -43,6 +46,7 @@ public class AuthController {
     @PostMapping("/signup")
     ResponseEntity<Map<String, Object>> signup(@RequestBody Map<String, Object> body) {
         String email = auth.signup(Body.str(body, "email"), Body.str(body, "password"), Body.str(body, "nickname"));
+        users.byEmail(email).ifPresent(u -> events.signupRequested(Body.str(body, "visitKey"), u.userId()));
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("email", email));
     }
 

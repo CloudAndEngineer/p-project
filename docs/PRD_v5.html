@@ -34,9 +34,9 @@
 
         <table>
             <tbody>
-                <tr><th>문서</th><td>Team-Zero PRD v5 (작성 중). 교수님이 제시한 12장 형식(PRD 강의 3주차)에 맞춰 v4를 다시 썼다. 끝의 부록에 교수님 피드백 반영 현황과 MVP 범위 밖 항목을 둔다. 작업 계획(브랜치 · 이슈)은 PRD에 넣지 않고 PR · 이슈에서 관리한다</td></tr>
+                <tr><th>문서</th><td>Team-Zero PRD v5 (작성 중). 교수님이 제시한 12장 형식을 따른다. 작업 계획은 PR · 이슈에서 관리한다</td></tr>
                 <tr><th>작성일</th><td>2026-12-12 · 마지막 수정 2026-12-19. 이 문서에는 지금 결정만 적는다. 바뀐 과정은 Git 기록에서 본다</td></tr>
-                <tr><th>기준 자료</th><td>팀 UI 설계 문서(아티팩트 "FitMe UI", 2026-12-10~12), 설계 근거 <code>docs/design/</code>(v5 기준 2026-12-12), 구현(<code>frontend/</code>, PR #23), 사용자 설문(2026-11-30~12-07, 66명), 교수님 피드백(2026-12, 3주차)</td></tr>
+                <tr><th>기준 자료</th><td>팀 UI 설계 문서("FitMe UI"), 설계 근거 <code>docs/design/</code>, 구현(<code>frontend/</code> · <code>backend/</code>), 사용자 설문(66명), 교수님 피드백</td></tr>
                 <tr><th>우선순위</th><td><strong>이 PRD가 프로젝트의 단일 기준(single source of truth)이다</strong>. 이 PRD &gt; 설계 문서(<code>docs/design/</code> · <code>docs/02-design/</code> · <code>docs/01-plan/</code> · <code>docs/ERD.drawio</code>) &gt; 팀 UI 설계 문서 · 구현. 설계 문서가 PRD와 다르면 설계 문서를 고치고, 바꿀 결정은 PRD를 먼저 고친다. 결정의 이유는 이 문서에 길게 쓰지 않고 주제 파일 이름만 남긴다. 구현이 문서와 다른 곳은 별도 이슈로 고친다</td></tr>
                 <tr><th>표기</th><td><span class="tag ok">확정</span> 팀이 정함 · <span class="tag prop">제안</span> 팀 승인 대기 · <span class="tag review">구현 검토</span> 피드백 등으로 다시 보기로 했지만 아직 구현하지 않은 것(문서에만 두고 UI 화면과 구현에는 넣지 않는다) · <span class="tag no">Post-MVP · 제외</span> · <b>가정</b> 근거 없이 정한 값(확인 대상)</td></tr>
                 <tr><th>이전 판</th><td><a href="archive/PRD_v4.html">archive/PRD_v4.html</a> · 판 기록 <a href="PRD_history.md">PRD_history.md</a> · 바뀐 점은 <a href="archive/changes-v4-to-v5.md">design/changes-v4-to-v5.md</a></td></tr>
@@ -223,7 +223,7 @@
                 <tr><td>코디 추천</td><td>규칙 기반: 조합 → 빼기 → 87점(날씨 25 · 상황 25 · 색 17 · 몸 보완 20) → 서로 2자리 이상 다른 3개, 1등 BEST</td><td>상황 칩 · 날씨 · ② 칩 · 아바타 · 내 옷 → 코디 최대 3개 + 근거 + 챙기세요 · 피하는 게 좋아요</td><td>방식 <span class="tag ok">확정</span> · 가중치 <span class="tag ok">확정</span> (이슈 66)</td></tr>
                 <tr><td>이번엔 빼고 다시 고르기</td><td>코디 속 옷을 탭해 이번 추천에서만 빼고 다시 계산(최대 2벌)</td><td>뺀 옷 → 새 3개</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>실사 내 모델 (= MVP 아바타)</td><td>외부 AI FASHN <code>model-create</code>(fast · 1k). 고른 값으로 만든 설명문과 동의한 사진(face_reference · image_reference)으로 생성한다. 5-1</td><td>설명문(+ 동의한 얼굴 · 전신 사진) → 사람 이미지 1장</td><td>보내는 것 <span class="tag ok">확정</span> · 화면 연결 <span class="tag prop">제안</span> · 백엔드 초안(PR #42)</td></tr>
-                <tr><td>입혀 보기</td><td>외부 AI FASHN 입혀 보기. 코디의 옷을 한 장으로 모아 <code>tryon-max</code>로 한 번에 입힌다. 작업 등록 + 결과 확인(폴링). 5-1</td><td>내 모델 + 내 옷 사진(빠르게 넣은 옷은 견본 옷 사진) → 입혀 본 사진. 아바타에 옷을 입히는 유일한 방법</td><td>보내는 것 <span class="tag ok">확정</span> · 견본 옷 사진 <span class="tag ok">확정</span> · 엔진 <span class="tag ok">채택</span>(이슈 #56 C1)</td></tr>
+                <tr><td>입혀 보기</td><td>외부 AI FASHN 입혀 보기. 코디의 옷을 한 장으로 모아 <code>tryon-max</code>로 한 번에 입힌다. 작업 등록 + 결과 확인(폴링). 5-1</td><td>내 모델 + 내 옷 사진(빠르게 넣은 옷은 견본 옷 사진) → 입혀 본 사진. 아바타에 옷을 입히는 유일한 방법</td><td>보내는 것 <span class="tag ok">확정</span> · 견본 옷 사진 <span class="tag ok">확정</span> · 엔진 <span class="tag ok">채택</span></td></tr>
             </tbody>
         </table>
         <p>2D 그림 아바타 · 3D 아바타 · 트렌드 분석 · LLM은 MVP에서 만들지 않는다. 다시 볼 조건은 <a href="#s13">부록 B</a>.</p>
@@ -257,7 +257,7 @@
         </table>
         <ul>
             <li><b>사진 보호</b>: 사진은 선택이다. 동의한 사진만 위치 같은 숨은 정보(EXIF)를 지운 뒤 보내고, 우리 서버는 원본을 저장하지 않는다. 만든 아바타 이미지는 계정에 저장하고 지울 수 있다.</li>
-            <li><b>입혀 보기</b>: 코디의 옷을 한 장으로 모아 <code>tryon-max</code>로 한 번에 입힌다(약 2크레딧 · 1분 안팎) <span class="tag ok">채택</span>(이슈 #56 C1). 사진으로 넣은 옷은 그 사진을, 빠르게 넣은 옷은 종류 · 핏 · 기장에 맞춘 견본 옷 사진을 쓰고 "견본"이라고 표시한다.</li>
+            <li><b>입혀 보기</b>: 코디의 옷을 한 장으로 모아 <code>tryon-max</code>로 한 번에 입힌다(약 2크레딧 · 1분 안팎) <span class="tag ok">채택</span>. 사진으로 넣은 옷은 그 사진을, 빠르게 넣은 옷은 종류 · 핏 · 기장에 맞춘 견본 옷 사진을 쓰고 "견본"이라고 표시한다.</li>
         </ul>
         <p>이유와 시험 결과: <code>docs/design/avatar.md</code> 1-2-1~1-2-3. 실제 사람 사진은 구현 뒤 확인한다.</p>
         <h3 id="s05-2">5-2. 실사 아바타의 세부 결정</h3>
@@ -267,10 +267,10 @@
                 <tr><td>1</td><td>언제 입히나</td><td>자동으로 입히지 않고 [입혀 보기]를 누를 때만 입힌다(팀 확인은 이슈 #56 C4). 서버가 내 모델 + 옷 조합마다 입힌 사진을 기억해 다른 화면에서도 다시 부르지 않는다. 탭 전환 0.5초(N-02)는 입힌 사진이 있는 탭 기준이다</td></tr>
                 <tr><td>2</td><td>아바타 미리보기</td><td>두지 않는다. 만들 때마다 크레딧과 시간이 들기 때문이다(실측: 값만 · 전신 사진 1크레딧 · 11~19초, 얼굴 사진 · 두 사진 3크레딧 · 41~49초). 1-10에서 올린 사진과 고른 값을 본 뒤 [아바타 만들기]를 한 번 누른다 <span class="tag ok">채택</span> <span class="tag prop">팀 확인 필요</span></td></tr>
                 <tr><td>3</td><td>받지 않는 값</td><td>얼굴형 · 눈 · 쌍꺼풀 · 눈썹 · 입 · 컷 · 펌 · 묶음 · 테 색. 설명문과 추천에 쓰지 않아 묻지 않는다. 1-9 부위 보정은 Post-MVP(부록 B) <span class="tag ok">채택</span> <span class="tag prop">팀 확인 필요</span></td></tr>
-                <tr><td>4</td><td>저장한 코디 · 투표 화면의 사진</td><td>입혀 본 코디는 옷을 입은 아바타 사진, 입혀 보지 않은 코디는 내 모델 사진과 옷 사진을 따로 보인다. 업로드한 원본 사진은 보이지 않는다. 투표에 사전 동의 단계는 두지 않고, 마감되면 사진 주소를 막는다. 링크를 받은 사람이 사진을 다시 보내는 것은 막지 않는다. 투표 사진의 브라우저 캐시는 5분이고, 만료 주소 · 다운로드 차단은 Post-MVP다(이슈 65)</td></tr>
-                <tr><td>5</td><td>FASHN이 실패 · 하루 횟수 초과 · 키 없음</td><td><b>입혀 보기</b>: 입히지 않은 내 모델 옆에 견본 옷 사진과 [다시 입혀 보기]를 보인다 <span class="tag ok">채택</span>(이슈 #56 C5).<br/><b>아바타 만들기</b>: 다시 하면 될 실패는 [다시 만들기], 하루 횟수 초과 · 서비스 불가는 <b>예시 모델</b>(FASHN으로 만든 가상 인물, "내 모습이 아니에요" 표시)로 옷 넣기 · 코디를 이어 간다. 내 모델이 아직 없을 때도 같다 <span class="tag ok">채택</span>.<br/><b>예시 모델</b>: 여성 · 남성 2장(이슈 #56 B3). 처음에는 아바타 만들기에서 고른 성별, 없으면 여성을 보이고 [여성 · 남성]으로 바꾼다. 고른 값은 이 기기에만 두고 로그아웃하면 지운다.<br/><b>저장된 내 모델 사진을 못 불러올 때</b>: "내 아바타 사진을 불러오지 못했어요 · 잠시 예시 모델로 보여 드려요"와 [다시 불러오기].<br/>시연 · 개발은 가짜 제공자(<code>FITTING_PROVIDER</code>)를 쓴다</td></tr>
+                <tr><td>4</td><td>저장한 코디 · 투표 화면의 사진</td><td>입혀 본 코디는 옷을 입은 아바타 사진, 입혀 보지 않은 코디는 내 모델 사진과 옷 사진을 따로 보인다. 업로드한 원본 사진은 보이지 않는다. 투표에 사전 동의 단계는 두지 않고, 마감되면 사진 주소를 막는다. 링크를 받은 사람이 사진을 다시 보내는 것은 막지 않는다. 투표 사진의 브라우저 캐시는 5분이고, 만료 주소 · 다운로드 차단은 Post-MVP다</td></tr>
+                <tr><td>5</td><td>FASHN이 실패 · 하루 횟수 초과 · 키 없음</td><td><b>입혀 보기</b>: 입히지 않은 내 모델 옆에 견본 옷 사진과 [다시 입혀 보기]를 보인다 <span class="tag ok">채택</span>.<br/><b>아바타 만들기</b>: 다시 하면 될 실패는 [다시 만들기], 하루 횟수 초과 · 서비스 불가는 <b>예시 모델</b>(FASHN으로 만든 가상 인물, "내 모습이 아니에요" 표시)로 옷 넣기 · 코디를 이어 간다. 내 모델이 아직 없을 때도 같다 <span class="tag ok">채택</span>.<br/><b>예시 모델</b>: 여성 · 남성 2장. 처음에는 아바타 만들기에서 고른 성별, 없으면 여성을 보이고 [여성 · 남성]으로 바꾼다. 고른 값은 이 기기에만 두고 로그아웃하면 지운다.<br/><b>저장된 내 모델 사진을 못 불러올 때</b>: "내 아바타 사진을 불러오지 못했어요 · 잠시 예시 모델로 보여 드려요"와 [다시 불러오기].<br/>시연 · 개발은 가짜 제공자(<code>FITTING_PROVIDER</code>)를 쓴다</td></tr>
                 <tr><td>6</td><td>견본 옷 사진</td><td>옷 종류마다 한 장, 25장(<code>asset-spec.md</code> 1장). 색은 60칸</td></tr>
-                <tr><td>7</td><td>하루 횟수</td><td>입혀 보기 20회(코디 20개) · 아바타 만들기 3회를 따로 센다. 실패는 세지 않고 운영자는 제한이 없다. 작업마다 쓴 크레딧 예상값을 남긴다 <span class="tag ok">채택</span>(이슈 #56 A4 · A5 · C3)</td></tr>
+                <tr><td>7</td><td>하루 횟수</td><td>입혀 보기 20회(코디 20개) · 아바타 만들기 3회를 따로 센다. 실패는 세지 않고 운영자는 제한이 없다. 작업마다 쓴 크레딧 예상값을 남긴다 <span class="tag ok">채택</span></td></tr>
             </tbody>
         </table>
 
@@ -307,7 +307,7 @@ flowchart LR
         <pre class="mermaid">
 flowchart LR
     U[사용자 · 방문자 화면] -->|이벤트 F-13| L[(event_log)]
-    L -->|서버 SQL 집계| AD[A-1 관리자 화면]
+    L -->|서버 집계| AD[A-1 관리자 화면]
     AD -->|이탈이 큰 화면을 다음 판에서 고침| U
         </pre>
         <h3>6-4. 추천 계산 순서</h3>
@@ -316,7 +316,7 @@ flowchart LR
             <li>날씨: 예보(D+0~14) · 평년값(D+15~1년) · 계절(지역 없음) 중 하나로 겹 수 · 겉옷 두께 · 비 · 눈을 정한다. <b>평년값</b>은 Open-Meteo 과거 자료의 직전 10년 같은 날짜 일 최고 · 최저 기온 평균이다(기상청 평년값은 쓰지 않는다)</li>
             <li>상황: 격식 · 활동성으로 피할 옷을 빼고 가중치를 준다</li>
             <li>② 보완 칩: 남은 후보 안에서 종류 · 핏 · 넥라인 · 허리 높이 · 색 점수</li>
-            <li>87점 점수(날씨 25 · 상황 25 · 색 17 · 몸 보완 20 · 이슈 66) → 서로 2자리 이상 다른 3개, 1등 BEST</li>
+            <li>87점 점수(날씨 25 · 상황 25 · 색 17 · 몸 보완 20) → 서로 2자리 이상 다른 3개, 1등 BEST</li>
             <li>챙기세요(우산 · 장화 · 목도리 · 장갑) · 피하는 게 좋아요 카드</li>
         </ol>
         <p>근거: <code>docs/design/recommendation.md</code> 2장, <code>weather.md</code>.</p>
@@ -383,7 +383,7 @@ flowchart LR
         <p>[코디 추천 받기]로 통일하지 않는 이유: 옷이 모자라면 눌러도 코디가 나오지 않아 버튼 이름과 결과가 달라진다. 아바타가 없는 것은 따지지 않는다: 추천에는 필요 없고 입혀 볼 때만 필요하다.</p>
 
         <h3>7-1. 아바타 생성 (1-1 · 1-4 · 1-8 · 1-10) — <code>docs/design/avatar.md</code></h3>
-        <p><b>사진이 있으면 덜 묻는다.</b> 얼굴 사진을 올리면 1-4를 건너뛴다. 값마다 언제 묻고 어디에 쓰는지는 <a href="#s05-1">5-1</a> 표에 있다 <span class="tag ok">채택</span> <span class="tag prop">팀 확인 필요</span>. 화면은 4개다. 이벤트 로그를 이어서 보려고 번호는 다시 매기지 않는다.</p>
+        <p><b>사진이 있으면 덜 묻는다.</b> 얼굴 사진을 올리면 1-4를 건너뛴다. 값마다 언제 묻고 어디에 쓰는지는 <a href="#s05-1">5-1</a> 표에 있다 <span class="tag ok">채택</span> <span class="tag prop">팀 확인 필요</span>. 화면은 4개다.</p>
         <pre class="mermaid">
 flowchart TD
     A["1-1 시작<br/>성별 (필수) · 얼굴 사진 (선택)"] -->|"얼굴 사진 없음 · 5번 실패"| B["1-4 얼굴 값<br/>피부톤 · 머리카락 · 안경"]
@@ -443,7 +443,7 @@ flowchart TD
                 <tr><td>사진 카드</td><td>코디의 실제 옷 사진(상의 또는 원피스 · 하의 · 아우터 · 신발). 내 모델은 "함께 입으면 어떤 느낌", 사진은 "바로 이 옷". 빠르게 넣은 옷은 "견본"</td></tr>
                 <tr><td>근거</td><td>고른 입력과 결과만(점수 · 체형 이름 · 몸 평가 말은 숨김). [왜 이 코디예요?]</td></tr>
                 <tr><td>버튼</td><td>옷 탭 → [이번엔 빼고 다시 고르기](최대 2벌). 아래에 <b>[이 코디 저장] 주 버튼</b>(누르면 "저장했어요 ✓" + [옷장에서 보기] 링크, 다시 누르면 해제. C3에 남는다) · <b>[친구에게 투표 맡기기] 보조 버튼</b>(투표를 열었으면 [진행 중인 투표 보기] / [투표 결과 보기]) <span class="tag prop">제안</span></td></tr>
-                <tr><td>입혀 보기 진행</td><td>코디 한 장을 한 번에 입히는 동안 "내 모델에 코디를 입히고 있어요 · 1분 안팎". 실패하면 입히지 않은 내 모델 옆에 견본 옷 사진과 [다시 입혀 보기](5-2 #5) <span class="tag ok">채택</span>(이슈 #56 C1 · C5). [더 정확하게]는 C2 결정 대기</td></tr>
+                <tr><td>입혀 보기 진행</td><td>코디 한 장을 한 번에 입히는 동안 "내 모델에 코디를 입히고 있어요 · 1분 안팎". 실패하면 입히지 않은 내 모델 옆에 견본 옷 사진과 [다시 입혀 보기](5-2 #5) <span class="tag ok">채택</span>. [더 정확하게]는 C2 결정 대기</td></tr>
                 <tr><td>예외</td><td>1~2개면 있는 만큼. 0개면 "상의 + 하의(또는 원피스)와 신발이 1벌 이상 있어야 해요" + [옷 넣기]</td></tr>
             </tbody>
         </table>
@@ -464,11 +464,19 @@ flowchart TD
         <h3>7-6. 홈</h3>
         <p>홈 화면은 <b>7-0</b>에 있다. 이 자리에 있던 구매 고민은 없앴다(부록 B).</p>
 
-        <h3>7-7. 관리자 화면 (A-1) <span class="tag ok">확정</span></h3>
+        <h3 id="s07-7">7-7. 관리자 화면 (A-1) <span class="tag ok">확정</span></h3>
+        <p><b>운영자만 <code>/admin</code> 한 화면에서 어디서 많이 나가는지 본다.</b> 차트 라이브러리 없이 표와 가로 막대로 만든다. 지표의 뜻과 세는 방법은 <a href="#s11">11장</a>에 있다.</p>
         <table>
-            <thead><tr><th>화면</th><th>주요 요소</th><th>상태</th></tr></thead>
+            <thead><tr><th>항목</th><th>결정</th><th>상태</th></tr></thead>
             <tbody>
-                <tr><td>A-1 관리자 <code>/admin</code> (운영자만)</td><td><b>관리자 로그인</b>(<span class="tag prop">제안</span>): 운영자 계정으로 이미 로그인해 있으면(하단 탭 [관리자 기능]) 다시 묻지 않고 바로 집계를 연다. 로그인하지 않았거나 일반 계정이면 운영자 이메일 · 비밀번호부터 묻는다. 운영자로 로그인하면 이 브라우저의 로그인 계정이 운영자로 바뀌고 집계가 열린다. 일반 계정이면 "운영자 계정이 아니에요" 안내만 보이고 집계는 열지 않는다(그 계정으로 로그인된 채 남는다). 집계 화면 오른쪽 위에 [로그아웃] → 첫 화면.<br/>집계: 기간(오늘 · 7일 · 30일, 처음 열면 7일. 이슈 #68) → 요약(이벤트 수 · 방문 수 · 운영자 계정 제외) → 제품 KPI 숫자(11-4) → 퍼널 표(단계 · 들어온 수 · 다음 단계 비율 · 여기서 끝난 방문) → 마지막으로 본 화면 Top 5. 차트 라이브러리 없이 표 + 가로 막대.<br/>표시 규칙 <span class="tag ok">확정</span>(이슈 #68): ① 비율 칸은 가로 막대 + %. 값이 없으면(분모 0, 마지막 단계) 막대 없이 "–"만, 0%는 빈 막대 + "0%"로 보여 "계산 못 함"과 "0%"를 나눈다 ② KPI 카드의 "임시 목표" 줄은 카드 맨 아래에 맞춰, 정의 길이가 달라도 옆 카드와 목표 줄 높이가 같다 ③ "MVP 5개" 같은 내부 용어 문구, 카드 위 "목표는 임시 값" 안내(카드의 "임시 목표"와 겹침), Top 5 아래 안내 문구는 화면에 두지 않는다</td><td><span class="tag ok">확정</span> · UI 설계 문서 "07 관리자 (운영자용)"</td></tr>
+                <tr><td>들어가는 법</td><td>운영자로 로그인해 있으면 바로 열린다. 아니면 <b>관리자 로그인</b>부터 한다. 일반 계정은 "운영자 계정이 아니에요"만 보이고 열리지 않는다</td><td><span class="tag prop">제안</span></td></tr>
+                <tr><td>순서</td><td>기간(오늘 · 7일 · 30일, 기본 7일) → 요약 → 제품 KPI → 퍼널 → 마지막으로 본 화면</td><td><span class="tag ok">확정</span> 요약 내용은 <span class="tag prop">제안</span></td></tr>
+                <tr><td>요약</td><td>세 가지만 보인다: <b>처음 한 바퀴 완료율</b>(크게, 첫 화면에서 저장 · 투표까지 막대) · 방문 수 · 가장 많이 나간 곳. 운영자 계정은 뺀다</td><td><span class="tag prop">제안</span></td></tr>
+                <tr><td>제품 KPI</td><td>카드 5개: 숫자 · 분수 · 목표 달성/미달 · 임시 목표. 정의는 [설명]에 있다. 나머지 7개는 "지표 더 보기"로 접고 올릴 후보 · 지켜보는 지표 · 기능 품질로 나눈다(<a href="#s11-4">11-4</a>)</td><td><span class="tag ok">확정</span> 달성/미달 · 접기는 <span class="tag prop">제안</span></td></tr>
+                <tr><td>퍼널</td><td>단계 · 들어온 수(명) · 다음 단계 비율(막대 + %, 아래에 "n명 중 n명"). 방문이 가장 많이 끝난 단계에 "가장 많이 나간 곳"을 적는다. "마지막으로 본 화면" 1위와 다를 수 있다(이유: <a href="#s11-3">11-3</a>). 세는 방법은 "어떻게 세나요?"로 접는다</td><td><span class="tag ok">확정</span> 단위 · 가장 많이 나간 곳은 <span class="tag prop">제안</span></td></tr>
+                <tr><td>마지막으로 본 화면</td><td>방문이 끝난 화면을 많은 순으로 <b>최대 5개</b>. 화면 종류가 적으면 5개보다 적게 나온다</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>값이 없거나 적을 때</td><td>분모 0이면 막대 없이 "–", 0%는 빈 막대 + "0%". 분모가 30 미만이면 숫자를 흐리게 하고 "참고만" 안내와 "판단 보류"를 보인다. 끝난 방문이 30번 미만이면 가장 많이 나간 곳을 고르지 않는다</td><td><span class="tag ok">확정</span> 30 미만 규칙은 <span class="tag prop">제안</span></td></tr>
+                <tr><td>나가기</td><td>[홈으로] → 홈 · [로그아웃] → 첫 화면. 하단 탭은 없다</td><td><span class="tag ok">확정</span> [홈으로]는 <span class="tag prop">제안</span></td></tr>
             </tbody>
         </table>
 
@@ -522,21 +530,27 @@ FASHN(해외)에서 만들어요
   운영자 이메일 · 비밀번호 [관리자로 로그인]
   일반 계정 → "운영자 계정이 아니에요"
 ================================
-FitMe 관리자            [로그아웃]
+FitMe 관리자   [홈으로] [로그아웃]
 기간: (오늘) [7일] (30일)   ← 처음 열면 7일
-이벤트 27개 · 방문 7번 · 운영자 계정 제외
+요약 (운영자 계정 제외)
+  처음 한 바퀴 완료율
+  24%  41명 중 10명
+  [막대] 첫 화면 → 저장 · 투표 열기
+  방문 57번 | 가장 많이 나간 곳 첫 화면
 --------------------------------
 제품 KPI
-  첫 화면 이탈률 · 아바타 완성률
+  첫 화면 이탈률 · 아바타 만들기 완료율
   옷장 최소 조건 달성률 · ...
+  [지표 더 보기 7개]
 --------------------------------
-퍼널 (단계마다 들어온 수 · 다음 단계
-      비율 · 여기서 끝난 방문)
-  첫 화면 → 가입 → 1-1 → 1-10
-  → 옷장 조건 → 2-1 → C3
+퍼널 (단계마다 들어온 수(명) · 다음
+      단계 비율 · 가장 많이 나간 곳)
+  첫 화면 → 가입 → 아바타 시작
+  → 아바타 만들기 누름 → 옷장 조건
+  → 코디 준비 → 코디 결과
   → 저장 · 투표
 --------------------------------
-마지막으로 본 화면 Top 5
+마지막으로 본 화면 (최대 5개)
 </pre></figure>
         </div>
 
@@ -551,11 +565,11 @@ FitMe 관리자            [로그아웃]
                 <tr><td>사진 분석</td><td>MediaPipe <code>@mediapipe/tasks-vision</code> (브라우저)</td><td>아바타 사진은 품질만 확인하고(5-1), 옷 사진은 옷을 찾아 배경을 지운다. 확인하는 동안 사진이 기기를 떠나지 않는다. 모델 파일만 처음 한 번 받는다</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>아바타 · 입히기</td><td>외부 AI FASHN(5-1)이 만든 사람 이미지를 그대로 보여 준다. 브라우저 SVG 부품 조립 · 메시 렌더러는 MVP에서 쓰지 않는다. 내 모델이 없으면 예시 모델 사진, 코디는 옆에 견본 옷 사진(색 바꾸기만 브라우저 Canvas)</td><td>교수님 피드백 "사람 같은 모습에 실제 옷"을 한 가지 아바타로 답한다</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>Backend</td><td>Spring Boot 모듈형 모놀리스</td><td>실행할 서버는 API와 DB 두 개. 학생 팀이 운영할 수 있다</td><td><span class="tag prop">채택(설계)</span></td></tr>
-                <tr><td>DB · 저장소</td><td>PostgreSQL(배포: AWS RDS, SSL 접속) · 이미지는 EC2 로컬 디스크(<code>FITME_STORAGE_DIR</code>, 루트 볼륨 EBS)에 비공개로 두고 권한 확인 뒤 내려 준다. t3 인스턴스는 인스턴스 스토어(임시 디스크)를 쓸 수 없어 루트 볼륨이 자동으로 EBS에 연결된다. 그래서 서버를 껐다 켜도 이미지가 남는다. 만료 주소 · 다운로드 차단은 Post-MVP(이슈 65). S3 호환 버킷은 쓰지 않는다(EC2 루트 볼륨(EBS) 용량으로 충분하고, S3 권한 관리 부담을 덜기 위해)</td><td>저장하는 이미지는 잘라 낸 옷 PNG, 빠르게 넣은 옷의 견본 옷 사진, 내 모델 1장, 입혀 본 사진(5-1)</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>DB · 저장소</td><td>PostgreSQL(배포: AWS RDS, SSL 접속) · 이미지는 EC2 로컬 디스크(<code>FITME_STORAGE_DIR</code>, 루트 볼륨 EBS)에 비공개로 두고 권한 확인 뒤 내려 준다(서버를 껐다 켜도 남는다). S3는 쓰지 않는다(EBS 용량으로 충분하고 권한 관리 부담을 던다)</td><td>저장하는 이미지는 잘라 낸 옷 PNG, 빠르게 넣은 옷의 견본 옷 사진, 내 모델 1장, 입혀 본 사진(5-1)</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>날씨</td><td>Open-Meteo 예보(D+0~14, 강수 확률 · 강수량 · 적설) + 평년값(D+15~1년): Open-Meteo 과거 자료(Historical Weather API) 직전 10년 일 최고 · 최저 기온의 같은 날짜 평균. 지역 대표 좌표로 처음 쓸 때 한 번 계산해 저장한다</td><td>예보 · 평년 경계를 하나로(ADR-001). 날씨 출처가 Open-Meteo 하나라 출처 표기도 하나. 기상청 평년값(1991~2020)은 지점 파일을 받아 지역에 맞추는 일이 늘어 쓰지 않는다. 무료는 비상업 조건</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>인증</td><td>세션 쿠키(HttpOnly) + CSRF 토큰</td><td>SPA와 API를 같은 도메인으로</td><td><span class="tag prop">제안</span></td></tr>
                 <tr><td>메일 발송</td><td>Gmail SMTP(<code>smtp.gmail.com:587</code>, STARTTLS). 발송 전용 Gmail 계정 + 앱 비밀번호, 보내는 주소는 그 계정 주소(N-15)</td><td>가입 인증 · 비밀번호 재설정 메일(F-21)만 보내는 소규모 서비스라 무료 발송 한도(하루 약 500명)로 충분하고 설정이 가장 쉽다. 도메인이 생기거나 한도를 넘으면 AWS SES 등으로 바꾼다</td><td><span class="tag prop">제안</span></td></tr>
-                <tr><td>배포</td><td>프론트: Vercel(정적 파일, <code>/api/*</code>는 EC2로 넘김). 백엔드: AWS EC2 1대(Nginx → Spring Boot jar, systemd). DB: AWS RDS PostgreSQL. 백엔드는 jar를 만들어 서버에 올리고 서비스를 다시 시작한다(자동 배포 N-12는 아직 없음). Vercel → EC2 구간은 아직 HTTP이고, 도메인 · HTTPS는 후속</td><td>브라우저는 Vercel 주소 하나만 보므로 CORS 없이 세션 쿠키 · CSRF가 그대로 동작한다. 브라우저가 EC2를 직접 부르면 CORS · <code>SameSite=None</code> 쿠키 · 백엔드 HTTPS가 모두 필요해 택하지 않았다</td><td><span class="tag ok">구현</span> (PR #60)</td></tr>
+                <tr><td>배포</td><td>프론트: Vercel(정적 파일, <code>/api/*</code>는 EC2로 넘김). 백엔드: AWS EC2 1대(Nginx → Spring Boot jar, systemd). DB: AWS RDS PostgreSQL. 백엔드는 jar를 만들어 서버에 올리고 서비스를 다시 시작한다(자동 배포 N-12는 아직 없음). Vercel → EC2 구간은 아직 HTTP이고, 도메인 · HTTPS는 후속</td><td>브라우저는 Vercel 주소 하나만 보므로 CORS 없이 세션 쿠키 · CSRF가 그대로 동작한다. 브라우저가 EC2를 직접 부르면 CORS · <code>SameSite=None</code> 쿠키 · 백엔드 HTTPS가 모두 필요해 택하지 않았다</td><td><span class="tag ok">구현</span></td></tr>
                 <tr><td>LLM</td><td>없음</td><td>5장 원칙</td><td><span class="tag ok">확정</span> (MVP)</td></tr>
                 <tr><td>외부 이미지 AI</td><td>FASHN API(<code>model-create</code> · <code>tryon-v1.6</code> · <code>tryon-max</code>), 크레딧 선불. 백엔드 <code>fitting</code> 모듈이 포트 뒤에서 부른다(키가 없으면 가짜 제공자)</td><td>실사 내 모델 · 입혀 보기(5-1)에만. 사람 모델 fast 1k 기본 1크레딧, 얼굴 참조 추가 2크레딧(현재 FASHN 문서 기준). 전신 참조와 조합 요금은 확인 필요. 입혀 보기 1~2크레딧(실측). 제공자를 바꿔도 어댑터만 바꾼다</td><td>쓰는 곳 <span class="tag ok">확정</span> · 엔진 <span class="tag prop">제안</span></td></tr>
             </tbody>
@@ -575,7 +589,7 @@ flowchart LR
     S --> F[FASHN API<br/>내 모델 · 입혀 보기]
     S --> M[Gmail SMTP<br/>가입 인증 · 비밀번호 재설정]
         </pre>
-        <p>별도 파일: <code>docs/diagrams/system-component_v2.mermaid</code>. 배포 구성은 실제 배포(PR #60 · #63)를 따른다. 분석용 사진은 서버로 가지 않는다. 서버로 가는 사람 사진은 5-1 표에 적힌 것뿐이고(동의한 사진만), 서버가 FASHN에 넘긴 뒤 결과 이미지만 저장한다. 이벤트 로그는 같은 PostgreSQL에 두고 외부 분석 도구로 보내지 않는다.</p>
+        <p>별도 파일: <code>docs/diagrams/system-component_v2.mermaid</code>. 배포 구성은 실제 배포를 따른다. 분석용 사진은 서버로 가지 않는다. 서버로 가는 사람 사진은 5-1 표에 적힌 것뿐이고(동의한 사진만), 서버가 FASHN에 넘긴 뒤 결과 이미지만 저장한다. 이벤트 로그는 같은 PostgreSQL에 두고 외부 분석 도구로 보내지 않는다.</p>
         <h3>8-3. 기능 요구사항</h3>
         <p>인수 조건은 Given(상황) · When(동작) · Then(결과)으로 쓴다. 이 문장이 테스트 이름이 된다.</p>
         <table>
@@ -600,7 +614,7 @@ flowchart LR
                 <tr><td>F-20</td><td>사진을 기기 안에서 확인하는 동의와 해외 전송 동의를 구분한다</td><td>G 동의하지 않은 사용자 · T 사진을 쓰지 않고 값을 골라 완료하며, 사진은 전송하지 않는다. G 둘 다 동의한 사용자 · W 모델을 만들면 · T 올린 얼굴 · 전신 사진을 각 API 필드에 넣고, 서버가 보낸 사진 종류 · 동의 시각 · 문구 판을 기록한다. G 동의 표시 없이 사진이 온 요청 · T 서버가 거절한다. G 품질 문제가 5회 지속 · T 사진 없이 진행한다</td><td>1-1 · 1-8 · 1-10 · H2</td></tr>
                 <tr><td>F-21 <span class="tag prop">제안</span></td><td>이메일 가입은 메일 인증을 마쳐야 로그인되고, 비밀번호는 메일 링크로 다시 정한다</td><td>G 방금 가입한 사용자 · W 받은 인증 메일의 링크를 열면 · T 인증이 끝나고 로그인할 수 있다(링크는 24시간 유효). G 인증 전 사용자 · W 로그인하면 · T 거절하고 [인증 메일 다시 보내기]를 안내한다(다시 보내면 이전 링크는 쓸 수 없다). G 비밀번호를 잊은 사용자 · W 이메일을 넣고 재설정을 요청하면 · T 가입 여부와 관계없이 같은 안내가 뜨고, 가입한 주소에만 재설정 메일이 간다(30분 안에 한 번만 쓸 수 있고, 다시 요청하면 이전 링크는 쓸 수 없다). G 만료됐거나 이미 쓴 링크 · W 열면 · T 만료 안내와 다시 보내기 · 재설정 요청 길을 보여 준다</td><td>회원가입 · 로그인 (N-15)</td></tr>
                 <tr><td>F-19 <span class="tag ok">확정</span></td><td>내 옷을 내 모델에 입혀 본다(빠르게 넣은 옷은 견본 옷 사진으로)</td><td>G 내 모델이 있고 빠르게 넣은 하의 1벌 · W 그 하의가 든 코디를 입혀 보면 · T 견본 옷 사진이 입혀지고 "견본" 표시가 붙는다. G 내 모델이 있고 사진 있는 상의 1벌 · W 입혀 보기를 하면 · T 3분 안에 입혀 본 사진이 저장되거나 실패 안내가 뜬다(보통 1분 안팎, 180초가 지나면 실패)(실패한 작업은 하루 횟수에 세지 않는다). G 입혀 보기 하루 20회를 쓴 사용자 · T 거절하고 내일 다시 쓰라고 안내한다(아바타 만들기는 하루 3회로 따로 센다)</td><td>C3 (5-1)</td></tr>
-                <tr><td>F-13 <span class="tag ok">확정</span></td><td>화면 열기와 핵심 동작을 이벤트 로그로 남긴다(로그인 전 포함)</td><td>G 로그인 전 방문자 · W 첫 화면을 열면 · T 익명 방문 키 · 화면 ID · 이벤트 이름 1건이 저장되고, 사진 · 한마디 내용 · 정확한 위치는 저장되지 않는다</td><td>전체</td></tr>
+                <tr><td>F-13 <span class="tag ok">확정</span></td><td>화면 열기와 핵심 동작을 이벤트 로그로 남긴다(로그인 전 포함)</td><td>G 로그인 전 방문자 · W 첫 화면을 열면 · T 방문 키 · 화면 ID · 이벤트 이름 1건이 저장되고, 사진 · 한마디 내용 · 정확한 위치는 저장되지 않는다</td><td>전체</td></tr>
                 <tr><td>F-14 <span class="tag ok">확정</span></td><td>운영자가 관리자 화면에서 KPI · 퍼널 · 화면별 이탈을 본다</td><td>G 운영자 계정 · W <code>/admin</code>에서 기간을 고르면 · T 11장 지표와 퍼널 수가 이벤트 로그 집계와 같게 나온다. 일반 사용자는 들어갈 수 없다. <span class="tag ok">확정</span> G 아무 계정으로 로그인한 상태 · W 운영자 계정이면 하단 탭의 [관리자 기능], 그 밖에는 <code>/admin</code> 주소를 직접 열면 · T 운영자 계정이면 바로 집계가 보이고, 그 밖에는 관리자 로그인 화면이 먼저 나오고, 운영자 계정으로 로그인해야 집계가 보인다. 일반 계정은 "운영자 계정이 아니에요" <span class="tag prop">제안</span>. G 일반 계정으로 로그인한 상태 · W 하단 탭을 보면 · T 관리자 기능 칸이 없고 4칸만 보인다 <span class="tag prop">제안</span></td><td>A-1</td></tr>
             </tbody>
         </table>
@@ -609,10 +623,10 @@ flowchart LR
         <table>
             <thead><tr><th>ID</th><th>요구사항</th><th>측정</th></tr></thead>
             <tbody>
-                <tr><td>N-01 개인정보</td><td>사진은 브라우저 안에서만 확인하고 원본은 저장하지 않는다. 사진 확인 동의와 해외 전송 동의는 별도 항목으로 첫 사진을 올릴 때 받고, 둘 다 필수다. 내 아바타에서 바꿀 수 있다. 아바타를 만들 때(5-1) 외부 전송에 동의한 사진만 5-1 표대로 보낸다(동의하지 않은 참조 사진은 보내지 않음). 해외 전송 동의는 첫 사진을 올릴 때 받고 서버에 시각을 기록한다. 항목별 기록은 이슈 #56 A3</td><td>네트워크 기록에 미동의 참조 사진 요청 0건(옷 이미지 전송은 별도 목적·동의 적용)</td></tr>
+                <tr><td>N-01 개인정보</td><td>사진은 브라우저 안에서만 확인하고 원본은 저장하지 않는다. 사진 확인 동의와 해외 전송 동의는 별도 항목으로 첫 사진을 올릴 때 받고, 둘 다 필수다. 내 아바타에서 바꿀 수 있다. 아바타를 만들 때(5-1) 외부 전송에 동의한 사진만 5-1 표대로 보낸다(동의하지 않은 참조 사진은 보내지 않음). 해외 전송 동의는 서버에 시각을 기록한다</td><td>네트워크 기록에 미동의 참조 사진 요청 0건(옷 이미지 전송은 별도 목적·동의 적용)</td></tr>
                 <tr><td>N-02 응답성</td><td>이미 입혀 본 코디의 탭 전환 0.5초 이내(권장 0.2초), 서버를 다시 부르지 않는다. 처음 입히는 탭은 F-19(1분 안팎)를 따른다(5-2 #1)</td><td>모바일 390×844, CPU 4배 감속, Playwright + Performance API</td></tr>
                 <tr><td>N-03 공유 범위</td><td>방문자는 투표 후보 코디에 쓰인 옷과, 투표가 열려 있는 동안 주인의 실사 이미지(입혀 본 코디는 옷을 입은 아바타 사진, 입혀 보지 않은 코디는 내 모델 사진 + 옷 사진)를 본다. 사전 동의 단계는 두지 않고, 마감되면 두 사진 주소를 막는다(<code>docs/design/result-sharing.md</code> 1장). 옷장 · 갖고 싶은 옷 · 구매 후보 목록은 보지 않는다. 공유 토큰은 추측할 수 없는 값</td><td>권한 테스트</td></tr>
-                <tr><td>N-04 이미지 접근</td><td>옷 이미지 · 내 모델 · 입혀 본 사진은 비공개 저장, 권한 확인 뒤 서버 API로만 준다. 투표 사진은 투표가 열려 있는 동안만 주고, 브라우저 캐시는 5분(<code>private</code>)</td><td>마감 뒤 투표 사진 주소 차단 · 권한 없는 요청 거부. 만료 주소 · 다운로드 차단은 Post-MVP(이슈 65)</td></tr>
+                <tr><td>N-04 이미지 접근</td><td>옷 이미지 · 내 모델 · 입혀 본 사진은 비공개 저장, 권한 확인 뒤 서버 API로만 준다. 투표 사진은 투표가 열려 있는 동안만 주고, 브라우저 캐시는 5분(<code>private</code>)</td><td>마감 뒤 투표 사진 주소 차단 · 권한 없는 요청 거부. 만료 주소 · 다운로드 차단은 Post-MVP</td></tr>
                 <tr><td>N-05 접근성</td><td>동작 줄이기(<code>prefers-reduced-motion</code>) 설정이면 등장 효과 없음. 칩 · 버튼에 글자 라벨(색만으로 구분하지 않음)</td><td>점검표</td></tr>
                 <tr><td>N-06 출처 표기</td><td>날씨 화면에 Open-Meteo 출처, 평년값이면 "평년"</td><td>화면 점검</td></tr>
                 <tr><td>N-07 입력 검증</td><td>방문자 입력(투표 · 이유 칩 · 한마디)은 서버에서 형식 · 목록을 검증한다. 옷 이미지는 브라우저가 잘라 낸 PNG만 받고 크기 상한(<span class="tag prop">제안</span> 한 장 2MB)을 넘으면 거절한다. 위치 정보 같은 메타데이터는 브라우저가 캔버스로 다시 그릴 때 빠진다. 서버는 형식 · 크기만 확인하고 받은 그대로 저장한다</td><td>테스트(목록 밖 값 · PNG가 아닌 파일 · 상한 초과는 거절)</td></tr>
@@ -621,7 +635,7 @@ flowchart LR
                 <tr><td>N-10 서버 응답 <span class="tag prop">제안</span></td><td>추천 API 2초 이내(요청의 95%)</td><td>서버 로그</td></tr>
                 <tr><td>N-11 동시 사용자 <span class="tag prop">제안</span></td><td>시연 기준 동시 접속 30명에서 N-02 · N-10 유지</td><td>부하 테스트</td></tr>
                 <tr><td>N-12 배포 <span class="tag prop">제안</span></td><td>main 머지 뒤 10분 안에 자동 배포</td><td>GitHub Actions 기록</td></tr>
-                <tr><td>N-13 비용 · 라이선스</td><td>유료 API는 FASHN 하나(크레딧 선불), 서버 1대. 사용자당 하루 횟수 제한(입혀 보기 20회 · 아바타 만들기 3회, <span class="tag ok">채택</span> 이슈 #56), API 키는 용도(개발 · 데모 · 운영)와 사람마다 나누고 서버 환경 변수에만 둔다. 쓰는 데이터 · 라이브러리는 9장의 라이선스를 지킨다</td><td>의존성 라이선스 목록 · 쓴 크레딧 기록</td></tr>
+                <tr><td>N-13 비용 · 라이선스</td><td>유료 API는 FASHN 하나(크레딧 선불), 서버 1대. 사용자당 하루 횟수 제한(입혀 보기 20회 · 아바타 만들기 3회, <span class="tag ok">채택</span>), API 키는 용도(개발 · 데모 · 운영)와 사람마다 나누고 서버 환경 변수에만 둔다. 쓰는 데이터 · 라이브러리는 9장의 라이선스를 지킨다</td><td>의존성 라이선스 목록 · 쓴 크레딧 기록</td></tr>
                 <tr><td>N-14 로그 보관 <span class="tag prop">제안</span></td><td>이벤트 로그에 이름 · 이메일 · 사진 · 글 내용을 넣지 않는다. 90일 뒤 원본을 지우고 집계만 남긴다</td><td>점검표</td></tr>
                 <tr><td>N-15 메일 발송 <span class="tag prop">제안</span></td><td>F-21 메일은 Gmail SMTP(587, STARTTLS)로 보낸다. 발송 전용 계정의 앱 비밀번호는 서버 환경 변수에만 두고(N-13), 보내는 주소는 그 계정 주소로 한다(지금은 팀원 학교 계정을 임시로 쓰고, 출시 전에 발송 전용 계정으로 바꾼다). 메일은 버튼이 있는 HTML과 글자 버전을 함께 보내고, 재설정 메일에는 요청하지 않았다면 무시하라는 안내를 넣는다. 메일은 요청 안에서 바로 보내되 SMTP 연결 · 읽기 · 쓰기 대기를 5초로 끊고, 실패해도 가입 · 재설정 요청은 성공으로 두고 [다시 보내기]로 복구한다. 메일 링크 토큰은 해시로만 저장한다. 운영에서 메일 설정이 비어 있으면 안 된다(인증 메일이 가지 않아 새 사용자가 로그인할 수 없다). 다시 보내기 횟수 제한은 <span class="tag prop">확인 필요</span></td><td>응답하지 않는 SMTP로 5초 안에 요청이 끝나는지 테스트 · 배포 점검표(메일 환경 변수)</td></tr>
             </tbody>
@@ -633,11 +647,11 @@ flowchart LR
         <table>
             <thead><tr><th>데이터</th><th>출처</th><th>저장 · 처리</th><th>난이도</th><th>저작권 · 라이선스</th><th>상태</th></tr></thead>
             <tbody>
-                <tr><td>아바타 입력값</td><td>사용자 입력(사진에서 값을 뽑지 않음, 5-1)</td><td>값만 저장(성별 · 피부톤 · 머리카락 · 안경 · 체격 · 체형), 값 출처 표시. 사진 원본 저장 안 함. 예전에 저장한 키는 쓰지 않는다</td><td>하</td><td>MediaPipe Apache 2.0(모델 카드 확인). 사진은 사용자 것이고 남지 않는다</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>아바타 입력값</td><td>사용자 입력(사진에서 값을 뽑지 않음, 5-1)</td><td>값만 저장(성별 · 피부톤 · 머리카락 · 안경 · 체격 · 체형), 값 출처 표시. 사진 원본 저장 안 함.</td><td>하</td><td>MediaPipe Apache 2.0(모델 카드 확인). 사진은 사용자 것이고 남지 않는다</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>실사 내 모델 · 입혀 본 사진</td><td>외부 AI(FASHN)가 만든 결과</td><td>결과 이미지를 우리 저장소로 복사(FASHN 결과 주소는 3일 뒤 지워짐). 사용자당 내 모델 1장. 계정 삭제 · 내 모델 지우기 때 함께 지운다. FASHN은 입력 사진을 처리 직후 지우고 학습에 쓰지 않는다(요청 기록은 남음)</td><td>중 (크레딧 · 15~45초 대기)</td><td>사람 이미지라 본인 사진만 받는다(타인 · 연예인 사진 금지). 저장소 · 발표 자료에 올릴 때 당사자 동의</td><td>보내는 것 <span class="tag ok">확정</span> · 보관 <span class="tag prop">제안</span></td></tr>
                 <tr><td>옷장</td><td>빠르게 넣기 · 사진으로 넣기</td><td>옷마다 종류 · 색(60칸 + hex) · 속성 · <code>owner</code>(내 옷 · 갖고 싶은 옷) · <code>source</code>(사진 · 빠르게). 사진이면 잘라 낸 PNG</td><td>중 (옷 영역 · 색 추출)</td><td>사용자 사진. 잘라 낸 PNG는 본인만 보고, 투표 후보에 쓰인 옷만 방문자가 본다</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>코디 기록 · 투표</td><td>서비스 안에서 생김</td><td>입력(상황 · 날짜 · 지역 · ②), 결과 3개 · BEST, 이번에 뺀 옷, 투표 · 한마디</td><td>하</td><td>한마디는 쓴 사람의 글, 소유자만 읽는다</td><td><span class="tag prop">제안</span> (ERD 갱신 예정)</td></tr>
-                <tr><td>이벤트 로그</td><td>서비스 안에서 생김</td><td>11-2의 이벤트만. 익명 방문 키 · 화면 ID · 시각</td><td>하</td><td>개인 식별 정보 없음. 개인정보 처리방침에 수집 사실 고지</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>이벤트 로그</td><td>서비스 안에서 생김</td><td>11-2의 이벤트만. 방문 키 · 계정 번호(로그인 뒤) · 화면 ID · 시각</td><td>하</td><td>이름 · 이메일은 없음. 가입 · 로그인하면 방문 키가 계정 번호와 이어진다. 개인정보 처리방침에 수집 사실 고지</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>날씨</td><td>공개 API: Open-Meteo 예보 · 과거 자료(10년 평년값)</td><td>지역당 15일치 한 번, 1시간 캐시</td><td>하</td><td>Open-Meteo 무료 API는 비상업 조건 · 출처 표기(N-06). 상업화하면 유료 요금제</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>빠르게 넣기 견본 옷 사진</td><td>팀이 이미지 생성 AI로 제작</td><td>옷 종류마다 한 장, 25장. 흰 배경 · 정면 · 옷만(<code>asset-spec.md</code> 1장)</td><td>중 (개수 · 색 바꾸기 품질)</td><td>도구 · 날짜 · 프롬프트 기록, 도구 이용 약관 확인. 화면 · 발표에서 "AI로 만든 견본"이라고 쓴다</td><td><span class="tag ok">확정</span>. 이전의 옷 템플릿 · 얼굴 부품(약 65개)은 MVP에서 만들지 않는다</td></tr>
                 <tr><td>코디 규칙 기준</td><td>국내 패션 매거진 · 기상 자료 · 취업 플랫폼 조사</td><td>규칙마다 출처와 확인일. 5년 넘은 자료는 보조로만</td><td>중</td><td>사실(규칙)만 쓰고 글 · 사진은 옮기지 않는다. 출처 · 확인일 표기</td><td><span class="tag ok">확정</span> (<code>recommendation.md</code> 6장)</td></tr>
@@ -653,7 +667,7 @@ flowchart LR
         <ul>
             <li>프론트엔드 전체 화면 흐름(아바타 · 옷장 · 코디 준비 · 결과 · 투표)을 가짜 API로 구현(PR #23)</li>
             <li>브라우저 MediaPipe 얼굴 · 전신 사진 확인(아바타 그림은 FASHN 결과 · 예시 모델 사진). <span class="tag ok">구현됨</span> 사진은 품질 확인과 참조로만 쓰고, 사진 경우마다 묻는 값을 바꾸는 흐름(5-1 · 7-1)</li>
-            <li><span class="tag ok">구현됨</span> 실사 내 모델 생성 · 진행 상태 확인(<code>fittingApi</code>), 코디 입혀 보기(<code>useOutfitTryOn</code>), 사진 확인 · 해외 전송 동의 화면(2항목 필수, PR #73). 실제 FASHN 호출로 끝까지 한 번 확인한 기록은 아직 없다(크레딧 사용, 허락 필요)</li>
+            <li><span class="tag ok">구현됨</span> 실사 내 모델 생성 · 진행 상태 확인(<code>fittingApi</code>), 코디 입혀 보기(<code>useOutfitTryOn</code>), 사진 확인 · 해외 전송 동의 화면(2항목 필수). 실제 FASHN 호출로 끝까지 한 번 확인한 기록은 아직 없다(크레딧 사용, 허락 필요)</li>
             <li><span class="tag ok">구현됨</span> 관리자 화면 A-1(<code>AdminPage</code>, 운영자 제외 · 제품 KPI 5개 · 퍼널 표, 관리자 로그인 <code>AdminLogin</code> · 하단 탭 [관리자 기능]은 운영자 계정에만)</li>
             <li>백엔드(Spring Boot · PostgreSQL · Flyway): 이메일 로그인, 아바타 · 옷장 · 코디 · 투표 · 이벤트 · 관리자 API, 가상 피팅 <code>fitting</code> 모듈(PR #42, FASHN · 가짜 제공자)</li>
             <li>가상 피팅 실측(FASHN, 2026-12-14~15): <code>docs/research/virtual-fitting.md</code></li>
@@ -669,35 +683,47 @@ flowchart LR
                 <tr><td>M3 코디 준비 · 추천 · 결과</td><td>날씨 연동, 추천 엔진(백엔드), C3 카드 · 사진 카드 · 이번엔 빼기, 코디 저장 · 저장한 코디 탭</td><td>F-06~F-09 · F-15, N-02</td></tr>
                 <tr><td>M4 공유 · 투표</td><td>공유 토큰, 투표 · 한마디 API</td><td>F-10, N-03</td></tr>
                 <tr><td>M4-b 실사 내 모델 · 입혀 보기</td><td><span class="tag ok">코드 연결됨</span> <code>fitting</code> 모듈(PR #42), 사진 외부 전송 동의, 1-10 · H2 내 모델, C3 입혀 본 사진, 견본 옷 사진. 아바타가 내 모델이 되어 M1 · M3에 걸친다(5-2). 남은 것: 실제 FASHN 호출 한 번으로 끝까지 확인(크레딧 허락 필요)</td><td>F-18 · F-19, N-01</td></tr>
-                <tr><td>M5 관리자 · 마무리</td><td>계정 삭제, <span class="tag ok">관리자 화면 구현됨</span>(A-1), 사용성 테스트 → KPI 첫 측정.</td><td>F-12 · F-14, N-09~N-12</td></tr>
+                <tr><td>M5 관리자 · 마무리</td><td>계정 삭제, <span class="tag ok">관리자 화면 구현됨</span>(A-1), 사용성 테스트 → 파일럿에서 KPI 첫 측정(11-4).</td><td>F-12 · F-14, N-09~N-12</td></tr>
             </tbody>
         </table>
         <div class="todo"><b>확인 필요</b> 단계별 날짜(주차)는 팀 일정 확인 뒤 채운다. 단계 구분은 <code>docs/01-plan/features/fit-me-mvp.plan.md</code>와 같다.</div>
         <p>각 단계는 구현을 시작할 때 5~15분 단위 Phase(할 일 · 완료 조건)로 나눠 <code>docs/01-plan/</code>에 쓴다. 문서와 구현이 다른 곳은 GitHub 이슈로 관리한다.</p>
         <!-- ============================== 11 ============================== -->
         <h2 id="s11">11. KPI</h2>
+        <p><b>사용자가 어느 단계에서 나가는지 기계로 세고, 많이 나가는 단계를 다음 판에서 고친다.</b> 운영자는 관리자 화면(<a href="#s07-7">7-7</a>)에서 본다. 결정은 이 장과 7-7에 모두 있다. 아래 문서는 이유나 계산식이 더 필요할 때만 연다.</p>
+        <table>
+            <thead><tr><th>더 알고 싶은 것</th><th>문서</th></tr></thead>
+            <tbody>
+                <tr><td>지표별 자세한 계산식, 30의 근거, 다른 서비스 수치, 파일럿 계획</td><td><a href="design/kpi-benchmark.md">kpi-benchmark.md</a> 2 · 3 · 6 · 7장</td></tr>
+                <tr><td>집계 API 응답 모양, 처리 순서</td><td><a href="02-design/features/fit-me-mvp.design.md">설계 문서</a> 2.4-7 · 4.2</td></tr>
+                <tr><td>외부 분석 도구를 쓰지 않은 이유</td><td><a href="design/architecture.md">architecture.md</a> 1 · 5장</td></tr>
+                <tr><td>이벤트를 저장하는 표(<code>event_log</code>)</td><td><a href="ERD.drawio">ERD.drawio</a></td></tr>
+                <tr><td>방문 · 퍼널 같은 말의 뜻</td><td><a href="glossary.md">glossary.md</a> 8장</td></tr>
+            </tbody>
+        </table>
         <h3>11-1. 원칙</h3>
         <ul>
             <li>사람이 판단하지 않고 <strong>기계가 세는 숫자</strong>만 쓴다. 제품 KPI는 이벤트 로그(F-13)로, 품질 KPI는 테스트 · 성능 측정으로 센다</li>
-            <li>운영자는 관리자 화면(A-1)에서 퍼널과 화면별 이탈을 보고, 그 결과로 다음 판의 우선순위를 정한다. 예: R0에서 이탈이 크면 빠르게 넣기를 앞에 둔다</li>
-            <li>목표값은 모두 <span class="tag prop">제안</span>이다. M5 사용성 테스트에서 첫 측정값을 얻은 뒤 팀이 다시 정한다</li>
+            <li>많이 나가는 단계를 보고 다음 판의 우선순위를 정한다. 예: 옷 넣는 방법 화면(R0)에서 많이 나가면 빠르게 넣기를 앞에 둔다</li>
+            <li>목표값은 모두 <b>팀이 임의로 정한 임시 값</b>이다 <span class="tag prop">제안</span>. 파일럿 뒤에 다시 정한다(11-4)</li>
         </ul>
         <h3>11-2. 이벤트 로그</h3>
-        <p>모든 이벤트에 공통으로 <code>occurred_at</code> · <code>visit_key</code>(브라우저 무작위 키, 로그인 전후 같음) · <code>user_id</code>(로그인 뒤) · <code>screen_id</code>(7장 화면 ID, 로그인 전 첫 화면은 <code>entry</code>)를 남긴다. 30분 동안 이벤트가 없으면 방문 하나가 끝난 것으로 보고, 그 방문의 마지막 <code>screen_viewed</code>를 이탈 화면으로 센다.</p>
+        <p>모든 이벤트에 공통으로 <code>occurred_at</code> · <code>visit_key</code>(브라우저 무작위 키, 로그인 전후 같음. 가입하거나 로그인하면 계정과 이어진다) · <code>user_id</code>(로그인 뒤) · <code>screen_id</code>(7장 화면 ID, 로그인 전 첫 화면은 <code>entry</code>)를 남긴다. 30분 동안 이벤트가 없으면 방문 하나가 끝난 것으로 보고, 그 방문의 마지막 <code>screen_viewed</code>를 이탈 화면으로 센다.</p>
         <table>
             <thead><tr><th>이벤트</th><th>언제</th><th>추가 값</th></tr></thead>
             <tbody>
-                <tr><td><code>screen_viewed</code></td><td>화면을 열 때</td><td>—</td></tr>
+                <tr><td><code>screen_viewed</code></td><td>화면을 열 때</td><td>아바타 다시 만들기면 <code>mode</code>(edit). 처음 만들기 퍼널과 완성률에서 뺀다</td></tr>
+                <tr><td><code>signup_requested</code> <span class="tag prop">제안</span></td><td>가입 신청이 받아들여져 인증 메일을 보낼 때. <b>서버가 남긴다</b></td><td>없음. 가입을 시작한 브라우저와 계정을 잇는 데 쓴다</td></tr>
                 <tr><td><code>signup_started</code> · <code>signup_completed</code></td><td>회원가입 시작 · 가입 완료. 투표 화면의 [나도 코디 추천받기]를 누를 때도 <code>signup_started</code></td><td><code>from</code>(entry · example · vote) · 투표에서 왔으면 투표 ID · <code>state</code>(result · closed)</td></tr>
                 <tr><td><code>avatar_completed</code></td><td>1-10에서 [아바타 만들기]를 눌러 값이 처음 저장됨(이미지 완성은 <code>person_model_created</code>)</td><td>얼굴 · 전신 사진을 썼는지</td></tr>
                 <tr><td><code>garment_saved</code></td><td>옷장에 옷 저장(빠르게 넣기 · 사진으로 넣기)</td><td>옷 수 · <code>source</code>(quick · photo) · <code>via</code>(list · single) · <code>to</code>(mine · wish)</td></tr>
                 <tr><td><code>garment_deleted</code></td><td>R6 옷 상세에서 [이 옷 빼기]로 옷을 지움(지운 표시만, 저장한 코디 · 투표에는 "지운 옷"으로 남음)</td><td>옷 ID(<code>item_id</code>) · <code>tab</code>(mine · wish)</td></tr>
-                <tr><td><code>color_check_answered</code></td><td>R3 ① 응답</td><td><code>answer</code>(맞아요 · 아니요 · 나머지도 모두 맞아요 <code>all_same</code>)</td></tr>
+                <tr><td><code>color_check_answered</code></td><td>R3 ① 응답</td><td><code>answer</code>(맞아요 <code>ok</code> · 조금 달라요 <code>slight</code> · 완전히 달라요 <code>wrong</code> · 모두 맞아요 <code>all_same</code>)</td></tr>
                 <tr><td><code>recommendation_viewed</code></td><td>C3 결과 표시</td><td>결과 수(0~3) · 상황 칩 · 날씨 출처</td></tr>
                 <tr><td><code>outfit_item_dropped</code></td><td>이번엔 빼기</td><td>뺀 옷 · 자리 · 몇 번째(1~2)</td></tr>
                 <tr><td><code>outfit_saved</code> · <code>outfit_unsaved</code></td><td>이 코디 저장 · 저장 해제</td><td>BEST · 2 · 3 · <code>from</code>(result · closet)</td></tr>
                 <tr><td><code>saved_outfit_opened</code></td><td>저장한 코디 탭에서 코디를 열 때</td><td>코디 ID · <code>from</code>(closet)</td></tr>
-                <tr><td><code>avatar_draft_saved</code> · <code>avatar_draft_resumed</code> · <code>avatar_draft_discarded</code></td><td>1-1 · 1-4 · 1-8 · 1-10 [저장하고 나가기] / 1-1 이어 하기 시트 응답 · 홈 [아바타 이어 만들기]</td><td>멈춘 · 이어 갈 화면(<code>step</code>) · <code>by</code>(later) · <code>from</code>(avatar · home)</td></tr>
+                <tr><td><code>avatar_draft_saved</code> · <code>avatar_draft_resumed</code> · <code>avatar_draft_discarded</code></td><td>1-1 · 1-4 · 1-8 · 1-10 [저장하고 나가기] / 1-1 이어 하기 시트 응답 · 홈 [아바타 이어 만들기]</td><td>멈춘 · 이어 갈 화면(<code>step</code>) · <code>by</code>(later · 만드는 중에 [저장 없이 나가기]면 quit) · <code>from</code>(avatar · home) · 다시 만들기면 <code>mode</code>(edit)</td></tr>
                 <tr><td><code>garment_draft_saved</code> · <code>garment_draft_resumed</code> · <code>garment_draft_discarded</code></td><td>R2~R4 [저장하고 나가기] / R0 이어 하기 시트 응답 · 홈 [넣던 옷 이어서 넣기]</td><td><code>step</code> · 옷 수 · <code>by</code>(later) · <code>from</code>(closet · home)</td></tr>
                 <tr><td><code>poll_opened</code> · <code>vote_cast</code></td><td>투표 열기 · 방문자 투표(선택 바꾸기 포함)</td><td>후보 수 · 마감 방식 · <code>defaults</code>(바로 투표 열기) / 고른 후보(A · B · C · none) · 이유 칩 수 · <code>changed</code></td></tr>
                 <tr><td><code>person_model_created</code> <span class="tag prop">제안</span></td><td>내 모델이 준비됨(만들기)</td><td><code>photo_case</code>(none · body · face · both, 새로고침 뒤에는 unknown) · 걸린 초(<code>seconds</code>) · 쓴 크레딧 예상값(<code>credits</code>, 이슈 #56 A4)</td></tr>
@@ -714,24 +740,49 @@ flowchart LR
             <li>화면을 연 것만이면 <code>screen_viewed</code> 하나로 센다. 결과 값이 있을 때만 따로 둔다(<code>recommendation_viewed</code>: 결과 수 · 날씨 출처)</li>
             <li>분석용 사진은 서버로 보내지 않으므로 <code>upload</code>라는 말을 쓰지 않는다(<code>face_photo_selected</code>). 입혀 보기로 보내는 일은 결과 이벤트(<code>person_model_created</code>)로만 센다</li>
         </ul>
-        <h3>11-3. 퍼널</h3>
-        <p>첫 화면(<code>entry</code>) → 가입 완료 → 1-1 → 1-10 → 옷장 최소 조건 → 2-1 → C3 → 저장 또는 투표 열기. 단계마다 들어온 수 · 다음 단계 비율(다음 단계로 간 비율) · 여기서 끝난 방문(그 단계에서 끝난 방문 수)을 센다. 관리자 화면 퍼널 표의 칸 이름(7-7)과 같다.</p>
-        <h3>11-4. 지표와 목표</h3>
+        <h3 id="s11-3">11-3. 퍼널</h3>
+        <p>첫 화면(<code>entry</code>) → 가입 완료 → 아바타 시작(1-1) → 아바타 만들기 누름(1-10) → 옷장 최소 조건 → 코디 준비(2-1) → 코디 결과(C3) → 저장 또는 투표 열기</p>
         <table>
-            <thead><tr><th>구분</th><th>지표</th><th>정의</th><th>목표 <span class="tag prop">제안</span></th><th>관리자 화면 <span class="tag prop">제안</span></th></tr></thead>
+            <thead><tr><th>숫자</th><th>뜻</th><th>읽을 때 알아둘 점</th></tr></thead>
             <tbody>
-                <tr><td>제품</td><td>첫 화면 이탈률</td><td><code>entry</code>만 보고 끝난 방문 비율</td><td>50% 이하</td><td><b>MVP</b></td></tr>
-                <tr><td>제품</td><td>아바타 완성률</td><td>1-1을 연 사용자 중 1-10에서 [아바타 만들기]를 누른 비율</td><td>70% 이상</td><td><b>MVP</b></td></tr>
-                <tr><td>제품</td><td>옷장 최소 조건 달성률</td><td>R0를 연 사용자 중 상의 + 하의(또는 원피스) + 신발을 채운 비율. MVP는 기간 안 이벤트가 아니라 <b>지금 옷장 상태</b>로 판단한다(옷을 지우면 지난 기간 숫자도 바뀐다)</td><td>70% 이상</td><td><b>MVP</b></td></tr>
-                <tr><td>제품</td><td>첫 주 옷장 수</td><td>가입 7일 안에 넣은 내 옷 수 중앙값</td><td>10벌 이상</td><td>다음 단계</td></tr>
-                <tr><td>제품</td><td>코디 준비 진입률</td><td>1-10 도달 중 C3까지 간 비율</td><td>60% 이상</td><td><b>MVP</b></td></tr>
-                <tr><td>제품</td><td>색 확인 [맞아요] 비율</td><td>R3 ① 응답 중 맞아요</td><td>70% 이상</td><td>다음 단계</td></tr>
-                <tr><td>제품</td><td>추천 3개 충족률</td><td><code>recommendation_viewed</code> 중 결과 3개</td><td>90% 이상</td><td>다음 단계</td></tr>
-                <tr><td>제품</td><td>이번엔 빼기 사용 비율</td><td>C3 중 빼기를 한 번 이상 쓴 비율(낮을수록 추천이 맞음)</td><td>30% 이하</td><td>다음 단계</td></tr>
-                <tr><td>제품</td><td>공유 참여율</td><td>열린 투표 중 방문자 투표가 1건 이상</td><td>50% 이상</td><td>다음 단계</td></tr>
-                <tr><td>제품</td><td>저장한 코디 다시 보기 비율 <span class="tag prop">제안</span></td><td>코디를 저장한 사용자 중 7일 안에 저장한 코디를 연 비율(<code>saved_outfit_opened</code>)</td><td>30% 이상</td><td>다음 단계</td></tr>
-                <tr><td>제품</td><td>아바타 이어 하기 비율 <span class="tag prop">제안</span></td><td>이어 하기에 답한 사용자([이어서 만들기] 또는 [처음부터]를 누름) 중 [이어서 만들기] 뒤 1-10까지 간 비율(시트를 본 것은 기록되지 않아 답한 사람으로 센다. 이슈 #68)</td><td>50% 이상</td><td>다음 단계</td></tr>
-                <tr><td>제품</td><td>7일 재사용률</td><td>C3를 처음 본 사용자 중 첫 C3 뒤 24시간 ~ 7일 사이에 다시 C3를 본 비율(같은 날 다시 보기는 세지 않는다) <span class="tag prop">제안</span> (이슈 #68)</td><td>30% 이상</td><td><b>MVP</b></td></tr>
+                <tr><td style="white-space: nowrap">들어온 수</td><td>그 단계에 온 사람</td><td>로그인하면 홈으로 가고 아바타 없이도 코디를 받을 수 있어, 단계를 건너뛰는 사람이 있다. 그래서 아래 단계가 더 많을 수 있다. 옷장 최소 조건은 기간 안에 옷을 저장한 사람만 세어 낮게 나온다</td></tr>
+                <tr><td>다음 단계 비율</td><td>그 단계에 온 사람 중 다음 단계에도 온 사람</td><td>건너뛰는 사람이 있어도 0~100%다</td></tr>
+                <tr><td>가장 많이 나간 곳</td><td>방문마다 가장 멀리 간 단계를 세어, 가장 많은 단계</td><td>저장 · 투표까지 간 방문은 뺀다. 그래서 모든 방문의 마지막 화면을 세는 <b>"마지막으로 본 화면" 1위와 다를 수 있다</b>. 예: 코디를 저장하고 나간 방문은 "마지막으로 본 화면"에만 센다</td></tr>
+                <tr><td style="white-space: nowrap">처음 한 바퀴 완료율</td><td>첫 화면에 온 사람 중 저장 또는 투표 열기까지 간 사람</td><td>투표 열기도 완료로 볼지는 팀 결정 대기(11-6)</td></tr>
+            </tbody>
+        </table>
+        <p><b>사람을 세는 방법</b> <span class="tag prop">제안</span></p>
+        <ul>
+            <li><b>로그인한 기록</b>은 계정으로 묶는다. 휴대폰과 PC를 함께 써도 한 사람이다</li>
+            <li><b>로그인 전 기록</b>은 그 브라우저에서 다음에 로그인하거나 가입을 신청한 계정의 것으로 본다. 뒤에 그런 계정이 없으면 바로 앞 계정의 것으로 본다</li>
+            <li><b>계정이 없는 브라우저</b>는 브라우저 하나를 한 사람으로 센다</li>
+            <li><b>방문</b>은 사람이 아니라 브라우저마다 센다</li>
+            <li><b>한계</b>: 한 브라우저를 여러 명이 쓰면 로그인 전 기록이 다른 사람 것으로 셀 수 있다. 고른 기간 안의 기록끼리만 잇는다</li>
+        </ul>
+        <p><b>단계가 실제 화면과 맞는지</b>(2026-12-19 코드로 확인): 처음 쓰는 사람의 순서와 같다. 세는 순간은 이렇다.</p>
+        <ul>
+            <li><b>가입 완료</b>: 인증 메일의 링크를 연 순간. 메일을 다른 기기에서 열어도 가입을 시작한 사람과 같은 사람으로 센다</li>
+            <li><b>아바타 시작</b>: 처음 만들기만 센다. 다시 만들기는 뺀다</li>
+            <li><b>아바타 만들기 누름</b>: 마지막 화면의 [아바타 만들기]를 누른 순간. 사진은 외부 서비스가 만들어, 사진이 다 만들어졌는지는 여기서 보지 않는다</li>
+            <li><b>코디 준비</b>: 홈 · 옷장의 버튼이나 코디 탭으로 들어온 사람을 모두 센다. 옷이 모자란 채 들어와 결과를 못 본 사람도 들어가므로, 다음 단계 비율이 낮으면 옷장 안내부터 살펴본다</li>
+            <li><b>코디 결과</b>: 코디가 1개 이상 나온 화면만 센다. "코디를 만들 수 없어요"는 뺀다</li>
+        </ul>
+        <h3 id="s11-4">11-4. 지표와 목표</h3>
+        <table>
+            <thead><tr><th style="white-space: nowrap">구분</th><th>지표</th><th>정의</th><th style="white-space: nowrap">목표 <span class="tag prop">제안</span></th><th style="white-space: nowrap">관리자 화면 <span class="tag prop">제안</span></th></tr></thead>
+            <tbody>
+                <tr><td>제품</td><td>첫 화면 이탈률</td><td>첫 화면만 보고 끝난 방문 비율</td><td>50% 이하</td><td><b>카드</b></td></tr>
+                <tr><td>제품</td><td>아바타 만들기 완료율 <span class="tag prop">제안</span></td><td>아바타 시작(1-1)을 연 사람 중 최종 확인(1-10)에서 [아바타 만들기]를 누른 비율</td><td>70% 이상</td><td><b>카드</b></td></tr>
+                <tr><td>제품</td><td>옷장 최소 조건 달성률</td><td>옷 넣는 방법(R0)을 연 사람 중 상의 + 하의(또는 원피스) + 신발을 채운 비율. 기간 안 이벤트가 아니라 <b>지금 옷장 상태</b>로 판단한다(옷을 지우면 지난 기간 숫자도 바뀐다)</td><td>70% 이상</td><td><b>카드</b></td></tr>
+                <tr><td>제품</td><td>첫 주 옷장 수</td><td>가입 7일 안에 넣은 내 옷 수 중앙값</td><td>10벌 이상</td><td>접음 · 지켜보는 지표</td></tr>
+                <tr><td>제품</td><td>첫 코디 도달률 <span class="tag prop">제안</span></td><td>가입한 사람 중 코디 결과(C3)를 본 비율. 아바타가 없어도 코디를 받을 수 있어 가입한 사람을 모두 센다</td><td>미정</td><td><b>카드</b></td></tr>
+                <tr><td>제품</td><td>색 확인 [맞아요] 비율</td><td>색 확인(R3)에서 [맞아요]를 누른 비율</td><td>70% 이상</td><td>접음 · 기능 품질</td></tr>
+                <tr><td>제품</td><td>추천 3개 충족률</td><td>코디 결과 중 코디가 3개 나온 비율</td><td>90% 이상</td><td>접음 · 기능 품질</td></tr>
+                <tr><td>제품</td><td>이번엔 빼기 사용 비율</td><td>코디 결과를 본 사람 중 빼기를 한 번 이상 쓴 비율</td><td>30% 이하</td><td>접음 · 지켜보는 지표</td></tr>
+                <tr><td>제품</td><td>공유 참여율</td><td>열린 투표 중 방문자 투표가 1건 이상</td><td>50% 이상</td><td>접음 · <b>올릴 후보</b></td></tr>
+                <tr><td>제품</td><td>저장한 코디 다시 보기 비율 <span class="tag prop">제안</span></td><td>코디를 저장한 사용자 중 7일 안에 저장한 코디를 연 비율(<code>saved_outfit_opened</code>)</td><td>30% 이상</td><td>접음 · 지켜보는 지표</td></tr>
+                <tr><td>제품</td><td>아바타 이어 하기 비율 <span class="tag prop">제안</span></td><td>이어 하기에 답한 사용자([이어서 만들기] 또는 [처음부터]를 누름) 중 [이어서 만들기] 뒤 완성까지 간 비율</td><td>50% 이상</td><td>접음 · 지켜보는 지표</td></tr>
+                <tr><td>제품</td><td>7일 재사용률</td><td>코디 결과를 처음 본 사람 중 24시간 ~ 7일 사이에 다시 본 비율(같은 날 다시 보기는 세지 않는다) <span class="tag prop">제안</span></td><td>30% 이상</td><td><b>카드</b></td></tr>
                 <tr><td>품질</td><td>추천 규칙 테스트 통과율</td><td>FIXTURE 통과 수 / 전체</td><td>100%</td><td>— (CI · 측정 도구)</td></tr>
                 <tr><td>품질</td><td>백엔드 테스트 커버리지</td><td>CI 측정</td><td>70% 이상</td><td>— (CI · 측정 도구)</td></tr>
                 <tr><td>품질</td><td>코디 전환 시간</td><td>이미 입혀 본 탭 → 사진이 보일 때까지(N-02)</td><td>0.5초 이내</td><td>— (CI · 측정 도구)</td></tr>
@@ -739,11 +790,53 @@ flowchart LR
                 <tr><td>품질</td><td>동의 없는 사진 요청</td><td>네트워크 기록에서 외부 전송 동의 없이 나간 사진 요청 수(N-01)</td><td>0건</td><td>— (CI · 측정 도구)</td></tr>
             </tbody>
         </table>
-        <p class="note"><b>목표값은 임의의 값이다.</b> 지금 목표값은 실제 사용 데이터 없이 팀이 임의로 정한 값이다. 파일럿 테스트 · 베타 운영으로 실제 사용 데이터를 모은 뒤 지표와 목표값을 다시 정한다.</p>
-        <p class="note"><span class="tag prop">제안</span> <b>관리자 화면 MVP는 제품 KPI 5개</b>만 숫자 카드로 보이고, 나머지 "다음 단계" 지표는 자리만 두고 접어 둔다. 정의는 바꾸지 않는다. MVP 계산은 단순 규칙(이벤트 발생 시각 기준 · 운영자 계정만 제외 · 분모 0이면 "–")으로 하고(운영자 제외: 운영자 계정이 한 번이라도 쓴 브라우저 키의 이벤트는 로그인 전 것까지, 운영자의 옷장 · 투표도 뺀다), 성숙 조건 · 코호트 · 표본 부족 표시는 고도화 때 같은 이벤트 로그로 다시 센다. 처음 한 바퀴 완료율은 11-3 퍼널 표의 첫 단계 → 마지막 단계 비율로 본다. 근거: <code>docs/design/kpi-benchmark.md</code> 1장 · 2장.</p>
+        <p><b>세는 규칙</b> <span class="tag prop">제안</span>. 파일럿 규모에 맞춘 단순한 규칙이다. 정밀한 규칙은 <a href="design/kpi-benchmark.md">kpi-benchmark.md</a> 2-2에 있다.</p>
+        <ul>
+            <li>기간 안에 일어난 이벤트만 센다. 기간 끝 7일에 들어온 사람은 아직 7일이 안 돼 7일 지표가 조금 낮게 나온다</li>
+            <li>사람은 브라우저로 구분한다. 같은 사람이 기기를 바꾸면 두 명이다</li>
+            <li>운영자는 뺀다: 운영자 계정이 한 번이라도 쓴 브라우저의 이벤트(로그인 전 포함), 운영자의 옷장 · 투표</li>
+            <li>분모가 0이면 "–"로 보인다</li>
+            <li><b>분모가 30 미만이면 참고만 한다.</b> 흐리게 보이고 목표 달성을 "판단 보류"로 둔다. 미국 보건통계센터(NCHS)도 분모가 30보다 작은 비율은 발표하지 않는다. 30은 최소선이라 오차가 아직 최대 ±18%p다</li>
+            <li>"목표 달성 · 미달"은 숫자만 견준 표시다. 목표와 차이가 작으면 우연일 수 있다</li>
+        </ul>
+        <p><b>카드로 올리는 기준</b> <span class="tag prop">제안</span>. 네 가지를 모두 채운 지표만 팀 회의에서 카드로 올린다. 화면이 저절로 바꾸지 않는다. 공개 자료를 조사해 정했다(출처: <a href="design/kpi-benchmark.md">kpi-benchmark.md</a> 1-2).</p>
+        <table>
+            <thead><tr><th>기준</th><th>확인하는 질문</th></tr></thead>
+            <tbody>
+                <tr><td style="white-space: nowrap">① 서비스 전체</td><td>한 기능을 쓴 사람만이 아니라, 코디를 받고 고르고 다시 오는 큰 흐름을 보여 주나?</td></tr>
+                <tr><td>② 방향</td><td>숫자가 오르면 좋은지 나쁜지 분명한가?</td></tr>
+                <tr><td>③ 행동</td><td>숫자가 나쁘면 다음 판에서 무엇을 고칠지 미리 말할 수 있나?</td></tr>
+                <tr><td>④ 표본</td><td>30일 보기에서 분모가 30 이상인가?</td></tr>
+            </tbody>
+        </table>
+        <ul>
+            <li>카드는 3~5개로 둔다. 지금 5개이므로 하나를 올리면 하나를 내린다</li>
+            <li><b>올릴 후보</b>: 공유 참여율. 친구 투표는 한 바퀴의 끝이고, 낮으면 투표 화면과 공유 문구를 고친다. ④만 남았다</li>
+            <li><b>지켜보는 지표</b>: 이번엔 빼기는 ②가 분명하지 않다(추천이 틀려서일 수도, 여러 코디를 즐겨 봐서일 수도 있다). 첫 주 옷장 수는 옷장 최소 조건, 저장한 코디 다시 보기는 7일 재사용률과 보는 것이 겹친다. 아바타 이어 하기는 한 기능만 본다</li>
+            <li><b>기능 품질</b>: 기능이 잘 도는지 보는 숫자라 카드로 올리지 않는다. 품질 지표를 따로 묶지 않기로 한 예전 팀 결정을 바꾸는 <span class="tag prop">제안</span>이다</li>
+        </ul>
+        <p><b>목표를 정하는 순서</b> <span class="tag prop">제안</span>. 자세한 계획은 <a href="design/kpi-benchmark.md">kpi-benchmark.md</a> 6장에 있다.</p>
+        <ol>
+            <li>파일럿: 링크만 주고 평소처럼 쓰게 한다. 가입 50명 이상, 모집 7일 + 관찰 7일. 사용성 테스트 5~8명의 결과는 KPI 값으로 쓰지 않는다</li>
+            <li>파일럿 값을 기준선으로 적는다. 기준선은 목표가 아니다</li>
+            <li>분모가 30 이상인 지표만 "기준선 + 고칠 화면에서 기대하는 개선 폭"으로 목표를 정하고, 나머지는 미정으로 둔다</li>
+            <li>위 지표 표에 기준선 · 목표 · 정한 날을 적는다</li>
+        </ol>
         <h3>11-5. 관리자 화면 범위</h3>
-        <p>MVP는 A-1 한 화면(제품 KPI 숫자 · 퍼널 표 · 마지막으로 본 화면 Top 5)만 만든다. 서버가 이벤트 로그를 집계해 돌려준다 <span class="tag prop">제안</span>(파일럿 규모에서는 기간 안 이벤트를 불러와 서버에서 세고, 사용자가 늘면 SQL 집계로 바꾼다. 집계 API 계약은 <code>docs/design/kpi-benchmark.md</code> 1-3). 품질 KPI는 CI · 측정 도구에서 보고 관리자 화면에 넣지 않는다. 운영자는 <code>app_user</code>의 역할 값으로 구분한다. 기간 비교 · 사용자 그룹별 보기 · 실시간 · 차트 꾸미기는 Post-MVP(<a href="#s13">부록 B</a>).</p>
-
+        <p>MVP는 A-1 한 화면(<a href="#s07-7">7-7</a>)만 만든다. 서버가 이벤트 로그를 집계해 돌려준다 <span class="tag prop">제안</span>. 품질 KPI는 CI · 측정 도구에서 본다. 기간 비교 · 사용자 그룹별 보기 · 실시간 · 차트 꾸미기는 Post-MVP(<a href="#s13">부록 B</a>).</p>
+        <h3>11-6. 아직 정하지 않은 것</h3>
+        <table>
+            <thead><tr><th>정할 것</th><th>왜</th></tr></thead>
+            <tbody>
+                <tr><td>팀원 · 시연 계정을 빼는 방법 (<b>파일럿 전</b>)</td><td>지금은 운영자 계정만 빠져 팀원이 시험한 기록도 섞인다</td></tr>
+                <tr><td>파일럿 시작일 · 담당 · 모집 방법 (<b>파일럿 전</b>)</td><td>없으면 목표를 정할 수 없다</td></tr>
+                <tr><td>90일 뒤 집계를 남기는 방법</td><td>지금은 원본을 지우기만 한다(N-14와 다름). 기준선을 따로 적어 두지 않으면 사라진다</td></tr>
+                <tr><td>입혀 보기 지표를 넣을지</td><td>핵심 기능인데 사용률 · 실패율을 보지 않는다. 이벤트는 쌓이고 있다. 아바타 사진이 실제로 만들어진 비율도 함께 정한다</td></tr>
+                <tr><td>탈퇴한 사람의 이용 기록</td><td>처리방침은 탈퇴하면 지체 없이 삭제한다고 하지만, 이용 기록은 계정 번호가 붙은 채 최대 90일 남는다. 탈퇴할 때 계정 번호를 지울지 정한다</td></tr>
+                <tr><td>첫 코디 도달률의 목표</td><td>분모를 아바타 완성에서 가입 완료로 바꿔 예전 목표 60%를 쓸 수 없다. 파일럿 값을 본 뒤 정한다</td></tr>
+                <tr><td>투표 열기도 "처음 한 바퀴 완료"로 볼지</td><td>친구에게 결정을 넘긴 것이라 완료가 아닐 수 있다</td></tr>
+            </tbody>
+        </table>
         <!-- ============================== 12 ============================== -->
         <h2 id="s12">12. 역할 분담 <span class="tag prop">임시</span></h2>
         <p>팀원은 3명이다. 영역마다 <b>주 담당 한 명</b>이 결과물을 책임지고, 결과물은 작은 PR로 계속 올린다. 모든 PR은 <b>역할과 관계없이 작성자를 뺀 팀원 모두</b>가 리뷰하고, 최소 1명의 승인을 받고 병합한다(<code>docs/conventions/team-conventions.md</code>).</p>
@@ -759,7 +852,7 @@ flowchart LR
             <li>모든 PR에 작성자를 뺀 두 명을 모두 리뷰어로 지정한다. 문서 · 화면 · 서버 결정이 서로 맞는지 세 관점에서 한 번에 확인된다</li>
             <li>추천 엔진은 A가 규칙 표(<code>docs/design/recommendation.md</code>)를, C가 코드와 FIXTURE 파일을 맡는다. 규칙 표가 바뀌면 C의 FIXTURE PR이 뒤따른다</li>
         </ul>
-        <div class="todo"><b>확인 필요</b> 지금까지의 Git 기록(PR #15 · #16 문서, #17 옷장 요구사항, #23 프론트 초안, ERD · Plan 문서)을 보고 임시로 나눴다. 팀 회의에서 이름과 함께 확정한다.</div>
+        <div class="todo"><b>확인 필요</b> 임시로 나눈 역할이다. 팀 회의에서 이름과 함께 확정한다.</div>
 
         <!-- ============================== 13 ============================== -->
         <h2 id="s13">부록. 피드백 반영 현황 · MVP 범위 밖</h2>

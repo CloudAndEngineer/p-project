@@ -11,6 +11,7 @@ export function screenIdOfPath(pathname) {
   if (pathname.startsWith('/signup') || pathname === '/verify') return 'signup'
   if (pathname.startsWith('/password')) return 'password'
   if (pathname === '/home') return 'H1'
+  if (pathname === '/polls') return 'poll-list'
   if (pathname === '/avatar') return 'H2'
   if (pathname === '/closet') return 'R6'
   if (pathname === '/admin') return 'A-1'
@@ -30,8 +31,9 @@ export function useRouteScreenTracking() {
 }
 
 // 단계 화면: 단계가 바뀔 때마다 그 단계의 화면 ID로 screen_viewed를 남긴다. 예) useScreenView(`1-${n}`)
-export function useScreenView(id) {
+// mode: 같은 화면을 다른 목적으로 열 때 남기는 값. 아바타 다시 만들기는 'edit'(처음 만들기 퍼널에서 뺀다)
+export function useScreenView(id, mode) {
   useEffect(() => {
-    trackScreen(id)
-  }, [id])
+    trackScreen(id, mode ? { mode } : undefined)
+  }, [id, mode])
 }
