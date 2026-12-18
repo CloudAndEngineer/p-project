@@ -47,7 +47,7 @@ PRD 표기를 그대로 쓴다.
 | **WHO** | 20대 초중반 대학생(취업준비생 포함). 소유자(로그인, 아바타 · 옷장 · 코디), 방문자(공유 링크, 로그인 없이 투표 · 한마디), 운영자(관리자 화면 A-1) |
 | **RISK** | 휴대폰 MediaPipe 속도(M0), 옷장 최소 조건을 못 채워 코디 3개를 못 만듦, FASHN 비용 · 대기(15~45초) · Preview 모델 변경, 사진 해외 전송 동의와 개인정보 처리방침, KPI 목표값이 근거 없는 임의값 |
 | **SUCCESS** | 같은 입력에 같은 코디 3개와 BEST(F-07), 규칙 FIXTURE 100% 통과, 코디 탭 전환 0.5초 이내(N-02), 동의 없는 참조 사진 요청 0건(N-01), 방문자 권한 위반 0건(N-03), 관리자 화면 숫자 = 이벤트 로그 집계(F-14) |
-| **SCOPE** | M0 기술 검증 → M1 계정 · 아바타 · 이벤트 로그 → M2 옷장(빠르게 넣기 · 사진) → M3 코디 준비 · 추천 · 결과 · 저장 → M4 공유 · 투표 → M4-b 실사 내 모델 · 입혀 보기 → M5 구매 고민 · 관리자 · 마무리 |
+| **SCOPE** | M0 기술 검증 → M1 계정 · 아바타 · 이벤트 로그 → M2 옷장(빠르게 넣기 · 사진) → M3 코디 준비 · 추천 · 결과 · 저장 → M4 공유 · 투표 → M4-b 실사 내 모델 · 입혀 보기 → M5 관리자 · 마무리 |
 
 ---
 
@@ -244,10 +244,10 @@ flowchart TB
 | `auth` | 가입 · 메일 인증 · 로그인 · 로그아웃 · 비밀번호 재설정, 로그인 잠금 | F-01 |
 | `account` | 현재 사용자, 사진 이용 · 외부 전송 동의(시각 · 문구 판), 계정 삭제(이미지 포함) | F-01, F-12, F-20, N-01 |
 | `avatar` | 아바타 선택값 저장 · 조회, 값 범위 검증 | F-02, F-03 |
-| `wardrobe` | 내 옷 · 갖고 싶은 옷 등록(빠르게 · 사진), 수정, 구매 판단, 이미지 저장(`ImageStore`), 태깅 작업 | F-04, F-05, F-11, N-04, N-07 |
+| `wardrobe` | 내 옷 · 갖고 싶은 옷 등록(빠르게 · 사진), 수정, 구매 판단, 이미지 저장(`ImageStore`), 태깅 작업 | F-04, F-05, N-04, N-07 |
 | `weather` | 예보 · 평년값 · 계절 기준, 지역 좌표 | F-06, F-08, N-06 |
 | `session` | 코디 세션, 입력값, 추천 실행 · 이번엔 빼기, 저장한 코디 | F-06, F-07, F-09, F-15 |
-| `recommend` | 조합 → 빼기 → 87점 점수 → 서로 다른 3개 → 근거 · 챙기세요. 순수 계산(`Engine`) | F-07, F-08, F-11 |
+| `recommend` | 조합 → 빼기 → 87점 점수 → 서로 다른 3개 → 근거 · 챙기세요. 순수 계산(`Engine`) | F-07, F-08 |
 | `share` | 투표 열기 · 마감, 공유 토큰, 방문자 투표 · 한마디, 권한 | F-10, N-03, N-07 |
 | `event` | 이벤트 로그 받기 · 90일 삭제, 관리자 집계(`/api/admin/summary`) | F-13, F-14, N-14 |
 | `fitting` | 설명문·동의 참조 기반 내 모델 생성 · 지우기, 입혀 보기, 작업 조회, 하루 횟수, `FittingProvider` 포트(가짜 · FASHN) | F-18, F-19, N-13 |
@@ -422,7 +422,7 @@ sequenceDiagram
     end
     API->>DB: garment (owner MINE · WISH), 같은 clientRef면 다시 만들지 않음
     API-->>FE: 201 items
-    opt 갖고 싶은 옷 상품 사진 (구매 고민)
+    opt 갖고 싶은 옷 상품 사진
         FE->>API: POST /api/me/garments {kind: CANDIDATE, image}
         API->>DB: garment(WISH, tag_status=PENDING) + ai_job(TAGGING)
         API-->>FE: 202 {garmentId, jobId}
@@ -872,7 +872,7 @@ erDiagram
 | `avatar` | 계정당 하나. **이미지가 아니라 선택값**이다. 실사 내 모델 설명문(PRD 5-1)과 추천 계산에 쓴다. 모델 이미지는 `person_model`에 따로 둔다 | PK = `user_id`(1:1). 묻지 않은 값은 NULL. `height_cm` CHECK 140~200(묻지 않음, 예전 값만 남는다). 몸무게는 받지 않는다. 얼굴형 · 눈 · 쌍꺼풀 · 눈썹 · 입 · 테 색 · 컷 · 펌 · 묶음 · 부위 보정 칸은 2D 부품 그림에만 쓰여 V5에서 지웠다 | F-02, F-03, avatar.md 1-3~1-8 |
 | `garment` | **내 옷과 갖고 싶은 옷을 한 표에** 둔다. 기본 제공 의상은 없다(추천은 내 옷만) | `owner_user_id` NOT NULL. `formality` CHECK 1~5, `warmth` CHECK 0~3, `color_step` CHECK −2~+2. `source = 'QUICK'`이면 `image_key` NULL. `slot = 'SHOES'`일 때만 `shoe_type`. 삭제는 `deleted_at` 표시 | F-04, F-05, wardrobe.md 1-5 · 1-9 · 1-16 |
 | `garment_template` | 의상 템플릿 정의. 몸판 에셋 · 메시 정의 위치, 고를 수 있는 핏 · 기장 · 부품 | 시드. 에셋 파일과 같은 판(`version`)으로 관리 | asset-spec.md |
-| `purchase_candidate` | 구매 후보만의 값 | 구매 후보로 넣은 `garment`에만(앱 검증). 구매 후보의 `owner` 값은 확인 필요(result-sharing.md 4-4). "샀어요"면 `decision = BOUGHT`이고 `owner`를 `MINE`으로 바꾼다 | F-11 |
+| `purchase_candidate` | 구매 후보만의 값 | 구매 후보로 넣은 `garment`에만(앱 검증). "샀어요"면 `decision = BOUGHT`이고 `owner`를 `MINE`으로 바꾼다 | F-05 |
 | `style_session` | 코디 추천 · 구매 고민 한 번 | `situation_code` · `target_date` · `region_code` 모두 NULL 허용(상황을 안 고르면 일상). `share_token` UNIQUE, 투표를 열 때 발급. `purpose = 'PURCHASE'`이면 `candidate_garment_id` 필수. `advice`는 결과를 다시 열 때 다시 계산하지 않으려고 저장한다 | F-06, F-07 |
 | `weather_result` | 추천에 쓴 날씨와 출처 | 세션당 0..1. 출처 값은 구현 초안(`FORECAST` · `NORMAL` · `SEASON`)을 따랐다(weather.md "맞추기 확인 필요"). `precip_applied`는 예보이고 강수 확률 60% **그리고** 1mm 이상일 때만 true | F-06, F-08, weather.md |
 | `excluded_garment` | 이번엔 빼기. 이번 추천에만 적용 | PK(`session_id`, `garment_id`). 세션당 최대 2행(앱 검증). 빼고 나서 코디 3개를 못 만들면 넣지 않는다 | F-09, result-sharing.md 3장 |
@@ -967,13 +967,13 @@ erDiagram
 | PUT | `/api/me/avatar` | 아바타 선택값 저장(만들기 · 고치기 같은 요청) | 구현 | F-02, F-03 |
 | GET | `/api/me/garments?kind=` | 옷장 목록. `kind=CANDIDATE`면 갖고 싶은 옷, 없으면 전부 | 구현 | F-04, F-05 |
 | GET | `/api/me/garments/{id}` | 옷 하나(속성 · 템플릿 값 · 이미지 주소) | 구현 | F-04 |
-| POST | `/api/me/garments` | `kind=REGISTER`: 빠르게 넣기 · 사진으로 넣기(최대 30벌, 201). `kind=CANDIDATE`: 갖고 싶은 옷 상품 사진(202 + 태깅 작업) | 구현 | F-04, F-05, F-11 |
+| POST | `/api/me/garments` | `kind=REGISTER`: 빠르게 넣기 · 사진으로 넣기(최대 30벌, 201). `kind=CANDIDATE`: 갖고 싶은 옷 상품 사진(202 + 태깅 작업) | 구현 | F-04, F-05 |
 | PATCH | `/api/me/garments/{id}` | 속성 · 색 · 사진 고치기 | 구현 | F-04 |
 | DELETE | `/api/me/garments/{id}` | 옷 지우기(`deleted_at` 표시, `204`). 옷장 · 코디 추천에서 빠지고 저장한 코디 · 투표에는 "지운 옷"으로 남는다 | 구현 | R6, F-15 |
-| PATCH | `/api/me/garments/{id}/purchase` | 구매 판단 `BUY` · `HOLD` · `SKIP` · `BOUGHT`. `BOUGHT`면 내 옷으로 옮김 | 구현 | F-05, F-11 |
+| PATCH | `/api/me/garments/{id}/purchase` | 구매 판단 `BUY` · `HOLD` · `SKIP` · `BOUGHT`. `BOUGHT`면 내 옷으로 옮김 | 구현 | F-05 |
 | GET | `/api/images/{owner}/{file}` | 내 이미지(옷 · 내 모델 · 입혀 본 사진). 소유자만 | 구현 | N-04 |
-| GET | `/api/jobs/{id}` | 태깅 작업 상태 | 구현 | F-11 |
-| POST | `/api/jobs/{id}/retry` | 실패한 태깅 다시 시도 | 구현 | F-11 |
+| GET | `/api/jobs/{id}` | 태깅 작업 상태 | 구현 | F-05 |
+| POST | `/api/jobs/{id}/retry` | 실패한 태깅 다시 시도 | 구현 | F-05 |
 | POST | `/api/sessions` | 세션 만들기 `{purpose: RECOMMEND}`. [제안] `PURCHASE`는 받지 않는다(구매 고민 없앰, 400) | 구현 | F-06 |
 | GET | `/api/sessions` | 추천을 받은 세션 최신순(코디 탭 · 홈 마감 투표 카드) | 구현 | 7-0 |
 | GET | `/api/sessions/{id}` | 세션 하나 | 구현 | F-06 |
@@ -1176,20 +1176,19 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 |---|---|---|---|---|
 | entry | 첫 화면 · 코디 결과 예시 | `/`, `/example` | `POST /api/events` | F-13 |
 | — | 가입 · 메일 인증 · 로그인 · 비밀번호 재설정 | `/signup`, `/signup/verify`, `/verify`, `/login`, `/password/*` | `/api/auth/*` | F-01, F-21 |
-| H1 | 홈. [제안] 맨 아래 [옷장] · [저장한 코디] 두 칸(저장한 코디 → `/closet?tab=saved`). 저장한 코디 최근 목록은 홈에 두지 않는다 | `/home` | `GET /api/me`, `GET /api/sessions`, `GET /api/me/garments` | 7-0 |
+| H1 | 홈. [제안] 큰 버튼 · 아바타 사진 카드 · [옷장] · [저장한 코디](→ `/closet?tab=saved`). 상황별 문구는 PRD 7-0 "홈 큰 버튼" | `/home` | `GET /api/me`, `GET /api/me/avatar`, `GET /api/me/garments`, `GET /api/me/saved-outfits`, `GET`·`POST /api/sessions` | 7-0 |
 | H2 | 내 아바타(동의 철회 · 로그아웃 · 계정 삭제 · 처리방침 링크 · 내 모델) | `/avatar` | `GET /api/me/avatar`, `PUT /api/me/photo-consent`, `DELETE /api/me`, `/api/fitting/*`(제안) | F-12, F-18 |
 | 1-1 · 1-4 · 1-8 · 1-10 | 아바타 만들기(시작: 성별 · 얼굴 사진 / 얼굴 값: 얼굴 사진이 없을 때만 / 몸 정보 / 최종 확인) | `/avatar/new`, `/avatar/edit`(1-1부터) | `PUT /api/me/photo-consent`, `PUT /api/me/avatar`. 사진 확인은 브라우저 | F-02, F-03, F-16 |
 | 1-10 · H2 내 모델 | 동의한 사진 보내기 안내 · [아바타 만들기] · 만드는 중(나가도 계속) · 완성 · 실패. 앱 전체에 완성 알림 하나 | 1-10 · H2 안. 예전 `/avatar/model`은 `/avatar/edit`로 보냄 | `POST /api/fitting/person-models`, `GET /api/fitting/status`, `GET /api/fitting/jobs/{id}` | F-18 |
 | R0 · Q1 · Q2 | 넣는 방법 · 빠르게 넣기(목록 체크 · 한 벌씩) | `/closet/new` | `POST /api/me/garments`(REGISTER, QUICK) | F-04 |
 | R1 ~ R5 | 사진으로 넣기(등록 방법 · 옷 찾기 · 색 확인 · 요약 · 겹치는 옷) | `/closet/new` | `POST /api/me/garments`(REGISTER, PHOTO / CANDIDATE), `GET /api/jobs/{id}` | F-04, F-05, F-17 |
 | R6 | 옷장(내 옷 · 갖고 싶은 옷 · 저장한 코디) | `/closet` | `GET /api/me/garments`, `PATCH /api/me/garments/{id}`(옷 수정), `DELETE /api/me/garments/{id}`(옷 빼기), `GET /api/me/saved-outfits`, `PATCH …/purchase`, 저장 해제 | F-05, F-15 |
-| 2-1 · ② | 코디 준비(상황 · 날짜 · 지역 / 어떻게 보이고 싶나요) | `/sessions/new`, `/sessions/:id/input` | `POST`/`PATCH /api/sessions`, `GET /api/weather` | F-06 |
+| 2-1 · ② | 코디 준비(상황 · 날짜 · 지역 / 어떻게 보이고 싶나요) | `/sessions/:id/input` | `POST`/`PATCH /api/sessions`, `GET /api/weather` | F-06 |
 | C3 | 코디 결과(BEST · 다른 코디 1 · 2, 날씨 줄, 챙기세요 · 피하는 게 좋아요, 사진 카드, 빼기, 저장, 투표 입구) | `/sessions/:id/result`, `/coordi` | `POST …/recommendations`, `PUT`/`DELETE …/fits/{rank}/save` | F-07~F-09, F-15 |
 | 코디 입혀 본 사진 | 코디를 내 모델에 한 번에 입힌 사진, 없으면 [입혀 보기], 실패하면 견본 옷 사진 + [다시 입혀 보기] | C3 · 투표 결과 · 저장한 코디 | `GET` · `POST /api/fitting/outfit-try-ons`, `GET /api/fitting/jobs/{id}` | F-19 |
 | 투표 만들기 · 진행 중 | 후보 2~3개 · 질문 · 마감 / 링크 복사 · 참여 수 · [지금 마감] · 마감 결과 | `/sessions/:id/poll/new`, `/sessions/:id/poll` | `POST …/polls`, `GET …/poll`, `PATCH …/polls/{pollId}` | F-10 |
 | 투표 목록 | 내가 연 투표 전체(홈 [투표 더 보기]) | `/polls` | `GET /api/sessions` | F-10 |
 | 투표(방문자) | 로그인 없이 투표 · 한마디 · [나도 코디 추천받기] | `/s/:shareToken` | `/api/share/*` | F-10, N-03 |
-| 구매 고민 | [제안] 없앴다(2026-12-19 팀 의견): 홈 입구 · 화면 · 구매 고민 세션 · 후보 고정 비교를 지웠다. 갖고 싶은 옷 탭 · [샀어요]는 R6에 남는다 | `/sessions/:id/purchase` | `POST /api/sessions`(PURCHASE), `POST …/recommendations`, `PATCH …/purchase` | F-11 |
 | A-1 | 관리자(운영자만). [제안] 운영자 계정으로 로그인했을 때만 하단 탭에 [관리자 기능]이 보이고, 누르면 관리자 로그인 없이 바로 집계가 열린다(`useMe().role === 'ADMIN'`). 로그인하지 않았거나 일반 계정이면 관리자 로그인(`AdminLogin`)을 보이고, 운영자로 로그인해야 집계가 열린다. 일반 계정은 "운영자 계정이 아니에요". 첫 화면(entry)의 [관리자 기능] 버튼은 두지 않는다. | `/admin` | `POST /api/auth/login` → `GET /api/me`(역할 확인) → `GET /api/admin/summary` | F-14 |
 
 F2 친구 꾸미기는 미정이라 화면 · API를 두지 않는다(PRD 7-5).
@@ -1204,7 +1203,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 첫 사용: 첫 화면 → 가입 · 로그인 → 아바타 1-1~1-10(사진은 선택) → 옷장 최소 조건(상의 + 하의·원피스 + 신발)?
          ├ 미충족 → R0 빠르게 넣기 또는 사진으로 넣기 → 다시 확인
          └ 충족 → 2-1 → ② → C3 코디 3개 + BEST → 저장 또는 친구 투표 열기 → (방문자) 투표 · 한마디
-로그인: 아바타가 없어도 누구나 홈(아바타는 홈의 [아바타 만들기] 카드에서) → 코디 추천 · 옷장 · [제안] 저장한 코디(홈 아래 [옷장] 옆 입구 → `/closet?tab=saved`) · 아바타 수정
+로그인: 아바타가 없어도 누구나 홈 → 코디 추천 · 아바타 사진 카드 · 옷장 · 저장한 코디(PRD 7-0)
 실사 보기(제안): 1-10 · H2 → 내 모델 → C3에서 고른 코디 입혀 보기
 운영자: 이벤트 로그 → A-1 → 이탈이 큰 화면을 다음 판에서 고침
 ```
@@ -1355,7 +1354,6 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | F-08 | 비 60% · 1mm → 흰 신발 빠짐 + 우산. 60% · 0.5mm → 옷 그대로, 우산만(FIXTURE 경계값) | 단위 |
 | F-09 | 1벌 빼기 → 그 옷 없는 새 3개. 3벌째는 400. 빼면 3개가 안 되면 409 `DROP_TOO_FEW` | 통합 |
 | F-10 | 방문자 한 표(브라우저당 1표, 선택 바꾸기는 같은 행). 진행 중 득표는 자기 투표 뒤에만, 마감 뒤 누구나. 한마디는 소유자만 읽음. 마감 뒤 투표는 409 | 통합 |
-| F-11 | 구매 후보 `BOUGHT` → 내 옷으로 옮겨짐 | 통합 |
 | F-12 | 옷 · 세션 · 내 모델 · 입혀 본 사진이 있는 계정 삭제 → 연결 행 0, 옷 · 내 모델 · 입혀 본 사진 주소가 404 | 통합 |
 | F-13 | 로그인 전 첫 화면 → `event_log` 1행(방문 키 · 화면 ID · 이름), 사진 · 한마디 · 위치 없음 | 통합 · E2E |
 | F-14 | 운영자가 기간을 고르면 KPI · 퍼널 수가 이벤트 로그 집계와 같다. 일반 사용자는 403 | 통합 |
@@ -1564,7 +1562,7 @@ p-project/
 | 인증 · 배포 | 8-1 제안 · 배포 구현 | 2.2-3 | 세션 쿠키 + CSRF. 배포는 Vercel + EC2(Nginx · jar) + RDS |
 | 추천 가중치 | 5장 제안 | `recommend` | 날씨 25 · 상황 25 · 색 17 · 몸 보완 20 (87점) |
 | 옷 속성 분류 모델 | 5장 확인 필요 | 태깅 작업 | 지금은 픽셀 규칙 + "확인 필요" |
-| 구매 고민 | 7-6 [제안] 없앰(2026-12-19) | — | 화면 · 세션 · 비교를 지웠다. DB 칸(`purpose`, `candidate_garment_id`)은 예전 기록 때문에 남긴다 |
+| 구매 고민 | 부록 B [제안] 없앰(2026-12-19) | — | 화면 · 세션 · 비교를 지웠다. DB 칸(`purpose`, `candidate_garment_id`)은 예전 기록 때문에 남긴다 |
 | 관리자 화면 집계 | 11-5 제안 | `event` | 기간 안 이벤트를 서버에서 셈 → 사용자가 늘면 SQL 집계 |
 | 비기능 목표값 | N-08~N-12 제안 | 테스트 · 배포 | PRD 값 그대로 |
 | 빠르게 넣은 옷 입혀 보기 | F-19 | `sampleImages` | 견본 옷 사진으로 입힌다 |
