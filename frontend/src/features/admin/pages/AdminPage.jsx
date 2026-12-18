@@ -118,6 +118,7 @@ function KpiNotes({ rows }) {
           return (
             <li key={k.key}>
               <b>{k.label}</b>: {k.define}
+              {k.key === 'entry_bounce' && '. 30분 동안 움직임이 없으면 방문 하나가 끝난 것으로 봐요'}
               {SEVEN_DAY_KPIS.has(k.key) && '. 최근 7일에 온 사람은 덜 세어져요'}
               {range && `. 우연을 감안하면 ${pct(range.low)}~${pct(range.high)}`}
               {goalStatus(k) === EARLY && '. 아직 판단하기 일러요'}
@@ -171,7 +172,7 @@ function AdminDashboard() {
   const lastScreens = data?.lastScreens ?? []
   // 가입 뒤 가장 많이 빠지는 단계: 표의 "다음 단계로 간 비율"이 가장 낮은 단계(같으면 사람이 많은 쪽).
   // 첫 화면은 뺀다. 구경만 하는 사람이 많아 자주 뽑히고, "첫 화면 이탈률" 카드가 같은 내용을 보인다.
-  // 표본이 적어도 고르고 "참고만"을 붙인다. 파일럿에서는 뒤쪽 단계가 30명을 넘기 어렵다 [제안]
+  // 표본이 적어도 고른다. 파일럿에서는 뒤쪽 단계가 30명을 넘기 어렵다. 적다는 표시는 비율 숫자의 흐린 색과 위쪽 안내로 하고, 단계 이름과 태그에는 되풀이하지 않는다 [제안]
   const lowest = funnelRows.filter((s) => s.key !== 'entry' && s.nextRate != null).sort((a, b) => a.nextRate - b.nextRate || b.entered - a.entered)[0]
   const worst = lowest?.nextRate < 1 ? lowest : null
   const hasSmall = [loop?.den, ...mvpKpis.map((k) => k.den), ...funnelRows.map((s) => s.entered), lastScreens[0]?.total].some(isSmall)
@@ -250,9 +251,9 @@ function AdminDashboard() {
                 <dd>
                   {worst ? (
                     <>
-                      <b className={isSmall(worst.entered) ? styles.faint : undefined}>{worst.label}</b>
+                      <b>{worst.label}</b>
                       <span>
-                        다음 단계로 간 비율이 {pct(worst.nextRate)}로 가장 낮음{isSmall(worst.entered) && ' · 참고만'}
+                        {worst.entered}명 중 {worst.nextCount}명({pct(worst.nextRate)})만 다음 단계로 감
                       </span>
                     </>
                   ) : (
@@ -326,7 +327,7 @@ function AdminDashboard() {
                       <tr key={s.key}>
                         <th scope="row">
                           {s.label}
-                          {s === worst && <span className={`${styles.mostEnded} ${isSmall(s.entered) ? styles.mostEndedSmall : ''}`}>가입 뒤 가장 많이 빠짐{isSmall(s.entered) && ' · 참고만'}</span>}
+                          {s === worst && <span className={styles.mostEnded}>가입 뒤 가장 많이 빠짐</span>}
                         </th>
                         <td>{s.entered}</td>
                         <td className={styles.rateCell}>
@@ -343,14 +344,12 @@ function AdminDashboard() {
             <details className={styles.more}>
               <summary>어떻게 세나요?</summary>
               <ul>
-                <li>로그인한 사람은 계정 하나를 한 명으로 세요. 휴대폰과 PC를 함께 써도 한 명이에요.</li>
-                <li>로그인하지 않은 사람은 브라우저 하나를 한 명으로 세요. 나중에 가입하거나 로그인하면 그 계정과 이어요.</li>
-                <li>방문은 브라우저마다 세요. 30분 동안 아무 동작이 없으면 방문 하나가 끝난 것으로 봐요.</li>
-                <li>처음 한 바퀴 완료율은 첫 화면에 온 사람 중 코디를 저장하거나 투표를 연 사람의 비율이에요.</li>
-                <li>단계를 건너뛰는 사람이 있어 아래 단계의 사람이 더 많을 수 있어요. 다음 단계로 간 비율은 이 단계에 온 사람 중 그 뒤 단계에 한 번이라도 온 사람의 비율이에요.</li>
+                <li>로그인한 사람은 계정 하나를, 로그인하지 않은 사람은 브라우저 하나를 한 명으로 세요. 로그인하기 전 기록은 그 브라우저에서 로그인한 계정과 이어요.</li>
+                <li>다음 단계로 간 비율은 이 단계에 온 사람 중 그 뒤 단계에 한 번이라도 온 사람의 비율이에요.</li>
+                <li>전에 가입한 사람은 이 기간에 가입 완료가 없고, 로그인한 채 오면 첫 화면도 보지 않아요. 아바타 없이 코디로 가는 등 단계를 건너뛰기도 해요. 그래서 아래 단계의 사람이 더 많을 수 있어요.</li>
                 <li>아바타 입력 완료는 [아바타 만들기]를 누른 사람이에요. 사진이 잘 만들어졌는지는 세지 않아요.</li>
-                <li>상의 · 하의 · 신발 등록은 코디 추천에 필요한 옷을 모두 갖춘 사람이에요. 원피스는 상의와 하의를 대신해요. 이 기간에 옷을 넣은 사람만 세요.</li>
-                <li>가입 뒤 가장 많이 빠지는 단계는 첫 화면을 빼고, 다음 단계로 간 비율이 가장 낮은 단계예요. 첫 화면에서 나간 사람은 "첫 화면 이탈률"에서 봐요. 그 단계에 온 사람이 {SMALL_SAMPLE}명보다 적으면 우연일 수 있어 "참고만"을 붙여요.</li>
+                <li>상의 · 하의 · 신발 등록은 이 기간에 옷을 넣었고, 지금 옷장에 상의 · 하의(또는 원피스) · 신발이 모두 있는 사람이에요.</li>
+                <li>"가입 뒤 가장 많이 빠짐"은 첫 화면을 뺀 단계 중 다음 단계로 간 비율이 가장 낮은 단계예요. 첫 화면에서 나간 사람은 "첫 화면 이탈률"에서 봐요.</li>
               </ul>
             </details>
           </section>
