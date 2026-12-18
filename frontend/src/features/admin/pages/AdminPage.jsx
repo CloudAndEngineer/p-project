@@ -8,7 +8,7 @@ import { Screen } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
 import { adminApi } from '../api/adminApi.js'
 import { AdminLogin } from '../components/AdminLogin.jsx'
-import { goalStatus, isSmall, rateRange, SEVEN_DAY_KPIS, SMALL_SAMPLE } from '../model/goal.js'
+import { EARLY, goalStatus, isSmall, rateRange, SEVEN_DAY_KPIS, SMALL_SAMPLE } from '../model/goal.js'
 import styles from './AdminPage.module.css'
 
 const PERIODS = [
@@ -75,37 +75,57 @@ function Rate({ value, small = false, children }) {
 // [제안] 접어 둔 지표를 올리는 기준으로 나눈다(PRD v5 11-4). 나누는 값(group)은 서버가 준다.
 // 올리고 내리는 것은 팀 회의에서 정하고 서버의 MVP_KPIS를 바꾼다. 화면이 저절로 바꾸지 않는다(기간을 바꿀 때마다 카드가 달라지면 비교할 수 없다)
 const NEXT_GROUPS = [
-  ['candidate', '카드로 올릴 후보', `30일 보기에서 기록이 ${SMALL_SAMPLE}개 모이면 팀 회의에서 정해요. 하나를 올리면 하나를 내려요.`],
-  ['watch', '지켜보는 지표', '다른 지표와 겹치거나, 한 기능만 보거나, 높고 낮음의 뜻이 분명하지 않아요.'],
-  ['quality', '기능 품질', '기능이 잘 도는지 보는 숫자라 카드로 올리지 않아요.'],
+  ['candidate', '카드로 올릴 후보', `30일 기록이 ${SMALL_SAMPLE}개 모이면 회의에서 정해요`],
+  ['watch', '지켜보는 지표', '참고로만 봐요'],
+  ['quality', '기능 품질', '기능이 잘 도는지 봐요'],
 ]
 // 후보의 기록이 기준을 채웠는지. 30일 보기로 정한 기준이라 30일 보기에서만 보인다(다른 기간의 기록 수와 섞이지 않게)
-const candidateStatus = (k) => (k.den >= SMALL_SAMPLE ? '회의에서 볼 수 있음' : `기록 ${k.den ?? 0}/${SMALL_SAMPLE}`)
+const candidateStatus = (k) => (k.den >= SMALL_SAMPLE ? '회의에서 정할 수 있음' : `기록 ${k.den ?? 0}/${SMALL_SAMPLE}`)
 
 function SmallNotice() {
   return <p className={styles.notice}>흐린 숫자는 {SMALL_SAMPLE}명(번)보다 적은 기록으로 계산했어요. 참고만 해 주세요.</p>
 }
 
-// 카드에는 숫자 · 분수 · 목표만 두고, 정의는 [설명]을 누르면 펼친다(휴대폰에서도 볼 수 있게 hover가 아니라 펼치기) [제안]
-function KpiCard({ k, period }) {
-  const range = k.unit === 'count' ? null : rateRange(k.num, k.den)
+// 지표 하나: 이름 · 숫자(분수) · 목표. 달성 · 미달은 판단할 수 있을 때만 적는다. 정의와 범위는 묶음마다 하나 있는 "지표 설명"에 모은다 [제안]
+// row: 접어 둔 지표는 카드 대신 한 줄로 보여 카드 5개보다 덜 눈에 띄게 한다
+function Kpi({ k, period, row = false }) {
+  const status = goalStatus(k)
+  const verdict = status === '목표 달성' ? '달성' : status === '목표 미달' ? '미달' : null
   return (
-    <li className={styles.kpi}>
+    <li className={row ? styles.kpiRow : styles.kpi}>
       <span className={styles.kpiLabel}>{k.label}</span>
-      <b className={`${styles.kpiValue} ${isSmall(k.den) ? styles.kpiValueSmall : ''}`}>{kpiValue(k)}</b>
-      <span className={styles.kpiMeta}>{!k.den ? DASH : k.num != null ? `${k.num}/${k.den}` : `${k.den}명`}</span>
-      <span className={styles.status}>{goalStatus(k)}</span>
-      <span className={styles.kpiMeta}>{k.target ? `임시 목표 ${k.target}` : '파일럿 뒤에 정해요'}</span>
-      {k.group === 'candidate' && period === '30d' && <span className={styles.candidate}>{candidateStatus(k)}</span>}
-      <details className={styles.more}>
-        <summary aria-label={`${k.label} 설명`}>설명</summary>
-        <p>
-          {k.define}
-          {SEVEN_DAY_KPIS.has(k.key) && '. 기간 끝 7일은 덜 셈'}
-          {range && `. 우연을 감안하면 ${pct(range.low)}~${pct(range.high)}`}
-        </p>
-      </details>
+      <span className={styles.kpiNumber}>
+        <b className={`${styles.kpiValue} ${isSmall(k.den) ? styles.kpiValueSmall : ''}`}>{kpiValue(k)}</b>
+        <span className={styles.kpiMeta}>{!k.den ? '기록 없음' : k.num != null ? `${k.num}/${k.den}` : `${k.den}명`}</span>
+      </span>
+      <span className={styles.kpiMeta}>
+        목표 {k.target ?? '미정'}
+        {verdict && <b className={styles.verdict}> · {verdict}</b>}
+        {k.group === 'candidate' && period === '30d' && ` · ${candidateStatus(k)}`}
+      </span>
     </li>
+  )
+}
+
+// 지표 설명: 정의, 우연을 감안한 범위, 판단하지 않은 이유
+function KpiNotes({ rows }) {
+  return (
+    <details className={styles.more}>
+      <summary>지표 설명</summary>
+      <ul>
+        {rows.map((k) => {
+          const range = k.unit === 'count' ? null : rateRange(k.num, k.den)
+          return (
+            <li key={k.key}>
+              <b>{k.label}</b>: {k.define}
+              {SEVEN_DAY_KPIS.has(k.key) && '. 최근 7일에 온 사람은 덜 세어져요'}
+              {range && `. 우연을 감안하면 ${pct(range.low)}~${pct(range.high)}`}
+              {goalStatus(k) === EARLY && '. 아직 판단하기 일러요'}
+            </li>
+          )
+        })}
+      </ul>
+    </details>
   )
 }
 
@@ -231,7 +251,7 @@ function AdminDashboard() {
                     <>
                       <b className={isSmall(worst.entered) ? styles.faint : undefined}>{worst.label}</b>
                       <span>
-                        {worst.entered}명 중 {worst.entered - worst.nextCount}명이 더 나아가지 않음{isSmall(worst.entered) && ' · 참고만'}
+                        다음 단계로 간 비율이 {pct(worst.nextRate)}로 가장 낮음{isSmall(worst.entered) && ' · 참고만'}
                       </span>
                     </>
                   ) : (
@@ -248,12 +268,14 @@ function AdminDashboard() {
           <section className={styles.section} aria-labelledby="admin-kpi">
             <h2 id="admin-kpi" className={styles.h2}>
               제품 KPI
+              <span className={styles.titleMeta}>목표는 임시 값</span>
             </h2>
             <ul className={styles.kpis}>
               {mvpKpis.map((k) => (
-                <KpiCard key={k.key} k={k} period={shownPeriod} />
+                <Kpi key={k.key} k={k} />
               ))}
             </ul>
+            <KpiNotes rows={mvpKpis} />
             {nextKpis.length > 0 && (
               <details className={styles.next}>
                 <summary className={styles.nextSummary}>지표 더 보기 {nextKpis.length}개</summary>
@@ -264,17 +286,20 @@ function AdminDashboard() {
                   return (
                     rows.length > 0 && (
                       <section key={group} className={styles.group} aria-labelledby={`admin-${group}`}>
-                        <h3 id={`admin-${group}`}>{title}</h3>
-                        <p>{help}</p>
-                        <ul className={styles.kpis}>
+                        <h3 id={`admin-${group}`}>
+                          {title}
+                          <span className={styles.titleMeta}>{help}</span>
+                        </h3>
+                        <ul className={styles.kpiRows}>
                           {rows.map((k) => (
-                            <KpiCard key={k.key} k={k} period={shownPeriod} />
+                            <Kpi key={k.key} k={k} period={shownPeriod} row />
                           ))}
                         </ul>
                       </section>
                     )
                   )
                 })}
+                <KpiNotes rows={nextKpis} />
               </details>
             )}
           </section>

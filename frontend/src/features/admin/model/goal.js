@@ -18,7 +18,7 @@ export function rateRange(num, den) {
   return { low: Math.max(0, (mid - half) / div), high: Math.min(1, (mid + half) / div) }
 }
 
-const EARLY = '아직 판단하기 일러요'
+export const EARLY = '아직 판단하기 일러요'
 
 // 비율은 95% 범위 전체가 목표를 채우면 달성, 전체가 못 미치면 미달, 걸쳐 있으면 판단하지 않는다.
 // 비율이 아닌 값(옷 수)은 범위를 구할 수 없어 표본 기준으로만 거른다.
