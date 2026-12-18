@@ -6,6 +6,7 @@ import java.util.Map;
 import org.fitme.backend.common.ApiExceptionHandler;
 import org.fitme.backend.common.Json;
 import org.springframework.context.annotation.Bean;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
@@ -37,9 +38,14 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contextRepository) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contextRepository,
+                            @Value("${server.servlet.session.cookie.secure:false}") boolean secureCookie) throws Exception {
         CookieCsrfTokenRepository csrfRepo = CookieCsrfTokenRepository.withHttpOnlyFalse();
-        csrfRepo.setCookieCustomizer(c -> c.path("/").sameSite("Lax"));
+        // 세션 쿠키와 같이 FITME_COOKIE_SECURE=true면 Secure를 붙인다. false면 요청이 HTTPS인지에 따라 정해진다(기본 동작)
+        csrfRepo.setCookieCustomizer(c -> {
+            c.path("/").sameSite("Lax");
+            if (secureCookie) c.secure(true);
+        });
         CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
         csrfHandler.setCsrfRequestAttributeName(null); // 매 응답에 쿠키를 심어 첫 POST 전에 토큰이 있게 한다
 
