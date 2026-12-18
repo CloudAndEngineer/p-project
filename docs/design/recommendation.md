@@ -302,7 +302,7 @@
 
 | 로그 | 값 |
 |---|---|
-| `recommendation_viewed` | count(결과 수 0~3, PRD 11-2), closet_count, combos, weather_source, situation, chips, best_score |
+| `recommendation_viewed` | session_id, count(결과 수 0~3, PRD 11-2), closet_count, combos, weather_source, situation, chips, best_score |
 | `outfit_item_dropped` · `outfit_item_drop_blocked` · `outfit_item_drop_undone` | item, slot, n(1~2) / reason = max · few / item · all |
 | `outfit_saved` · `wish_bought` | idx(BEST · 2 · 3), from = result · closet(PRD 11-2), score, dropped / item_id, via = button · photo |
 | `outfit_unsaved` · `saved_outfit_opened` | idx 또는 outfit_id, from = result · closet / outfit_id |

@@ -47,7 +47,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
-      {/* 결과 예시(PRD v5 7-0 빠른 한 바퀴 01): 가입 전에 읽기 전용 C3 예시 */}
+      {/* 결과 예시(PRD v5 7-0 처음 한 바퀴를 줄이는 장치 01): 가입 전에 읽기 전용 C3 예시 */}
       <Route path="/example" element={<ExamplePage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />

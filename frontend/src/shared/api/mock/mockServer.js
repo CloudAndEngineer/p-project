@@ -118,7 +118,8 @@ const routes = [
   // 이벤트 로그(F-13 · 11-2). 로그인 전에도 받는다. 최근 5000개만 둔다. 개인 정보는 받지 않는다(화면이 넣지 않음).
   ['POST', /^\/events$/, (db, body) => {
     if (typeof body?.name !== 'string' || !/^[a-z]+(_[a-z]+)+$/.test(body.name)) return fail(400, 'VALIDATION_ERROR', '이벤트 이름은 대상_동작 snake_case예요')
-    db.events = [...(db.events ?? []), { name: body.name, occurred_at: body.occurred_at, visit_key: body.visit_key, user_id: body.user_id ?? null, screen_id: body.screen_id ?? null, props: body.props ?? {} }].slice(-5000)
+    // user_id는 화면이 보낸 값이 아니라 로그인한 계정으로 남긴다(백엔드 EventController와 같다)
+    db.events = [...(db.events ?? []), { name: body.name, occurred_at: body.occurred_at, visit_key: body.visit_key, user_id: db.accounts[db.sessionEmail]?.userId ?? null, screen_id: body.screen_id ?? null, props: body.props ?? {} }].slice(-5000)
     save(db)
     return ok({ ok: true }, 201)
   }],
@@ -157,6 +158,9 @@ const routes = [
     db.mails = db.mails.filter((m) => m.to !== email)
     delete db.fails[email]
     delete db.locks[email]
+    // 이용 기록은 계정 번호만 지운다(백엔드 EventStore.forgetUser와 같다)
+    const goneId = db.accounts[email].userId
+    db.events = (db.events ?? []).map((e) => (e.user_id === goneId ? { ...e, user_id: null } : e))
     delete db.accounts[email]
     db.sessionEmail = null
     save(db)
@@ -219,6 +223,8 @@ const routes = [
     if (db.accounts[email]?.verified) return fail(409, 'EMAIL_TAKEN', '이미 가입된 이메일이에요')
     db.accounts[email] = { userId: db.accounts[email]?.userId ?? nextUserId(db), password: body.password, nickname: String(body.nickname ?? '').trim(), verified: false, hasAvatar: false, garmentCount: 0, photoConsent: false }
     sendMail(db, 'verify', email)
+    // 가입 신청: 가입을 시작한 브라우저와 계정을 잇는다(백엔드 EventStore.signupRequested와 같다)
+    if (body.visitKey) db.events = [...(db.events ?? []), { name: 'signup_requested', occurred_at: new Date().toISOString(), visit_key: body.visitKey, user_id: db.accounts[email].userId, screen_id: 'signup', props: {} }]
     save(db)
     return ok({ email }, 201)
   }],
@@ -669,12 +675,16 @@ const routes = [
     const poll = pollOfShare(db, token)
     if (!poll) return fail(404, 'NOT_FOUND', '공유가 끝났거나 없는 링크예요')
     if (refreshPoll(poll)) save(db)
-    return ok(visitorPollView(poll, headers['X-Voter-Token']))
+    // 주인이 자기 링크를 열면 투표 대신 내 투표 화면으로 안내한다(로그아웃한 채 열면 알 수 없어 방문자로 본다)
+    const mine = db.sessionEmail != null && poll.owner === db.sessionEmail
+    return ok({ ...visitorPollView(poll, headers['X-Voter-Token']), ...(mine && { mine: true, sessionId: poll.sessionId }) })
   }],
 
   ['PUT', /^\/share\/([^/]+)\/polls\/([^/]+)\/vote$/, (db, body, [token, pollId], headers) => {
     const poll = pollOfShare(db, token)
     if (!poll || poll.pollId !== pollId) return fail(404, 'NOT_FOUND', '투표를 찾을 수 없어요')
+    // 주인의 표는 방문자 의견이 아니라 공유 참여율(관리자 KPI)도 부풀린다
+    if (db.sessionEmail != null && poll.owner === db.sessionEmail) return fail(403, 'OWN_POLL', '내가 연 투표에는 표를 낼 수 없어요')
     const voter = headers['X-Voter-Token']
     if (!voter) return fail(400, 'VALIDATION_ERROR', '투표자 토큰이 없어요')
     if (refreshPoll(poll) || poll.status !== 'OPEN') {

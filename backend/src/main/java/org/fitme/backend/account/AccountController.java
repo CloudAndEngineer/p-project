@@ -7,6 +7,7 @@ import org.fitme.backend.auth.SessionLogin;
 import org.fitme.backend.auth.UserStore;
 import org.fitme.backend.common.ApiException;
 import org.fitme.backend.common.Body;
+import org.fitme.backend.event.EventStore;
 import org.fitme.backend.wardrobe.ImageStore;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -28,12 +29,14 @@ public class AccountController {
     private final SessionLogin session;
     private final JdbcClient jdbc;
     private final ImageStore images;
+    private final EventStore events;
 
-    public AccountController(UserStore users, SessionLogin session, JdbcClient jdbc, ImageStore images) {
+    public AccountController(UserStore users, SessionLogin session, JdbcClient jdbc, ImageStore images, EventStore events) {
         this.users = users;
         this.session = session;
         this.jdbc = jdbc;
         this.images = images;
+        this.events = events;
     }
 
     @GetMapping
@@ -57,7 +60,7 @@ public class AccountController {
 
     /**
      * 계정 · 아바타 · 옷장(잘라 낸 사진 포함) · 가상 피팅(내 모델 · 입혀 본 사진) · 세션 · 투표 · 저장한 코디를 모두 지운다(외래 키 CASCADE).
-     * 이벤트 로그는 user_id만 남는다(개인 정보 없음, 90일 뒤 삭제).
+     * 이벤트 로그는 user_id를 지우고 남긴다(90일 뒤 삭제).
      */
     @DeleteMapping
     @Transactional
@@ -67,6 +70,7 @@ public class AccountController {
                 UNION ALL SELECT result_key FROM ai_job WHERE user_id = :id AND result_key IS NOT NULL
                 UNION ALL SELECT image_key FROM person_model WHERE user_id = :id
                 """).param("id", me.userId()).query(String.class).list();
+        events.forgetUser(me.userId());
         users.delete(me.userId());
         keys.forEach(images::deleteQuietly);
         session.logout(req);

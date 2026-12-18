@@ -10,7 +10,7 @@ import { useOutfitTryOn } from './useOutfitTryOn.js'
 // - 사람: 실사 내 모델이 있으면 그 사진, 없으면 예시 모델 사진(usePersonImage, 여성 · 남성 중 고른 것).
 //   내 모델 사진을 불러오지 못하면 예시 모델로 바꾸고 [다시 불러오기]를 둔다. 예시 모델이 보일 때는 안내 줄에 [여성 · 남성]을 둔다.
 // - 코디(garments = 내 옷 목록): 이 코디를 내 모델에 입힌 사진(FASHN)이 있으면 그 사진(useOutfitTryOn, 서버가 조합마다 기억).
-//   아직 없으면 입히지 않은 내 모델 옆에 입을 옷을 견본 옷 사진으로 세로로 보이고, tryOn이면 [입혀 보기] 버튼을 둔다.
+//   아직 없으면 입히지 않은 내 모델 옆에 입을 옷을 견본 옷 사진으로 세로로 보이고(사람 사진과 겹치지 않게 나란히), tryOn이면 [입혀 보기] 버튼을 둔다.
 //   버튼을 누를 때만 크레딧을 쓴다. 판 전체가 버튼인 작은 칸(홈 · 옷장 목록 · 투표 후보 고르기)은 tryOn을 주지 않는다.
 // - 예시 모델에는 입히지 않는다. 남의 몸에 입힌 사진으로 코디를 판단하지 않게, 견본 옷 사진만 옆에 둔다.
 // - look이 없으면(친구 투표 방문자) 사람 없이 옷만 보인다. 방문자에게는 실사 이미지를 보이지 않는다(result-sharing.md).
@@ -79,13 +79,21 @@ export function FitAvatar({ outfit, garments, look, personUrl = null, width = 12
   }
   const pieces = dressed || isBase(outfit) ? [] : outfitPieces(outfit)
 
-  // 방문자: 주인의 내 모델 사진(personUrl)이 있으면 그 사진 옆에 옷 사진을 따로 보인다(2026-12-17). 없으면 옷 사진만
+  // 방문자: 주인의 내 모델 사진(personUrl)이 있으면 그 사진 옆에 옷 사진을 따로 보인다(2026-12-17). 없으면 옷 사진만.
+  // 사진 칸(photoArea)에 함께 넣어 옷 사진이 사람 사진을 가리지 않고 옆에 선다
   if (!showPerson && personUrl) {
+    const photo = (
+      <img className={frame ? styles.studioPhoto : undefined} src={personUrl} alt={alt} draggable="false"
+        style={frame ? undefined : { display: 'block', width, height: 'auto', maxWidth: 'none', userSelect: 'none' }} />
+    )
     return (
       <div className={frame ? styles.photoFrame : undefined} role="img" aria-label={alt} style={frame ? undefined : { width }}>
-        <img className={frame ? styles.studioPhoto : undefined} src={personUrl} alt={alt} draggable="false"
-          style={frame ? undefined : { display: 'block', width, height: 'auto', maxWidth: 'none', userSelect: 'none' }} />
-        <Pieces pieces={outfitPieces(outfit)} />
+        {frame ? (
+          <div className={styles.photoArea}>
+            {photo}
+            <Pieces pieces={outfitPieces(outfit)} />
+          </div>
+        ) : photo}
       </div>
     )
   }

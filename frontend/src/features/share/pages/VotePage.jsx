@@ -120,6 +120,23 @@ export default function VotePage() {
 
   if (!open) return <ClosedView d={d} header={header} shareToken={shareToken} />
 
+  // ── 내가 연 투표: 주인은 자기 투표에 표를 낼 수 없다(서버도 막는다). 득표는 내 투표 화면에서 본다(세션이 없는 예시 투표는 투표 목록) ──
+  if (d.mine) {
+    return (
+      <Screen width="wide" gap={14}>
+        {header}
+        <div role="status" className={styles.titleBlock}>
+          <span className={styles.owner}>내가 연 투표</span>
+          <h1 className={styles.title}>{d.question}</h1>
+          <span className={styles.sub}>내 투표에는 표를 낼 수 없어요. 친구에게 이 링크를 보내 주세요.</span>
+        </div>
+        <Button size="medium" onClick={() => navigate(d.sessionId ? `/sessions/${d.sessionId}/poll` : '/polls')}>
+          내 투표 결과 보기
+        </Button>
+      </Screen>
+    )
+  }
+
   // ── 투표 결과 · 한마디 ──
   if (d.myVote && !changing) {
     return (

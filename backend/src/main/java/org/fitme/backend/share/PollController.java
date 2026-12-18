@@ -153,16 +153,34 @@ public class PollController {
         return ResponseEntity.ok().contentType(type).cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePrivate()).body(bytes);
     }
 
+    /** 투표를 연 사람(이 브라우저에 로그인한 주인)인지. 로그아웃한 채 열면 알 수 없어 방문자로 본다 */
+    private static boolean isOwner(AuthUser me, PollStore.Poll p) {
+        return me != null && me.userId().equals(p.owner());
+    }
+
+    /** 주인이 자기 공유 링크를 열면 투표 대신 내 투표 화면으로 안내한다(mine · sessionId) */
+    private static Map<String, Object> withOwner(Map<String, Object> view, AuthUser me, PollStore.Poll p) {
+        if (isOwner(me, p)) {
+            view.put("mine", true);
+            view.put("sessionId", p.sessionId().toString());
+        }
+        return view;
+    }
+
     @GetMapping("/api/share/{token}")
-    Map<String, Object> visit(@PathVariable String token, @RequestHeader(value = "X-Voter-Token", required = false) String voter) {
-        return polls.visitorView(shared(token, null), hash(voter));
+    Map<String, Object> visit(@AuthenticationPrincipal AuthUser me, @PathVariable String token,
+            @RequestHeader(value = "X-Voter-Token", required = false) String voter) {
+        PollStore.Poll p = shared(token, null);
+        return withOwner(polls.visitorView(p, hash(voter)), me, p);
     }
 
     @PutMapping("/api/share/{token}/polls/{pollId}/vote")
     @Transactional
-    Map<String, Object> vote(@PathVariable String token, @PathVariable String pollId,
+    Map<String, Object> vote(@AuthenticationPrincipal AuthUser me, @PathVariable String token, @PathVariable String pollId,
             @RequestHeader(value = "X-Voter-Token", required = false) String voter, @RequestBody Map<String, Object> body) {
         PollStore.Poll p = shared(token, pollId);
+        // 주인의 표는 방문자 의견이 아니라 공유 참여율(관리자 KPI)도 부풀린다
+        if (isOwner(me, p)) throw new ApiException(HttpStatus.FORBIDDEN, "OWN_POLL", "내가 연 투표에는 표를 낼 수 없어요");
         String h = hash(voter);
         if (h == null) throw ApiException.badRequest("투표자 토큰이 없어요");
         if (!"OPEN".equals(p.status())) throw ApiException.conflict("POLL_CLOSED", "투표가 마감됐어요");

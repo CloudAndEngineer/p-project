@@ -41,10 +41,10 @@ export function logEvent(name, props = {}) {
 
 // 화면을 열 때. 같은 화면 ID를 연달아 남기지 않는다(다시 그려질 때 중복 방지).
 let lastViewed = null
-export function trackScreen(id) {
+export function trackScreen(id, props) {
   if (!id) return
   screenId = id
   if (lastViewed === id) return
   lastViewed = id
-  logEvent('screen_viewed')
+  logEvent('screen_viewed', props)
 }

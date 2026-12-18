@@ -20,25 +20,31 @@
   background: linear-gradient(180deg, var(--color-card) 0%, var(--color-line-soft) 100%);
 }
 
-/* 사진 칸: 안내 카드를 뺀 높이를 사진이 채운다. 견본 옷 사진(.pieces)의 기준 칸 */
+/* 사진 칸: 안내 카드를 뺀 높이를 사진이 채운다. 견본 옷 사진(.pieces)의 기준 칸.
+   사람 사진과 옷 사진은 겹치지 않게 나란히 둔다. 칸이 좁으면 사람 사진이 줄어든다(object-fit: contain) */
 .photoArea {
   position: relative;
   container-type: size;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   min-height: 0;
 }
 
 .studioPhoto {
   position: relative;
+  flex: 0 1 auto;
   width: auto;
   height: 100%;
   max-width: 100%;
+  min-width: 0;
   min-height: 0;
   object-fit: contain;
 }
 
 .studioPlaceholder {
+  flex: 1 1 auto;
   width: 100%;
   height: 100%;
 }
@@ -151,11 +157,9 @@
   filter: brightness(1.12) saturate(0.92);
 }
 
-/* 코디: 입히지 않은 사람 사진 옆에 입을 옷을 견본 옷 사진으로 세로로 보인다(FitAvatar) */
+/* 코디: 입히지 않은 사람 사진 옆에 입을 옷을 견본 옷 사진으로 세로로 보인다(FitAvatar). 사람 사진 위에 겹치지 않는다 */
 .pieces {
-  position: absolute;
-  inset-block-start: 6%;
-  inset-inline-end: 4%;
+  flex: none;
   display: flex;
   flex-direction: column;
   /* 옷 4벌(아우터 · 상의 · 하의 · 신발)이 판 높이 안에 들어가게 높이 기준으로도 줄인다 */

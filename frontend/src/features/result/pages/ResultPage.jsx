@@ -116,12 +116,13 @@ export default function ResultPage() {
   const s = session.data
   const r = rec.data
 
-  // recommendation_viewed: 결과를 처음 보여 줄 때 한 번(PRD 11-2)
+  // recommendation_viewed: 결과를 보여 줄 때(PRD 11-2). 입어 보기에서 돌아오거나 예전 결과를 다시 열면 또 남는다.
+  // 그래서 session_id를 함께 남기고, 관리자 집계가 같은 세션은 처음 한 번만 센다
   const viewed = useRef(null)
   useEffect(() => {
     if (!r || !s || viewed.current === sessionId) return
     viewed.current = sessionId
-    logEvent('recommendation_viewed', { count: r.fits.length, situation: s.situationCode ?? 'DAILY', weather_source: sourceValue(r.weather) })
+    logEvent('recommendation_viewed', { session_id: sessionId, count: r.fits.length, situation: s.situationCode ?? 'DAILY', weather_source: sourceValue(r.weather) })
   }, [r, s, sessionId])
 
   const redo = useMutation({
