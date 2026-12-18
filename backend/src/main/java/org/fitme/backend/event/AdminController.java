@@ -252,7 +252,7 @@ public class AdminController {
         List<Ev> answers = events.stream().filter(named("color_check_answered")).toList();
         long yes = answers.stream().filter(COLOR_YES).count();
 
-        List<Ev> recos = events.stream().filter(named("recommendation_viewed")).toList();
+        List<Ev> recos = firstViewPerSession(events);
         long three = recos.stream().filter(e -> {
             String c = e.prop("count") != null ? e.prop("count") : e.prop("result_count") != null ? e.prop("result_count") : e.prop("results");
             try {
@@ -289,7 +289,7 @@ public class AdminController {
         rows.add(personRow("first_coordi", "첫 코디 도달률", "가입한 사람 중 코디 결과를 본 비율", null, people, has(named("signup_completed")),
                 has(COORDI_SHOWN)));
         rows.add(row("color_yes", "색 확인 [맞아요] 비율", "색 확인에서 [맞아요]를 누른 비율", "70% 이상", ratio(yes, answers.size()), (int) yes, answers.size()));
-        rows.add(row("three_results", "추천 3개 충족률", "코디 결과 중 코디가 3개 나온 비율", "90% 이상", ratio(three, recos.size()), (int) three, recos.size()));
+        rows.add(row("three_results", "추천 3개 충족률", "코디 세션 중 코디가 3개 나온 비율", "90% 이상", ratio(three, recos.size()), (int) three, recos.size()));
         rows.add(personRow("drop_used", "이번엔 빼기 사용 비율", "코디 결과를 본 사람 중 이번엔 빼기를 한 번 이상 쓴 비율", "30% 이하", people,
                 has(COORDI_SHOWN), has(named("outfit_item_dropped"))));
         rows.add(row("poll_joined", "공유 참여율", "열린 투표 중 방문자 투표가 1건 이상인 비율", "50% 이상", ratio(pc.voted(), pc.total()), (int) pc.voted(), (int) pc.total()));
@@ -297,7 +297,7 @@ public class AdminController {
                 has(named("outfit_saved")), savedReopened));
         rows.add(personRow("avatar_resume", "아바타 이어 하기 비율", "이어 하기 시트에 답한 사람 중 [이어서 만들기] 뒤 입력을 마친 비율", "50% 이상", people,
                 has(AVATAR_RESUME_ANSWERED), resumedThenDone));
-        rows.add(personRow("reuse_7d", "7일 재사용률", "코디 결과를 처음 본 뒤 24시간 ~ 7일 사이에 다시 본 비율", "30% 이상", people,
+        rows.add(personRow("reuse_7d", "7일 재사용률", "코디 결과를 처음 본 뒤 24시간 ~ 7일 사이에 새 코디를 받은 비율", "30% 이상", people,
                 has(COORDI_SHOWN), reused));
         rows.forEach(r -> {
             String key = (String) r.get("key");
@@ -308,11 +308,25 @@ public class AdminController {
         return rows;
     }
 
-    /** 7일 재사용: 첫 C3 뒤 24시간 ~ 7일 사이에 C3를 다시 봄(docs/design/kpi-benchmark 3장, 같은 날 다시 보기는 재사용으로 세지 않는다) */
+    /**
+     * 코디 결과 기록(recommendation_viewed)을 세션마다 처음 한 번만 남긴다. 화면은 입어 보기에서 돌아오거나 예전 결과를 다시 열 때도 남긴다.
+     * session_id가 없는 예전 기록은 기록 하나를 세션 하나로 본다.
+     */
+    static List<Ev> firstViewPerSession(List<Ev> list) {
+        Set<String> seen = new HashSet<>();
+        return list.stream().filter(named("recommendation_viewed"))
+                .filter(e -> e.prop("session_id") == null || seen.add(e.prop("session_id"))).toList();
+    }
+
+    /**
+     * 7일 재사용: 첫 C3 뒤 24시간 ~ 7일 사이에 다른 코디 세션의 결과를 처음 봄(docs/design/kpi-benchmark 3장).
+     * 같은 날 다시 보기와 예전 결과를 다시 연 것은 재사용으로 세지 않는다.
+     */
     static boolean reusedWithin7Days(List<Ev> list) {
-        Long first = firstTime(list, COORDI_SHOWN);
-        if (first == null) return false;
-        return list.stream().anyMatch(e -> COORDI_SHOWN.test(e) && e.t() >= first + DAY && e.t() <= first + 7 * DAY);
+        List<Ev> shown = firstViewPerSession(list).stream().filter(COORDI_SHOWN).toList();
+        if (shown.isEmpty()) return false;
+        long first = shown.get(0).t();
+        return shown.stream().anyMatch(e -> e.t() >= first + DAY && e.t() <= first + 7 * DAY);
     }
 
     record Step(String key, String label, Predicate<Ev> test) {}

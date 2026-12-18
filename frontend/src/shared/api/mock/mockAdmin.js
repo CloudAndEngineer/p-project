@@ -1,5 +1,5 @@
 // 관리자 A-1 집계(PRD v5 7-7 · F-14 · 11-3 퍼널 · 11-4 제품 KPI · 11-5). 가짜 API의 GET /admin/summary가 쓴다.
-// 실제 서버는 event_log를 SQL로 집계한다. 여기서는 가짜 DB의 events(POST /events로 쌓인 것)를 브라우저에서 센다.
+// 실제 서버는 event_log를 SQL로 읽고 Java에서 센다. 여기서는 가짜 DB의 events(POST /events로 쌓인 것)를 브라우저에서 센다.
 // 사람 단위는 계정(로그인 전은 visit_key, peopleOf)으로 센다. 방문 = 같은 visit_key에서 30분 넘게 이벤트가 없으면 끝(11-2).
 // 운영자 계정은 숫자에서 뺀다(11-4 · docs/design/kpi-benchmark 2-1): 운영자 user_id가 찍힌 visit_key의 이벤트(로그인 전 포함) · 운영자의 옷장 · 투표.
 // KPI는 12개를 모두 세고 stage(mvp 5개 · next 7개)로 나눈다. 화면은 next를 접어 둔다. 백엔드 AdminController와 같은 규칙.
@@ -99,6 +99,19 @@ const entrySeen = (e) => isScreen(e, 'entry') && e.user_id == null
 const avatarStarted = (e) => isScreen(e, '1-1') && e.props?.mode !== 'edit'
 // 코디를 1개 이상 봄: 옷이 모자라 0개가 나온 화면은 코디 결과로 세지 않는다
 const coordiShown = (e) => e.name === 'recommendation_viewed' && e.props?.count !== 0
+// 코디 결과 기록을 세션마다 처음 한 번만 남긴다. 화면은 입어 보기에서 돌아오거나 예전 결과를 다시 열 때도 남긴다.
+// session_id가 없는 예전 기록은 기록 하나를 세션 하나로 본다
+function firstViewPerSession(list) {
+  const seen = new Set()
+  return list.filter((e) => {
+    if (e.name !== 'recommendation_viewed') return false
+    const id = e.props?.session_id
+    if (id == null) return true
+    if (seen.has(String(id))) return false
+    seen.add(String(id))
+    return true
+  })
+}
 // 이어 하기 시트에 답함: 만드는 중의 [저장 없이 나가기](by = quit)와 다시 만들기는 뺀다
 const avatarResumeAnswered = (e) => (e.name === 'avatar_draft_resumed' || (e.name === 'avatar_draft_discarded' && e.props?.by !== 'quit')) && e.props?.mode !== 'edit'
 
@@ -167,7 +180,7 @@ function productKpis(db, events, visits, start, now) {
   const yes = answers.filter((e) => ['ok', 'all_same'].includes(e.props?.answer))
 
   // 추천 3개 충족률
-  const recos = events.filter((e) => e.name === 'recommendation_viewed')
+  const recos = firstViewPerSession(events)
   const resultCount = (e) => Number(e.props?.count ?? e.props?.result_count ?? e.props?.results)
   const three = recos.filter((e) => resultCount(e) === 3)
 
@@ -185,10 +198,13 @@ function productKpis(db, events, visits, start, now) {
     const a = list.filter(testA)
     return a.some((ea) => list.some((eb) => eb !== ea && testB(eb) && timeOf(eb) > timeOf(ea) && timeOf(eb) <= timeOf(ea) + 7 * DAY))
   }
-  // 7일 재사용률: 첫 C3 뒤 24시간 ~ 7일 사이에 다시 C3를 본 사람(docs/design/kpi-benchmark 3장, 같은 날 다시 보기는 세지 않는다)
+  // 7일 재사용률: 첫 C3 뒤 24시간 ~ 7일 사이에 다른 코디 세션의 결과를 처음 본 사람(docs/design/kpi-benchmark 3장).
+  // 같은 날 다시 보기와 예전 결과를 다시 연 것은 세지 않는다
   const reused = (list) => {
-    const first = firstTime(list, coordiShown)
-    return first != null && list.some((e) => coordiShown(e) && timeOf(e) >= first + DAY && timeOf(e) <= first + 7 * DAY)
+    const shown = firstViewPerSession(list).filter(coordiShown)
+    if (!shown.length) return false
+    const first = timeOf(shown[0])
+    return shown.some((e) => timeOf(e) >= first + DAY && timeOf(e) <= first + 7 * DAY)
   }
   // 아바타 이어 하기: 이어 하기 시트에 답한 사람 중 [이어서 만들기] 뒤 1-10까지 간 사람
   const resumedThenDone = (list) => {
@@ -203,12 +219,12 @@ function productKpis(db, events, visits, start, now) {
     { key: 'first_week', label: '첫 주 옷장 수', define: '가입 7일 안에 넣은 내 옷 수 중앙값', target: '10벌 이상', unit: 'count', value: median(firstWeek), num: null, den: firstWeek.length },
     { key: 'first_coordi', label: '첫 코디 도달률', define: '가입한 사람 중 코디 결과를 본 비율', target: null, ...personRatio(people, has((e) => e.name === 'signup_completed'), has(coordiShown)) },
     { key: 'color_yes', label: '색 확인 [맞아요] 비율', define: '색 확인에서 [맞아요]를 누른 비율', target: '70% 이상', value: ratio(yes.length, answers.length), num: yes.length, den: answers.length },
-    { key: 'three_results', label: '추천 3개 충족률', define: '코디 결과 중 코디가 3개 나온 비율', target: '90% 이상', value: ratio(three.length, recos.length), num: three.length, den: recos.length },
+    { key: 'three_results', label: '추천 3개 충족률', define: '코디 세션 중 코디가 3개 나온 비율', target: '90% 이상', value: ratio(three.length, recos.length), num: three.length, den: recos.length },
     { key: 'drop_used', label: '이번엔 빼기 사용 비율', define: '코디 결과를 본 사람 중 이번엔 빼기를 한 번 이상 쓴 비율', target: '30% 이하', ...personRatio(people, has(coordiShown), has((e) => e.name === 'outfit_item_dropped')) },
     { key: 'poll_joined', label: '공유 참여율', define: '열린 투표 중 방문자 투표가 1건 이상인 비율', target: '50% 이상', value: ratio(votedPolls.length, polls.length), num: votedPolls.length, den: polls.length },
     { key: 'saved_reopened', label: '저장한 코디 다시 보기 비율', define: '코디를 저장한 사람 중 7일 안에 저장한 코디를 연 비율', target: '30% 이상', ...personRatio(people, has((e) => e.name === 'outfit_saved'), within7((e) => e.name === 'outfit_saved', (e) => e.name === 'saved_outfit_opened')) },
     { key: 'avatar_resume', label: '아바타 이어 하기 비율', define: '이어 하기 시트에 답한 사람 중 [이어서 만들기] 뒤 입력을 마친 비율', target: '50% 이상', ...personRatio(people, has(avatarResumeAnswered), resumedThenDone) },
-    { key: 'reuse_7d', label: '7일 재사용률', define: '코디 결과를 처음 본 뒤 24시간 ~ 7일 사이에 다시 본 비율', target: '30% 이상', ...personRatio(people, has(coordiShown), reused) },
+    { key: 'reuse_7d', label: '7일 재사용률', define: '코디 결과를 처음 본 뒤 24시간 ~ 7일 사이에 새 코디를 받은 비율', target: '30% 이상', ...personRatio(people, has(coordiShown), reused) },
   ]
   return rows.map((r) => {
     const mvp = MVP_KPIS.includes(r.key)

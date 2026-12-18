@@ -184,6 +184,28 @@ class AdminSummaryTest {
         assertThat(AdminController.reusedWithin7Days(List.of(c3(t0), c3(t0 + 8 * DAY)))).as("7일 넘음").isFalse();
     }
 
+    static AdminController.Ev c3(long t, String sessionId) {
+        return new AdminController.Ev("recommendation_viewed", t, "k", null, "C3", Map.of("session_id", sessionId, "count", 3));
+    }
+
+    @Test
+    void 같은_코디_세션의_결과는_처음_한_번만_센다() {
+        long t0 = 1_000 * DAY;
+        // 입어 보기에서 돌아와 같은 결과가 여러 번 남은 경우와 session_id가 없는 예전 기록
+        var list = List.of(c3(t0, "1"), c3(t0 + 5_000, "1"), c3(t0 + 9_000, "1"), c3(t0 + HOUR, "2"), c3(t0 + 2 * HOUR), c3(t0 + 3 * HOUR));
+        assertThat(AdminController.firstViewPerSession(list)).extracting(AdminController.Ev::t)
+                .containsExactly(t0, t0 + HOUR, t0 + 2 * HOUR, t0 + 3 * HOUR);
+    }
+
+    @Test
+    void 일곱일_재사용은_예전_결과를_다시_연_것을_세지_않는다() {
+        long t0 = 1_000 * DAY;
+        assertThat(AdminController.reusedWithin7Days(List.of(c3(t0, "1"), c3(t0 + 3 * DAY, "1")))).as("같은 결과를 다시 엶").isFalse();
+        assertThat(AdminController.reusedWithin7Days(List.of(c3(t0, "1"), c3(t0 + 3 * DAY, "2")))).as("새 코디").isTrue();
+        assertThat(AdminController.reusedWithin7Days(List.of(c3(t0, "1"), c3(t0 + HOUR, "2"), c3(t0 + 3 * DAY, "2"))))
+                .as("같은 날 받은 코디를 사흘 뒤 다시 엶").isFalse();
+    }
+
     static AdminController.Ev ev(String key, String name, String screenId) {
         return new AdminController.Ev(name, 1_000 * DAY, key, null, screenId, Map.of());
     }
