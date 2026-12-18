@@ -44,7 +44,7 @@ const SCREEN_NAMES = {
   'poll-new': '투표 만들기',
   poll: '투표 진행 · 결과',
   vote: '친구 투표(방문자)',
-  purchase: '구매 고민',
+  purchase: '구매 고민', // 화면은 없앴지만(2026-12-19) 예전 이벤트 기록을 이름으로 보이려고 둔다
   'A-1': '관리자',
 }
 const screenName = (id) => SCREEN_NAMES[id] ?? (/^1-\d+$/.test(id) ? `아바타 ${id}` : /^R\d$/.test(id) ? `옷 등록 ${id}` : id)

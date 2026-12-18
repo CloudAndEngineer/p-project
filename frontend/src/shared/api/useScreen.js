@@ -18,7 +18,6 @@ export function screenIdOfPath(pathname) {
   if (/^\/sessions\/[^/]+\/result$/.test(pathname)) return 'C3'
   if (/^\/sessions\/[^/]+\/poll\/new$/.test(pathname)) return 'poll-new'
   if (/^\/sessions\/[^/]+\/poll$/.test(pathname)) return 'poll'
-  if (/^\/sessions\/[^/]+\/purchase$/.test(pathname)) return 'purchase'
   return null
 }
 

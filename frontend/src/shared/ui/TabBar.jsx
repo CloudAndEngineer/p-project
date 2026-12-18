@@ -81,7 +81,7 @@ export function TabIcon({ name, size = 24, className = '', selected = false }) {
 
 function tabOf(pathname) {
   if (pathname.startsWith('/home')) return '/home'
-  if (pathname.startsWith('/closet') || /^\/sessions\/[^/]+\/purchase/.test(pathname)) return '/closet'
+  if (pathname.startsWith('/closet')) return '/closet'
   if (pathname.startsWith('/coordi') || pathname.startsWith('/sessions')) return '/coordi'
   if (pathname.startsWith('/avatar')) return '/avatar'
   if (pathname.startsWith('/admin')) return '/admin'

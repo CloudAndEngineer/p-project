@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 코디 세션(F-06 · F-07), 추천(F-08 · F-09), 구매 고민 비교(F-11), 저장한 코디(F-15).
+ * 코디 세션(F-06 · F-07), 추천(F-08 · F-09), 저장한 코디(F-15). 구매 고민(F-11)은 2026-12-19에 없앴다.
  * 계약은 화면의 가짜 API(mockServer.js)와 같다.
  */
 @RestController
@@ -60,7 +60,7 @@ public class SessionController {
     @PostMapping("/api/sessions")
     ResponseEntity<Map<String, Object>> create(@AuthenticationPrincipal AuthUser me, @RequestBody Map<String, Object> body) {
         String purpose = Body.str(body, "purpose");
-        if (!"RECOMMEND".equals(purpose) && !"PURCHASE".equals(purpose)) throw ApiException.badRequest("세션 목적을 골라 주세요");
+        if (!"RECOMMEND".equals(purpose)) throw ApiException.badRequest("세션 목적을 골라 주세요");
         UUID id = sessions.create(me.userId(), purpose);
         SessionStore.Row s = sessions.find(me.userId(), id.toString()).orElseThrow();
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -140,12 +140,6 @@ public class SessionController {
             if (bad) fieldErrors.put("concernChips", "보완 칩을 확인해 주세요");
             cols.put("concern_chips", chips);
         }
-        if (body.containsKey("candidateGarmentId")) {
-            Integer gid = Body.integer(body, "candidateGarmentId");
-            if (gid != null && garments.find(me.userId(), gid).filter(g -> "CANDIDATE".equals(g.get("source"))).isEmpty())
-                fieldErrors.put("candidateGarmentId", "구매 후보를 찾을 수 없어요");
-            cols.put("candidate_garment_id", gid == null ? null : gid.longValue());
-        }
         if (!fieldErrors.isEmpty()) throw ApiException.fields(fieldErrors);
         // 입력이 바뀌면 추천을 다시 만든다. 투표를 연 세션은 투표 후보가 핏을 가리키므로 그대로 둔다.
         boolean changed = changed(s, cols);
@@ -185,13 +179,13 @@ public class SessionController {
 
     /**
      * 코디 추천. body.excludedIds = 이번엔 뺀 옷(F-09, 최대 2벌). 보내면 그 조건으로 다시 고르고, 안 보내면 저장된 결과를 준다.
-     * 구매 고민 세션이면 후보를 고정한 비교(9-4)를 준다.
+     * 예전 구매 고민 세션(purpose = PURCHASE)은 추천하지 않는다.
      */
     @PostMapping("/api/sessions/{id}/recommendations")
     @Transactional
     Map<String, Object> recommend(@AuthenticationPrincipal AuthUser me, @PathVariable String id, @RequestBody(required = false) Map<String, Object> body) {
         SessionStore.Row s = mine(me, id);
-        if ("PURCHASE".equals(s.purpose())) return purchase(me, s);
+        if ("PURCHASE".equals(s.purpose())) throw ApiException.conflict("PURCHASE_REMOVED", "구매 고민은 더 이상 쓰지 않아요");
         List<Long> asked = null;
         if (body != null && body.get("excludedIds") instanceof List<?> raw) {
             LinkedHashSet<Long> set = new LinkedHashSet<>();
@@ -229,18 +223,6 @@ public class SessionController {
         Map<String, Object> reco = s.reco();
         if (reco != null) out.putAll(reco);
         out.put("excludedIds", sessions.excluded(s.sessionId()));
-        return out;
-    }
-
-    private Map<String, Object> purchase(AuthUser me, SessionStore.Row s) {
-        Map<String, Object> cand = s.candidateGarmentId() == null ? null : garments.find(me.userId(), s.candidateGarmentId()).orElse(null);
-        if (cand == null || !"DONE".equals(cand.get("tagStatus")))
-            throw ApiException.conflict("CONFLICT", "구매 후보를 먼저 확인해 주세요");
-        List<Map<String, Object>> owned = garments.list(me.userId(), "MINE").stream()
-                .filter(g -> !Objects.equals(g.get("garmentId"), cand.get("garmentId"))).toList();
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("candidate", cand);
-        out.putAll(Engine.forCandidate(cand, owned));
         return out;
     }
 
