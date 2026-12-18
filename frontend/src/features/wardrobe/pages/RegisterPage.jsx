@@ -64,7 +64,7 @@ function readyInfo(before, added) {
 //              → [사진으로 넣기] R1 → R2 옷 찾기 → R3 색 확인 → R4 요약 · 속성 → (겹치면 R5 시트) → 저장 토스트
 //  주인은 묻지 않는다: 스크린샷이면 갖고 싶은 옷, 아니면 내 옷(1-3-1). 한 번에 고른 사진에 섞이면 옷마다 따로 저장한다.
 //  사진 추가(photoFor: 옷장 상세에서 빠르게 넣은 옷에 사진 붙이기): R1 → R4 한 벌 → 그 옷의 색 · 모양을 덮어쓰고 source를 photo로(1-5).
-//  이어 하기(F-17): R2~R4는 화면을 넘길 때마다 · [나중에 하기] · 창 닫기에 이 기기(IndexedDB)에 저장한다. 원본 사진은 넣지 않는다.
+//  이어 하기(F-17): R2~R4에서 [저장하고 나가기]를 누를 때만 이 기기(IndexedDB)에 저장한다. 원본 사진은 넣지 않는다.
 //  ?resume=1(홈 [넣던 옷 이어서 넣기])이면 시트 없이 이어 간다.
 // 사진 분석은 이 기기 안에서만 하고, 잘라 낸 옷 사진과 속성만 서버에 보낸다. 원본 사진은 저장 뒤 바로 버린다.
 export default function RegisterPage() {
@@ -99,11 +99,9 @@ export default function RegisterPage() {
   const albumRef = useRef(null)
   const urls = useRef([])
   const itemsRef = useRef(items)
-  const live = useRef({ step, colorIndex, nonce, items })
   useEffect(() => {
     itemsRef.current = items
-    live.current = { step, colorIndex, nonce, items }
-  }, [step, colorIndex, nonce, items])
+  }, [items])
 
   useScreenView(dupQueue ? 'R5' : SCREEN_OF[step])
 
@@ -125,7 +123,6 @@ export default function RegisterPage() {
   const startRecommend = useStartRecommend('garment_saved')
 
   const countOn = (xs) => xs.filter((i) => i.on).length
-  const draftBody = (s) => ({ step: s.step, colorIndex: s.colorIndex, nonce: s.nonce, items: s.items, count: countOn(s.items) })
 
   // ── 이어 하기(F-17) ─────────────────────────────────────────────
   function restore(d, from) {
@@ -137,10 +134,8 @@ export default function RegisterPage() {
     setDraft(null)
     logEvent('garment_draft_resumed', { step: SCREEN_OF[d.step] ?? 'R2', count: countOn(d.items), from })
   }
-  const loaded = useRef(false)
   useEffect(() => {
-    if (photoFor || loaded.current) return undefined
-    loaded.current = true
+    if (photoFor) return undefined
     let alive = true
     garmentDraft.get().then((d) => {
       if (!alive || !d?.items?.length) return
@@ -158,42 +153,19 @@ export default function RegisterPage() {
     setDraft(null)
   }
 
-  // 화면을 넘길 때마다(값이 바뀔 때마다) 자동 저장
-  useEffect(() => {
-    if (photoFor || !DRAFT_STEPS.includes(step) || !items.length) return
-    garmentDraft.save({ step, colorIndex, nonce, items, count: countOn(items) })
-  }, [photoFor, step, colorIndex, nonce, items])
-
-  // 창 닫기(by: closed)
-  useEffect(() => {
-    if (photoFor) return undefined
-    const onHide = () => {
-      const s = live.current
-      if (!DRAFT_STEPS.includes(s.step) || !s.items.length) return
-      garmentDraft.save(draftBody(s))
-      logEvent('garment_draft_saved', { step: SCREEN_OF[s.step], count: countOn(s.items), by: 'closed' })
-    }
-    window.addEventListener('pagehide', onHide)
-    return () => window.removeEventListener('pagehide', onHide)
-  }, [photoFor])
-
-  // [그만두기]: 이 기기에 남긴 넣던 옷을 지운다(저장한 옷은 그대로)
-  const discardAll = () => {
-    logEvent('garment_draft_discarded', { step: SCREEN_OF[step] ?? 'R2', count: countOn(items), by: 'quit' })
-    garmentDraft.clear()
+  // [저장 없이 나가기]: 전에 남긴 넣던 옷까지 지워 다음에는 처음부터 시작한다(옷장에 저장한 옷은 그대로)
+  const quitHome = async () => {
     setLeaveOpen(false)
-  }
-  const quitHome = () => {
-    discardAll()
+    logEvent('garment_draft_discarded', { step: SCREEN_OF[step] ?? 'R2', count: countOn(items), by: 'quit' })
+    await garmentDraft.clear()
     navigate('/home')
   }
 
-  // [나중에 하기]: 하던 옷을 이 기기에 저장하고 홈으로(PRD v5 7-0)
+  // [저장하고 나가기]: 이어 하기 값(F-17)은 여기서만 남긴다(PRD v5 7-0)
   const later = async () => {
-    if (DRAFT_STEPS.includes(step) && items.length) {
-      await garmentDraft.save(draftBody({ step, colorIndex, nonce, items }))
-      logEvent('garment_draft_saved', { step: SCREEN_OF[step], count: countOn(items), by: 'later' })
-    }
+    setLeaveOpen(false)
+    await garmentDraft.save({ step, colorIndex, nonce, items, count: countOn(items) })
+    logEvent('garment_draft_saved', { step: SCREEN_OF[step], count: countOn(items), by: 'later' })
     navigate('/home')
   }
 
@@ -506,7 +478,6 @@ export default function RegisterPage() {
       if (photoIndex > 0) return setPhotoIndex(photoIndex - 1)
       setPhotos([])
       setItems([])
-      if (!photoFor) garmentDraft.clear()
       return setStep('pick')
     }
     if (step === 'color') {
@@ -688,7 +659,8 @@ export default function RegisterPage() {
   }
 
   const busy = save.isPending || attach.isPending || move.isPending
-  const canLater = !photoFor && ['pick', ...DRAFT_STEPS].includes(step)
+  // 찾은 옷이 없으면 남길 것이 없어 시트 없이 바로 홈으로 간다
+  const canLater = !photoFor && DRAFT_STEPS.includes(step) && items.length > 0
   return (
     <Screen gap={14} tone="neutral">
       {step !== 'saved' && (
@@ -730,10 +702,7 @@ export default function RegisterPage() {
         <LeaveSheet
           title="지금까지 고른 옷을 어떻게 할까요?"
           text="저장하면 다음에 이어서 넣을 수 있어요. 저장 없이 나가면 이 기기에서 지워져요."
-          onSave={() => {
-            setLeaveOpen(false)
-            later()
-          }}
+          onSave={later}
           onDiscard={quitHome}
           onClose={() => setLeaveOpen(false)}
         />
