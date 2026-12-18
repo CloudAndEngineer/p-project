@@ -2,7 +2,7 @@
 %% 배포 구성은 실제 배포(PR #60 · #63)에 맞춤: 프론트 Vercel, 백엔드 AWS EC2(Nginx → Spring Boot jar, systemd), DB AWS RDS, 메일 Gmail SMTP
 %% 분석용 사진은 브라우저를 떠나지 않는다. 서버로 가는 사람 사진은 PRD 5-1 표에 적힌 것뿐(외부 전송에 동의한 사진만)이고, 서버가 FASHN에 넘긴 뒤 결과 이미지만 저장한다
 %% 저장소 이미지: 잘라 낸 옷 PNG · 내 모델 1장 · 입혀 본 사진 (PRD 8-1). EC2 로컬 디스크(루트 볼륨 EBS). S3 호환 버킷은 쓰지 않는다
-%% 브라우저는 Vercel 주소 하나만 본다(/api도 Vercel이 넘김). 그래서 세션 쿠키 · CSRF가 같은 도메인처럼 동작한다. Vercel → EC2 구간은 아직 HTTP(HTTPS는 후속)
+%% 브라우저는 Vercel 주소 하나만 본다(/api도 Vercel이 넘김). 그래서 세션 쿠키 · CSRF가 같은 도메인처럼 동작한다. Vercel → 백엔드는 Cloudflare(fitme-backend.shop, SSL Full strict)를 거치는 HTTPS(PR #84, PRD 8-1)
 flowchart LR
     OWNER[소유자 · 로그인]
     VISITOR[방문자 · 공유 링크 · 로그인 없음]
@@ -19,11 +19,11 @@ flowchart LR
 
     subgraph Vercel[Vercel · 프론트 호스팅]
         STATIC[React 빌드 정적 파일<br/>그 밖의 주소는 index.html]
-        REWRITE[vercel.json rewrite<br/>/api/* → EC2]
+        REWRITE[vercel.json rewrite<br/>/api/* → fitme-backend.shop]
     end
 
     subgraph EC2[AWS EC2 1대 · 탄력적 IP]
-        NGINX[Nginx :80<br/>/api/ → 127.0.0.1:8080<br/>업로드 40MB까지]
+        NGINX[Nginx :443<br/>/api/ → 127.0.0.1:8080<br/>업로드 40MB까지]
         APP[Spring Boot jar · systemd fitme<br/>모듈형 모놀리스<br/>auth · avatar · wardrobe · session<br/>recommendation · share · analytics · fitting]
         STORE[(이미지 로컬 디스크<br/>FITME_STORAGE_DIR<br/>잘라 낸 옷 PNG · 내 모델 · 입혀 본 사진<br/>루트 볼륨 EBS · S3 안 씀)]
     end
@@ -49,7 +49,8 @@ flowchart LR
     FE -->|HTTPS 화면 파일| STATIC
     FE -->|HTTPS /api · 세션 쿠키 + CSRF| REWRITE
     TRACK -->|POST /api/events| REWRITE
-    REWRITE -->|HTTP · HTTPS는 후속| NGINX
+    REWRITE -->|HTTPS| CF[Cloudflare 프록시<br/>fitme-backend.shop<br/>SSL Full strict]
+    CF -->|HTTPS · Origin Certificate| NGINX
     NGINX --> APP
     APP -->|조회 · 저장 · 집계 SQL| DB
     APP -->|이미지 저장 · 권한 확인 뒤 /api/images로 내려 줌| STORE
