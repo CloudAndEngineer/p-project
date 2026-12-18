@@ -303,11 +303,9 @@
   transform: translateX(3px);
 }
 
-/* ── 첫 화면 3단계 흐름(아래로 쌓기, 화살표 없음, 2026-12-18) ── */
+/* ── 첫 화면 3단계 흐름(같은 너비 세 칸을 가로로) ── */
 .flow {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: center;
+  padding: var(--space-2) 0 var(--space-3);
 }
 
 .flowList {
@@ -319,56 +317,70 @@
   list-style: none;
 }
 
-/* 세 단계를 같은 너비로 나란히: 번호 동그라미를 가는 선으로 잇고, 글은 아래에. 처음 나타날 때 한 칸씩 올라온다(.rise의 지연) */
+/* 번호 동그라미를 가는 선으로 잇고, 글은 아래에. 화면에 들어오면(.flowOn) 번호가 1 → 2 → 3 차례로 켜지고 선이 왼쪽부터 그려진다.
+   한 번만 움직이고 멈춘다(예시 사진 자동 넘김과 시선을 다투지 않게). 움직임 줄이기 설정이면 index.css가 바로 끝 상태로 둔다. */
 .flowItem {
+  --gap: 380ms;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding: 0 4px;
   text-align: center;
   word-break: keep-all;
-  font-size: var(--type-meta);
+  font-size: var(--type-body);
   line-height: 1.4;
 }
 
 .flowItem + .flowItem::before {
   content: '';
   position: absolute;
-  top: 13px;
-  left: calc(-50% + 20px);
-  right: calc(50% + 20px);
-  height: 1px;
-  background: var(--color-line);
+  top: 18px;
+  left: calc(-50% + 26px);
+  right: calc(50% + 26px);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-olive);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 360ms ease-out calc(var(--step) * var(--gap) - 300ms);
 }
 
 .flowItem b {
-  font-weight: 600;
-  color: var(--color-ink);
+  font-weight: 700;
+  color: var(--color-ink-disabled);
+  transition: color 300ms ease calc(var(--step) * var(--gap));
 }
 
 .flowNum {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: var(--color-olive);
+  background: var(--color-line);
   color: var(--color-card);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
+  transform: scale(0.88);
+  transition:
+    background-color 300ms ease calc(var(--step) * var(--gap)),
+    transform 420ms cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--step) * var(--gap));
 }
 
-.flowNote {
-  margin: 0;
-  font-size: var(--type-meta);
-  color: var(--color-ink-muted);
+.flowOn .flowNum {
+  background: var(--color-olive);
+  transform: none;
 }
 
+.flowOn .flowItem b {
+  color: var(--color-ink);
+}
 
-
-
+.flowOn .flowItem + .flowItem::before {
+  transform: none;
+}
 
 /* ── 아래 고정 [시작하기] ── */
 .actions {
@@ -382,13 +394,12 @@
   background: linear-gradient(rgba(255, 255, 255, 0), #fff 24px);
 }
 
-.privacy {
+.noPhoto {
   margin: 0;
-  font-size: var(--type-caption);
+  font-size: var(--type-body);
+  font-weight: 600;
   text-align: center;
-  word-break: keep-all;
-  text-wrap: balance;
-  color: var(--color-ink-muted);
+  color: var(--color-olive);
 }
 
 @media (min-width: 600px) {
