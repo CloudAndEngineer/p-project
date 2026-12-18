@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client.js'
 import { queryKeys } from './queryKeys.js'
 
-// 저장한 코디(PRD v5 F-15). C3 [이 코디 저장], R6 저장한 코디 탭, 홈 "저장한 코디 최근 2개"가 함께 쓴다.
+// 저장한 코디(PRD v5 F-15). C3 [이 코디 저장], R6 저장한 코디 탭, 홈 [저장한 코디] 카드의 개수가 함께 쓴다.
 // [초안] API 계약(가짜 API가 구현, 설계 문서 4장에는 아직 없음):
 //   GET    /me/saved-outfits                      → { items: SavedOutfit[] } 저장한 시각 최신순
 //   PUT    /sessions/{sessionId}/fits/{rank}/save → { saved: true, savedAt, firstSave }  firstSave: 이 사용자의 첫 저장
