@@ -3,6 +3,7 @@
 PRD v5 3-1 "지금 쓰는 대안과 한계"의 근거다. 설문(`docs/survey.md`)으로 확인한 문제를 기존 서비스가 왜 풀지 못하는지 같은 칸으로 비교한다.
 
 - 확인일: 2026-12-14 (모든 항목 공통. 다르면 칸에 적음)
+- **2026-12-19 다시 조사함(6장).** 1~4장 중 틀린 곳은 6-2에 모았다. PRD는 6장을 따른다
 - 상태: **초안**. 앱 스토어 설명 · 공식 사이트 · 기사로 확인했다. 직접 설치해서 써 본 것은 아니다. "확인 필요" 칸은 앱을 깔아 보고 채운다
 - 출처 등급: **공식**(회사 사이트 · 앱 스토어 설명 · 회사 도움말) · **기사**(언론 · 리뷰 사이트) · **사용자 리뷰**(앱 스토어 리뷰). 표의 칸마다 번호로 출처를 단다
 
@@ -138,6 +139,65 @@ PRD에 넣기 전 초안이다. 주장마다 설문 문항이나 위 비교표 �
 | Whering | 체형 · 색 조합 · 친구 공유 |
 | Cladwell | 체형 · 색 조합 · 상황 |
 | 자라 Try-on | 한국 앱에서 되는지 |
+
+## 6. 다시 조사 (2026-12-19)
+
+1~4장 이후 옷장 앱들이 가상 착용 · 투표를 붙였다. 옷장 앱 · 가상 피팅 · 친구 투표 세 갈래로 나눠 다시 찾고, 차별점 문장을 반대 입장에서 한 번 더 검증했다. 앱 스토어 설명 · 공식 사이트 · 기사 기준이고 앱을 깔아 써 보지는 않았다. "확인 못 함"은 공개 자료에서 찾지 못했다는 뜻이다.
+
+### 6-1. 결론
+
+- 옷장 추천 · 내 옷 가상 착용 · 친구 투표는 **각각은 이미 있다**. FitMe의 차별점은 이 셋을 **사진 없이 한 흐름으로** 묶은 데 있다.
+- 내 옷을 사람 모습에 입혀 보는 서비스는 모두 얼굴이나 전신 사진을 받는다. 사진 없이 고르는 모델은 월마트처럼 쇼핑몰 상품에만 있다.
+- 추천 점수 · 피드백을 주는 앱은 있지만, 채점 기준을 공개한 곳은 찾지 못했다.
+- 설치 · 가입 없는 링크 투표는 있다(Clueless Style · 월마트 Shop with Friends). 다만 직접 입고 찍은 사진이나 쇼핑몰 상품이 대상이고 옷장 · 추천이 없다.
+- 구성이 가장 비슷한 앱은 **뷰티 AI**, 국내에서 가장 큰 앱은 **에이클로젯**, 해외에서 가장 가까운 앱은 **Alta**다.
+
+### 6-2. 1~4장에서 바뀐 것
+
+| 1~4장 내용 | 바뀐 사실 |
+|---|---|
+| 가상 피팅은 파는 옷만 입힌다 | 에이클로젯 · Alta · Fitted · Indyx · 뷰티 AI가 내 옷을 입혀 본다 [R1][R3][R6][R7][R9] |
+| 친구에게 묻는 흐름을 가진 서비스를 찾지 못했다 | 뷰티 AI(v1.3.16) · Fits는 앱 안 투표, Clueless Style · Shop with Friends는 링크 투표가 있다 [R9][R8][R11][R12] |
+| 색 조합을 골라 주는 곳이 없다 | 뷰티 AI가 "색상 조화"를 내세운다. 에이클로젯 · Cladwell은 퍼스널 컬러 · 팔레트를 준다 [R9][R1] |
+| 에이클로젯 아바타 · 입혀 보기 없음 | 전신 사진 1장으로 내 옷 · 추천 코디를 입혀 본다. 앱 스토어 설명은 400만 사용자 [R1][R2] |
+| Google Doppl | 앱은 2026-04-30에 닫고, 검색 · 쇼핑 가상 피팅을 2026-06-02 국내에 냈다. 전신 사진 1장 필요 [R13] |
+
+### 6-3. 가까운 서비스
+
+| 서비스 | 내 옷 | 사진 부담 | 추천 | 친구 의견 | 한국 |
+|---|---|---|---|---|---|
+| 뷰티 AI: 코디 & 스마트 옷장 | O 사진 등록 | 착용은 본인 사진 또는 마네킹 | 날씨 · 상황 · 색상 조화 · 체형, 스타일 점수(기준 미공개) | 친구 투표(투표자 설치 여부 확인 못 함) | O, 개인 개발 · 평점 수 적음 [R9] |
+| 에이클로젯 | O 사진 · 검색 · 구매내역 | 착용에 전신 사진 1장 | 날씨 · 일정, 핏 진단 | 커뮤니티. 투표 찾지 못함 | O, 400만 사용자 주장 · 구독 월 3,900원부터 [R1][R2] |
+| Alta | O 사진 · 영수증 메일 · 상품 DB | 얼굴 사진으로 시작, 전신 선택 | 날씨 · 일정 · 이벤트 | 팔로우 · 댓글 · 리스타일. 투표 찾지 못함 | 스토어는 있으나 영어만 [R3][R4][R5] |
+| Fitted · Indyx · Fits | O | 얼굴 · 전신 사진 | Fitted: 날씨 · 상황 | Fits: 앱 안 투표 | 확인 못 함 [R6][R7][R8] |
+| Google 가상 피팅 · 자라 · 에이블리 | X 판매 상품 | 전신 · 얼굴 사진 필수 | X | 공유만 | Google · 에이블리 O, 자라 국내 확인 못 함 [R13][R14][R15] |
+| Clueless Style · 월마트 Shop with Friends | X | 내가 입고 찍은 사진 / 고른 모델 | X | 설치 · 가입 없는 링크 투표 · 반응 | 확인 못 함 [R11][R12][R16] |
+| 카카오톡 채팅방 투표 | X | 갈아입고 찍은 사진 | X | 사진 투표 · 익명 선택 | O [R17] |
+
+### 6-4. 남은 확인 (앱 설치)
+
+1. 뷰티 AI: 친구 투표에 앱 설치 · 로그인이 필요한지, 체형 입력 방식
+2. Alta: 얼굴 사진 없이 치수만으로 아바타가 만들어지는지
+3. 에이클로젯: 친구 투표 기능이 있는지
+
+### 6-5. 출처 (2026-12-19 확인)
+
+- [R1] 에이클로젯 App Store(한국) https://apps.apple.com/kr/app/id1542311809 · 공식 https://www.acloset.app/
+- [R2] Acloset Magazine, AI Try On (2026-02-23) https://www.acloset.app/magazine/try-before-you-buy-how-ai-virtual-try-on-eliminates-shoppin
+- [R3] Alta 블로그 Virtual Dressing Room (2025-08-20) https://www.altadaily.com/blog/virtual-dressing-room
+- [R4] Alta 블로그 Community https://www.altadaily.com/blog/community
+- [R5] Alta App Store(한국, 영어만) https://apps.apple.com/kr/app/id6481705400
+- [R6] Fitted https://apps.apple.com/us/app/-/id6596771952
+- [R7] Indyx https://apps.apple.com/us/app/-/id1599179405
+- [R8] Fits https://apps.apple.com/us/app/-/id6447482321
+- [R9] 뷰티 AI: 코디 & 스마트 옷장 https://apps.apple.com/kr/app/id6746948679
+- [R11] Clueless Style https://apps.apple.com/us/app/id6758859734
+- [R12] Shop with Friends https://apps.apple.com/us/app/-/id6736480762
+- [R13] Google 가상 피팅 국내 출시 (2026-06-02) https://blog.google/intl/ko-kr/company-news/try-on-ai-shopping-kr/
+- [R14] 자라 Try-On https://fashn.ai/blog/how-to-add-virtual-try-on-to-your-store-like-zara
+- [R15] 에이블리 AI 옷입기 (2025-07) https://www.newsis.com/view/NISX20250724_0003264943
+- [R16] 월마트 Shop with Friends https://tech.walmart.com/content/walmart-global-tech/en_us/news/articles/from-concept-to-reality-the-journey-of-shop-with-friends.html
+- [R17] 카카오톡 투표 https://www.kakaocorp.com/page/detail/7997
 
 ## 출처
 
