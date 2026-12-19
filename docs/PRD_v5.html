@@ -61,7 +61,7 @@
             <li><a href="#s02">2. 도입 분야</a><span class="sub"><a href="#s02-1">왜 투자할 만한가: 시장 크기와 투자 사례</a></span><span class="sub"><a href="#s02-2">돈 버는 방법: 먼저 모으고 10만 명부터</a></span><span class="sub"><a href="#s02-3">카카오톡에서 코디 받고 친구에게 묻기</a></span><span class="sub"><a href="#s02-4">계획대로 안 되면 쇼핑몰용으로 바꾸기</a></span></li>
             <li><a href="#s03">3. 현재 문제</a><span class="sub"><a href="#s03-1">설문 66명: 색 조합과 체형이 가장 어렵다</a></span><span class="sub"><a href="#s03-2">경쟁 서비스를 고른 기준 3가지</a></span><span class="sub"><a href="#s03-3">경쟁 서비스 7곳과 비교, FitMe가 다른 점</a></span></li>
             <li><a href="#s04">4. 사용자</a><span class="sub"><a href="#s04-a">대표 사용자: 취업 준비 중인 대학생 서연</a></span><span class="sub"><a href="#s04-b">쓰는 상황 6가지: 일상 · 면접 · 소개팅 등</a></span><span class="sub"><a href="#s04-c">사용자 · 친구 · 관리자가 할 수 있는 일</a></span></li>
-            <li><a href="#s05">5. AI 기능</a><span class="sub"><a href="#s05">사진 확인 · 아바타 만들기 · 입혀 보기</a></span><span class="sub"><a href="#s05-a">AI 결과를 시험하고 쓰지 않기로 한 것</a></span><span class="sub"><a href="#s05-b">개발할 때 AI를 쓰고 확인한 방법</a></span></li>
+            <li><a href="#s05">5. AI 기능</a><span class="sub"><a href="#s05-c">서비스에서 쓴 AI: 사진 확인 · 아바타 · 입혀 보기</a></span><span class="sub"><a href="#s05-a">서비스 AI를 시험하고 뺀 것</a></span><span class="sub"><a href="#s05-b">개발할 때 쓴 AI와 확인한 방법</a></span></li>
             <li><a href="#s06">6. 업무 프로세스</a><span class="sub"><a href="#s06-a">가입부터 친구 투표까지의 순서</a></span><span class="sub"><a href="#s06-b">코디 점수: 날씨 · 상황 · 색 · 몸 보완</a></span></li>
             <li><a href="#s07">7. 화면 정의 ★</a><span class="sub"><a href="#s07">화면 7개에서 하는 일과 막혔을 때</a></span><span class="sub"><a href="#s07-8">실제 화면 4개: 옷장 · 코디 준비 · 결과 · 투표</a></span></li>
             <li><a href="#s08">8. 기술 요구사항 ★</a><span class="sub"><a href="#s08-a">사용한 기술과 고른 이유</a></span><span class="sub"><a href="#s08-2">화면 · 서버 · 외부 AI가 연결된 모습</a></span><span class="sub"><a href="#s08-b">꼭 되어야 하는 기능</a></span><span class="sub"><a href="#s08-c">개인정보 · 속도 · 비용 조건</a></span></li>
@@ -215,7 +215,8 @@
         </table>
         <p class="more">자세히: <a href="#s04-1">대표 사용자의 근거</a> · <a href="#s04-2">사전 조사</a> · <a href="#s04-3">상황별 기준</a> · <a href="#s04-4">권한 전체 표</a></p>
         <h2 id="s05">5. AI 기능</h2>
-        <p class="note"><b>AI는 사진을 확인하고 옷을 입혀 보는 데 쓴다. 코디 추천은 AI 대신 정해 둔 규칙으로 계산한다.</b></p>
+        <p class="note"><b>FitMe는 고른 값만으로 AI가 아바타를 만들어, 얼굴 · 전신 사진 없이도 내 옷을 입혀 본다.</b> 비교한 옷장 앱과 쇼핑 서비스의 입혀 보기는 모두 내 사진이 필요했다(<a href="#s03-3">3-3</a>).</p>
+        <h3 id="s05-c">가. 서비스에서 쓴 AI</h3>
         <table>
             <thead><tr><th>기능</th><th>무엇이 하나</th><th>하는 일</th></tr></thead>
             <tbody>
@@ -223,21 +224,20 @@
                 <tr><td>옷 찾기</td><td>브라우저 안의 AI(MediaPipe)</td><td>옷 사진에서 옷만 잘라 내고 색을 찾는다</td></tr>
                 <tr><td>아바타 만들기</td><td>외부 AI(FASHN)</td><td>고른 값으로 실제 사람 같은 모습을 만든다. 사진은 동의한 사람만 쓴다</td></tr>
                 <tr><td>입혀 보기</td><td>외부 AI(FASHN)</td><td>추천 코디를 아바타에 입힌다</td></tr>
-                <tr><td>코디 추천</td><td>정해 둔 규칙(AI 아님)</td><td>날씨 · 상황 · 색 · 체형으로 점수를 매겨 3개를 고른다. 추천할 때 AI 비용이 들지 않는다</td></tr>
+                <tr><td>코디 추천</td><td>정해 둔 규칙(AI 아님)</td><td>날씨 · 상황 · 색 · 체형으로 점수를 매겨 3개를 고른다. 같은 조건이면 같은 결과가 나와 시험할 수 있고, 고른 이유를 설명할 수 있고, AI 비용이 들지 않는다</td></tr>
             </tbody>
         </table>
-        <h3 id="s05-a">AI 결과를 어떻게 확인했나</h3>
-        <p><b>AI 결과를 그대로 믿지 않고 시험했고, 믿을 수 없는 것은 쓰지 않았다.</b></p>
+        <h3 id="s05-a">나. 서비스 AI의 결과를 확인한 방법</h3>
+        <p><b>시험해 보고, 믿을 수 없는 것은 쓰지 않았다.</b></p>
         <table>
             <thead><tr><th>확인한 것</th><th>결과</th><th>결정</th></tr></thead>
             <tbody>
                 <tr><td>사진으로 체격 알아맞히기</td><td>2,502명 자료로 시험하니 모두 "통통한 편"으로 나왔다</td><td>쓰지 않는다. 사용자가 직접 고른다</td></tr>
-                <tr><td>사진 확인</td><td>얼굴이 없거나 어둡거나 잘린 사진을 걸러 낸다</td><td>5번 실패하면 사진 없이 이어 간다</td></tr>
                 <tr><td>아바타 · 입혀 보기</td><td>경우마다 걸린 시간과 비용을 쟀다</td><td>하루에 아바타 3번, 입혀 보기 20번으로 제한한다</td></tr>
             </tbody>
         </table>
-        <h3 id="s05-b">개발할 때 AI를 어떻게 썼나</h3>
-        <p><b>문서 · 코드 · 이미지 초안을 AI로 만들고, 자료 · 테스트 · 실제 화면과 비교해 확인했다.</b> 경쟁 서비스와 다른 점은 <a href="#s03-3">3-3</a>에 있다.</p>
+        <h3 id="s05-b">다. 개발할 때 쓴 AI와 확인한 방법</h3>
+        <p><b>문서 · 코드 · 이미지 초안을 AI로 만들고, 자료 · 테스트 · 실제 화면과 비교해 확인했다.</b></p>
         <table>
             <thead><tr><th>맡긴 일</th><th>쓴 AI</th><th>만든 것</th><th>확인한 방법</th></tr></thead>
             <tbody>
@@ -329,7 +329,6 @@ flowchart LR
                 <tr><td><b>협업</b></td><td>GitHub</td><td>이슈 · PR · 코드 검토</td><td>누가 무엇을 왜 바꿨는지 남는다</td></tr>
             </tbody>
         </table>
-        <p>코디 추천에는 AI를 쓰지 않는다. 같은 조건이면 같은 결과가 나오고, 왜 골랐는지 설명할 수 있고, 추천할 때 비용이 들지 않는다.</p>
 
         <h3 id="s08-2">어떻게 연결되나</h3>
         <pre class="mermaid">
@@ -687,7 +686,6 @@ flowchart LR
                 <tr><td>코디 추천(규칙 엔진)</td><td>엔진 테스트: 서로 2자리 이상 다른 3개, 비 · 큰비 규칙, 이번엔 빼기, 상황 · 몸 보완 점수, 옷이 많을 때 속도</td><td>모두 통과(<a href="#s10-5">10장</a>)</td></tr>
                 <tr><td>내 아바타(FASHN)</td><td>사진 경우마다 시간 · 크레딧을 실측했다(2026-12-14~15)</td><td>값만 · 전신 사진 1크레딧 11~19초, 얼굴 사진이 들어가면 3크레딧 41~49초. 이 값을 보고 하루 3회로 정했다. 사용자가 결과를 보고 다시 만들 수 있다</td></tr>
                 <tr><td>입혀 보기(FASHN)</td><td>옷 종류마다 시간 · 크레딧을 실측했다</td><td>상의 · 하의 1벌 1크레딧 약 10초, 신발 · 아우터 2크레딧. 이 값을 보고 하루 20회로 정했다. tryon-max는 아직 미리보기 단계라 모델 이름을 설정값으로 빼 바꾸기 쉽게 했다(<code>docs/research/virtual-fitting.md</code>)</td></tr>
-                <tr><td>개발에 쓴 AI(Claude Code)</td><td>문서 · 코드 초안을 AI로 만들고, 작성자를 뺀 팀원이 PR을 리뷰하는 것을 규칙으로 했다</td><td>AI가 틀리게 쓴 내용(구현 상태 · 배포 방식 등)은 코드와 대조해 바로잡았다</td></tr>
             </tbody>
         </table>
         <h3 id="s06-1">상세 6-1. 첫 사용</h3>
