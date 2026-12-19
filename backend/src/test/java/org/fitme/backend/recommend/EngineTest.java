@@ -98,6 +98,34 @@ class EngineTest {
         assertThat((List<String>) (List<?>) r.get("notes")).contains("지역이 없어 계절 기준으로 골랐어요");
     }
 
+    /** 지역 없음: 날짜의 달로 계절을 정한다. 옷은 앞에 넣은 것일수록 같은 점수에서 먼저 나오므로 두꺼운 옷을 먼저 넣는다 */
+    private static List<Object> bestTypes(int month, List<Map<String, Object>> closet) {
+        Map<String, Object> r = Engine.recommend("DAILY", LocalDate.of(2026, month, 15), List.of(), closet, null, List.of(), null);
+        return items(fits(r).get(0)).stream().map(g -> g.get("type")).toList();
+    }
+
+    @Test
+    void 지역이_없어도_계절에_맞는_두께를_먼저_고른다() {
+        List<Map<String, Object>> closet = List.of(garment("KNIT", "회색"), garment("SHORT_SHIRT", "회색"), garment("LONGTEE", "회색"),
+                garment("DENIM", "기본 청"), garment("PADDING", "검정"), garment("LONG_PADDING", "검정"), garment("JACKET", "검정"),
+                garment("SNEAKERS", "흰색"));
+        assertThat(bestTypes(7, closet)).contains("SHORT_SHIRT").doesNotContain("PADDING", "LONG_PADDING", "JACKET");
+        assertThat(bestTypes(4, closet)).contains("LONGTEE", "JACKET");
+        assertThat(bestTypes(10, closet)).contains("LONGTEE", "JACKET");
+        assertThat(bestTypes(1, closet)).contains("KNIT", "PADDING");
+    }
+
+    @Test
+    void 지역이_없고_옷이_많아도_계절에_맞는_두께가_후보에_남는다() {
+        // 후보를 줄일 때 먼저 넣은 니트 40벌에 밀려 마지막 반팔 셔츠(니트와 격식이 같다)가 빠지지 않아야 한다
+        List<Map<String, Object>> closet = new ArrayList<>();
+        for (int i = 0; i < 40; i++) closet.add(garment("KNIT", "회색"));
+        for (int i = 0; i < 20; i++) closet.add(garment("DENIM", "기본 청"));
+        for (int i = 0; i < 12; i++) closet.add(garment("SNEAKERS", "흰색"));
+        closet.add(garment("SHORT_SHIRT", "회색"));
+        assertThat(bestTypes(7, closet)).contains("SHORT_SHIRT");
+    }
+
     @Test
     void 이번엔_뺀_옷은_어느_코디에도_없다() {
         List<Map<String, Object>> owned = wardrobe();
