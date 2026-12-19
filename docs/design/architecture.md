@@ -33,7 +33,7 @@
 | 공유 식별자 | 세션 ID와 따로 `share_token`. MVP에는 공유 중단(링크 끄기)이 없고 [지금 마감]만 있다(PRD 부록 B Post-MVP). 공유 중단을 넣게 되면 NULL로 지우고 다시 공유할 때 새로 발급한다 | 제안 | 소유자 API 경로 값이 노출되지 않는다(NFR-03, NFR-06, PRD v5 N-03) |
 | 로그인 상태 유지 | Spring Security 세션 쿠키(HttpOnly) + CSRF 토큰(`XSRF-TOKEN` 쿠키 → `X-XSRF-TOKEN` 헤더). 배포에서는 두 쿠키에 `Secure`(PR #84) | 제안 (D-06) | SPA와 API를 같은 도메인으로 배포하면 JWT보다 단순하고 탈취 위험이 작다 |
 | 사용 분석 · 관리자 화면 | 화면 열기와 핵심 동작을 **`event_log` 테이블**(같은 PostgreSQL)에 쌓고, 서버가 집계해(파일럿 규모는 기간 안 이벤트를 불러와 서버에서 세고, 사용자가 늘면 SQL 집계, PRD 11-5 제안) **관리자 화면 한 장**(`/admin`, 운영자 역할만)에 KPI · 퍼널 · 화면별 이탈을 보여 준다. 로그인 전 방문은 브라우저 무작위 키로 묶는다 | 확정 (PRD v5 F-13 · F-14) · 테이블 모양 제안 | 교수님 KPI 피드백: 기계로 센 숫자를 관리자 화면에서 보고 서비스를 고친다. 서버를 늘리지 않고 이용 기록을 외부로 보내지 않는다 |
-| 배포 | 프론트 Vercel(`/api/*`는 백엔드로 넘김, GitHub 연결로 자동 배포) · 백엔드 AWS EC2 1대(Nginx → Spring Boot jar, systemd, 손으로 배포) · DB AWS RDS PostgreSQL. 이미지는 EC2 로컬 디스크. Vercel → 백엔드는 Cloudflare(`fitme-backend.shop`, SSL Full strict)를 거치는 HTTPS | 구현 (PR #60 · #63 · #84) | 브라우저는 Vercel 주소 하나만 보므로 CORS · 쿠키 문제가 없다. AWS 공용 계정이라 Route 53 · ACM을 쓸 수 없어 도메인 · 인증서는 Cloudflare로 한다. 백엔드 자동 배포는 아직 없다(설계 문서 2.2-3 · 12.2) |
+| 배포 | 프론트 Vercel(`/api/*`는 백엔드로 넘김, GitHub 연결로 자동 배포) · 백엔드 AWS EC2 1대(Nginx → Spring Boot jar, systemd, jar를 올리면 서버 배포 스크립트가 버전 보관 · 링크 교체 · 재시작) · DB AWS RDS PostgreSQL. 이미지는 EC2 로컬 디스크. Vercel → 백엔드는 Cloudflare(`fitme-backend.shop`, SSL Full strict)를 거치는 HTTPS | 구현 (PR #60 · #63 · #84) | 브라우저는 Vercel 주소 하나만 보므로 CORS · 쿠키 문제가 없다. AWS 공용 계정이라 Route 53 · ACM을 쓸 수 없어 도메인 · 인증서는 Cloudflare로 한다. main 병합으로 저절로 도는 백엔드 배포는 아직 없다(설계 문서 2.2-3 · 12.2) |
 
 ### 1-1. 3D · VTON 구현 검토 시 확인할 점
 
