@@ -171,6 +171,8 @@ flowchart LR
     subgraph External[외부 서비스]
         OM[Open-Meteo<br/>예보 · 과거 자료 · 지오코딩]
         FASHN[FASHN API<br/>내 모델 · 입혀 보기]
+        MAIL[Gmail SMTP<br/>가입 인증 · 비밀번호 재설정]
+        GSTORE[Google 저장소<br/>MediaPipe 모델 파일]
     end
 
     OWNER --> SPA
@@ -179,11 +181,13 @@ flowchart LR
     SPA --> ANALYZE
     SPA --> RENDER
     SPA --> LOCAL
+    ANALYZE -->|모델 파일만| GSTORE
     SPA -->|/api · HTTPS · JSON| API
     API --> DB
     API --> OBJ
-    API -->|날씨| OM
+    API -->|날씨 · 지역 좌표| OM
     API -->|동의한 사진 · 설명문 · 옷 이미지| FASHN
+    API -->|메일| MAIL
 ```
 
 - 사진 품질 확인과 옷 찾기는 브라우저 안에서 끝난다. 입혀 보기는 FASHN이 한다.
@@ -203,7 +207,7 @@ flowchart TB
         f_result[result · coordi<br/>코디 3개 · 빼기 · 저장]
         f_share[share<br/>투표 · 한마디]
         f_admin[admin]
-        r_render[(shared renderer)]
+        r_render[(shared renderer<br/>내 모델 · 예시 모델 사진 표시)]
         r_api[(shared api client<br/>진짜 · 가짜 API)]
     end
 
@@ -216,28 +220,33 @@ flowchart TB
         b_session[session<br/>세션 · 저장한 코디]
         b_rec[recommend<br/>순수 계산]
         b_share[share<br/>투표 · 한마디]
-        b_event[event<br/>이벤트 로그 · 관리자 집계]
+        b_event[event<br/>이벤트 로그 · 관리자 집계<br/>AdminController]
         b_fit[fitting<br/>내 모델 · 입혀 보기]
         b_common[common · config]
     end
 
     f_avatar --> r_render
+    f_home --> r_render
+    f_session --> r_render
     f_result --> r_render
-    f_share --> r_render
     FE --> r_api --> BE
 
     b_session --> b_weather
     b_session --> b_rec
     b_session --> b_wardrobe
-    b_session --> b_avatar
+    b_session -->|투표 상태| b_share
+    b_rec --> b_wardrobe
+    b_rec --> b_weather
     b_share --> b_session
+    b_share --> b_fit
+    b_share --> b_wardrobe
     b_fit --> b_wardrobe
-    b_fit --> b_avatar
-    b_account --> b_auth
+    b_account --> b_event
     b_account --> b_wardrobe
+    b_auth --> b_event
 ```
 
-화살표는 공개 클래스 호출이다. 거꾸로 거는 의존(예: `recommend → session`)은 금지한다(2.3-2).
+화살표는 다른 모듈의 클래스를 import하는 곳이다(2026-12-19 코드 기준). `auth`(로그인 사용자 `AuthUser`) · `common` · `config`는 여러 모듈이 쓰므로 화살표를 생략했다. 투표 화면(`PollPage`)은 프론트 `result` 기능 안에 있다. 거꾸로 거는 의존(예: `recommend → session`)은 금지한다(2.3-2). `session ↔ share`는 서로 부르는 순환이 있다(`SessionController` → `PollStore`, `PollStore` → `SessionStore`). 고칠지는 정하지 않았다.
 
 | 백엔드 모듈 | 책임 | 관련 요구사항 |
 |---|---|---|
