@@ -192,6 +192,7 @@ public class FittingService {
      * 사진 없이 빠르게 넣은 옷은 화면이 만든 견본 옷 사진(sampleImages: {"옷 ID": data URI})으로 대신 입힌다(2026-12-16 팀 결정).
      * 같은 내 모델 · 같은 옷 조합을 이미 입혔거나 입히는 중이면 새로 보내지 않고 그 작업을 돌려준다(크레딧 · 하루 횟수 보호).
      * [더 정확하게](precise)는 늘 새로 입힌다.
+     * 내 모델이 없으면 예시 모델(sampleModel: FEMALE · MALE, 기본 FEMALE)에 입힌다(2026-12-19). 내 모델이 있으면 sampleModel은 보지 않는다.
      */
     public Map<String, Object> createOutfitTryOn(AuthUser me, Map<String, Object> body) {
         List<Long> ids = garmentIds(body);
@@ -210,14 +211,16 @@ public class FittingService {
             }
             bySlot.put(g.slot(), bytes);
         }
-        String modelKey = modelKey(me.userId());
+        String modelKey = outfitModelKey(me.userId(), sampleModel(body.get("sampleModel")));
         String outfitKey = outfitKey(items);
         boolean precise = Boolean.TRUE.equals(body.get("precise"));
         if (!precise) {
             Optional<UUID> reused = reusableOutfitJob(me.userId(), outfitKey, modelKey);
             if (reused.isPresent()) return get(me.userId(), reused.get());
         }
-        String personImage = storedDataUri(modelKey, () -> ApiException.conflict("MODEL_REQUIRED", "먼저 내 모델을 만들어 주세요"));
+        String personImage = modelKey.startsWith(SAMPLE_MODEL_PREFIX)
+                ? sampleModelDataUri(modelKey.substring(SAMPLE_MODEL_PREFIX.length()))
+                : storedDataUri(modelKey, () -> ApiException.conflict("MODEL_REQUIRED", "먼저 내 모델을 만들어 주세요"));
         var spec = new FittingProvider.TryOnSpec("MAX", personImage, OutfitBoard.compose(bySlot), "OUTFIT",
                 precise ? "QUALITY" : "BALANCED", outfitPrompt(bySlot.keySet()));
         checkDailyLimit(me, "TRY_ON");
@@ -227,16 +230,38 @@ public class FittingService {
     /**
      * 이 코디를 지금 내 모델에 입힌 결과(또는 입히는 중인 작업). 없으면 job은 null. 크레딧을 쓰지 않는다.
      * 화면(코디 결과 · 투표 결과 · 옷장)이 같은 코디를 다시 입히지 않고 이 사진을 보인다.
-     * 내 모델이 없으면 job은 null(화면은 예시 모델을 보인다).
+     * 내 모델이 없으면 그 예시 모델(sampleModel)에 입힌 결과를 찾는다.
      */
-    public Map<String, Object> findOutfitTryOn(AuthUser me, List<Long> garmentIds) {
+    public Map<String, Object> findOutfitTryOn(AuthUser me, List<Long> garmentIds, String sampleModel) {
         List<Long> ids = garmentIds(Map.of("garmentIds", garmentIds));
         List<OutfitItem> items = outfitItems(me.userId(), ids);
-        Optional<String> modelKey = jdbc.sql("SELECT image_key FROM person_model WHERE user_id = ? AND source = 'GENERATED'")
-                .param(me.userId()).query(String.class).optional();
+        String modelKey = outfitModelKey(me.userId(), sampleModel(sampleModel));
         Map<String, Object> v = new LinkedHashMap<>();
-        v.put("job", modelKey.flatMap(k -> reusableOutfitJob(me.userId(), outfitKey(items), k)).map(id -> get(me.userId(), id)).orElse(null));
+        v.put("job", reusableOutfitJob(me.userId(), outfitKey(items), modelKey).map(id -> get(me.userId(), id)).orElse(null));
         return v;
+    }
+
+    /** 예시 모델에 입힌 작업의 model_key 앞부분. 뒤에 FEMALE · MALE이 붙는다. 내 모델 이미지 키와 섞이지 않는다 */
+    static final String SAMPLE_MODEL_PREFIX = "sample:";
+
+    /** 입힐 사람: 내 모델이 있으면 그 이미지 키, 없으면 예시 모델(sample:FEMALE · sample:MALE) */
+    private String outfitModelKey(UUID userId, String sampleModel) {
+        return personModelKey(userId).orElse(SAMPLE_MODEL_PREFIX + sampleModel);
+    }
+
+    private static String sampleModel(Object v) {
+        return v instanceof String s && GENDERS.contains(s) ? s : "FEMALE";
+    }
+
+    /** 예시 모델 사진(프런트 src/assets/avatar의 두 장과 같은 사진). resources/fitting/sample-model-{female|male}.jpg */
+    private static String sampleModelDataUri(String gender) {
+        String path = "fitting/sample-model-" + gender.toLowerCase(java.util.Locale.ROOT) + ".jpg";
+        try (var in = FittingService.class.getClassLoader().getResourceAsStream(path)) {
+            if (in == null) throw new IllegalStateException("예시 모델 사진이 없어요: " + path);
+            return "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(in.readAllBytes());
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("예시 모델 사진을 읽지 못했어요: " + path, e);
+        }
     }
 
     /**

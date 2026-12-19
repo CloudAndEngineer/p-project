@@ -565,17 +565,17 @@ sequenceDiagram
     participant OBJ as 이미지 저장소
     participant FA as FASHN
 
-    FE->>API: GET /api/fitting/outfit-try-ons?garmentIds=1,2,3
-    API->>DB: 지금 내 모델(model_key) + 옷 조합(outfit_key)의 RUNNING · SUCCEEDED 작업
+    FE->>API: GET /api/fitting/outfit-try-ons?garmentIds=1,2,3&sampleModel=FEMALE
+    API->>DB: 지금 내 모델(없으면 예시 모델, model_key) + 옷 조합(outfit_key)의 RUNNING · SUCCEEDED 작업
     API-->>FE: {job} 또는 {job: null} (크레딧 안 씀)
-    Note over FE: job이 있으면 그 사진. 없으면 입히지 않은 내 모델 + 견본 옷 사진, 큰 판은 [입혀 보기]
-    FE->>API: POST /api/fitting/outfit-try-ons {garmentIds, sampleImages?: {옷 ID: data URI}}
-    API->>DB: 내 옷 · 슬롯마다 한 벌 · 사진 없는 옷은 sampleImages 필수(없으면 409 GARMENT_PHOTO_REQUIRED) · 내 모델(없으면 409 MODEL_REQUIRED)
+    Note over FE: job이 있으면 그 사진. 없으면 입히지 않은 내 모델(또는 예시 모델) + 견본 옷 사진, 큰 판은 [입혀 보기]
+    FE->>API: POST /api/fitting/outfit-try-ons {garmentIds, sampleImages?: {옷 ID: data URI}, sampleModel?}
+    API->>DB: 내 옷 · 슬롯마다 한 벌 · 사진 없는 옷은 sampleImages 필수(없으면 409 GARMENT_PHOTO_REQUIRED) · 내 모델(없으면 예시 모델)
     alt 같은 조합을 이미 입혔거나 입히는 중
         API-->>FE: 202 그 작업 (새로 보내지 않음, 하루 횟수 그대로)
     else 처음
         API->>API: 옷 사진을 한 장(OutfitBoard)으로 모으기, 오늘 횟수 확인
-        API->>FA: tryon-max (내 모델 + 코디 한 장)
+        API->>FA: tryon-max (내 모델 또는 예시 모델 + 코디 한 장)
         API->>DB: ai_job (TRY_ON, RUNNING, outfit_key, model_key)
         API-->>FE: 202 작업
         loop 1.5초마다
@@ -585,10 +585,10 @@ sequenceDiagram
     end
 ```
 
-- `outfit_key`: 옷 ID 오름차순 + 사진 출처(`p` 내 사진 · `s` 견본 옷 사진). 옷에 사진을 붙이면 다른 조합이다. `model_key`: 입힐 때 쓴 내 모델 이미지 키. 내 모델을 새로 만들면 예전 결과는 쓰지 않는다.
+- `outfit_key`: 옷 ID 오름차순 + 사진 출처(`p` 내 사진 · `s` 견본 옷 사진). 옷에 사진을 붙이면 다른 조합이다. `model_key`: 입힐 때 쓴 내 모델 이미지 키, 예시 모델이면 `sample:FEMALE` · `sample:MALE`. 내 모델을 새로 만들면 예전 결과는 쓰지 않는다.
 - 사진 없는 옷(빠르게 넣은 옷)은 화면이 팀 견본 옷 사진의 색을 바꿔 `sampleImages`로 보낸다.
 - 자동으로 입히지 않는다. 사용자가 [입혀 보기]를 누를 때만 크레딧을 쓴다(PRD 5-2 #1. 팀 확인은 이슈 #56 C4).
-- 내 모델이 없으면(예시 모델) 입히지 않는다. 친구 투표 방문자에게는 투표가 열려 있는 동안만 입힌 사진을 보인다(PRD N-03 · N-04).
+- 내 모델이 없으면 화면이 고른 예시 모델(`sampleModel`: `FEMALE` · `MALE`, 기본 `FEMALE`)에 입힌다(2026-12-19). 예시 모델 사진은 프런트와 같은 두 장을 `backend/src/main/resources/fitting/`에 둔다. 내 모델이 있으면 `sampleModel`은 보지 않는다. 하루 횟수는 같이 센다. 친구 투표 방문자에게는 내 모델에 입힌 사진만, 투표가 열려 있는 동안 보인다(PRD N-03 · N-04).
 - [더 정확하게](`precise`)는 같은 조합이어도 새로 입힌다. 옷 하나씩 입히는 `POST /api/fitting/try-ons`는 남아 있지만 화면은 쓰지 않는다.
 
 #### 2.4-7. 이벤트 로그와 관리자 화면 (F-13, F-14)
@@ -1017,8 +1017,8 @@ erDiagram
 | GET | `/api/fitting/status` | 제공자(`fake` · `fashn`) · 입혀 보기 하루 한도 · 오늘 쓴 횟수(`dailyLimit` · `usedToday`) · 아바타 만들기 하루 한도 · 오늘 쓴 횟수(`modelDailyLimit` · `modelUsedToday`) · 내 모델 · 가장 최근 내 모델 작업(`personJob`, 없으면 null) | 구현(제안 기능) | F-18, F-19 |
 | POST | `/api/fitting/person-models` | 확인값 설명문 + 동의한 사진 참조로 내 모델 생성 (202 + 작업). 사진을 보내면 `photoConsent {version, photos: ["FACE", "BODY"]}` 필수, 없으면 400 `VALIDATION_ERROR`(`fieldErrors`: `faceReference` · `imageReference` = `CONSENT_REQUIRED`) | 구현 | F-18, F-20 |
 | DELETE | `/api/fitting/model` | 내 모델 지우기 | 구현 | F-18, PRD 5-1 |
-| POST | `/api/fitting/outfit-try-ons` | 코디 한 벌을 내 모델에 한 번에 입히기 `{garmentIds, sampleImages?, precise?}`(202 + 작업). 같은 조합이면 그 작업을 돌려준다 | 구현 | F-19 |
-| GET | `/api/fitting/outfit-try-ons?garmentIds=` | 이 코디를 지금 내 모델에 입힌 결과 `{job}`. 크레딧을 쓰지 않는다 | 구현 | F-19 |
+| POST | `/api/fitting/outfit-try-ons` | 코디 한 벌을 내 모델(없으면 예시 모델)에 한 번에 입히기 `{garmentIds, sampleImages?, sampleModel?, precise?}`(202 + 작업). 같은 조합이면 그 작업을 돌려준다 | 구현 | F-19 |
+| GET | `/api/fitting/outfit-try-ons?garmentIds=&sampleModel=` | 이 코디를 지금 내 모델(없으면 예시 모델)에 입힌 결과 `{job}`. 크레딧을 쓰지 않는다 | 구현 | F-19 |
 | POST | `/api/fitting/try-ons` | 옷 한 벌 입혀 보기(202 + 작업). 개발용 화면(`/__fitme/try-on`)만 쓴다 | 구현 | F-19 |
 | GET | `/api/fitting/jobs/{id}` | 내 모델 · 입혀 보기 작업 상태(물을 때 제공자 확인) | 구현 | F-18, F-19 |
 
@@ -1215,7 +1215,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 | R6 | 옷장(내 옷 · 갖고 싶은 옷 · 저장한 코디) | `/closet` | `GET /api/me/garments`, `PATCH /api/me/garments/{id}`(옷 수정), `DELETE /api/me/garments/{id}`(옷 빼기), `GET /api/me/saved-outfits`, `PATCH …/purchase`, 저장 해제 | F-05, F-15 |
 | 2-1 · ② | 코디 준비(상황 · 날짜 · 지역 / 어떻게 보이고 싶나요) | `/sessions/:id/input` | `POST`/`PATCH /api/sessions`, `GET /api/weather` | F-06 |
 | C3 | 코디 결과(BEST · 다른 코디 1 · 2, 날씨 줄, 챙기세요 · 피하는 게 좋아요, 사진 카드, 빼기, 저장, 투표 입구) | `/sessions/:id/result`, `/coordi` | `POST …/recommendations`, `PUT`/`DELETE …/fits/{rank}/save` | F-07~F-09, F-15 |
-| 코디 입혀 본 사진 | 코디를 내 모델에 한 번에 입힌 사진, 없으면 [입혀 보기], 실패하면 견본 옷 사진 + [다시 입혀 보기] | C3 · 투표 결과 · 저장한 코디 | `GET` · `POST /api/fitting/outfit-try-ons`, `GET /api/fitting/jobs/{id}` | F-19 |
+| 코디 입혀 본 사진 | 코디를 내 모델(없으면 예시 모델)에 한 번에 입힌 사진, 없으면 [입혀 보기], 실패하면 견본 옷 사진 + [다시 입혀 보기] | C3 · 투표 결과 · 저장한 코디 | `GET` · `POST /api/fitting/outfit-try-ons`, `GET /api/fitting/jobs/{id}` | F-19 |
 | 투표 만들기 · 진행 중 | 후보 2~3개 · 질문 · 마감 / 링크 복사 · 참여 수 · [지금 마감] · 마감 결과 | `/sessions/:id/poll/new`, `/sessions/:id/poll` | `POST …/polls`, `GET …/poll`, `PATCH …/polls/{pollId}` | F-10 |
 | 투표 목록 | 내가 연 투표 전체(홈 [투표 더 보기]) | `/polls` | `GET /api/sessions` | F-10 |
 | 투표(방문자) | 로그인 없이 투표 · 한마디 · [나도 코디 추천받기] | `/s/:shareToken` | `/api/share/*` | F-10, N-03 |
@@ -1298,7 +1298,7 @@ PRD 6장 그림을 따른다. 큰 흐름만 적는다.
 | 409 | `CONFLICT` | 추천 전 투표 열기 | 원인 문구 |
 | 409 | `AVATAR_REQUIRED` | 아바타 없이 내 모델 만들기(F-18) | [아바타 만들기] |
 | 409 | `MODEL_IN_PROGRESS` | 내 모델을 만드는 중에 또 만들기(F-18) | "이미 만들고 있어요" |
-| 409 | `MODEL_REQUIRED` | 내 모델 없이 입혀 보기 | [내 모델 만들기] |
+| 409 | `MODEL_REQUIRED` | 내 모델 없이 옷 한 벌 입혀 보기(`POST /api/fitting/try-ons`, 화면은 쓰지 않음). 코디 입혀 보기는 예시 모델에 입힌다 | [내 모델 만들기] |
 | 409 | `GARMENT_PHOTO_REQUIRED` | 사진 없는 옷(빠르게 넣은 옷) 입혀 보기 | "사진을 붙이면 입혀 볼 수 있어요" |
 | 410 | `TOKEN_EXPIRED` · `TOKEN_INVALID` | 메일 링크 만료 · 사용함 | 다시 보내기 |
 | 413 | `PAYLOAD_TOO_LARGE` | 사진 크기 초과 | 다시 고르기 |

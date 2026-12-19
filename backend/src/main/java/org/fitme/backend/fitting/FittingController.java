@@ -52,17 +52,21 @@ class FittingController {
         return service.createTryOn(me, body);
     }
 
-    /** 코디 한 벌을 내 모델에 한 번에 입히기(C3). 본문 {garmentIds: [...], sampleImages?: {옷 ID: data URI}, precise?}. 이미 입힌 조합이면 그 작업을 돌려준다 */
+    /**
+     * 코디 한 벌을 내 모델에 한 번에 입히기(C3). 본문 {garmentIds: [...], sampleImages?: {옷 ID: data URI}, sampleModel?: FEMALE | MALE, precise?}.
+     * 내 모델이 없으면 예시 모델(sampleModel)에 입힌다. 이미 입힌 조합이면 그 작업을 돌려준다
+     */
     @PostMapping("/api/fitting/outfit-try-ons")
     @ResponseStatus(HttpStatus.ACCEPTED)
     Map<String, Object> createOutfitTryOn(@AuthenticationPrincipal AuthUser me, @RequestBody Map<String, Object> body) {
         return service.createOutfitTryOn(me, body);
     }
 
-    /** 이 코디(옷 ID 쉼표 목록)를 지금 내 모델에 입힌 결과. {job: 작업 | null}. 크레딧을 쓰지 않는다 */
+    /** 이 코디(옷 ID 쉼표 목록)를 지금 내 모델(없으면 예시 모델 sampleModel)에 입힌 결과. {job: 작업 | null}. 크레딧을 쓰지 않는다 */
     @GetMapping("/api/fitting/outfit-try-ons")
-    Map<String, Object> findOutfitTryOn(@AuthenticationPrincipal AuthUser me, @RequestParam List<Long> garmentIds) {
-        return service.findOutfitTryOn(me, garmentIds);
+    Map<String, Object> findOutfitTryOn(@AuthenticationPrincipal AuthUser me, @RequestParam List<Long> garmentIds,
+                                        @RequestParam(required = false) String sampleModel) {
+        return service.findOutfitTryOn(me, garmentIds, sampleModel);
     }
 
     @GetMapping("/api/fitting/jobs/{id}")

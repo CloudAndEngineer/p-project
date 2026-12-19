@@ -7,7 +7,7 @@
 
 ## 0. 예시 모델 사진
 
-내 모델이 없을 때 쓰는 예시 모델 사진 두 장(여성 · 남성)이다. 위치는 `frontend/src/assets/avatar/sample-model.jpg`, `sample-model-male.jpg`. 입혀 보기 결과가 아니라 빈 자리를 채우는 사진이라 옷을 입히지 않는다.
+내 모델이 없을 때 쓰는 예시 모델 사진 두 장(여성 · 남성)이다. 위치는 `frontend/src/assets/avatar/sample-model.jpg`, `sample-model-male.jpg`. 내 모델이 없을 때 [입혀 보기]의 사람 사진으로도 쓴다(2026-12-19). 백엔드도 같은 두 장을 `backend/src/main/resources/fitting/sample-model-female.jpg` · `sample-model-male.jpg`로 갖고 있어, 사진을 바꾸면 두 곳을 함께 바꾼다.
 
 ## 1. MVP 에셋: 빠르게 넣기 견본 옷 사진 (확정)
 
