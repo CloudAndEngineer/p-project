@@ -23,6 +23,7 @@ import { useStartRecommend } from '../api/useStartRecommend.js'
 import { wardrobeApi } from '../api/wardrobeApi.js'
 import { AttrRows, SeasonFormalityRows } from '../components/RegisterSteps.jsx'
 import { SavedToast } from '../components/SavedToast.jsx'
+import { kindOfType } from '../model/kinds.js'
 import { BASE_COLORS, brightnessOf, quickColor } from '../model/quick.js'
 import { SEASONS, attrLineOf, garmentTitle } from '../model/draft.js'
 import styles from '../components/wardrobe.module.css'
@@ -87,6 +88,8 @@ export default function ClosetPage() {
   const [openOutfit, setOpenOutfit] = useState(null)
   const [editing, setEditing] = useState(false)
   const [asking, setAsking] = useState(false) // 옷 지우기 확인
+  // [수정]에서 큰 종류 · 작은 종류만 고르고 세부 종류는 아직인 값(저장 전). 세부 종류까지 고르면 저장하고 비운다
+  const [kindDraft, setKindDraft] = useState(null) // { garmentId, slot, group, type: null }
 
   const owned = useQuery({ queryKey: queryKeys.garments('OWNED'), queryFn: () => wardrobeApi.list('OWNED') })
   const wish = useQuery({ queryKey: queryKeys.garments('CANDIDATE'), queryFn: () => wardrobeApi.list('CANDIDATE') })
@@ -168,8 +171,6 @@ export default function ClosetPage() {
 
   const pickAttr = (stale, key, value) => {
     const g = latest(stale)
-    // 큰 종류만 누른 것은 저장하지 않는다(세부 종류를 골라야 정해진다)
-    if (key === 'group') return
     // 종류를 바꾸면 예전 종류의 모양 값(여밈 · 핏 등)은 비운다
     if (key === 'type') {
       if (value === g.type) return
@@ -207,7 +208,21 @@ export default function ClosetPage() {
   const loading = activeQuery.isPending
   const isNew = (g) => savedIds.includes(g.garmentId)
   const quickNoPhoto = (g) => g.entry === 'QUICK' && !g.imageUrl
+  // 세부 종류를 꼭 골라야 닫을 수 있다(2026-12-19 제안). 고르던 값은 이 옷 · 수정 중일 때만 쓴다
+  const kindPending = Boolean(editing && open && kindDraft?.garmentId === open.garmentId)
+  const blockedByKind = () => {
+    if (!kindPending) return false
+    toast('종류를 세부 종류까지 꼭 골라 주세요')
+    return true
+  }
+  const pickKind = (next) => {
+    if (next.type) {
+      setKindDraft(null)
+      pickAttr(open, 'type', next.type)
+    } else setKindDraft({ garmentId: open.garmentId, ...next })
+  }
   const close = () => {
+    if (blockedByKind()) return
     setAsking(false)
     setOpenId(null)
     setEditing(false)
@@ -324,7 +339,7 @@ export default function ClosetPage() {
                   내 사진으로 바꾸기
                 </Button>
               )}
-              <Button size="medium" variant="outline" onClick={() => setEditing(!editing)} aria-expanded={editing}>
+              <Button size="medium" variant="outline" onClick={() => !blockedByKind() && setEditing(!editing)} aria-expanded={editing}>
                 {editing ? '수정 닫기' : '수정'}
               </Button>
             </div>
@@ -337,7 +352,14 @@ export default function ClosetPage() {
             )}
             {editing && (
               <>
-                <AttrRows key={open.garmentId} type={open.type} values={open.attrs ?? {}} onPick={(key, value) => pickAttr(open, key, value)} />
+                <AttrRows
+                  key={open.garmentId}
+                  type={kindPending ? null : open.type}
+                  kind={kindPending ? kindDraft : kindOfType(open.type)}
+                  onKind={pickKind}
+                  values={open.attrs ?? {}}
+                  onPick={(key, value) => pickAttr(open, key, value)}
+                />
                 <SeasonFormalityRows
                   seasons={open.seasons}
                   formality={open.formality}

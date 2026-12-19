@@ -34,6 +34,7 @@ export function draftOf(found, photo) {
     on: found.on,
     tooSmall: found.tooSmall,
     slot: found.slot,
+    hintSlot: found.slot ?? null, // 사진에서 찾은 구간(상의 · 하의 · 신발). 종류 고르기의 처음 화면을 정한다(kinds.HINT_*)
     type: found.type,
     aiType: found.type, // 질문 문구는 처음 짐작한 값으로 만든다(답한 뒤에도 같은 질문을 접어 둔다)
     typeConf: low ? downgrade(found.typeConf) : found.typeConf,
@@ -146,8 +147,9 @@ export function questionsOf(item) {
       const guess = item.aiType
       const required = !guess || (item.typeConf ?? 0) < UNSURE
       if (required) {
-        // 꼭 고르는 종류는 두 단계: ① 큰 종류 8개(GROUP_CHOICES) → ② 그 안의 세부 종류.
-        // 사진에서 찾은 분류로 ①을 좁히지 않는다(2026-12-18, 안 C). [큰 종류 다시 고르기]로 ①로 돌아갈 수 있다. 묶음이 이미 정해졌으면 ②부터 보여 준다.
+        // 꼭 고르는 종류는 화면에서 KindPicker로 고른다(큰 종류 → 작은 종류 → 세부 종류, kinds.js).
+        // 노란 칸 하나에서 한 단계씩 넘어간다. 사진에서 찾은 구간이 있으면 그 구간에 맞는 화면부터 보이고, [다른 종류예요 · 전체 보기]로 큰 종류부터 고를 수 있다(2026-12-19 제안).
+        // 아래 step · options는 예전 화면 · 기록용으로 남긴다.
         const group = item.group ?? groupOf(item.type)
         if (!group) {
           return { key, step: 'group', answerKey: 'group', required, answered: answeredOf(item, key), text: '어떤 옷인가요?', options: GROUP_CHOICES.map((g) => [g.code, g.label]) }
@@ -209,7 +211,12 @@ export function drawnAttrs(item) {
 }
 
 export function answer(item, key, value) {
-  // 종류 고르기 ① 큰 종류(묶음). null이면 묶음을 다시 고른다. 묶음에서 분류(slot)가 정해진다
+  // 종류 고르기(KindPicker) 한 단계: value = { slot, group, type }. 세부 종류까지 정해지면 종류를 답한 것으로 본다
+  if (key === 'kind') {
+    if (value.type) return { ...answer(item, 'type', value.type), kindSlot: value.slot }
+    return { ...item, kindSlot: value.slot, group: value.group, slot: value.slot ?? item.hintSlot ?? null, type: null, typeUser: false }
+  }
+  // 종류 고르기 작은 종류(묶음). null이면 묶음을 다시 고른다. 묶음에서 분류(slot)가 정해진다
   if (key === 'group') {
     const g = groupChoice(value)
     return { ...item, group: g?.code ?? null, slot: g?.slot ?? null, slotUser: value != null, type: null, typeUser: false }
@@ -218,7 +225,7 @@ export function answer(item, key, value) {
     if (value === 'UNKNOWN') return { ...item, typeConf: Math.max(item.typeConf ?? 0, UNSURE), typeUser: true }
     const t = typeOf(value)
     return {
-      ...item, type: value, group: t.group, slot: t.slot, typeUser: true, attrs: keepAttrs(item.attrs, value),
+      ...item, type: value, group: t.group, slot: t.slot, kindSlot: t.slot, typeUser: true, attrs: keepAttrs(item.attrs, value),
       // 고치지 않은 계절 · 격식은 새 종류의 기본값을 따른다
       seasons: item.seasonsUser ? item.seasons : t.seasons,
       formality: item.formalityUser ? item.formality : t.formality,

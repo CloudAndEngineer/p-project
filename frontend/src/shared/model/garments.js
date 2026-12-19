@@ -15,7 +15,7 @@ export const slotLabel = (code) => SLOTS.find((s) => s.code === code)?.label ?? 
 // kind = 렌더러 조각. formality 1(편한)~5(격식), seasons = 기본 계절(사용자가 고칠 수 있다)
 // group = 화면 2단계 그룹(GROUPS). warmth = 보온 등급 0~5(엔진이 쓴다). sourceClo = 논문 원본 clo(보관용, 엔진은 안 쓴다)
 export const GROUPS = {
-  TEE: '티셔츠', SHIRT: '셔츠', KNIT_HOODIE: '니트·후드', PANTS: '바지', SKIRT: '스커트', DRESS: '원피스', OUTER: '아우터', SHOES: '신발',
+  TEE: '티셔츠', SHIRT: '셔츠', KNIT: '니트', HOODIE: '후드', PANTS: '바지', SKIRT: '스커트', DRESS: '원피스', OUTER: '아우터', SHOES: '신발',
 }
 
 const ALL = ['SPRING', 'SUMMER', 'FALL', 'WINTER']
@@ -26,8 +26,8 @@ export const GARMENT_TYPES = [
   { code: 'LONGTEE', slot: 'TOP', group: 'TEE', label: '긴팔 티셔츠·맨투맨', kind: 'longtee', formality: 2, warmth: 1, sourceClo: 0.22, seasons: ['SPRING', 'FALL', 'WINTER'] },
   { code: 'SHORT_SHIRT', slot: 'TOP', group: 'SHIRT', label: '반팔 셔츠', kind: 'shirt', formality: 3, warmth: 0, sourceClo: 0.21, seasons: ['SPRING', 'SUMMER', 'FALL'] }, // 격식 3은 임시값
   { code: 'SHIRT', slot: 'TOP', group: 'SHIRT', label: '긴팔 셔츠', kind: 'shirt', formality: 4, warmth: 1, sourceClo: 0.21, seasons: ['SPRING', 'SUMMER', 'FALL'] },
-  { code: 'KNIT', slot: 'TOP', group: 'KNIT_HOODIE', label: '니트', kind: 'knit', formality: 3, warmth: 2, sourceClo: 0.22, seasons: ['FALL', 'WINTER'] }, // clo 0.22는 추정
-  { code: 'HOODIE', slot: 'TOP', group: 'KNIT_HOODIE', label: '후드', kind: 'hoodie', formality: 1, warmth: 2, sourceClo: null, seasons: ['SPRING', 'FALL', 'WINTER'] },
+  { code: 'KNIT', slot: 'TOP', group: 'KNIT', label: '니트', kind: 'knit', formality: 3, warmth: 2, sourceClo: 0.22, seasons: ['FALL', 'WINTER'] }, // clo 0.22는 추정
+  { code: 'HOODIE', slot: 'TOP', group: 'HOODIE', label: '후드', kind: 'hoodie', formality: 1, warmth: 2, sourceClo: null, seasons: ['SPRING', 'FALL', 'WINTER'] },
   // BOTTOM
   { code: 'DENIM', slot: 'BOTTOM', group: 'PANTS', label: '청바지', kind: 'straight', denim: true, formality: 2, warmth: 2, sourceClo: 0.21, seasons: ['SPRING', 'FALL', 'WINTER'] },
   { code: 'SLACKS', slot: 'BOTTOM', group: 'PANTS', label: '슬랙스', kind: 'straight', formality: 4, warmth: 2, sourceClo: 0.21, seasons: ['SPRING', 'FALL', 'WINTER'] },
