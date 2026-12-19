@@ -586,10 +586,10 @@ flowchart LR
     AD[운영자 브라우저<br/>/admin] --> VC
     VC -->|/api · HTTPS| CF[Cloudflare<br/>fitme-backend.shop]
     CF -->|HTTPS · Full strict| N[AWS EC2 · Nginx]
-    N --> S[Spring Boot jar · systemd<br/>auth · avatar · wardrobe · session · recommendation · share · analytics · fitting]
+    N --> S[Spring Boot jar · systemd<br/>auth · account · avatar · wardrobe · weather<br/>session · recommend · share · event · fitting]
     S --> D[(AWS RDS PostgreSQL<br/>업무 데이터 · event_log)]
     S --> O[(이미지: EC2 로컬 디스크<br/>잘라 낸 옷 PNG · 내 모델 · 입혀 본 사진)]
-    S --> W[Open-Meteo 예보 · 10년 평년값]
+    S --> W[Open-Meteo 예보 · 10년 평년값 · 지역 좌표]
     S --> F[FASHN API<br/>내 모델 · 입혀 보기]
     S --> M[Gmail SMTP<br/>가입 인증 · 비밀번호 재설정]
         </pre>

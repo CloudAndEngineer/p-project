@@ -13,9 +13,11 @@ flowchart LR
         VISION[MediaPipe tasks-vision<br/>얼굴 · 전신 사진 품질 확인 · 옷 찾기<br/>WASM은 앱과 함께 배포]
         RENDER["아바타 렌더러<br/>2D 렌더러 없음. 아바타 자리는 실사 내 모델 · 예시 모델 사진"]
         TRACK[이벤트 전송<br/>visit_key · screen_id]
+        LOCAL[(이 기기 저장 localStorage<br/>방문 키 · 이어 하기 · 투표자 토큰)]
     end
 
     MODELS[Google 저장소<br/>MediaPipe 모델 파일만 내려받음]
+    FONTS[Google Fonts<br/>웹 글꼴 · 화면 · 메일]
 
     subgraph Vercel[Vercel · 프론트 호스팅]
         STATIC[React 빌드 정적 파일<br/>그 밖의 주소는 index.html]
@@ -24,7 +26,7 @@ flowchart LR
 
     subgraph EC2[AWS EC2 1대 · 탄력적 IP]
         NGINX[Nginx :443<br/>/api/ → 127.0.0.1:8080<br/>업로드 40MB까지]
-        APP[Spring Boot jar · systemd fitme<br/>모듈형 모놀리스<br/>auth · avatar · wardrobe · session<br/>recommendation · share · analytics · fitting]
+        APP[Spring Boot jar · systemd fitme<br/>모듈형 모놀리스<br/>auth · account · avatar · wardrobe · weather<br/>session · recommend · share · event · fitting<br/>예약 작업: 투표 자동 마감 1분 · 입혀 보기 결과 확인 5초 · event_log 90일 삭제 매일 04:30<br/>옷 색 태깅은 서버 안에서 비동기]
         STORE[(이미지 로컬 디스크<br/>FITME_STORAGE_DIR<br/>잘라 낸 옷 PNG · 내 모델 · 입혀 본 사진<br/>루트 볼륨 EBS · S3 안 씀)]
     end
 
@@ -34,7 +36,7 @@ flowchart LR
 
     subgraph External[외부 서비스]
     MAIL[Gmail SMTP 587 · STARTTLS<br/>가입 인증 · 비밀번호 재설정]
-    WEATHER[Open-Meteo<br/>예보 API D+0~14 · 기온 · 강수 확률 · 강수량 · 적설<br/>과거 자료 API 직전 10년 일 최고 · 최저]
+    WEATHER[Open-Meteo<br/>예보 API D+0~14 · 기온 · 강수 확률 · 강수량 · 적설<br/>과거 자료 API 직전 10년 일 최고 · 최저<br/>지오코딩 API 시군구 좌표]
     FASHN[FASHN API<br/>내 모델 · 입혀 보기<br/>model-create · tryon-v1.6 · tryon-max]
     end
 
@@ -44,7 +46,9 @@ flowchart LR
     FE --- VISION
     FE --- RENDER
     FE --- TRACK
+    FE --- LOCAL
     VISION -->|모델 파일| MODELS
+    FE -->|글꼴| FONTS
 
     FE -->|HTTPS 화면 파일| STATIC
     FE -->|HTTPS /api · 세션 쿠키 + CSRF| REWRITE
@@ -56,6 +60,6 @@ flowchart LR
     APP -->|이미지 저장 · 권한 확인 뒤 /api/images로 내려 줌| STORE
     APP -->|메일 · 대기 5초| MAIL
     APP -->|D+0~14 · 3초 넘으면 평년값| WEATHER
-    APP -->|지역을 처음 쓸 때 한 번 · 10년 과거 자료| WEATHER
+    APP -->|지역을 처음 쓸 때 한 번 · 좌표 · 10년 과거 자료| WEATHER
     APP -->|D+15 이후 · 예보 장애: 저장한 평년값| DB
     APP -->|fitting 모듈 · 작업 등록 + 폴링<br/>설명문 또는 동의한 사진 · 옷 사진| FASHN
