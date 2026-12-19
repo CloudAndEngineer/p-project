@@ -565,7 +565,7 @@ FitMe 관리자   [홈으로] [로그아웃]
         <table>
             <thead><tr><th>영역</th><th>선정</th><th>이유</th><th>상태</th></tr></thead>
             <tbody>
-                <tr><td>앱 형태</td><td>반응형 웹 하나(모바일 우선)</td><td>설치 없이 공유 링크로 바로 열린다. 앱 하나만 만든다</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>앱 형태</td><td>반응형 웹 하나. 휴대폰 화면(390px)에 맞춰 만들고, 데스크톱은 같은 화면을 가운데에 둔다. 앱 스토어 앱은 다음 버전(부록 B)</td><td>휴대폰에서 쓰는 서비스라 휴대폰 화면에 맞췄다: ① 옷을 고르는 때가 등교 · 약속 · 면접 직전(2장)이라 손에 휴대폰이 있다 ② 옷 · 얼굴 · 전신 사진을 휴대폰 카메라로 바로 찍는다 ③ 친구 투표 링크가 메신저로 가서 휴대폰 브라우저에서 열린다. 앱이 아니라 웹으로 만든 이유: 친구가 설치 · 가입 없이 링크만 눌러 투표할 수 있고, 한 학기 안에 iOS · 안드로이드 · 웹을 따로 만들지 않고 화면 하나로 끝낼 수 있다</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>Frontend</td><td>React 19 · Vite 8 · React Router 7 · TanStack Query 5 · CSS Modules · oxlint</td><td>입력 단계가 많은 폼, 내 아바타 · 입혀 보기 작업 상태(폴링). 가짜 API(<code>VITE_API_MOCK</code>)로 백엔드 없이 시연</td><td><span class="tag ok">확정</span> (구현)</td></tr>
                 <tr><td>사진 분석</td><td>MediaPipe <code>@mediapipe/tasks-vision</code> (브라우저)</td><td>아바타 사진은 품질만 확인하고(5-1), 옷 사진은 옷을 찾아 배경을 지운다. 확인하는 동안 사진이 기기를 떠나지 않는다. 모델 파일만 처음 한 번 받는다</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>아바타 · 입히기</td><td>외부 AI FASHN(5-1)이 만든 사람 이미지를 그대로 보여 준다. 브라우저 SVG 부품 조립 · 메시 렌더러는 MVP에서 쓰지 않는다. 내 아바타가 없으면 예시 모델 사진, 코디는 옆에 견본 옷 사진(색 바꾸기만 브라우저 Canvas). [입혀 보기]를 누르면 예시 모델에도 입힌다(2026-12-19, 예전 "예시 모델에는 입히지 않는다"를 바꿈) <span class="tag prop">팀 확인 필요</span></td><td>교수님 피드백 "사람 같은 모습에 실제 옷"을 한 가지 아바타로 답한다</td><td><span class="tag ok">확정</span></td></tr>
@@ -896,6 +896,7 @@ flowchart LR
                 <tr><td>LLM(자유 입력 해석 · 장소 분위기 코디)</td><td><span class="tag review">구현 검토</span></td><td>동의 문구 · 국외 이전 고지 · 비용</td><td>기능 투표 설문</td></tr>
                 <tr><td>퍼스널 컬러 입력 · 색 점수 반영</td><td><span class="tag review">구현 검토</span></td><td>입력을 받지 않는다. 쓰려면 색 점수 규칙부터 정해야 한다(DB 칸만 남겨 둔다)</td><td>색 조합 점수 규칙을 정한 뒤 기능 투표 설문</td></tr>
                 <tr><td>캘린더 · 지도 연동</td><td><span class="tag review">구현 검토</span></td><td>권한 · API 조사 전. 지금은 날짜 · 지역 직접 선택</td><td>기능 투표 설문</td></tr>
+                <tr><td>앱으로 확장: ① 홈 화면 앱(PWA) → ② 앱 스토어 앱</td><td><span class="tag review">구현 검토</span></td><td>MVP는 링크로 바로 여는 웹이 투표 · 첫 사용에 유리하다. ① PWA는 지금 화면에 아이콘 · 설치 안내 · 투표 마감 알림만 더하면 된다. ② 스토어 앱은 같은 화면을 감싸(예: Capacitor) 카메라 · 푸시 알림을 앱 기능으로 쓰지만 심사 · 배포 관리가 는다</td><td>① 7일 재사용률을 본 뒤(다시 오게 할 장치가 필요할 때) ② 카카오 연계 · 사용자 확대 단계</td></tr>
                 <tr><td>카카오 로그인 · 공유, 플랫폼 부가 모듈</td><td><span class="tag review">구현 검토</span></td><td>사용자 10만 명 이후의 확장</td><td>MVP 시연 뒤</td></tr>
                 <tr><td>코디 세션 목록 · 세션 하나 삭제</td><td><span class="tag no">Post-MVP</span></td><td>남겨 두고 싶은 코디는 저장한 코디(F-15)로 보고 [저장 해제]로 뺀다. 공유는 [지금 마감], 데이터 전체는 계정 삭제(F-12)</td><td>저장하지 않은 지난 결과를 찾는 요청이 많을 때</td></tr>
                 <tr><td>저장한 코디 확장(오늘 날씨로 다시 확인 · 옷 바꾸기 · 폴더 · 입은 날 기록 · 여기서 투표 열기)</td><td><span class="tag no">Post-MVP</span></td><td>MVP는 저장 당시 결과를 보여 주기만 한다. 날씨 재조회 · 재계산 · 편집이 붙으면 추천 엔진 · 투표와 얽힌다</td><td>저장한 코디 다시 보기 비율 측정 뒤</td></tr>
