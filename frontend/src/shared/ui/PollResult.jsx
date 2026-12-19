@@ -57,7 +57,7 @@ export function PollResult({ poll, closed, myChoice = null, look }) {
                 </span>
               )}
               <div className={styles.stage}>
-                <AvatarStage outfit={x.cand.outfit} garments={x.cand.garments} tryOn={look != null} look={look} width="100%" height={stageHeight} radius={8} frame light controls={false} alt="" />
+                <AvatarStage outfit={x.cand.outfit} garments={x.cand.garments} look={look} width="100%" height={stageHeight} radius={8} frame light controls={false} alt="" />
                 <span className={`${styles.letter} ${top ? styles.letterTop : ''}`}>{x.key}</span>
                 {x.cand.best && <span className={styles.ai}>AI 추천</span>}
               </div>
