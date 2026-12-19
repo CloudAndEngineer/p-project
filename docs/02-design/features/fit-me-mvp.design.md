@@ -95,7 +95,7 @@ PRD 8-1을 따르고, 구현에서 정해진 버전을 적었다.
 
 | 영역 | 선정 | 상태 | 이유 |
 |---|---|---|---|
-| 앱 형태 | **반응형 웹 하나**(모바일 390px 우선). 데스크톱은 같은 화면을 가운데 정렬, 768px 이상에서 하단 탭을 위쪽 메뉴로(제안) | 확정 | 설치 없이 공유 링크로 바로 열린다. 앱 하나만 만든다 |
+| 앱 형태 | **모바일 웹앱 하나**(휴대폰 화면 한 가지, 최대 폭 480px). PC에서도 같은 화면 · 같은 하단 탭을 가운데 정렬 | 확정 | 설치 없이 공유 링크로 바로 열린다. 앱 하나만 만든다 |
 | 프론트엔드 | **React 19 · Vite 8 · React Router 7 · TanStack Query 5 · CSS Modules · oxlint**, JavaScript(JSX) | 확정 (구현) | 입력 단계가 많은 폼과 상태에 따라 다시 그리는 아바타. 서버 데이터 · 폴링은 TanStack Query(`refetchInterval`) |
 | 가짜 API | `VITE_API_MOCK`로 켜는 프론트 안의 가짜 API | 확정 (구현) | 백엔드 없이 시연. 백엔드와 같은 계약(4장)을 쓴다 |
 | 사진 확인 · 옷 찾기 | **MediaPipe `@mediapipe/tasks-vision`**(Face Landmarker · Pose Landmarker · Image Segmenter · Interactive Segmenter), 브라우저 실행 | 확정 | 분석하는 동안 사진이 기기를 떠나지 않는다. 모델 파일만 처음 한 번 받는다 |
@@ -112,7 +112,7 @@ PRD 8-1을 따르고, 구현에서 정해진 버전을 적었다.
 | LLM | **없음** | 확정 (MVP) | PRD 5장 원칙. 상황은 칩 6개, 보완은 칩만 |
 | 외부 이미지 AI | **FASHN API**(`model-create` · `tryon-v1.6` · `tryon-max`), 크레딧 선불. `fitting` 모듈의 `FittingProvider` 포트 뒤, 키가 없으면 가짜 제공자 | 쓰는 곳 확정 · 엔진 제안 | 실사 내 모델 · 입혀 보기(PRD 5-1)에만 쓴다 |
 | 테스트 | 백엔드: JUnit 5, Spring Boot Test, **Testcontainers**(PostgreSQL), Spring Modulith 테스트. 프론트: Vitest + React Testing Library(계획). E2E · 성능: **Playwright**(계획) | 제안 | 외부 API 없이 FIXTURE · 가짜 제공자로 전체 흐름을 돌린다 |
-| 배포 | 프론트 **Vercel**(`frontend/vercel.json`: `/api/*` → `https://fitme-backend.shop`(Cloudflare → EC2), 그 밖은 `index.html`) · 백엔드 **AWS EC2 1대**(Nginx → Spring Boot jar, systemd `fitme`) · DB **AWS RDS PostgreSQL**(`sslmode=require`). 프론트는 Vercel이 GitHub와 연결돼 자동 배포(PR마다 미리보기). 백엔드는 jar를 만들어 `scp`로 올리고 `systemctl restart fitme`. Vercel → 백엔드 구간은 Cloudflare(`fitme-backend.shop`, Full strict)를 거치는 HTTPS(2.2-3) | 구현 (PR #60 · #63 · #84) | 브라우저는 Vercel 주소 하나만 보므로 CORS 없이 세션 쿠키 · CSRF가 동작한다. AWS 공용 계정이라 Route 53 · ACM을 쓸 수 없어 도메인 · 인증서는 Cloudflare로 한다. 백엔드 자동 배포(N-12)는 아직 없다(12.2) |
+| 배포 | 프론트 **Vercel**(`frontend/vercel.json`: `/api/*` → `https://fitme-backend.shop`(Cloudflare → EC2), 그 밖은 `index.html`) · 백엔드 **AWS EC2 1대**(Nginx → Spring Boot jar, systemd `fitme`) · DB **AWS RDS PostgreSQL**(`sslmode=require`). 프론트는 Vercel이 GitHub와 연결돼 자동 배포(PR마다 미리보기). 백엔드는 jar를 만들어 서버에 올리면 서버의 배포 스크립트가 jar를 `/opt/fitme/releases/날짜-번호.jar`로 보관하고 `app.jar` 링크를 바꾼 뒤 `systemctl restart fitme`(이전 jar가 남아 링크만 바꾸면 되돌릴 수 있다). Vercel → 백엔드 구간은 Cloudflare(`fitme-backend.shop`, Full strict)를 거치는 HTTPS(2.2-3) | 구현 (PR #60 · #63 · #84) | 브라우저는 Vercel 주소 하나만 보므로 CORS 없이 세션 쿠키 · CSRF가 동작한다. AWS 공용 계정이라 Route 53 · ACM을 쓸 수 없어 도메인 · 인증서는 Cloudflare로 한다. main 병합으로 저절로 도는 백엔드 배포(N-12)는 아직 없다(12.2) |
 
 #### 2.1-2. 외부 이미지 AI: FASHN (PRD 5-1)
 
@@ -152,7 +152,7 @@ flowchart LR
     VISITOR[방문자 · 공유 링크]
     ADMIN[운영자 · /admin]
 
-    subgraph Browser[브라우저 · 반응형 웹]
+    subgraph Browser[브라우저 · 모바일 웹앱]
         SPA[React SPA<br/>아바타 · 옷장 · 코디 · 투표 · 관리자]
         ANALYZE[사진 품질 확인 · 옷 찾기<br/>MediaPipe · 기기 안에서만]
         RENDER[아바타 자리<br/>실사 내 모델 · 예시 모델 사진]
@@ -295,7 +295,7 @@ flowchart LR
     APP --> FASHN
     APP --> MAIL
 
-    DEV[개발 PC<br/>./mvnw package] -.->|scp jar · systemctl restart fitme| APP
+    DEV[개발 PC<br/>./mvnw package] -.->|jar 올림 · 배포 스크립트(releases 보관 · app.jar 링크 · restart)| APP
 ```
 
 - 브라우저는 Vercel 주소 하나만 본다. `/api`도 Vercel이 EC2로 넘기므로 CORS가 없고, 세션 쿠키(`SameSite=Lax`) · CSRF 쿠키 · `/api/images` 사진이 코드 수정 없이 동작한다. 앱은 `forward-headers-strategy: framework`로 프록시 뒤의 원래 주소를 쓴다.
@@ -307,7 +307,7 @@ flowchart LR
 - 정적 에셋(예시 모델 사진 · 견본 옷 아틀라스)은 프런트 빌드에 포함한다.
 - 로컬 개발은 그대로: 백엔드는 `./mvnw spring-boot:run`(PostgreSQL 자동 기동), 프론트는 Vite 개발 서버가 `/api`를 백엔드로 넘긴다. 백엔드 없이 볼 때는 `VITE_API_MOCK`.
 - 비밀 값(DB 비밀번호, `FASHN_API_KEY`, 메일, 운영자 계정)은 서버 환경 변수나 Git에 넣지 않는 `.env`에만 둔다(7장).
-- 프론트는 Vercel이 GitHub 저장소와 연결돼 PR마다 미리보기 주소를 만들고, main에 머지되면 운영에 배포한다. 백엔드는 손으로 올린다.
+- 프론트는 Vercel이 GitHub 저장소와 연결돼 PR마다 미리보기 주소를 만들고, main에 머지되면 운영에 배포한다. 백엔드는 jar를 올린 뒤 서버 배포 스크립트로 바꾼다.
 - 아직 없는 것(12.2): 백엔드 자동 배포(N-12, 제안). 이미지는 EC2 로컬 디스크(루트 볼륨 EBS)에 두고 S3는 쓰지 않는다.
 
 **Vercel → 백엔드 구간 HTTPS (구현, PR #84)**
@@ -1611,4 +1611,4 @@ p-project/
 | 10 | ERD 코드 값 `OUTFIT` · `H1 H3 MIDNIGHT CUSTOM` · `NONE` | `RECOMMEND` · `AT MANUAL` · `NEITHER` |
 | 11 | 지역 목록 API(2-1) | 보안 설정에만 `/api/regions`가 열려 있고 컨트롤러가 없다(화면 상수 사용) |
 | 12 | V1의 `[구현 추가]` 컬럼(3.2) | ERD에 없다. ERD에 올릴지, 지울지 정한다 |
-| 13 | main 머지 뒤 10분 안에 자동 배포(N-12) | 프론트는 Vercel이 자동으로 배포한다. 백엔드는 손으로 jar를 올리고 서비스를 다시 시작한다 |
+| 13 | main 머지 뒤 10분 안에 자동 배포(N-12) | 프론트는 Vercel이 자동으로 배포한다. 백엔드는 jar를 올리면 서버 배포 스크립트가 버전 보관 · 링크 교체 · 재시작을 한다. main 병합으로 저절로 돌지는 않는다 |
