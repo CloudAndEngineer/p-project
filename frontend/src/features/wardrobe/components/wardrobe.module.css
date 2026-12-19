@@ -578,6 +578,11 @@
   object-fit: contain;
 }
 
+/* 저장한 코디 속 지운 옷: 사진은 남기고 흐리게 */
+.thumbDeleted {
+  opacity: 0.45;
+}
+
 .itemText {
   display: flex;
   flex: 1;
