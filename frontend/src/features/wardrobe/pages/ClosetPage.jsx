@@ -406,7 +406,12 @@ export default function ClosetPage() {
             <ul className={styles.outfitItems}>
               {(openOutfit.garments ?? []).map((g) => (
                 <li key={g.garmentId} className={cx(g.deleted && styles.outfitDeleted)}>
-                  <span className={styles.thumb}>{g.imageUrl && !g.deleted ? <img src={g.imageUrl} alt="" /> : <span className={styles.photoMissing} aria-label="등록된 사진 없음">—</span>}</span>
+                  {/* 사진이 있으면 그 사진, 없으면(빠르게 넣은 옷) 옷장 카드처럼 견본 옷 사진. 지운 옷도 어떤 옷이었는지 보이게 흐리게 둔다 */}
+                  <span className={cx(styles.thumb, g.deleted && styles.thumbDeleted)}>
+                    {g.imageUrl ? <img src={g.imageUrl} alt="" />
+                      : g.type || g.slot ? <GarmentPhotoSample type={g.type} slot={g.slot} color={g.colorHex} />
+                      : <span className={styles.photoMissing} aria-label="등록된 사진 없음">—</span>}
+                  </span>
                   {g.name ?? typeLabel(g.type)}
                   {g.deleted && <span className={cx(styles.badge, styles.badgeUnknown)}>삭제된 옷</span>}
                 </li>
