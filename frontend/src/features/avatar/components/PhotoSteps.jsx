@@ -17,7 +17,6 @@ const KIND = {
     must: ['정면', '밝은 곳', '혼자'], // 앱이 확인하는 것(checkPhotos.js)
     tips: ['이마 보이게', '모자 · 마스크 · 필터 없이'], // 확인하지 않는 것
     sheet: '얼굴 사진 올리기',
-    capture: 'user',
     declined: '다음 화면에서 피부톤 · 머리카락 · 안경을 직접 고르면 돼요.',
     notFound: '이 사진에서 얼굴을 찾지 못했어요. 다시 확인하거나 다른 사진을 골라 주세요.',
   },
@@ -27,7 +26,6 @@ const KIND = {
     must: ['머리~발끝', '혼자'],
     tips: ['서서 정면 · 팔 살짝 떼기', '몸 선 보이는 옷 (두꺼운 외투 말고)', '거울 셀카도 괜찮아요'],
     sheet: '전신 사진 올리기',
-    capture: 'environment',
     declined: '이 화면에서 체격 · 체형을 고르면 아바타에 반영해요.',
     notFound: '이 사진에서 몸을 찾지 못했어요. 다시 확인하거나 다른 사진을 골라 주세요.',
   },
@@ -119,29 +117,19 @@ function PhotoTips({ kind }) {
 }
 
 // 사진 칸 + 안내 + 확인 상태. 고르면 바로 확인한다. 처음 고를 때 한 번만 사진 동의를 받는다(얼굴 · 전신 공통).
-// withoutPhoto: 동의하지 않거나 카메라를 쓸 수 없을 때 [사진 없이 계속]
+// withoutPhoto: 동의하지 않을 때 [사진 없이 계속]
 export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onRemove, onRetry, onAccept, withoutPhoto }) {
   const k = KIND[kind]
-  const [sheet, setSheet] = useState(null) // source · consent · declined · camera
+  const [sheet, setSheet] = useState(null) // source · consent · declined
   const [agree, setAgree] = useState({ check: false, send: false }) // 동의 시트: 두 항목 모두 필수
-  const cameraRef = useRef(null)
-  const albumRef = useRef(null)
+  const inputRef = useRef(null)
 
   const openSlot = () => setSheet(consent ? 'source' : 'consent')
-  const takePhoto = async () => {
-    // 카메라 권한이 꺼져 있으면 안내한다(브라우저가 알려 줄 때만).
-    try {
-      const st = await navigator.permissions?.query({ name: 'camera' })
-      if (st?.state === 'denied') return setSheet('camera')
-    } catch {
-      // 권한 상태를 알 수 없으면 그대로 연다.
-    }
+  // 버튼 하나로 파일 고르기를 연다. 고르는 방법(사진 찍기 · 앨범 · 파일)은 기기가 보여 준다: PC는 파일 선택, 휴대폰은 카메라 · 사진첩 메뉴.
+  // 누른 그 자리에서 바로 열어야 한다. 사이에 await가 끼면 iPhone Safari가 열지 않는다.
+  const upload = () => {
     setSheet(null)
-    cameraRef.current?.click()
-  }
-  const fromAlbum = () => {
-    setSheet(null)
-    albumRef.current?.click()
+    inputRef.current?.click()
   }
   const goWithout = () => {
     setSheet(null)
@@ -170,8 +158,7 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
           )}
         </div>
       )}
-      <input ref={cameraRef} type="file" accept={ACCEPT} capture={k.capture} className={styles.hidden} onChange={onFile} data-testid={`${kind}-camera`} />
-      <input ref={albumRef} type="file" accept={ACCEPT} className={styles.hidden} onChange={onFile} data-testid={`${kind}-album`} />
+      <input ref={inputRef} type="file" accept={ACCEPT} className={styles.hidden} onChange={onFile} data-testid={`${kind}-upload`} />
       <ScanStatus kind={kind} scan={scan} onRetry={onRetry} onAccept={onAccept} />
       {!photo && !k.compact && scan.status !== 'exhausted' && <PhotoTips kind={kind} />}
 
@@ -187,11 +174,8 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
         >
           {k.compact && <PhotoTips kind={kind} />}
           <div className={styles.sheetButtons}>
-            <Button variant="outline" size="medium" onClick={takePhoto}>
-              사진 찍기
-            </Button>
-            <Button variant="outline" size="medium" onClick={fromAlbum}>
-              앨범에서 고르기
+            <Button size="medium" onClick={upload}>
+              사진 업로드
             </Button>
           </div>
         </Sheet>
@@ -261,25 +245,6 @@ export function PhotoPicker({ kind, photo, scan, consent, onConsent, onPick, onR
         >
           <p className={styles.sheetText}>{k.declined}</p>
           <p className={styles.noteLeft}>사진은 나중에 내 아바타 탭의 [아바타 다시 만들기]에서도 올릴 수 있어요.</p>
-        </Sheet>
-      )}
-      {sheet === 'camera' && (
-        <Sheet
-          title="카메라 접근이 꺼져 있어요"
-          onClose={() => setSheet(null)}
-          footer={
-            <div className={styles.buttons}>
-              <Button size="medium" onClick={fromAlbum}>
-                앨범에서 고르기
-              </Button>
-              <button type="button" className={styles.link} onClick={goWithout}>
-                사진 없이 계속
-              </button>
-            </div>
-          }
-        >
-          <p className={styles.sheetText}>앨범에서 사진을 고르거나, 설정에서 카메라를 켜 주세요.</p>
-          <p className={styles.noteLeft}>브라우저 주소창 옆 사이트 설정에서 카메라 권한을 바꿀 수 있어요.</p>
         </Sheet>
       )}
     </>
