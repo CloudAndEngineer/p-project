@@ -54,7 +54,7 @@ PRD v5(`docs/PRD_v5.html`)의 MVP 범위를 단계(M0~M5, M4-b) · 요구사항(
 ### 1.2 Background
 
 - **MVP의 큰 틀**(판이 바뀐 기록은 `docs/PRD_history.md`):
-  - 모바일 웹 하나(휴대폰 화면 한 가지, 최대 폭 480px)
+  - 모바일 웹앱 하나(휴대폰 화면 한 가지, 최대 폭 480px)
   - 사진 품질 확인은 브라우저 MediaPipe, 동의한 사진만 아바타를 만들 때 FASHN에 보냄
   - 추천 재료는 **내 옷만**
   - 옷장은 빠르게 넣기(Q1 목록 · Q2 한 벌씩) 또는 사진으로 넣기, 스크린샷은 갖고 싶은 옷
@@ -360,7 +360,7 @@ PRD 8-1이 기준이다. 비교와 이유는 Design 2장 · `docs/design/archite
 
 | Decision | Selected | Status |
 |----------|----------|--------|
-| 앱 형태 | 모바일 웹 하나(휴대폰 화면 한 가지, 최대 폭 480px) | 확정 |
+| 앱 형태 | 모바일 웹앱 하나(휴대폰 화면 한 가지, 최대 폭 480px) | 확정 |
 | Frontend | React 19 · Vite 8 · React Router 7 · TanStack Query 5 · CSS Modules · oxlint, 가짜 API(`VITE_API_MOCK`) | 확정 (구현) |
 | 사진 확인 · 옷 찾기 | 브라우저 MediaPipe(`@mediapipe/tasks-vision`). 아바타 사진은 품질만 확인 | 확정 |
 | Backend | Spring Boot 모듈형 모놀리스(이 브랜치: Spring Boot 4 · JdbcClient · Flyway) | 채택(설계) |
