@@ -167,6 +167,16 @@ public final class Engine {
         return new Band("패딩 · 두꺼운 코트 + 보온 이너", "두꺼운 겉옷", 2, 4, "required");
     }
 
+    /**
+     * 지역이 없을 때(경우 C) 쓰는 달마다의 전국 평균기온(1~12월). 기상청 평년값 1991~2020(recommendation.md 2-1).
+     * 같은 기온 구간표로 겉옷 여부와 옷 두께를 정하는 데만 쓰고, 기온 숫자는 화면에 보이지 않는다.
+     */
+    private static final double[] MONTH_AVG = {-0.6, 1.5, 6.4, 12.3, 17.5, 21.6, 24.8, 25.3, 20.7, 14.6, 7.9, 1.5};
+
+    static double monthAvg(int month) {
+        return MONTH_AVG[month - 1];
+    }
+
     /** 착장 하나: 자리별 옷 */
     static final class Fit {
         Map<String, Object> top, bottom, onepiece, outer, shoes;
@@ -279,7 +289,7 @@ public final class Engine {
 
     record Dropped(Map<String, Object> g, String reason, int order) {}
 
-    record Ctx(Map<String, Object> w, char wcase, Band band, int layers, boolean rainDay, boolean heavyRain, String situation,
+    record Ctx(Map<String, Object> w, char wcase, Band band, double avg, boolean rainDay, boolean heavyRain, String situation,
             List<String> chips, List<Map<String, Object>> owned, long now, String buildLevel, String boneType) {}
 
     /**
@@ -300,17 +310,15 @@ public final class Engine {
      */
     static double itemScore(Ctx ctx, Situation sit, String slot, Map<String, Object> g, double avg) {
         double v = 0;
-        if (ctx.wcase() != 'C') {
-            switch (slot) {
-                case "TOP", "ONEPIECE" -> v -= 5 * Math.abs(warmth(g) - ctx.band().top());
-                case "OUTER" -> {
-                    if (ctx.band().outer() != null) v -= 4 * Math.abs(warmth(g) - ctx.band().outer());
-                    if ("LONG_PADDING".equals(s(g, "type")) && avg >= 4) v -= 6;
-                }
-                case "BOTTOM" -> { if (ctx.heavyRain() && "WIDE".equals(attr(g, "fit"))) v -= 5; }
-                case "SHOES" -> { if (ctx.heavyRain() && "RAIN_BOOTS".equals(s(g, "type"))) v += 2; }
-                default -> { }
+        switch (slot) {
+            case "TOP", "ONEPIECE" -> v -= 5 * Math.abs(warmth(g) - ctx.band().top());
+            case "OUTER" -> {
+                if (ctx.band().outer() != null) v -= 4 * Math.abs(warmth(g) - ctx.band().outer());
+                if ("LONG_PADDING".equals(s(g, "type")) && avg >= 4) v -= 6;
             }
+            case "BOTTOM" -> { if (ctx.heavyRain() && "WIDE".equals(attr(g, "fit"))) v -= 5; }
+            case "SHOES" -> { if (ctx.heavyRain() && "RAIN_BOOTS".equals(s(g, "type"))) v += 2; }
+            default -> { }
         }
         v -= 5 * Math.abs(formality(g) - sit.formality()) / 4.0;
         if (picksSituation(ctx.situation(), g)) v += 2;
@@ -396,9 +404,8 @@ public final class Engine {
     static Run run(Ctx ctx, List<Long> excludedIds) {
         Set<Long> excluded = new HashSet<>(excludedIds);
         List<Dropped> dropped = new ArrayList<>();
-        Double avgBox = WeatherRules.dayAverage(ctx.w());
-        double avg = avgBox == null ? 0 : avgBox;
-        boolean cold = ctx.wcase() == 'C' ? ctx.layers() == 3 : avg < 4;
+        double avg = ctx.avg();
+        boolean cold = avg < 4;
         Set<String> interviewBad = Set.of("SHORTS", "HOODIE", "RUNNING", "RAIN_BOOTS");
         Set<String> ceremonyBad = Set.of("SHORTS", "RUNNING", "RAIN_BOOTS");
         List<Map<String, Object>> pool = new ArrayList<>();
@@ -423,7 +430,7 @@ public final class Engine {
                 ? of.apply("SHOES").stream().filter(g -> "RAIN_BOOTS".equals(s(g, "type"))).toList() : List.of();
         List<Map<String, Object>> shoes = rainBoots.isEmpty() ? of.apply("SHOES") : rainBoots;
         // 겉옷: 구간표의 필요 여부. 꼭 필요한데 옷장에 없으면 겉옷 없이(모자란 정보로 알린다)
-        String need = ctx.wcase() == 'C' ? (ctx.layers() == 1 ? "none" : "required") : ctx.band().need();
+        String need = ctx.band().need();
         List<Map<String, Object>> outerOptions = new ArrayList<>();
         if (need.equals("none")) outerOptions.add(null);
         else if (need.equals("optional")) {
@@ -505,17 +512,14 @@ public final class Engine {
         for (Fit f : combos) {
             List<Map<String, Object>> items = f.items();
             // P1 날씨 25
-            double p1 = 20;
-            if (ctx.wcase() != 'C') {
-                Map<String, Object> top = f.top != null ? f.top : f.onepiece;
-                p1 = 25 - 5 * Math.abs(warmth(top) - ctx.band().top())
-                        - (f.outer != null && ctx.band().outer() != null ? 4 * Math.abs(warmth(f.outer) - ctx.band().outer()) : 0);
-                if (diurnal && f.outer != null) p1 += 3; // 일교차 10° 이상: 벗기 쉬운 겉옷
-                if ("LONG_PADDING".equals(s(f.outer, "type")) && avg >= 4) p1 -= 6;
-                if (ctx.heavyRain() && "WIDE".equals(attr(f.bottom, "fit"))) p1 -= 5;
-                if (ctx.heavyRain() && "RAIN_BOOTS".equals(s(f.shoes, "type"))) p1 += 2;
-                p1 = Math.max(0, Math.min(25, p1));
-            }
+            Map<String, Object> top = f.top != null ? f.top : f.onepiece;
+            double p1 = 25 - 5 * Math.abs(warmth(top) - ctx.band().top())
+                    - (f.outer != null && ctx.band().outer() != null ? 4 * Math.abs(warmth(f.outer) - ctx.band().outer()) : 0);
+            if (diurnal && f.outer != null) p1 += 3; // 일교차 10° 이상: 벗기 쉬운 겉옷
+            if ("LONG_PADDING".equals(s(f.outer, "type")) && avg >= 4) p1 -= 6;
+            if (ctx.heavyRain() && "WIDE".equals(attr(f.bottom, "fit"))) p1 -= 5;
+            if (ctx.heavyRain() && "RAIN_BOOTS".equals(s(f.shoes, "type"))) p1 += 2;
+            p1 = Math.max(0, Math.min(25, p1));
             // P2 상황 25
             double p2 = situationScore(ctx.situation(), sit, items);
             // P3 색 17
@@ -591,24 +595,24 @@ public final class Engine {
         String season = (String) sw.get("season");
         int layers = ((Number) sw.get("layers")).intValue();
         Double avgBox = WeatherRules.dayAverage(w);
-        double avg = avgBox == null ? 0 : avgBox;
-        Band band = wcase == 'C' ? null : bandOf(avg);
+        double avg = wcase == 'C' ? monthAvg(month) : avgBox == null ? 0 : avgBox;
+        Band band = bandOf(avg);
         String situation = SITUATION.containsKey(situationCode) ? situationCode : "DAILY";
         List<String> chips = new ArrayList<>();
         if (concernChips != null) for (Map<String, Object> c : concernChips) {
             String key = c.get("part") + ":" + c.get("direction");
             if (CHIP_LABEL.containsKey(key) && !TIP_ONLY.contains(key)) chips.add(key);
         }
-        Ctx ctx = new Ctx(w, wcase, band, layers, WeatherRules.isRainDay(w), WeatherRules.isHeavyRain(w), situation, chips, owned, now, buildLevel, boneType);
+        Ctx ctx = new Ctx(w, wcase, band, avg, WeatherRules.isRainDay(w), WeatherRules.isHeavyRain(w), situation, chips, owned, now, buildLevel, boneType);
         Run run = run(ctx, excludedIds);
         Situation sit = run.sit();
 
         // 근거 칩 3개(날씨 · 상황 · 보완 또는 색)와 [왜 이 코디예요?] 줄. 숫자 점수는 넣지 않는다.
-        String weatherChip = wcase == 'C' ? season + " · " + layers + "단 겹쳐 입기"
+        String weatherChip = wcase == 'C' ? month + "월 · " + band.chip()
                 : ctx.rainDay() ? WeatherRules.rainText(w) + " 대비" : Math.round(avg) + "° · " + band.chip();
         String weatherLine;
         if (wcase == 'C') {
-            weatherLine = month + "월 " + season + " → " + layers + "단 겹쳐 입기";
+            weatherLine = month + "월 평년 기온 → " + band.label();
         } else {
             List<String> lines = new ArrayList<>();
             double gap = WeatherRules.numOr(w, "maxC", 0) - WeatherRules.numOr(w, "minC", 0);

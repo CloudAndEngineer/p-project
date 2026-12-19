@@ -155,10 +155,8 @@ function bandOf(avg) {
 // 날씨 한 줄. 펼침과 접힘에 같은 말을 쓴다(2026-12-17 짧게). 비 소식이면 뺀 신발을 덧붙인다.
 function weatherLine(w, fit) {
   if (!w || weatherCase(w) === 'C') {
-    const layers = w?.layers
-    if (!layers) return null
-    const text = `지역 없이 ${w.season ? `${w.season} ` : ''}계절 기준, ${layers}단 겹쳐 입기`
-    return { short: `${w.season ?? '계절'} 기준`, text }
+    if (!w?.season) return null
+    return { short: `${w.season} 기준`, text: `지역 없이 ${w.season} 계절 기준으로 고름` }
   }
   const avg = dayAverage(w)
   if (avg == null) return null

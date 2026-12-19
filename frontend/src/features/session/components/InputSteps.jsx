@@ -53,7 +53,7 @@ function WeatherCard({ today, dayOffset, region, regionSource }) {
           <span className={`${styles.weatherTag} ${styles.tagSeason}`}>{sourceLabel(w)}</span>
           <b>{w.season}</b>
         </div>
-        <span className={styles.weatherNote}>지역이 없어 기온 대신 {date.getMonth() + 1}월의 계절로 겹쳐 입기 단계만 정해요. 지역을 고르면 날씨를 반영해요.</span>
+        <span className={styles.weatherNote}>지역이 없어 {date.getMonth() + 1}월 평년 기온에 맞는 두께로 골라요. 지역을 고르면 날씨를 반영해요.</span>
       </section>
     )
   }

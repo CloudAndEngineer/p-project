@@ -265,6 +265,9 @@ const WARMTH = {
 }
 const warmthOf = (g) => g.warmth ?? WARMTH[g.type] ?? 1
 
+// 지역이 없을 때(경우 C) 쓰는 달마다의 전국 평균기온(1~12월, 기상청 평년값 1991~2020). 백엔드 Engine.MONTH_AVG와 같은 값
+const MONTH_AVG = [-0.6, 1.5, 6.4, 12.3, 17.5, 21.6, 24.8, 25.3, 20.7, 14.6, 7.9, 1.5]
+
 // 기온 구간표(2-1, 내부 결정). top = 상의 보온 목표, outer = 겉옷 보온 목표, need = 겉옷 필요
 function bandOf(avg) {
   if (avg >= 23) return { label: '반팔 · 얇은 소재, 겉옷 없이', chip: '얇게', top: 0, outer: null, need: 'none' }
@@ -360,12 +363,11 @@ function colorOf(items) {
 
 // 입력 정리 → 빼기 → 조합 → 점수 → 2자리 이상 다른 3개(recommendation.md 2장)
 function runEngine(ctx, excludedIds) {
-  const { w, case: wcase, band, layers, rainDay, heavyRain, situation, chips, owned, now } = ctx
+  const { w, case: wcase, band, avg, rainDay, heavyRain, situation, chips, owned, now } = ctx
   const excluded = new Set(excludedIds.map(Number))
   const dropped = [] // { g, reason, order }
   const drop = (g, reason, order) => dropped.push({ g, reason, order })
-  const avg = dayAverage(w)
-  const cold = wcase === 'C' ? layers === 3 : avg < 4
+  const cold = avg < 4
   const pool = []
   for (const g of owned) {
     if (excluded.has(g.garmentId)) continue
@@ -382,7 +384,7 @@ function runEngine(ctx, excludedIds) {
   const rainBoots = heavyRain ? of('SHOES').filter((g) => g.type === 'RAIN_BOOTS') : []
   const shoes = rainBoots.length ? rainBoots : of('SHOES')
   // 겉옷: 구간표의 필요 여부. 꼭 필요한데 옷장에 없으면 겉옷 없이(모자란 정보로 알린다)
-  const need = wcase === 'C' ? (layers === 1 ? 'none' : 'required') : band.need
+  const need = band.need
   let outerOptions = need === 'none' ? [null] : need === 'optional' ? [null, ...outers.filter((g) => warmthOf(g) <= 2)] : outers
   const noOuter = need === 'required' && !outers.length
   if (!outerOptions.length) outerOptions = [null]
@@ -396,16 +398,13 @@ function runEngine(ctx, excludedIds) {
   const scored = combos.map((f) => {
     const items = [f.outer, f.top, f.onepiece, f.bottom, f.shoes].filter(Boolean)
     // P1 날씨 25
-    let p1 = 20
-    if (wcase !== 'C') {
-      const top = f.top ?? f.onepiece
-      p1 = 25 - 5 * Math.abs(warmthOf(top) - band.top) - (f.outer && band.outer != null ? 4 * Math.abs(warmthOf(f.outer) - band.outer) : 0)
-      if (diurnal && f.outer) p1 += 3 // 일교차 10° 이상: 벗기 쉬운 겉옷
-      if (f.outer?.type === 'LONG_PADDING' && avg >= 4) p1 -= 6
-      if (heavyRain && f.bottom?.attrs?.fit === 'WIDE') p1 -= 5
-      if (heavyRain && f.shoes?.type === 'RAIN_BOOTS') p1 += 2
-      p1 = Math.max(0, Math.min(25, p1))
-    }
+    const top = f.top ?? f.onepiece
+    let p1 = 25 - 5 * Math.abs(warmthOf(top) - band.top) - (f.outer && band.outer != null ? 4 * Math.abs(warmthOf(f.outer) - band.outer) : 0)
+    if (diurnal && f.outer) p1 += 3 // 일교차 10° 이상: 벗기 쉬운 겉옷
+    if (f.outer?.type === 'LONG_PADDING' && avg >= 4) p1 -= 6
+    if (heavyRain && f.bottom?.attrs?.fit === 'WIDE') p1 -= 5
+    if (heavyRain && f.shoes?.type === 'RAIN_BOOTS') p1 += 2
+    p1 = Math.max(0, Math.min(25, p1))
     // P2 상황 25
     const formal = items.reduce((s, g) => s + (g.formality ?? 3), 0) / items.length
     const picks = items.filter((g) => picksSituation(ctx.situation, g)).length
@@ -481,18 +480,18 @@ export function recommendForSession(session, owned, { weather = null, excludedId
   const wcase = weatherCase(w)
   const month = Number(String(session.targetDate ?? '').slice(5, 7)) || new Date().getMonth() + 1
   const [season, layers] = w?.source === 'SEASON' ? [w.season, w.layers] : seasonOfMonth(month)
-  const avg = dayAverage(w)
-  const band = wcase === 'C' ? null : bandOf(avg)
+  const avg = wcase === 'C' ? MONTH_AVG[month - 1] : dayAverage(w)
+  const band = bandOf(avg)
   const situation = SITUATION_RULE[session.situationCode] ? session.situationCode : 'DAILY'
   const chips = (session.concernChips ?? []).map((c) => `${c.part}:${c.direction}`).filter((c) => CHIP_LABEL[c] && !isTipOnly(c))
-  const ctx = { w, case: wcase, band, layers, rainDay: isRainDay(w), heavyRain: isHeavyRain(w), situation, chips, owned, now,
+  const ctx = { w, case: wcase, band, avg, rainDay: isRainDay(w), heavyRain: isHeavyRain(w), situation, chips, owned, now,
     buildLevel: chosenBody(avatar, 'buildLevel'), boneType: chosenBody(avatar, 'boneType') }
   const { chosen, dropped, noOuter, rainBootsWorn, sit } = runEngine(ctx, excludedIds)
 
   // 근거 칩 3개(날씨 · 상황 · 보완 또는 색)와 [왜 이 코디예요?] 줄(날씨 · 상황 · 보완 · 색 · 옷장 순). 숫자 점수는 넣지 않는다.
-  const weatherChip = wcase === 'C' ? `${season} · ${layers}단 겹쳐 입기` : ctx.rainDay ? `${rainText(w)} 대비` : `${Math.round(avg)}° · ${band.chip}`
+  const weatherChip = wcase === 'C' ? `${month}월 · ${band.chip}` : ctx.rainDay ? `${rainText(w)} 대비` : `${Math.round(avg)}° · ${band.chip}`
   const weatherLine = () => {
-    if (wcase === 'C') return `${month}월 ${season} → ${layers}단 겹쳐 입기`
+    if (wcase === 'C') return `${month}월 평년 기온 → ${band.label}`
     const lines = [`${wcase === 'B' ? '평년 ' : ''}하루 평균 ${Math.round(avg)}° → ${band.label}${diurnalText(w)}`]
     if (ctx.rainDay) lines.push(`${rainText(w)} → 흰 신발은 빼고 골랐어요`)
     if (rainBootsWorn) lines.push('큰비라 내 레인부츠를 신겼어요')
