@@ -31,13 +31,14 @@ public final class Catalog {
 
     public static final Map<String, Type> TYPES = new LinkedHashMap<>();
 
-    /** 화면 2단계 그룹 8개(코드 → 이름). 순서가 화면 순서다. */
+    /** 화면 작은 종류 9개(코드 → 이름). 순서가 화면 순서다. 니트 · 후드는 따로 둔다(2026-12-19). */
     public static final Map<String, String> GROUPS = new LinkedHashMap<>();
 
     static {
         GROUPS.put("TEE", "티");
         GROUPS.put("SHIRT", "셔츠");
-        GROUPS.put("KNIT_HOODIE", "니트·후드");
+        GROUPS.put("KNIT", "니트");
+        GROUPS.put("HOODIE", "후드");
         GROUPS.put("PANTS", "바지");
         GROUPS.put("SKIRT", "스커트");
         GROUPS.put("DRESS", "원피스");
@@ -53,8 +54,8 @@ public final class Catalog {
                 t("LONGTEE", "TOP", "TEE", "긴팔 티셔츠·맨투맨", "longtee", 2, 1, 0.22, "SPRING", "FALL", "WINTER"),
                 t("SHORT_SHIRT", "TOP", "SHIRT", "반팔 셔츠", "shirt", 3, 0, 0.21, "SPRING", "SUMMER", "FALL"), // 격식 3은 임시값
                 t("SHIRT", "TOP", "SHIRT", "긴팔 셔츠", "shirt", 4, 1, 0.21, "SPRING", "SUMMER", "FALL"),
-                t("KNIT", "TOP", "KNIT_HOODIE", "니트", "knit", 3, 2, 0.22, "FALL", "WINTER"), // clo 0.22는 추정
-                t("HOODIE", "TOP", "KNIT_HOODIE", "후드", "hoodie", 1, 2, null, "SPRING", "FALL", "WINTER"),
+                t("KNIT", "TOP", "KNIT", "니트", "knit", 3, 2, 0.22, "FALL", "WINTER"), // clo 0.22는 추정
+                t("HOODIE", "TOP", "HOODIE", "후드", "hoodie", 1, 2, null, "SPRING", "FALL", "WINTER"),
                 // BOTTOM
                 new Type("DENIM", "BOTTOM", "PANTS", "청바지", "straight", true, false, 2, 2, 0.21,
                         List.of("SPRING", "FALL", "WINTER")),

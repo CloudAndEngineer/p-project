@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { PICK_GROUPS, attrsOfType, slotLabel, typeLabel } from '../../../shared/model/garments.js'
 import { logEvent } from '../../../shared/api/eventLog.js'
 import { DEFAULT_TYPE, previewOutfit } from '../model/preview.js'
-import { GROUP_CHOICES, groupChoice, groupOf } from '../model/kinds.js'
+import { BIG_KINDS, HINT_BIGS, HINT_SLOT, groupChoice, groupsOfSlot, hasHint, kindOfType, pickBig, pickGroup, pickType } from '../model/kinds.js'
 import { AvatarStage } from '../../../shared/ui/AvatarStage.jsx'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Sheet } from '../../../shared/ui/Sheet.jsx'
@@ -214,6 +214,7 @@ export function FindStep({ photo, index, total, items, strip, onToggle, onTap, o
           {r.excluded > 0 && <span className={styles.note}>👜 가방 · 모자 · 액세서리는 옷장에 넣지 않아요</span>}
           {items.some((i) => i.slot === 'TOP') && <span className={styles.note}>겉옷은 벗고 따로 찍으면 더 정확해요</span>}
           {items.some((i) => i.tooSmall) && <span className={styles.note}>너무 작게 나온 옷은 넣을 수 없어요. 그 옷만 가까이 찍어 주세요</span>}
+          <span className={styles.note}>옷 인식이 잘 안 된다면, 고화질의 사진을 첨부해 주세요</span>
         </div>
       )}
 
@@ -381,60 +382,100 @@ function Thumb({ src, type, slot, color }) {
   return <span className={styles.thumb}>{src ? <img src={src} alt="" /> : <GarmentIcon type={type} slot={slot} color={color} size={36} />}</span>
 }
 
-// 큰 종류 8개를 상의 · 하의 · 원피스 · 아우터 · 신발 줄로 보여 준다. 칩은 같고, 줄 이름표만 붙인다(2026-12-18 결정)
-const LINE_ORDER = ['TOP', 'BOTTOM', 'ONEPIECE', 'OUTER', 'SHOES']
-export function GroupLines({ groups = GROUP_CHOICES, selected = null, onSelect }) {
+// 종류 고르기 칸(등록 질문 · 등록 [수정] · 옷장 [수정]이 같이 쓴다, 2026-12-19 제안).
+// 늘 노란 칸 하나로 따로 보이고, 왼쪽 위에 [꼭 골라 주세요]가 있다. 한 화면에 한 단계만 보이고, 고르면 다음 화면으로 넘어간다:
+// ① 큰 종류(상의 · 하의 · 원피스 · 아우터 · 신발) → ② 작은 종류(예: 티셔츠 · 셔츠 · 니트 · 후드) → ③ 세부 종류(예: 반팔 · 긴팔).
+// 고를 것이 하나뿐인 단계는 건너뛴다(신발 · 아우터 · 원피스는 ①에서 바로 ③, 니트 · 후드는 ②에서 바로 정해진다).
+// value: { slot, group, type }. onChange(다음 value) — type이 있으면 종류가 정해진 것이다.
+// hint: 사진에서 찾은 구간. 상의면 ①을 상의 · 원피스 · 아우터만, 하의면 ②부터, 신발이면 ③부터 보여 준다(kinds.HINT_*).
+// [다른 종류예요 · 전체 보기]를 누르면 큰 종류 5개부터 다시 고른다.
+export function KindPicker({ value, hint = null, onChange, noBack = false }) {
+  const [all, setAll] = useState(!hasHint(hint))
+  const slot = value.slot ?? (!all ? HINT_SLOT[hint] ?? null : null)
+  const groups = slot ? groupsOfSlot(slot) : []
+  const group = value.group ?? (groups.length === 1 ? groups[0].code : null)
+  const choice = groupChoice(group)
+  let title, reason, options, onPick, back = null
+  if (!slot) {
+    const bigs = all ? BIG_KINDS : BIG_KINDS.filter((b) => HINT_BIGS[hint]?.includes(b.code))
+    title = '어떤 옷인가요?'
+    reason = '큰 종류를 고르면 그 안의 종류를 이어서 골라요'
+    options = bigs.map((b) => [b.code, b.label])
+    onPick = (code) => onChange(pickBig(code))
+  } else if (!group) {
+    title = `어떤 ${slotLabel(slot)}인가요?`
+    reason = '고르면 세부 종류로 넘어가요'
+    options = groups.map((g) => [g.code, g.label])
+    onPick = (code) => onChange(pickGroup(code))
+    if (value.slot) back = () => onChange({ slot: null, group: null, type: null })
+  } else {
+    title = `어떤 ${choice.label}인가요?`
+    reason = '세부 종류까지 골라야 넣을 수 있어요'
+    options = choice.variants.map((v) => [v.code, v.label])
+    onPick = (code) => onChange(pickType(code))
+    if (groups.length > 1) back = () => onChange({ slot: value.slot, group: null, type: null })
+    else if (value.slot) back = () => onChange({ slot: null, group: null, type: null })
+  }
   return (
-    <div className={styles.groupLines}>
-      {LINE_ORDER.map((slot) => {
-        const list = groups.filter((g) => g.slot === slot)
-        if (list.length === 0) return null
-        return (
-          <div key={slot} className={styles.groupLine}>
-            <span className={styles.groupLineLabel}>{slotLabel(slot)}</span>
-            <div className={styles.chips}>
-              {list.map((g) => (
-                <button key={g.code} type="button" className={cx(styles.chip, styles.chipSmall, g.code === selected && styles.chipOn)} onClick={() => onSelect(g.code)} aria-pressed={g.code === selected}>
-                  {g.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )
-      })}
+    <div className={styles.question}>
+      <span>
+        <span className={cx(styles.badge, styles.badgeWarn)}>꼭 골라 주세요</span>
+        {title}
+      </span>
+      <span className={styles.reason}>{reason}</span>
+      <div className={styles.chips}>
+        {options.map(([code, label]) => (
+          <button key={code} type="button" className={cx(styles.chip, styles.chipSmall)} onClick={() => onPick(code)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {((back && !noBack) || !all) && (
+        <span className={styles.kindLinks}>
+          {back && !noBack && <button type="button" className={styles.kindLink} onClick={back}>← 이전으로</button>}
+          {!all && (
+            <button type="button" className={styles.kindLink} onClick={() => { setAll(true); onChange({ slot: null, group: null, type: null }) }}>
+              다른 종류예요 · 전체 보기
+            </button>
+          )}
+        </span>
+      )}
     </div>
   )
 }
 
 // 종류 · 속성 칩(R4 [수정] · 옷장 [수정]에서 같이 쓴다). values: { key: 값 }, onPick(key, value), exclude: 보이지 않을 key(답을 기다리는 속성)
-// 종류는 2단계: 큰 종류를 누르면 세부 종류가 보이고, 세부 종류는 골라야 정해진다(미리 고르지 않는다).
-// 이 달 추천 세부 종류에는 "이번 달 추천" 표시만 붙인다. group: 부모가 가진 묶음(등록 초안), 없으면 이 줄이 고른 묶음을 쓴다.
-export function AttrRows({ type, group: groupProp, values, onPick, exclude = [], groups = GROUP_CHOICES }) {
-  const [pickedGroup, setPickedGroup] = useState(null)
-  const group = pickedGroup ?? groupProp ?? groupOf(type)
+// 종류는 있는 단계만큼 줄로 다 보인다: 큰 종류 · 작은 종류(상의 · 하의만) · 세부 종류(고를 것이 둘 이상일 때만). 칩은 다시 눌러도 꺼지지 않는다.
+// 한 줄을 바꾸면 그 줄과 위 줄은 그대로 두고, 그 아래 단계만 노란 종류 고르기 칸(KindPicker, [꼭 골라 주세요])으로 고른다.
+// 세부 종류를 바꾸면 더 고를 것이 없어 바로 정해진다(2026-12-19 제안).
+// kind: { slot, group, type }(없으면 type에서 채운다), onKind(다음 kind). kind.type이 없으면 고르는 중이다.
+export function AttrRows({ type, kind, onKind, values, onPick, exclude = [] }) {
+  const k = kind ?? kindOfType(type)
+  const groups = k.slot ? groupsOfSlot(k.slot) : []
+  const group = k.group ?? (groups.length === 1 ? groups[0].code : null)
   const choice = groupChoice(group)
+  const kindRow = (label, list, selected, pick) => (
+    <div className={styles.attrRow}>
+      <span className={styles.attrLabel}>{label}</span>
+      <div className={styles.chips}>
+        {list.map(([code, text]) => (
+          <button key={code} type="button" className={cx(styles.chip, styles.chipSmall, code === selected && styles.chipOn)} onClick={() => code !== selected && pick(code)} aria-pressed={code === selected}>
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+  // 아직 고르지 않은 첫 단계부터는 노란 칸 하나로 고른다
+  const box = <KindPicker value={{ ...k, group }} onChange={onKind} noBack />
   return (
     <>
-      {!exclude.includes('type') && (
+      {!exclude.includes('type') && onKind && (
         <>
-          <div className={styles.attrRow}>
-            <span className={styles.attrLabel}>종류</span>
-            <div className={styles.attrBody}>
-              <GroupLines groups={groups} selected={group} onSelect={(code) => { setPickedGroup(code); if (code !== group) onPick('group', code) }} />
-            </div>
-          </div>
-          {choice && (
-            <div className={styles.attrRow}>
-              <span className={styles.attrLabel}>세부 종류</span>
-              <div className={styles.chips}>
-                {choice.variants.map((v) => (
-                  <button key={v.code} type="button" className={cx(styles.chip, styles.chipSmall, v.code === type && styles.chipOn)} onClick={() => onPick('type', v.code)} aria-pressed={v.code === type}>
-                    {v.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          {kindRow('큰 종류', BIG_KINDS.map((b) => [b.code, b.label]), k.slot, (code) => onKind(pickBig(code)))}
+          {k.slot && groups.length > 1 && (group ? kindRow('작은 종류', groups.map((g) => [g.code, g.label]), group, (code) => onKind(pickGroup(code))) : box)}
+          {choice && choice.variants.length > 1 && (k.type ? kindRow('세부 종류', choice.variants.map((v) => [v.code, v.label]), k.type, (code) => onKind(pickType(code))) : box)}
+          {!k.slot && box}
         </>
       )}
       {type && attrsOfType(type).filter((spec) => !exclude.includes(spec.key)).map((spec) => (
@@ -485,8 +526,13 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
     const k = q.answerKey ?? key
     logEvent('garment_attr_confirmed', { attr: k, ai: q.options[0][0], user: value })
     onChange(answer(item, k, value))
-    // 꼭 고르는 종류를 고르면 질문 칸을 닫고 바로 전체 속성(수정) 칸을 연다
-    if (k === 'type' && q.required) setOpen(true)
+  }
+  // 종류 고르기 한 단계(KindPicker). 세부 종류까지 정해지면 기록을 남기고, 질문 칸에서 골랐으면 바로 전체 속성(수정) 칸을 연다
+  const kindValue = item.typeUser && item.type ? kindOfType(item.type) : { slot: item.kindSlot ?? null, group: item.group ?? null, type: null }
+  const pickKind = (next, from) => {
+    if (next.type) logEvent(from === 'ask' ? 'garment_attr_confirmed' : 'garment_attr_edited', from === 'ask' ? { attr: 'type', ai: item.aiType ?? null, user: next.type } : { attr: 'type' })
+    onChange(answer(item, 'kind', next))
+    if (next.type && from === 'ask') setOpen(true)
   }
   return (
     <div className={cx(styles.item, needs && styles.itemNeeds, item.saveFailed && styles.itemFailed)}>
@@ -523,29 +569,23 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
           </select>
         </label>
       )}
-      {!saved && pending.map((q) => (
+      {!saved && pending.map((q) => q.key === 'type' && q.required ? (
+        // 꼭 고르는 종류: 전체 속성 칸이 열려 있으면 그 칸의 종류 줄에서 고른다(같은 칩을 두 번 그리지 않는다)
+        !open && <KindPicker key={q.key} value={kindValue} hint={item.hintSlot ?? null} onChange={(next) => pickKind(next, 'ask')} />
+      ) : (
         <div key={q.key} className={styles.question}>
           <span>
             <span className={cx(styles.badge, q.required ? styles.badgeWarn : styles.badgeCheck)}>{q.required ? '꼭 골라 주세요' : '확인 필요'}</span>
             {q.text}
           </span>
-          {ASK_REASON[q.key] && <span className={styles.reason}>{q.step === 'group' ? '큰 종류를 고르면 그 안의 세부 종류를 골라요' : ASK_REASON[q.key]}</span>}
-          {q.step === 'group' ? (
-            <GroupLines onSelect={(code) => reply(q.key, code, q)} />
-          ) : (
-            <div className={styles.chips}>
-              {q.options.map(([code, label]) => (
-                <button key={code} type="button" className={cx(styles.chip, styles.chipSmall)} onClick={() => reply(q.key, code, q)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-          {q.step === 'type' && q.required && (
-            <button type="button" className={styles.slotBack} onClick={() => onChange(answer(item, 'group', null))}>
-              ← 큰 종류 다시 고르기
-            </button>
-          )}
+          {ASK_REASON[q.key] && <span className={styles.reason}>{ASK_REASON[q.key]}</span>}
+          <div className={styles.chips}>
+            {q.options.map(([code, label]) => (
+              <button key={code} type="button" className={cx(styles.chip, styles.chipSmall)} onClick={() => reply(q.key, code, q)}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       ))}
       {unknown.length > 0 && !open && !saved && (
@@ -558,10 +598,10 @@ function ReviewItem({ item, onChange, onColorJump, chooseDestination }) {
         <>
           <AttrRows
             type={item.type}
-            group={item.group}
+            kind={kindValue}
+            onKind={(next) => pickKind(next, 'edit')}
             values={editValues(item)}
-            groups={GROUP_CHOICES}
-            exclude={pending.map((q) => q.key)}
+            exclude={pending.map((q) => q.key).filter((k) => k !== 'type')}
             onPick={(key, value) => {
               logEvent('garment_attr_edited', { attr: key })
               onChange(answer(item, key, value))

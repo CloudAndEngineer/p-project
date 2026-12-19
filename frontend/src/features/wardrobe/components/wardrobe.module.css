@@ -322,33 +322,6 @@
   font-size: var(--type-caption);
 }
 
-/* 큰 종류 줄: 상의 · 하의 · 원피스 · 아우터 · 신발 이름표 + 칩 */
-.groupLines {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.groupLine {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.groupLineLabel {
-  flex: none;
-  width: 40px;
-  padding-top: 7px;
-  font-size: var(--type-meta);
-  color: var(--color-ink-muted);
-}
-
-.groupLine .chips {
-  flex: 1;
-  min-width: 0;
-}
-
 .chipOn {
   border-color: var(--color-olive);
   background: var(--color-olive);
@@ -2071,14 +2044,19 @@
   --button-pressed: #f9d6d2;
 }
 
-/* 꼭 고르는 종류 ② 단계: ① 분류로 돌아가기 */
-.slotBack {
-  align-self: flex-start;
+/* 종류 고르기 칸(KindPicker) 아래 작은 글자 버튼: [← 이전으로] · [다른 종류예요 · 전체 보기] */
+.kindLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.kindLink {
   padding: 0;
   border: 0;
   background: none;
   color: var(--color-ink-muted);
-  font-size: var(--type-caption);
+  font-size: 11px;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
