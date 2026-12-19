@@ -237,9 +237,11 @@ const routes = [
     const acc = db.accounts[t.email]
     acc.verified = true
     delete db.verifyTokens[body.token]
-    db.sessionEmail = t.email
+    // 인증만 하고 로그인하지 않는다(백엔드와 같음, 2026-12-19). 가입 완료 이벤트는 서버가 남긴다
+    const from = ['entry', 'example', 'vote'].includes(body.from) ? body.from : 'entry'
+    if (body.visitKey) db.events = [...(db.events ?? []), { name: 'signup_completed', occurred_at: new Date().toISOString(), visit_key: body.visitKey, user_id: acc.userId, screen_id: 'verify', props: { from } }]
     save(db)
-    return ok(userOf(db, t.email))
+    return ok({ email: t.email, nickname: acc.nickname })
   }],
 
   ['POST', /^\/auth\/email\/verify\/resend$/, (db, body) => {

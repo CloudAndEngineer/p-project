@@ -7,7 +7,8 @@ export const authApi = {
   logout: () => api.post('/auth/logout'),
   // visitKey: 인증 메일을 다른 기기에서 열어도 관리자 집계가 한 사람으로 세게 한다(PRD v5 11-2 signup_requested)
   signup: (form) => api.post('/auth/signup', { ...form, visitKey: visitKey() }),
-  verifyEmail: (token) => api.post('/auth/email/verify', { token }),
+  // 인증만 하고 로그인하지 않는다(2026-12-19). 가입 완료 이벤트는 서버가 남긴다(visitKey · from: 가입을 시작한 곳)
+  verifyEmail: (token, from) => api.post('/auth/email/verify', { token, visitKey: visitKey(), from }),
   resendVerifyEmail: (email) => api.post('/auth/email/verify/resend', { email }),
   requestPasswordReset: (email) => api.post('/auth/password/forgot', { email }),
   checkResetToken: (token) => api.get(`/auth/password/reset/${encodeURIComponent(token)}`),
