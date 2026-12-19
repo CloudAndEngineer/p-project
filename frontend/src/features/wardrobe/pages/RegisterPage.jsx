@@ -95,8 +95,7 @@ export default function RegisterPage() {
   const [leaveOpen, setLeaveOpen] = useState(false) // 홈을 누르면 뜨는 시트: 저장하고 나가기 · 저장 없이 나가기
   const [quickLeave, setQuickLeave] = useState(false) // 빠르게 넣기에서 홈을 누르면 체크한 옷이 사라진다고 알린다
   const [saved, setSaved] = useState(null) // 저장 뒤 토스트
-  const cameraRef = useRef(null)
-  const albumRef = useRef(null)
+  const photoInputRef = useRef(null)
   const urls = useRef([])
   const itemsRef = useRef(items)
   useEffect(() => {
@@ -316,7 +315,7 @@ export default function RegisterPage() {
     }
   }
 
-  async function onFiles(fileList, via) {
+  async function onFiles(fileList) {
     const files = [...fileList]
     setPickError('')
     if (!files.length) return
@@ -326,7 +325,7 @@ export default function RegisterPage() {
     if (!ok.length) return setPickError('JPG · PNG · WEBP · HEIC 사진만 넣을 수 있어요')
     if (!small.length) return setPickError('10MB 이하 사진을 올려 주세요')
     if (small.length < files.slice(0, MAX_PHOTOS).length) setPickError('사진이 아니거나 10MB가 넘는 파일은 뺐어요')
-    logEvent('garment_photo_selected', { via, n: small.length })
+    logEvent('garment_photo_selected', { n: small.length })
     const next = small.map((file) => {
       const url = URL.createObjectURL(file)
       urls.current.push(url)
@@ -367,7 +366,7 @@ export default function RegisterPage() {
     if (!rest.length) {
       setPhotos([])
       setStep('pick')
-      albumRef.current?.click()
+      photoInputRef.current?.click()
       return
     }
     setPhotos(rest)
@@ -554,7 +553,7 @@ export default function RegisterPage() {
       />
     )
   } else if (step === 'pick') {
-    body = <PickStep onCamera={() => cameraRef.current?.click()} onAlbum={() => albumRef.current?.click()} error={pickError} maxPhotos={MAX_PHOTOS} photoFor={photoFor} />
+    body = <PickStep onUpload={() => photoInputRef.current?.click()} error={pickError} maxPhotos={MAX_PHOTOS} photoFor={photoFor} />
   } else if (step === 'saved' && saved) {
     const openCloset = () => navigate(`/closet?tab=${saved.allWish ? 'wish' : 'mine'}`, {
       replace: true,
@@ -672,8 +671,7 @@ export default function RegisterPage() {
         />
       )}
       {body}
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { onFiles(e.target.files, 'camera'); e.target.value = '' }} />
-      <input ref={albumRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple={!photoFor} hidden onChange={(e) => { onFiles(e.target.files, 'gallery'); e.target.value = '' }} />
+      <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple={!photoFor} hidden onChange={(e) => { onFiles(e.target.files); e.target.value = '' }} />
       {dupQueue && (
         <DuplicateSheet
           key={dupQueue.queue[0].item.id}

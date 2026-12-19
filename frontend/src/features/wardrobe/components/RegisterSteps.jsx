@@ -57,15 +57,15 @@ export function SourceCard({ icon, title, desc, badge, onClick }) {
 }
 
 // photoFor: 옷장의 [사진 추가]에서 왔을 때 그 옷 { garmentId, title }
-export function PickStep({ onCamera, onAlbum, error, maxPhotos = 10, photoFor }) {
+export function PickStep({ onUpload, error, maxPhotos = 10, photoFor }) {
   return (
     <>
       <Progress step={1} />
       <Heading title={photoFor ? '사진을 골라 주세요' : '옷 사진을 골라 주세요'} sub="한 장에 여러 벌이 있어도 한 벌씩 찾아 줘요" />
       {photoFor && <span className={styles.photoFor} role="status">‘{photoFor.title}’ 사진을 찍거나 골라 주세요. 색 · 모양이 사진대로 바뀌어요</span>}
       <div className={styles.section} role="group" aria-label="사진 고르기">
-        <SourceCard icon="camera" title="카메라" desc="지금 옷을 바로 찍어요" onClick={onCamera} />
-        <SourceCard icon="gallery" title="사진첩" desc={photoFor ? '저장한 옷 사진을 골라요' : `저장한 옷 사진을 골라요 (최대 ${maxPhotos}장)`} onClick={onAlbum} />
+        {/* 버튼 하나로 연다. 고르는 방법(사진 찍기 · 앨범 · 파일)은 기기가 보여 준다: PC는 파일 선택, 휴대폰은 카메라 · 사진첩 메뉴 */}
+        <SourceCard icon="camera" title="사진 업로드" desc={photoFor ? '옷을 찍거나 저장한 사진을 골라요' : `옷을 찍거나 저장한 사진을 골라요 (최대 ${maxPhotos}장)`} onClick={onUpload} />
         {error && <span className={styles.error} role="alert">{error}</span>}
       </div>
 
