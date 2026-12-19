@@ -293,7 +293,9 @@ const isWhite = (g) => WHITE_NAMES.has(g.colorName) || luminance(g.colorHex) > 0
 const isDark = (g) => luminance(g.colorHex) < 0.25
 
 // 화면에 보이는 옷 이름: "화이트 스니커즈"
-export const garmentName = (g) => `${g.colorName ?? ''} ${typeLabel(g.type).split('·')[0]}`.trim()
+// 청바지의 기본 색(기본 청)은 종류 이름과 겹치므로 "청바지"로만 부른다(백엔드 Catalog.garmentName과 같음)
+export const garmentName = (g) =>
+  g.type === 'DENIM' && g.colorName === '기본 청' ? typeLabel(g.type).split('·')[0] : `${g.colorName ?? ''} ${typeLabel(g.type).split('·')[0]}`.trim()
 // "○○을/를"
 const objectParticle = (word) => {
   const code = word.charCodeAt(word.length - 1) - 0xac00

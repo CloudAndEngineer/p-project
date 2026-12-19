@@ -42,4 +42,21 @@ public class EventStore {
             log.warn("가입 신청 이벤트를 남기지 못했어요", e);
         }
     }
+
+    private static final java.util.Set<String> SIGNUP_FROM = java.util.Set.of("entry", "example", "vote");
+
+    /**
+     * 가입 완료(signup_completed): 이메일 인증이 끝났을 때 서버가 남긴다. 인증해도 로그인하지 않으므로(2026-12-19)
+     * 화면이 보내면 user_id가 비어 관리자 집계에서 빠진다. from: 가입을 시작한 곳(entry · example · vote, 모르면 entry).
+     * 기록하지 못해도 인증은 계속한다.
+     */
+    public void signupCompleted(String visitKey, UUID userId, String from) {
+        if (visitKey == null || visitKey.isBlank() || visitKey.length() > VISIT_KEY_MAX) return;
+        String f = from != null && SIGNUP_FROM.contains(from) ? from : "entry";
+        try {
+            save("signup_completed", OffsetDateTime.now(), visitKey, userId, "verify", "{\"from\":\"" + f + "\"}");
+        } catch (RuntimeException e) {
+            log.warn("가입 완료 이벤트를 남기지 못했어요", e);
+        }
+    }
 }

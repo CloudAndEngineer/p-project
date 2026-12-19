@@ -1,8 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { logEvent } from '../../../shared/api/eventLog.js'
-import { queryKeys } from '../../../shared/api/queryKeys.js'
+import { useMutation } from '@tanstack/react-query'
 import { Button } from '../../../shared/ui/Button.jsx'
 import { Screen, Spacer } from '../../../shared/ui/Screen.jsx'
 import { Spinner } from '../../../shared/ui/Spinner.jsx'
@@ -12,22 +10,21 @@ import text from '../../../shared/ui/text.module.css'
 import { authApi } from '../api/authApi.js'
 import { signupFrom } from '../model/signupFrom.js'
 
-// 메일의 인증 링크(/verify?token=…)를 연 화면. 인증 링크는 24시간 동안 쓸 수 있다.
+// 메일의 인증 링크(/verify?token=…)를 연 화면. 인증 링크는 24시간 동안 쓸 수 있다. 인증되면 로그인 화면으로 간다.
 export default function VerifyLinkPage() {
   const [params] = useSearchParams()
   const token = params.get('token')
   const navigate = useNavigate()
   const toast = useToast()
-  const queryClient = useQueryClient()
   const started = useRef(false)
 
+  // 인증만 하고 로그인 화면으로 보낸다(2026-12-19). 이메일을 채워 두고 비밀번호로 로그인하면 홈으로 간다.
+  // 가입 완료(PRD v5 11-2)는 서버가 남긴다: 가입을 시작한 곳(entry · example · vote)을 함께 보낸다
   const verify = useMutation({
-    mutationFn: () => authApi.verifyEmail(token),
+    mutationFn: () => authApi.verifyEmail(token, signupFrom.get()?.from ?? 'entry'),
     onSuccess: (user) => {
-      queryClient.setQueryData(queryKeys.me, user)
-      // 가입 완료(PRD v5 11-2): 가입을 시작한 곳(entry · example · vote)을 함께 남긴다
-      logEvent('signup_completed', { from: signupFrom.get()?.from ?? 'entry' })
       signupFrom.clear()
+      navigate('/login', { replace: true, state: { email: user?.email ?? '', notice: '이메일 인증이 완료됐어요. 로그인해 주세요.' } })
     },
   })
   const resend = useMutation({
@@ -43,21 +40,6 @@ export default function VerifyLinkPage() {
     started.current = true
     verify.mutate()
   }, [token, verify])
-
-  if (verify.isSuccess) {
-    const name = verify.data.nickname
-    return (
-      <Screen gap={16} status>
-        <StatusHeader icon="done" title="이메일 인증이 완료됐어요" titleRole="status">
-          <p className={text.lead}>
-            {name ? `${name}님, FitMe 가입을 마쳤어요. 이제 내 아바타를 만들어 볼까요?` : 'FitMe 가입을 마쳤어요. 이제 내 아바타를 만들어 볼까요?'}
-          </p>
-        </StatusHeader>
-        <Spacer />
-        <Button onClick={() => navigate('/avatar/new', { replace: true })}>아바타 만들기</Button>
-      </Screen>
-    )
-  }
 
   if (verify.isError || !token) {
     const email = verify.error?.details?.email

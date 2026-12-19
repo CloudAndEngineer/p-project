@@ -12,7 +12,8 @@ import { useOutfitTryOn } from './useOutfitTryOn.js'
 // - 코디(garments = 내 옷 목록): 이 코디를 내 모델에 입힌 사진(FASHN)이 있으면 그 사진(useOutfitTryOn, 서버가 조합마다 기억).
 //   아직 없으면 입히지 않은 내 모델 옆에 입을 옷을 견본 옷 사진으로 세로로 보이고(사람 사진과 겹치지 않게 나란히), tryOn이면 [입혀 보기] 버튼을 둔다.
 //   버튼을 누를 때만 크레딧을 쓴다. 판 전체가 버튼인 작은 칸(홈 · 옷장 목록 · 투표 후보 고르기)은 tryOn을 주지 않는다.
-// - 예시 모델에는 입히지 않는다. 남의 몸에 입힌 사진으로 코디를 판단하지 않게, 견본 옷 사진만 옆에 둔다.
+// - 내 모델이 없으면 예시 모델(고른 여성 · 남성)에 입힌다(2026-12-19). 아바타를 만들지 않아도 입혀 보기를 해 볼 수 있다.
+//   내 모델 사진을 불러오지 못해 예시 모델이 보일 때는 입히지 않는다(서버는 내 모델에 입히므로 화면과 달라진다).
 // - look이 없으면(친구 투표 방문자) 사람 없이 옷만 보인다. 방문자에게는 실사 이미지를 보이지 않는다(result-sharing.md).
 //   예외(2026-12-17, 사전 동의 없음): 투표가 열려 있는 동안 입혀 본 코디는 tryOnImageUrl 사진(옷을 입은 아바타)으로 보인다.
 //   입혀 보지 않은 코디는 personUrl(주인의 내 모델 사진)과 옷 사진을 따로 보인다(VotePage).
@@ -66,8 +67,9 @@ export function FitAvatar({ outfit, garments, look, personUrl = null, width = 12
   const [sampleTries, setSampleTries] = useState(0) // 예시 모델 사진 자동 재시도 횟수(2026-12-18)
   const [sampleDown, setSampleDown] = useState(false)
   const person = usePersonImage({ enabled: showPerson, broken })
-  const own = showPerson && !person.loading && !person.sample
-  const dress = useOutfitTryOn(isBase(outfit) ? [] : garments, { enabled: own })
+  // 입힐 사람: 내 모델, 없으면 예시 모델. 내 모델을 불러오지 못한 때(failed)는 입히지 않는다
+  const own = showPerson && !person.loading && !person.failed
+  const dress = useOutfitTryOn(isBase(outfit) ? [] : garments, { enabled: own, sampleModel: person.sample ? person.gender : null })
   const dressed = own && dress.imageUrl && !broken.has(dress.imageUrl) ? dress.imageUrl : null
   const markBroken = (url) => setBroken((prev) => new Set(prev).add(url))
   const reload = () => {
@@ -140,20 +142,28 @@ export function FitAvatar({ outfit, garments, look, personUrl = null, width = 12
 
   // 안내 카드(사진 아래 한 줄): 입히는 중 → 입혀 보기 → 예시 모델 · 불러오기 실패 · 입히지 않은 내 모델 순으로 하나만
   let guide = null
+  const who = person.sample ? '예시 모델' : '내 모델'
   if (canDress && dress.running) {
-    guide = <Guide icon="wait" title={tryOn ? '내 모델에 코디를 입히고 있어요' : '입히는 중'} sub={tryOn ? '1분 안팎 걸려요' : null} live />
+    guide = <Guide icon="wait" title={tryOn ? `${who}에 코디를 입히고 있어요` : '입히는 중'} sub={tryOn ? '1분 안팎 걸려요' : null} live />
   } else if (canDress && tryOn && !dress.checking) {
     guide = (
       <Guide
         icon={dress.error ? 'alert' : 'shirt'}
-        title={dress.error ?? `옷 ${dress.count}벌을 입혀 볼 수 있어요`}
-        sub={dress.error ? null : dress.samples > 0 ? `사진 없는 옷 ${dress.samples}벌은 견본 옷 사진으로 입혀요` : null}
+        title={dress.error ?? (person.sample ? `예시 모델에 옷 ${dress.count}벌을 입혀 볼 수 있어요` : `옷 ${dress.count}벌을 입혀 볼 수 있어요`)}
+        sub={dress.error ? null : dress.samples > 0 ? `사진 없는 옷 ${dress.samples}벌은 견본 옷 사진으로 입혀요` : person.sample ? '내 아바타를 만들면 내 모습으로 입혀 봐요' : null}
         alert={Boolean(dress.error)}
         hideText={!controls}
       >
         <button type="button" className={styles.guideButton} onClick={dress.start}>
           {dress.error ? '다시 입혀 보기' : '입혀 보기'}
         </button>
+        {person.sample && controls && <SampleModelPicker value={person.gender} />}
+      </Guide>
+    )
+  } else if (controls && dressed && person.sample) {
+    guide = (
+      <Guide icon="person" title="예시 모델에 입힌 사진이에요" sub="내 아바타를 만들면 내 모습으로 입혀 봐요">
+        <SampleModelPicker value={person.gender} />
       </Guide>
     )
   } else if (controls && !person.loading && (person.sample || pieces.length > 0)) {
@@ -165,7 +175,7 @@ export function FitAvatar({ outfit, garments, look, personUrl = null, width = 12
         <SampleModelPicker value={person.gender} />
       </Guide>
     ) : person.sample ? (
-      <Guide icon="person" title="예시 모델이에요" sub={pieces.length > 0 ? '내 아바타를 만들면 이 코디를 입혀 볼 수 있어요' : '내 아바타를 만들면 내 모습으로 바뀌어요'}>
+      <Guide icon="person" title="예시 모델이에요" sub="내 아바타를 만들면 내 모습으로 바뀌어요">
         <SampleModelPicker value={person.gender} />
       </Guide>
     ) : (

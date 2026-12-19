@@ -50,11 +50,19 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("email", email));
     }
 
+    /**
+     * 이메일 인증. 인증만 하고 로그인하지 않는다(2026-12-19): 화면은 로그인 화면으로 보내 비밀번호로 로그인하게 한다.
+     * 가입 완료 이벤트는 여기서 남긴다(본문 visitKey · from). 응답은 로그인 화면에 채울 이메일과 닉네임.
+     */
     @PostMapping("/email/verify")
-    Map<String, Object> verify(@RequestBody Map<String, Object> body, HttpServletRequest req, HttpServletResponse res) {
+    Map<String, Object> verify(@RequestBody Map<String, Object> body) {
         AuthUser user = auth.verify(Body.str(body, "token"));
-        session.login(user, req, res);
-        return users.meView(user.userId());
+        events.signupCompleted(Body.str(body, "visitKey"), user.userId(), Body.str(body, "from"));
+        Map<String, Object> me = users.meView(user.userId());
+        Map<String, Object> v = new java.util.LinkedHashMap<>();
+        v.put("email", user.email());
+        v.put("nickname", me.get("nickname"));
+        return v;
     }
 
     @PostMapping("/email/verify/resend")

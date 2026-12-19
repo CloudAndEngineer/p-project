@@ -9,6 +9,7 @@ import { applyTagEdit, garmentView, isCropImage, isMockColor, isMockType, newCan
 import { NOTE_MAX, NOTES_PER_VOTER, outfitOfFit, ownerPollView, pollInputErrors, refreshPoll, seedPolls, visitorPollView, voteInputError } from './mockPolls.js'
 import { seedDemoSessions } from './mockSessions.js'
 import SAMPLE_MODEL from '../../../assets/avatar/sample-model.jpg'
+import SAMPLE_MODEL_MALE from '../../../assets/avatar/sample-model-male.jpg'
 
 const DB_KEY = 'fitme-mock-db'
 // 운영자 시드 계정(관리자 A-1). README에 적어 둔다.
@@ -46,6 +47,18 @@ function seed() {
   return db
 }
 
+function renameOldDenim(db) {
+  const fix = (v) => {
+    if (typeof v === 'string') return v.includes('청바지색') ? v.replaceAll('청바지색 청바지', '청바지').replaceAll('청바지색', '기본 청') : v
+    if (Array.isArray(v)) return v.map(fix)
+    if (v && typeof v === 'object') {
+      for (const k of Object.keys(v)) if (k !== 'imageUrl') v[k] = fix(v[k])
+    }
+    return v
+  }
+  return fix(db)
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(DB_KEY)
@@ -71,7 +84,8 @@ function load() {
       // 카카오 로그인은 MVP 밖(PRD v5 부록 B)
       delete db.accounts['minji@kakao.com']
       if (db.sessionEmail && !db.accounts[db.sessionEmail]) db.sessionEmail = null
-      return db
+      // 색 이름 '청바지색'을 '기본 청'으로 바꾸기 전에 만든 가짜 DB면 저장된 이름 · 문구도 바꾼다(청바지는 '청바지'로만 부른다)
+      return renameOldDenim(db)
     }
   } catch {
     // 손상된 값이면 새로 만든다.
@@ -236,9 +250,11 @@ const routes = [
     const acc = db.accounts[t.email]
     acc.verified = true
     delete db.verifyTokens[body.token]
-    db.sessionEmail = t.email
+    // 인증만 하고 로그인하지 않는다(백엔드와 같음, 2026-12-19). 가입 완료 이벤트는 서버가 남긴다
+    const from = ['entry', 'example', 'vote'].includes(body.from) ? body.from : 'entry'
+    if (body.visitKey) db.events = [...(db.events ?? []), { name: 'signup_completed', occurred_at: new Date().toISOString(), visit_key: body.visitKey, user_id: acc.userId, screen_id: 'verify', props: { from } }]
     save(db)
-    return ok(userOf(db, t.email))
+    return ok({ email: t.email, nickname: acc.nickname })
   }],
 
   ['POST', /^\/auth\/email\/verify\/resend$/, (db, body) => {
@@ -326,12 +342,11 @@ const routes = [
     save(db)
     return ok(null, 204)
   }],
-  // 코디 한 벌을 한 번에(가짜): 내 모델 위에 사진 있는 옷들을 자리에 맞춰 겹친 그림(실제로 입힌 결과가 아니다). 하루 횟수는 1회
-  ['POST', /^\/fitting\/outfit-try-ons$/, (db, body) => {
+  // 코디 한 벌을 한 번에(가짜): 내 모델(없으면 예시 모델) 위에 사진 있는 옷들을 자리에 맞춰 겹친 그림(실제로 입힌 결과가 아니다). 하루 횟수는 1회
+  ['POST', /^\/fitting\/outfit-try-ons$/, async (db, body) => {
     if (!db.sessionEmail) return fail(401, 'UNAUTHENTICATED', '로그인이 필요해요')
     const email = db.sessionEmail
-    const base = db.fittingModels?.[email]?.imageUrl
-    if (!base) return fail(409, 'MODEL_REQUIRED', '먼저 내 모델을 만들어 주세요')
+    const base = mockTryOnBase(db, email, body.sampleModel)
     const picked = mockOutfitLayers(db, email, body.garmentIds)
     if (picked.error) return picked.error
     const samples = body.sampleImages && typeof body.sampleImages === 'object' ? body.sampleImages : {}
@@ -354,7 +369,8 @@ const routes = [
     const order = ['BOTTOM', 'TOP', 'ONEPIECE', 'SHOES', 'OUTER']
     layers.sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot))
     const jobId = `fit-${newToken()}`
-    db.fittingJobs = { ...(db.fittingJobs ?? {}), [jobId]: { owner: email, kind: 'TRY_ON', createdAt: Date.now(), base, layers, precise: Boolean(body.precise), outfitKey, modelKey } }
+    const image = base === SAMPLE_MODEL || base === SAMPLE_MODEL_MALE ? await mockImageData(base) : base
+    db.fittingJobs = { ...(db.fittingJobs ?? {}), [jobId]: { owner: email, kind: 'TRY_ON', createdAt: Date.now(), base: image, layers, precise: Boolean(body.precise), outfitKey, modelKey } }
     save(db)
     return ok(mockFittingJobView(db, jobId), 202)
   }],
@@ -365,8 +381,8 @@ const routes = [
     const ids = (new URLSearchParams(query).get('garmentIds') ?? '').split(',').filter(Boolean)
     const picked = mockOutfitLayers(db, email, ids)
     if (picked.error) return picked.error
-    const base = db.fittingModels?.[email]?.imageUrl
-    const jobId = base ? mockReusableOutfitJob(db, email, mockOutfitKey(picked.layers), mockModelKey(base)) : null
+    const base = mockTryOnBase(db, email, new URLSearchParams(query).get('sampleModel'))
+    const jobId = mockReusableOutfitJob(db, email, mockOutfitKey(picked.layers), mockModelKey(base))
     return ok({ job: jobId ? mockFittingJobView(db, jobId) : null })
   }],
   ['GET', /^\/fitting\/jobs\/([^/]+)$/, async (db, _b, [jobId]) => {
@@ -804,10 +820,12 @@ const mockFittingUsedToday = (db, kind) => {
 }
 // 가짜 내 모델: 예시 모델 사진(팀이 FASHN으로 만든 가상 인물)을 가짜 DB(localStorage)에 넣을 수 있게 작게 줄여 쓴다(크레딧 없음).
 // 2D 그림은 쓰지 않는다(2026-12-16). 그림을 못 만들면(테스트 환경 등) 사진 주소를 그대로 쓴다.
-let mockModelImageJob
-function mockModelImage() {
-  if (typeof document === 'undefined') return Promise.resolve(SAMPLE_MODEL)
-  mockModelImageJob ??= new Promise((resolve) => {
+const mockImageJobs = new Map()
+const mockModelImage = () => mockImageData(SAMPLE_MODEL)
+// 사진 주소 → 작게 줄인 data URL(가짜 입혀 보기 SVG 안에서도 보이게). 주소마다 한 번만 만든다
+function mockImageData(src) {
+  if (typeof document === 'undefined') return Promise.resolve(src)
+  if (!mockImageJobs.has(src)) mockImageJobs.set(src, new Promise((resolve) => {
     const image = new Image()
     image.onload = () => {
       const scale = Math.min(1, 720 / image.naturalHeight)
@@ -817,10 +835,10 @@ function mockModelImage() {
       canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
       resolve(canvas.toDataURL('image/jpeg', 0.85))
     }
-    image.onerror = () => resolve(SAMPLE_MODEL)
-    image.src = SAMPLE_MODEL
-  })
-  return mockModelImageJob
+    image.onerror = () => resolve(src)
+    image.src = src
+  }))
+  return mockImageJobs.get(src)
 }
 // 가짜 입혀 보기 그림: 내 모델 위에 옷 사진을 자리에 맞춰 겹친다
 const TRY_ON_BOX = { TOP: [62, 92, 76, 80], ONEPIECE: [60, 92, 80, 130], BOTTOM: [66, 170, 68, 90], SHOES: [70, 262, 60, 30], OUTER: [52, 88, 96, 96] }
@@ -838,6 +856,8 @@ function mockOutfitLayers(db, email, garmentIds) {
   return { layers }
 }
 const mockOutfitKey = (layers) => [...layers].sort((a, b) => Number(a.garmentId) - Number(b.garmentId)).map((l) => `${l.garmentId}${l.sample ? 's' : 'p'}`).join('-')
+// 입힐 사람(백엔드와 같음): 내 모델, 없으면 고른 예시 모델(FEMALE · MALE, 기본 FEMALE)
+const mockTryOnBase = (db, email, sampleModel) => db.fittingModels?.[email]?.imageUrl ?? (sampleModel === 'MALE' ? SAMPLE_MODEL_MALE : SAMPLE_MODEL)
 const mockModelKey = (imageUrl) => `${imageUrl.length}:${imageUrl.slice(-40)}`
 function mockReusableOutfitJob(db, email, outfitKey, modelKey) {
   const mine = Object.entries(db.fittingJobs ?? {}).filter(([, j]) => j.owner === email && j.kind === 'TRY_ON' && j.outfitKey === outfitKey && j.modelKey === modelKey)

@@ -95,6 +95,8 @@ public final class Catalog {
 
     /** 화면에 보이는 옷 이름: "흰색 스니커즈" */
     public static String garmentName(String colorName, String typeCode) {
+        // 청바지의 기본 색(기본 청)은 종류 이름과 겹치므로 "청바지"로만 부른다(옷장 화면 garmentTitle과 같음, 2026-12-17)
+        if ("DENIM".equals(typeCode) && "기본 청".equals(colorName)) return typeLabel(typeCode).split("·")[0];
         return ((colorName == null ? "" : colorName) + " " + typeLabel(typeCode).split("·")[0]).trim();
     }
 

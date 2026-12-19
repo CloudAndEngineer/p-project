@@ -224,9 +224,6 @@ class FittingServiceTest {
         long top = photoGarment(me, "TOP");
         long bottom = photoGarment(me, "BOTTOM");
         long outer = photoGarment(me, "OUTER");
-        assertThatThrownBy(() -> service.createOutfitTryOn(me, Map.of("garmentIds", List.of(top, bottom))))
-                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("MODEL_REQUIRED"));
-
         storedModel(me, "GENERATED");
         Map<String, Object> job = waitDone(service.createOutfitTryOn(me, Map.of("garmentIds", List.of(top, bottom, outer))));
         assertThat(job).containsEntry("kind", "TRY_ON").containsEntry("status", "SUCCEEDED");
@@ -254,10 +251,10 @@ class FittingServiceTest {
         long shoes = jdbc.sql("INSERT INTO garment (owner_user_id, owner, source, slot, type) VALUES (?, 'MINE', 'QUICK', 'SHOES', 'SNEAKERS') RETURNING garment_id")
                 .param(me.userId()).query(Long.class).single();
         // 내 모델이 없으면 결과도 없다(화면은 예시 모델)
-        assertThat(service.findOutfitTryOn(me, List.of(top, shoes))).containsEntry("job", null);
+        assertThat(service.findOutfitTryOn(me, List.of(top, shoes), null)).containsEntry("job", null);
 
         storedModel(me, "GENERATED");
-        assertThat(service.findOutfitTryOn(me, List.of(top, shoes))).containsEntry("job", null);
+        assertThat(service.findOutfitTryOn(me, List.of(top, shoes), null)).containsEntry("job", null);
         Map<String, Object> body = Map.of("garmentIds", List.of(shoes, top), "sampleImages", Map.of(String.valueOf(shoes), png()));
         Map<String, Object> job = waitDone(service.createOutfitTryOn(me, body));
         assertThat(job).containsEntry("status", "SUCCEEDED");
@@ -268,10 +265,10 @@ class FittingServiceTest {
         assertThat(again).containsEntry("jobId", job.get("jobId"));
         assertThat(service.status(me)).containsEntry("usedToday", 1);
         @SuppressWarnings("unchecked")
-        Map<String, Object> found = (Map<String, Object>) service.findOutfitTryOn(me, List.of(top, shoes)).get("job");
+        Map<String, Object> found = (Map<String, Object>) service.findOutfitTryOn(me, List.of(top, shoes), null).get("job");
         assertThat(found).containsEntry("jobId", job.get("jobId")).containsEntry("imageUrl", job.get("imageUrl"));
         // 다른 조합은 결과가 없다
-        assertThat(service.findOutfitTryOn(me, List.of(top))).containsEntry("job", null);
+        assertThat(service.findOutfitTryOn(me, List.of(top), null)).containsEntry("job", null);
         // 견본 사진이 이상하면 거절
         assertThatThrownBy(() -> service.createOutfitTryOn(me, Map.of("garmentIds", List.of(shoes), "sampleImages", Map.of(String.valueOf(shoes), "data:image/gif;base64,R0lGOD"))))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.details().toString()).contains("sampleImages"));
@@ -279,10 +276,45 @@ class FittingServiceTest {
         // 내 모델을 새로 만들면 예전 결과는 쓰지 않는다
         jdbc.sql("DELETE FROM person_model WHERE user_id = ?").param(me.userId()).update();
         storedModel(me, "GENERATED");
-        assertThat(service.findOutfitTryOn(me, List.of(top, shoes))).containsEntry("job", null);
+        assertThat(service.findOutfitTryOn(me, List.of(top, shoes), null)).containsEntry("job", null);
         Map<String, Object> fresh = service.createOutfitTryOn(me, body);
         assertThat(fresh.get("jobId")).isNotEqualTo(job.get("jobId"));
         assertThat(service.status(me)).containsEntry("usedToday", 2);
+    }
+
+    @Test
+    void 내_모델이_없으면_고른_예시_모델에_입히고_내_모델을_만들면_따로_입힌다() throws Exception {
+        long top = photoGarment(me, "TOP");
+        long bottom = photoGarment(me, "BOTTOM");
+        List<Long> ids = List.of(top, bottom);
+
+        // 내 모델 없이 여성 예시 모델(기본값)에 입힌다
+        Map<String, Object> female = waitDone(service.createOutfitTryOn(me, Map.of("garmentIds", ids)));
+        assertThat(female).containsEntry("kind", "TRY_ON").containsEntry("status", "SUCCEEDED");
+        assertThat(service.status(me)).containsEntry("usedToday", 1);
+        assertThat(jdbc.sql("SELECT model_key FROM ai_job WHERE job_id = ?").param(UUID.fromString((String) female.get("jobId"))).query(String.class).single())
+                .isEqualTo("sample:FEMALE");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> found = (Map<String, Object>) service.findOutfitTryOn(me, ids, "FEMALE").get("job");
+        assertThat(found).containsEntry("jobId", female.get("jobId"));
+        assertThat(service.findOutfitTryOn(me, ids, null).get("job")).isNotNull(); // 고르지 않으면 여성
+
+        // 남성 예시 모델은 다른 결과다. 같은 조합을 다시 보내면 새로 보내지 않는다
+        assertThat(service.findOutfitTryOn(me, ids, "MALE")).containsEntry("job", null);
+        Map<String, Object> male = waitDone(service.createOutfitTryOn(me, Map.of("garmentIds", ids, "sampleModel", "MALE")));
+        assertThat(male.get("jobId")).isNotEqualTo(female.get("jobId"));
+        assertThat(service.createOutfitTryOn(me, Map.of("garmentIds", ids, "sampleModel", "MALE"))).containsEntry("jobId", male.get("jobId"));
+        assertThat(service.status(me)).containsEntry("usedToday", 2);
+
+        // 내 모델을 만들면 예시 모델 결과는 쓰지 않고, sampleModel을 보내도 내 모델에 입힌다
+        storedModel(me, "GENERATED");
+        assertThat(service.findOutfitTryOn(me, ids, "FEMALE")).containsEntry("job", null);
+        Map<String, Object> own = waitDone(service.createOutfitTryOn(me, Map.of("garmentIds", ids, "sampleModel", "FEMALE")));
+        assertThat(own.get("jobId")).isNotIn(female.get("jobId"), male.get("jobId"));
+        assertThat(jdbc.sql("SELECT model_key FROM ai_job WHERE job_id = ?").param(UUID.fromString((String) own.get("jobId"))).query(String.class).single())
+                .doesNotStartWith("sample:");
+        // 공유 투표용 사진은 내 모델에 입힌 것만
+        assertThat(service.outfitTryOnKey(me.userId(), ids)).isPresent();
     }
 
     @Test
