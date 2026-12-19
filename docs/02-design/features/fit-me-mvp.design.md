@@ -95,7 +95,7 @@ PRD 8-1을 따르고, 구현에서 정해진 버전을 적었다.
 
 | 영역 | 선정 | 상태 | 이유 |
 |---|---|---|---|
-| 앱 형태 | **반응형 웹 하나**(모바일 390px 우선). 데스크톱은 같은 화면을 가운데 정렬, 768px 이상에서 하단 탭을 위쪽 메뉴로(제안) | 확정 | 설치 없이 공유 링크로 바로 열린다. 앱 하나만 만든다 |
+| 앱 형태 | **반응형 웹 하나**(모바일 390px 우선). 데스크톱도 같은 화면 · 같은 하단 탭을 가운데 정렬 | 확정 | 설치 없이 공유 링크로 바로 열린다. 앱 하나만 만든다 |
 | 프론트엔드 | **React 19 · Vite 8 · React Router 7 · TanStack Query 5 · CSS Modules · oxlint**, JavaScript(JSX) | 확정 (구현) | 입력 단계가 많은 폼과 상태에 따라 다시 그리는 아바타. 서버 데이터 · 폴링은 TanStack Query(`refetchInterval`) |
 | 가짜 API | `VITE_API_MOCK`로 켜는 프론트 안의 가짜 API | 확정 (구현) | 백엔드 없이 시연. 백엔드와 같은 계약(4장)을 쓴다 |
 | 사진 확인 · 옷 찾기 | **MediaPipe `@mediapipe/tasks-vision`**(Face Landmarker · Pose Landmarker · Image Segmenter · Interactive Segmenter), 브라우저 실행 | 확정 | 분석하는 동안 사진이 기기를 떠나지 않는다. 모델 파일만 처음 한 번 받는다 |
