@@ -47,6 +47,18 @@ function seed() {
   return db
 }
 
+function renameOldDenim(db) {
+  const fix = (v) => {
+    if (typeof v === 'string') return v.includes('청바지색') ? v.replaceAll('청바지색 청바지', '청바지').replaceAll('청바지색', '기본 청') : v
+    if (Array.isArray(v)) return v.map(fix)
+    if (v && typeof v === 'object') {
+      for (const k of Object.keys(v)) if (k !== 'imageUrl') v[k] = fix(v[k])
+    }
+    return v
+  }
+  return fix(db)
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(DB_KEY)
@@ -72,7 +84,8 @@ function load() {
       // 카카오 로그인은 MVP 밖(PRD v5 부록 B)
       delete db.accounts['minji@kakao.com']
       if (db.sessionEmail && !db.accounts[db.sessionEmail]) db.sessionEmail = null
-      return db
+      // 색 이름 '청바지색'을 '기본 청'으로 바꾸기 전에 만든 가짜 DB면 저장된 이름 · 문구도 바꾼다(청바지는 '청바지'로만 부른다)
+      return renameOldDenim(db)
     }
   } catch {
     // 손상된 값이면 새로 만든다.
