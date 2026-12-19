@@ -718,7 +718,7 @@ flowchart LR
         <ul>
             <li>프론트엔드 전체 화면 흐름(아바타 · 옷장 · 코디 준비 · 결과 · 투표)을 가짜 API로 구현(PR #23)</li>
             <li>브라우저 MediaPipe 얼굴 · 전신 사진 확인(아바타 그림은 FASHN 결과 · 예시 모델 사진). <span class="tag ok">구현</span> 사진은 품질 확인과 참조로만 쓰고, 사진 경우마다 묻는 값을 바꾸는 흐름(5-1 · 7-1)</li>
-            <li><span class="tag ok">구현</span> 실사 아바타 생성 · 진행 상태 확인(<code>fittingApi</code>), 코디 입혀 보기(<code>useOutfitTryOn</code>), 사진 확인 · 해외 전송 동의 화면(2항목 필수). 실제 FASHN 호출로 끝까지 한 번 확인한 기록은 아직 없다(크레딧 사용, 허락 필요)</li>
+            <li><span class="tag ok">구현</span> 실사 아바타 생성 · 진행 상태 확인(<code>fittingApi</code>), 코디 입혀 보기(<code>useOutfitTryOn</code>), 사진 확인 · 해외 전송 동의 화면(2항목 필수). 운영 서버에서 실제 FASHN을 불러 아바타 만들기 · 입혀 보기를 끝까지 확인했다(사용자 10명 테스트 포함)</li>
             <li><span class="tag ok">구현</span> 관리자 화면 A-1(<code>AdminPage</code>, 운영자 제외 · 제품 KPI 5개 · 퍼널 표, 관리자 로그인 <code>AdminLogin</code> · 하단 탭 [관리자 기능]은 운영자 계정에만)</li>
             <li>백엔드(Spring Boot · PostgreSQL · Flyway): 이메일 로그인, 아바타 · 옷장 · 코디 · 투표 · 이벤트 · 관리자 API, 가상 피팅 <code>fitting</code> 모듈(PR #42, FASHN · 가짜 제공자)</li>
             <li>가상 피팅 실측(FASHN, 2026-12-14~15): <code>docs/research/virtual-fitting.md</code></li>
@@ -733,7 +733,7 @@ flowchart LR
                 <tr><td>M2 옷장</td><td>빠르게 넣기 · 사진 등록 API, 갖고 싶은 옷 · [내 옷으로 옮기기], 옷 등록 이어 하기(기기 저장)</td><td>F-04 · F-05 · F-17</td></tr>
                 <tr><td>M3 코디 준비 · 추천 · 결과</td><td>날씨 연동, 추천 엔진(백엔드), C3 카드 · 사진 카드 · 이번엔 빼기, 코디 저장 · 저장한 코디 탭</td><td>F-06~F-09 · F-15, N-02</td></tr>
                 <tr><td>M4 공유 · 투표</td><td>공유 토큰, 투표 · 한마디 API</td><td>F-10, N-03</td></tr>
-                <tr><td>M4-b 실사 아바타 · 입혀 보기</td><td><span class="tag ok">구현</span> <code>fitting</code> 모듈(PR #42), 사진 외부 전송 동의, 1-10 · H2 내 아바타, C3 입혀 본 사진, 견본 옷 사진. 아바타가 실사 이미지가 되어 M1 · M3에 걸친다(5-2). 남은 것: 실제 FASHN 호출 한 번으로 끝까지 확인(크레딧 허락 필요)</td><td>F-18 · F-19, N-01</td></tr>
+                <tr><td>M4-b 실사 아바타 · 입혀 보기</td><td><span class="tag ok">구현</span> <code>fitting</code> 모듈(PR #42), 사진 외부 전송 동의, 1-10 · H2 내 아바타, C3 입혀 본 사진, 견본 옷 사진. 아바타가 실사 이미지가 되어 M1 · M3에 걸친다(5-2). 운영 서버에서 실제 FASHN 호출로 끝까지 확인했다</td><td>F-18 · F-19, N-01</td></tr>
                 <tr><td>M5 관리자 · 마무리</td><td>계정 삭제, <span class="tag ok">관리자 화면 구현됨</span>(A-1), <span class="tag ok">사용성 테스트 10명 진행</span>(이슈 #88): 접수된 불편 2가지(아바타 작업이 취소 뒤에도 남음 · 메일 인증 뒤 바로 아바타 만들기로 감)를 #82 · #92로 고침, 결과는 <a href="research/issue-88-user-test-summary.md">issue-88-user-test-summary.md</a> → 파일럿에서 KPI 첫 측정(11-4).</td><td>F-12 · F-14, N-09~N-12</td></tr>
             </tbody>
         </table>
