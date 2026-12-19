@@ -67,7 +67,7 @@
         <table>
             <tbody>
                 <tr><th>팀</th><td>Team-Zero (저장소 <code>CloudAndEngineer/p-project</code>)</td></tr>
-                <tr><th>서비스</th><td>FitMe — 20대 초중반 대학생(취업준비생 포함)을 위한 아바타 코디 추천 반응형 웹</td></tr>
+                <tr><th>서비스</th><td>FitMe — 20대 초중반 대학생(취업준비생 포함)을 위한 아바타 코디 추천 모바일 웹</td></tr>
                 <tr><th>지금 단계</th><td>프론트엔드 · 백엔드 구현과 배포(Vercel + AWS EC2 · RDS) 완료, 다듬는 중 · 설문 완료 · 경쟁사 조사(<code>docs/research/competitors.md</code>, 2026-12-14)</td></tr>
                 <tr><th>팀원 · 역할 · 연락처</th><td>
                     <table>
@@ -327,7 +327,7 @@ flowchart LR
 
         <!-- ============================== 7 ============================== -->
         <h2 id="s07">7. 화면 정의 <span class="star">★</span></h2>
-        <p>화면 ID는 팀 UI 설계 문서(와이어프레임) 기준이다. 반응형 웹이라 모바일 폭(390px) 우선, 데스크톱은 같은 화면을 가운데 정렬한다. 세부 규칙은 오른쪽 근거 문서에 있다.</p>
+        <p>화면 ID는 팀 UI 설계 문서(와이어프레임) 기준이다. 모바일 웹이라 휴대폰 화면 한 가지만 만들었다(390px 기준 설계, 최대 폭 480px). PC에서는 같은 화면을 가운데에 둔다. 세부 규칙은 오른쪽 근거 문서에 있다.</p>
 
         <h3>7-0. 공통: 하단 탭 · 첫 화면 · 홈 · 내 아바타</h3>
         <table>
@@ -565,7 +565,7 @@ FitMe 관리자   [홈으로] [로그아웃]
         <table>
             <thead><tr><th>영역</th><th>선정</th><th>이유</th><th>상태</th></tr></thead>
             <tbody>
-                <tr><td>앱 형태</td><td>반응형 웹 하나. 휴대폰 화면(390px)에 맞추고, 데스크톱은 같은 화면을 가운데에 둔다. 앱 스토어 앱은 다음 버전(부록 B)</td><td>옷 고르기 · 사진 찍기 · 투표 링크 열기가 모두 휴대폰에서 일어난다. 웹이라 친구가 설치 없이 링크로 투표한다</td><td><span class="tag ok">확정</span></td></tr>
+                <tr><td>앱 형태</td><td>모바일 웹 하나. 휴대폰 화면 한 가지만 만들고(최대 폭 480px), PC에서는 같은 화면을 가운데에 둔다. 앱 스토어 앱은 다음 버전(부록 B)</td><td>옷 고르기 · 사진 찍기 · 투표 링크 열기가 모두 휴대폰에서 일어난다. 웹이라 친구가 설치 없이 링크로 투표한다</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>Frontend</td><td>React 19 · Vite 8 · React Router 7 · TanStack Query 5 · CSS Modules · oxlint</td><td>입력 단계가 많은 폼, 내 아바타 · 입혀 보기 작업 상태(폴링). 가짜 API(<code>VITE_API_MOCK</code>)로 백엔드 없이 시연</td><td><span class="tag ok">확정</span> (구현)</td></tr>
                 <tr><td>사진 분석</td><td>MediaPipe <code>@mediapipe/tasks-vision</code> (브라우저)</td><td>아바타 사진은 품질만 확인하고(5-1), 옷 사진은 옷을 찾아 배경을 지운다. 확인하는 동안 사진이 기기를 떠나지 않는다. 모델 파일만 처음 한 번 받는다</td><td><span class="tag ok">확정</span></td></tr>
                 <tr><td>아바타 · 입히기</td><td>외부 AI FASHN(5-1)이 만든 사람 이미지를 그대로 보여 준다. 브라우저 SVG 부품 조립 · 메시 렌더러는 MVP에서 쓰지 않는다. 내 아바타가 없으면 예시 모델 사진, 코디는 옆에 견본 옷 사진(색 바꾸기만 브라우저 Canvas). [입혀 보기]를 누르면 예시 모델에도 입힌다(2026-12-19, 예전 "예시 모델에는 입히지 않는다"를 바꿈)</td><td>교수님 피드백 "사람 같은 모습에 실제 옷"을 한 가지 아바타로 답한다</td><td><span class="tag ok">확정</span></td></tr>
@@ -636,7 +636,7 @@ flowchart LR
                 <tr><td>N-05 접근성</td><td>동작 줄이기(<code>prefers-reduced-motion</code>) 설정이면 등장 효과 없음. 칩 · 버튼에 글자 라벨(색만으로 구분하지 않음)</td><td>점검표</td></tr>
                 <tr><td>N-06 출처 표기</td><td>날씨 화면에 Open-Meteo 출처, 평년값이면 "평년"</td><td>화면 점검</td></tr>
                 <tr><td>N-07 입력 검증</td><td>방문자 입력(투표 · 이유 칩 · 한마디)은 서버에서 형식 · 목록을 검증한다. 옷 이미지는 브라우저가 잘라 낸 PNG만 받고 크기 상한(한 장 2MB, 요청 전체 4MB)을 넘으면 거절한다. 위치 정보 같은 메타데이터는 브라우저가 캔버스로 다시 그릴 때 빠진다. 서버는 형식 · 크기만 확인하고 받은 그대로 저장한다</td><td>테스트(목록 밖 값 · PNG가 아닌 파일 · 상한 초과는 거절)</td></tr>
-                <tr><td>N-08 브라우저 <span class="tag ok">확정</span></td><td>Chrome · Edge · Safari(iOS 포함) 최신 버전. 모바일 폭 390px 우선</td><td>브라우저별 핵심 흐름 수동 점검</td></tr>
+                <tr><td>N-08 브라우저 <span class="tag ok">확정</span></td><td>Chrome · Edge · Safari(iOS 포함) 최신 버전. 휴대폰 화면 기준(390px 설계, 최대 폭 480px)</td><td>브라우저별 핵심 흐름 수동 점검</td></tr>
                 <tr><td>N-09 테스트</td><td>백엔드 테스트 12종(추천 엔진 · 입혀 보기 · 관리자 집계 · 투표 · 메일 · 계정 삭제 등). 로컬에서 실행하고, CI 자동 실행 · 커버리지 측정은 다음 버전</td><td>로컬 <code>mvnw test</code></td></tr>
                 <tr><td>N-10 서버 응답 <span class="tag part">가정</span></td><td>추천 API 2초 이내(요청의 95%)</td><td>서버 로그</td></tr>
                 <tr><td>N-11 동시 사용자 <span class="tag part">가정</span></td><td>시연 기준 동시 접속 30명에서 N-02 · N-10 유지</td><td>부하 테스트(아직 하지 않음, 다음 버전)</td></tr>
