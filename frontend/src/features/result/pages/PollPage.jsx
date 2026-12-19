@@ -127,7 +127,8 @@ export default function PollPage() {
             <span className={styles.devNote}>개발 주소(localhost)라 다른 기기에서는 열리지 않아요. 배포 주소로 열면 그 주소로 공유돼요.</span>
           )}
         </div>
-        <CandidateStages candidates={poll.candidates} look={look} size={size} />
+        {/* 투표를 연 뒤에는 여기서 새로 입히지 않는다. 입혀 본 코디만 그 사진으로 보인다 */}
+        <CandidateStages candidates={poll.candidates} look={look} size={size} tryOn={false} />
         <div className={styles.stats}>
           <div className={styles.stat}>
             <span>참여</span>

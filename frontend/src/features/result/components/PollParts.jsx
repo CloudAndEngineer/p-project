@@ -19,12 +19,13 @@ export function TitleRow({ onBack, backLabel, children }) {
 }
 
 // 후보 착장 판 여러 개(진행 중 · 투표 준비 미리보기)
-export function CandidateStages({ candidates, look, size, letterOlive = false }) {
+// tryOn: 입혀 보지 않은 코디에 [입혀 보기]를 둘지. 진행 중인 투표 화면은 끈다(이미 입힌 코디는 그 사진을 그대로 보인다)
+export function CandidateStages({ candidates, look, size, letterOlive = false, tryOn = look != null }) {
   return (
     <div className={styles.cands} style={{ gridTemplateColumns: `repeat(${candidates.length || 2}, minmax(0, 1fr))` }}>
       {candidates.map((c) => (
         <div key={c.letter} className={`${styles.candStage} ${styles.photoCard}`}>
-          <AvatarStage outfit={c.outfit} garments={c.garments} tryOn={look != null} look={look} width="100%" height={size.height} radius={8} frame controls={false} alt={`${c.letter} 코디`} />
+          <AvatarStage outfit={c.outfit} garments={c.garments} tryOn={tryOn} look={look} width="100%" height={size.height} radius={8} frame controls={false} alt={`${c.letter} 코디`} />
           <span className={`${styles.letter} ${letterOlive ? styles.letterOlive : ''}`}>{c.letter}</span>
         </div>
       ))}
