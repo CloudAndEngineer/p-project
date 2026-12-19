@@ -61,7 +61,7 @@
             <li><a href="#s02">2. 도입 분야</a><span class="sub"><a href="#s02-1">왜 투자할 만한가: 시장 크기와 투자 사례</a></span><span class="sub"><a href="#s02-2">돈 버는 방법: 먼저 모으고 10만 명부터</a></span><span class="sub"><a href="#s02-3">카카오톡에서 코디 받고 친구에게 묻기</a></span><span class="sub"><a href="#s02-4">계획대로 안 되면 쇼핑몰용으로 바꾸기</a></span></li>
             <li><a href="#s03">3. 현재 문제</a><span class="sub"><a href="#s03-1">설문 66명: 색 조합과 체형이 가장 어렵다</a></span><span class="sub"><a href="#s03-2">경쟁 서비스를 고른 기준 3가지</a></span><span class="sub"><a href="#s03-3">경쟁 서비스 7곳과 비교, FitMe가 다른 점</a></span></li>
             <li><a href="#s04">4. 사용자</a><span class="sub"><a href="#s04-a">대표 사용자: 취업 준비 중인 대학생 서연</a></span><span class="sub"><a href="#s04-b">쓰는 상황 6가지: 일상 · 면접 · 소개팅 등</a></span><span class="sub"><a href="#s04-c">사용자 · 친구 · 관리자가 할 수 있는 일</a></span></li>
-            <li><a href="#s05">5. AI 기능</a><span class="sub"><a href="#s05">사진 확인 · 아바타 만들기 · 입혀 보기</a></span><span class="sub"><a href="#s05-a">AI 결과를 시험하고 쓰지 않기로 한 것</a></span></li>
+            <li><a href="#s05">5. AI 기능</a><span class="sub"><a href="#s05">사진 확인 · 아바타 만들기 · 입혀 보기</a></span><span class="sub"><a href="#s05-a">AI 결과를 시험하고 쓰지 않기로 한 것</a></span><span class="sub"><a href="#s05-b">개발할 때 AI를 쓰고 확인한 방법</a></span></li>
             <li><a href="#s06">6. 업무 프로세스</a><span class="sub"><a href="#s06-a">가입부터 친구 투표까지의 순서</a></span><span class="sub"><a href="#s06-b">코디 점수: 날씨 · 상황 · 색 · 몸 보완</a></span></li>
             <li><a href="#s07">7. 화면 정의 ★</a><span class="sub"><a href="#s07">화면 7개에서 하는 일과 막혔을 때</a></span><span class="sub"><a href="#s07-8">실제 화면 4개: 옷장 · 코디 준비 · 결과 · 투표</a></span></li>
             <li><a href="#s08">8. 기술 요구사항 ★</a><span class="sub"><a href="#s08-a">사용한 기술과 고른 이유</a></span><span class="sub"><a href="#s08-2">화면 · 서버 · 외부 AI가 연결된 모습</a></span><span class="sub"><a href="#s08-b">꼭 되어야 하는 기능</a></span><span class="sub"><a href="#s08-c">개인정보 · 속도 · 비용 조건</a></span></li>
@@ -234,7 +234,25 @@
                 <tr><td>사진으로 체격 알아맞히기</td><td>2,502명 자료로 시험하니 모두 "통통한 편"으로 나왔다</td><td>쓰지 않는다. 사용자가 직접 고른다</td></tr>
                 <tr><td>사진 확인</td><td>얼굴이 없거나 어둡거나 잘린 사진을 걸러 낸다</td><td>5번 실패하면 사진 없이 이어 간다</td></tr>
                 <tr><td>아바타 · 입혀 보기</td><td>경우마다 걸린 시간과 비용을 쟀다</td><td>하루에 아바타 3번, 입혀 보기 20번으로 제한한다</td></tr>
-                <tr><td>AI가 쓴 코드와 문서</td><td>실제와 다르게 쓴 곳이 있었다</td><td>코드와 대조해 고쳤다</td></tr>
+            </tbody>
+        </table>
+        <h3 id="s05-b">개발할 때 AI를 어떻게 썼나</h3>
+        <p><b>문서 · 코드 · 이미지 초안을 AI로 만들고, 자료 · 테스트 · 실제 화면과 비교해 확인했다.</b> 경쟁 서비스와 다른 점은 <a href="#s03-3">3-3</a>에 있다.</p>
+        <table>
+            <thead><tr><th>맡긴 일</th><th>쓴 AI</th><th>만든 것</th><th>확인한 방법</th></tr></thead>
+            <tbody>
+                <tr><td>기획 · 설계</td><td>Claude Code, bkit(계획부터 검토까지 순서를 잡아 주는 플러그인)</td><td>계획서 · 설계서 · PRD 초안</td><td>PRD를 실제 코드와 비교해 다른 곳 11곳을 고쳤다</td></tr>
+                <tr><td>개발</td><td>Claude Code</td><td>화면 · 서버 · 테스트 코드</td><td>서버 자동 테스트 79개를 돌리고, 앱을 브라우저에서 눌러 보고, 팀원이 PR을 리뷰했다(일부 PR 제외)</td></tr>
+                <tr><td>옷 견본 사진</td><td>이미지 생성 AI</td><td>사진 없이 넣은 옷에 쓰는 사진 25장</td><td>옷장에 "참고 이미지"라고 표시해 실제 내 옷과 구분했다</td></tr>
+                <tr><td>소개 영상</td><td>Claude Code, Dreamina</td><td>장면 구성, 주인공 이미지, 영상 초안</td><td>옷이 다르게 나온 장면은 참고 이미지를 바꿔 다시 만들었다</td></tr>
+            </tbody>
+        </table>
+        <p><b>확인해서 바꾼 사례</b></p>
+        <table>
+            <thead><tr><th>AI와 처음 만든 것</th><th>확인한 결과</th><th>바꾼 것</th></tr></thead>
+            <tbody>
+                <tr><td>지역을 모르면 계절마다 기온 구간 하나를 썼다</td><td>기상청 평년 기온으로 도시 9곳의 열두 달을 비교하니 56%만 같은 구간이었다</td><td>달마다 다른 기온을 쓴다. 같은 구간이 89%로 늘었다</td></tr>
+                <tr><td>PRD에 "PR마다 자동으로 테스트한다"고 적었다</td><td>저장소에 그런 설정이 없었다</td><td>"직접 실행한다"로 고치고, 자동 실행은 다음 버전으로 미뤘다</td></tr>
             </tbody>
         </table>
         <p class="more">자세히: <a href="#s05-1">아바타 · 입혀 보기</a> · <a href="#s05-2">세부 결정</a> · <a href="#s05-3">확인 방법 전체</a></p>
