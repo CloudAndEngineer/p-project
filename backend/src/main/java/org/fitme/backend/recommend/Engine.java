@@ -168,11 +168,13 @@ public final class Engine {
     }
 
     /**
-     * 지역이 없을 때(경우 C) 계절을 대신하는 하루 평균 기온. 같은 기온 구간표로 겉옷 여부와 옷 두께를 정하는 데만 쓰고 화면에는 보이지 않는다
-     * (recommendation.md 2-1). 여름 = 23° 이상, 봄 · 가을 = 10~16°, 겨울 = 3° 이하 구간.
+     * 지역이 없을 때(경우 C) 쓰는 달마다의 전국 평균기온(1~12월). 기상청 평년값 1991~2020(recommendation.md 2-1).
+     * 같은 기온 구간표로 겉옷 여부와 옷 두께를 정하는 데만 쓰고, 기온 숫자는 화면에 보이지 않는다.
      */
-    static double seasonAvg(int layers) {
-        return layers == 1 ? 25 : layers == 2 ? 13 : 0;
+    private static final double[] MONTH_AVG = {-0.6, 1.5, 6.4, 12.3, 17.5, 21.6, 24.8, 25.3, 20.7, 14.6, 7.9, 1.5};
+
+    static double monthAvg(int month) {
+        return MONTH_AVG[month - 1];
     }
 
     /** 착장 하나: 자리별 옷 */
@@ -287,7 +289,7 @@ public final class Engine {
 
     record Dropped(Map<String, Object> g, String reason, int order) {}
 
-    record Ctx(Map<String, Object> w, char wcase, Band band, int layers, boolean rainDay, boolean heavyRain, String situation,
+    record Ctx(Map<String, Object> w, char wcase, Band band, double avg, boolean rainDay, boolean heavyRain, String situation,
             List<String> chips, List<Map<String, Object>> owned, long now, String buildLevel, String boneType) {}
 
     /**
@@ -402,8 +404,7 @@ public final class Engine {
     static Run run(Ctx ctx, List<Long> excludedIds) {
         Set<Long> excluded = new HashSet<>(excludedIds);
         List<Dropped> dropped = new ArrayList<>();
-        Double avgBox = WeatherRules.dayAverage(ctx.w());
-        double avg = ctx.wcase() == 'C' ? seasonAvg(ctx.layers()) : avgBox == null ? 0 : avgBox;
+        double avg = ctx.avg();
         boolean cold = avg < 4;
         Set<String> interviewBad = Set.of("SHORTS", "HOODIE", "RUNNING", "RAIN_BOOTS");
         Set<String> ceremonyBad = Set.of("SHORTS", "RUNNING", "RAIN_BOOTS");
@@ -594,24 +595,24 @@ public final class Engine {
         String season = (String) sw.get("season");
         int layers = ((Number) sw.get("layers")).intValue();
         Double avgBox = WeatherRules.dayAverage(w);
-        double avg = avgBox == null ? 0 : avgBox;
-        Band band = bandOf(wcase == 'C' ? seasonAvg(layers) : avg);
+        double avg = wcase == 'C' ? monthAvg(month) : avgBox == null ? 0 : avgBox;
+        Band band = bandOf(avg);
         String situation = SITUATION.containsKey(situationCode) ? situationCode : "DAILY";
         List<String> chips = new ArrayList<>();
         if (concernChips != null) for (Map<String, Object> c : concernChips) {
             String key = c.get("part") + ":" + c.get("direction");
             if (CHIP_LABEL.containsKey(key) && !TIP_ONLY.contains(key)) chips.add(key);
         }
-        Ctx ctx = new Ctx(w, wcase, band, layers, WeatherRules.isRainDay(w), WeatherRules.isHeavyRain(w), situation, chips, owned, now, buildLevel, boneType);
+        Ctx ctx = new Ctx(w, wcase, band, avg, WeatherRules.isRainDay(w), WeatherRules.isHeavyRain(w), situation, chips, owned, now, buildLevel, boneType);
         Run run = run(ctx, excludedIds);
         Situation sit = run.sit();
 
         // 근거 칩 3개(날씨 · 상황 · 보완 또는 색)와 [왜 이 코디예요?] 줄. 숫자 점수는 넣지 않는다.
-        String weatherChip = wcase == 'C' ? season + " · " + layers + "단 겹쳐 입기"
+        String weatherChip = wcase == 'C' ? month + "월 · " + band.chip()
                 : ctx.rainDay() ? WeatherRules.rainText(w) + " 대비" : Math.round(avg) + "° · " + band.chip();
         String weatherLine;
         if (wcase == 'C') {
-            weatherLine = month + "월 " + season + " → " + layers + "단 겹쳐 입기";
+            weatherLine = month + "월 평년 기온 → " + band.label();
         } else {
             List<String> lines = new ArrayList<>();
             double gap = WeatherRules.numOr(w, "maxC", 0) - WeatherRules.numOr(w, "minC", 0);
