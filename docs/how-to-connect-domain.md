@@ -1,5 +1,5 @@
 ## Prerequisites
-* 이 문서의 작업을 수행하기 전에 `백엔드 인스턴스 생성 및 서버 구동 작업`을 완료하여야 한다.
+* 이 문서의 작업을 수행하기 전에 `how-to-deploy.md`를 완료하여야 한다.
 
 ## I. 도메인 생성 및 IP주소 부착
 1. Cafe24에서 `fitme-backend.shop` 도메인 구매
