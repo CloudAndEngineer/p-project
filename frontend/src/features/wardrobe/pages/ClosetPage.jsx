@@ -401,8 +401,10 @@ export default function ClosetPage() {
           onClose={() => setOpenOutfit(null)}
           footer={<Button size="medium" variant="outline" loading={unsave.isPending} onClick={() => unsaveOutfit(openOutfit)}>저장 해제</Button>}
         >
+          {/* 저장한 코디 입혀 보기: 남이 보는 화면이 아니라 여기서는 입혀 볼 수 있게 둔다. 작은 칸에 버튼만 두지 않고
+              코디 결과 화면과 같은 크기 · 안내(설명 · [입혀 보기] · 예시 모델 고르기)로 보인다 */}
+          <AvatarStage outfit={outfitOfSaved(openOutfit)} garments={openOutfit.garments} tryOn look={look} height={296} radius={8} frame light className={styles.outfitStage} alt="저장한 코디를 입은 아바타" />
           <div className={styles.outfitDetail}>
-            <AvatarStage outfit={outfitOfSaved(openOutfit)} garments={openOutfit.garments} tryOn look={look} width={150} height={200} radius={8} frame controls={false} className={styles.photoTile} alt="저장한 코디를 입은 아바타" />
             <ul className={styles.outfitItems}>
               {(openOutfit.garments ?? []).map((g) => (
                 <li key={g.garmentId} className={cx(g.deleted && styles.outfitDeleted)}>

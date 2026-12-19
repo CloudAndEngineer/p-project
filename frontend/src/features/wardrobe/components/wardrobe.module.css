@@ -1818,6 +1818,12 @@
   align-items: flex-start;
 }
 
+/* 저장한 코디 시트의 큰 아바타 판(코디 결과 화면과 같은 크기) */
+.outfitStage {
+  width: 100%;
+  margin-bottom: var(--space-3);
+}
+
 .outfitItems {
   display: flex;
   flex-direction: column;

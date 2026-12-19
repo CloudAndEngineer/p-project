@@ -978,7 +978,7 @@ erDiagram
 | Method | Path | Description | 상태 | 관련 |
 |---|---|---|---|---|
 | POST | `/api/auth/signup` | 이메일 · 비밀번호 · 닉네임 가입, 인증 메일 발송. `visitKey`(선택)를 받으면 `signup_requested` 이벤트를 남겨 브라우저와 계정을 잇는다. 약관 · 처리방침은 가입 화면 고지로 동의하고 동의 값은 받지 않는다. 사진 동의는 첫 사진을 올릴 때 `PUT /api/me/photo-consent` | 구현 | F-01, F-20 |
-| POST | `/api/auth/email/verify` | 메일 링크 토큰으로 인증 | 구현 | F-21 |
+| POST | `/api/auth/email/verify` | 메일 링크 토큰으로 인증 `{token, visitKey?, from?}` → `{email, nickname}`. 로그인하지 않는다(화면은 로그인 화면으로). 가입 완료 이벤트 `signup_completed`는 서버가 남긴다(2026-12-19) | 구현 | F-21 |
 | POST | `/api/auth/email/verify/resend` | 인증 메일 다시 보내기 | 구현 | F-21 |
 | POST | `/api/auth/login` | 로그인(세션 쿠키 발급). 시도가 많으면 잠금 | 구현 | F-01 |
 | POST | `/api/auth/logout` | 로그아웃 | 구현 | F-01, F-16 |
@@ -1215,7 +1215,7 @@ PRD에 없어 만들지 않는 것: 기본 제공 옷 목록, 자유 입력 해�
 | R6 | 옷장(내 옷 · 갖고 싶은 옷 · 저장한 코디) | `/closet` | `GET /api/me/garments`, `PATCH /api/me/garments/{id}`(옷 수정), `DELETE /api/me/garments/{id}`(옷 빼기), `GET /api/me/saved-outfits`, `PATCH …/purchase`, 저장 해제 | F-05, F-15 |
 | 2-1 · ② | 코디 준비(상황 · 날짜 · 지역 / 어떻게 보이고 싶나요) | `/sessions/:id/input` | `POST`/`PATCH /api/sessions`, `GET /api/weather` | F-06 |
 | C3 | 코디 결과(BEST · 다른 코디 1 · 2, 날씨 줄, 챙기세요 · 피하는 게 좋아요, 사진 카드, 빼기, 저장, 투표 입구) | `/sessions/:id/result`, `/coordi` | `POST …/recommendations`, `PUT`/`DELETE …/fits/{rank}/save` | F-07~F-09, F-15 |
-| 코디 입혀 본 사진 | 코디를 내 모델(없으면 예시 모델)에 한 번에 입힌 사진, 없으면 [입혀 보기], 실패하면 견본 옷 사진 + [다시 입혀 보기] | C3 · 투표 결과 · 저장한 코디 | `GET` · `POST /api/fitting/outfit-try-ons`, `GET /api/fitting/jobs/{id}` | F-19 |
+| 코디 입혀 본 사진 | 코디를 내 모델(없으면 예시 모델)에 한 번에 입힌 사진, 없으면 [입혀 보기], 실패하면 견본 옷 사진 + [다시 입혀 보기]. [입혀 보기]는 C3과 저장한 코디 시트에만 두고, 투표 화면(준비 · 진행 중 · 마감)은 입혀 본 사진만 보인다(2026-12-19) | C3 · 투표 결과 · 저장한 코디 | `GET` · `POST /api/fitting/outfit-try-ons`, `GET /api/fitting/jobs/{id}` | F-19 |
 | 투표 만들기 · 진행 중 | 후보 2~3개 · 질문 · 마감 / 링크 복사 · 참여 수 · [지금 마감] · 마감 결과 | `/sessions/:id/poll/new`, `/sessions/:id/poll` | `POST …/polls`, `GET …/poll`, `PATCH …/polls/{pollId}` | F-10 |
 | 투표 목록 | 내가 연 투표 전체(홈 [투표 더 보기]) | `/polls` | `GET /api/sessions` | F-10 |
 | 투표(방문자) | 로그인 없이 투표 · 한마디 · [나도 코디 추천받기] | `/s/:shareToken` | `/api/share/*` | F-10, N-03 |
